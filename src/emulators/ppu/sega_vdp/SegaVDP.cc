@@ -205,8 +205,8 @@ uint8_t SegaVDP::readHCounter() const {
 // ---------------------------------------------------------------------------
 
 void SegaVDP::updateIrq() {
-  bool level = (vintPending_ && (reg_[1] & 0x20)) ||
-               (hintPending_ && (reg_[0] & 0x10));
+  bool level =
+      (vintPending_ && (reg_[1] & 0x20)) || (hintPending_ && (reg_[0] & 0x10));
   if (level != irqLevel_) {
     irqLevel_ = level;
     if (interruptCallback_) interruptCallback_(level);
@@ -266,14 +266,14 @@ void SegaVDP::renderLine(int y) {
   const int height = activeHeight();
   const bool tall = height != 192;
   const int rowsPixels = tall ? 256 : 224;
-  const int nameBase = tall ? (((reg_[2] & 0x0C) << 10) | 0x700)
-                            : ((reg_[2] & 0x0E) << 10);
+  const int nameBase =
+      tall ? (((reg_[2] & 0x0C) << 10) | 0x700) : ((reg_[2] & 0x0E) << 10);
   const int hscroll = (y < 16 && (reg_[0] & 0x80)) ? 0 : reg_[8];
 
   // --- Background ---------------------------------------------------------
-  std::array<uint8_t, kWidth> bgIndex;     // Colour index 0-15.
+  std::array<uint8_t, kWidth> bgIndex;  // Colour index 0-15.
   std::array<bool, kWidth> bgPriority;
-  std::array<uint8_t, kWidth> bgPalette;   // 0 or 16.
+  std::array<uint8_t, kWidth> bgPalette;  // 0 or 16.
   for (int x = 0; x < kWidth; x++) {
     const int vs = (x >= 192 && (reg_[0] & 0x40)) ? 0 : vscroll_;
     const int srcY = (y + vs) % rowsPixels;

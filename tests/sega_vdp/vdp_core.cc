@@ -12,15 +12,15 @@ namespace {
 
 int failures = 0;
 
-#define CHECK(cond)                                                     \
-  do {                                                                  \
-    if (!(cond)) {                                                      \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);       \
-      failures++;                                                       \
-    }                                                                   \
+#define CHECK(cond)                                               \
+  do {                                                            \
+    if (!(cond)) {                                                \
+      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
+      failures++;                                                 \
+    }                                                             \
   } while (0)
 
-constexpr uint16_t kRed = 31;            // RGB555 pure red.
+constexpr uint16_t kRed = 31;  // RGB555 pure red.
 constexpr uint16_t kGreen = 31 << 5;
 constexpr uint16_t kBlue = 31 << 10;
 
@@ -62,14 +62,18 @@ void basicMode(SegaVDP &v) {
 std::vector<uint8_t> solidTile(int c) {
   std::vector<uint8_t> t;
   for (int row = 0; row < 8; row++)
-    for (int plane = 0; plane < 4; plane++) t.push_back((c >> plane) & 1 ? 0xFF : 0x00);
+    for (int plane = 0; plane < 4; plane++)
+      t.push_back((c >> plane) & 1 ? 0xFF : 0x00);
   return t;
 }
 
-void runLines(SegaVDP &v, int n) { v.tick(static_cast<uint32_t>(n * SegaVDP::kCyclesPerLine)); }
+void runLines(SegaVDP &v, int n) {
+  v.tick(static_cast<uint32_t>(n * SegaVDP::kCyclesPerLine));
+}
 
 uint16_t px(const SegaVDP &v, int x, int y) {
-  return v.framebuffer()[static_cast<size_t>(y) * SegaVDP::kWidth + static_cast<size_t>(x)];
+  return v.framebuffer()[static_cast<size_t>(y) * SegaVDP::kWidth +
+                         static_cast<size_t>(x)];
 }
 
 void testPorts() {
@@ -114,7 +118,7 @@ void testBackground() {
   CHECK(px(v, 0, 0) == kRed);
   CHECK(px(v, 7, 7) == kRed);
   CHECK(px(v, 8, 0) == kGreen);
-  CHECK(px(v, 16, 0) == 0);   // Tile 0 is empty: palette colour 0.
+  CHECK(px(v, 16, 0) == 0);  // Tile 0 is empty: palette colour 0.
   CHECK(px(v, 0, 8) == 0);
 }
 
@@ -130,13 +134,13 @@ void testTileFlipsAndPalette() {
   // Entries: (0)=tile1, (1)=tile1+hflip, (2)=tile1+vflip, (3)=tile1+palette2.
   writeVRAM(v, 0x3800, {1, 0x00, 1, 0x02, 1, 0x04, 1, 0x08});
   runLines(v, 8);
-  CHECK(px(v, 0, 0) == kRed);      // Normal.
+  CHECK(px(v, 0, 0) == kRed);  // Normal.
   CHECK(px(v, 0, 7) == 0);
   CHECK(px(v, 8 + 7, 0) == kRed);  // H-flipped: pixel at the right edge.
   CHECK(px(v, 8, 0) == 0);
-  CHECK(px(v, 16, 7) == kRed);     // V-flipped: pixel on the last row.
+  CHECK(px(v, 16, 7) == kRed);  // V-flipped: pixel on the last row.
   CHECK(px(v, 16, 0) == 0);
-  CHECK(px(v, 24, 0) == kBlue);    // Second palette selected by bit 11.
+  CHECK(px(v, 24, 0) == kBlue);  // Second palette selected by bit 11.
 }
 
 void testScrollAndMasks() {
@@ -174,17 +178,17 @@ void testVerticalScroll() {
   writeVRAM(v, 32, solidTile(1));
   writeVRAM(v, 0x3800 + 64, {1, 0});  // Tile row 1, column 0 is red.
   CHECK(v.vram()[0x3800 + 64] == 1);
-  setReg(v, 9, 8);  // Scroll up by 8 pixels; latched when a frame starts.
+  setReg(v, 9, 8);   // Scroll up by 8 pixels; latched when a frame starts.
   runLines(v, 262);  // First frame (old scroll), back to line 0.
   runLines(v, 8);
-  CHECK(px(v, 0, 0) == kRed);   // Tile row 1 now appears at the top.
+  CHECK(px(v, 0, 0) == kRed);  // Tile row 1 now appears at the top.
   CHECK(px(v, 7, 7) == kRed);
 
   // R0 bit 6 locks vertical scroll for the right-most 8 columns (x >= 192).
   setReg(v, 0, 0x44);
   runLines(v, 254);
   runLines(v, 8);
-  CHECK(px(v, 0, 0) == kRed);   // Scrolled column still shifted.
+  CHECK(px(v, 0, 0) == kRed);             // Scrolled column still shifted.
   writeVRAM(v, 0x3800 + 24 * 2, {1, 0});  // Row 0, column 24 (x = 192).
   runLines(v, 254);
   runLines(v, 8);
@@ -200,7 +204,7 @@ void testSprites() {
   writeVRAM(v, 0x3F00, {19, 0xD0});
   writeVRAM(v, 0x3F80, {100, 2});
   runLines(v, 29);
-  CHECK(px(v, 100, 19) == 0);       // Y byte + 1 = first visible line (20).
+  CHECK(px(v, 100, 19) == 0);  // Y byte + 1 = first visible line (20).
   CHECK(px(v, 100, 20) == kBlue);
   CHECK(px(v, 107, 27) == kBlue);
   CHECK(px(v, 108, 20) == 0);
@@ -217,15 +221,16 @@ void testSpritePriorityAndFlags() {
   SegaVDP v;
   standardPalette(v);
   basicMode(v);
-  writeVRAM(v, 32, solidTile(1));   // BG tile 1: red.
-  writeVRAM(v, 64, solidTile(3));   // Sprite tile 2: blue.
+  writeVRAM(v, 32, solidTile(1));  // BG tile 1: red.
+  writeVRAM(v, 64, solidTile(3));  // Sprite tile 2: blue.
   // Background tile 1 with the priority bit at (0,0); tile 1 without at (1,0).
   writeVRAM(v, 0x3800, {1, 0x10, 1, 0x00});
-  writeVRAM(v, 0x3F00, {255, 255, 0xD0});  // Sprites 0,1 on line 0 (y=255 -> 0).
+  writeVRAM(v, 0x3F00,
+            {255, 255, 0xD0});  // Sprites 0,1 on line 0 (y=255 -> 0).
   writeVRAM(v, 0x3F80, {0, 2, 8, 2});
   runLines(v, 1);
-  CHECK(px(v, 0, 0) == kRed);   // BG priority wins over the sprite.
-  CHECK(px(v, 8, 0) == kBlue);  // Sprite drawn over a normal tile.
+  CHECK(px(v, 0, 0) == kRed);     // BG priority wins over the sprite.
+  CHECK(px(v, 8, 0) == kBlue);    // Sprite drawn over a normal tile.
   CHECK(v.readStatus() == 0x1F);  // No collision, no overflow.
 
   // Collision: two sprites overlapping.
@@ -263,9 +268,9 @@ void testTallAndZoomedSprites() {
   SegaVDP v;
   standardPalette(v);
   basicMode(v);
-  setReg(v, 1, 0x42);  // 8x16 sprites.
-  writeVRAM(v, 64, solidTile(3));   // Tile 2: top half.
-  writeVRAM(v, 96, solidTile(1));   // Tile 3: bottom half (red).
+  setReg(v, 1, 0x42);              // 8x16 sprites.
+  writeVRAM(v, 64, solidTile(3));  // Tile 2: top half.
+  writeVRAM(v, 96, solidTile(1));  // Tile 3: bottom half (red).
   writeVRAM(v, 0x3F00, {0, 0xD0});
   writeVRAM(v, 0x3F80, {10, 3});  // Odd tile index: bit 0 is ignored (2/3).
   runLines(v, 18);
@@ -340,9 +345,9 @@ void testCounters() {
   CHECK(v.readVCounter() == 100);
   runLines(v, 118);  // Line 218: last linear value in NTSC/192.
   CHECK(v.readVCounter() == 0xDA);
-  runLines(v, 1);    // Line 219 jumps back to 0xD5.
+  runLines(v, 1);  // Line 219 jumps back to 0xD5.
   CHECK(v.readVCounter() == 0xD5);
-  runLines(v, 42);   // Line 261: last line.
+  runLines(v, 42);  // Line 261: last line.
   CHECK(v.readVCounter() == 0xFF);
 
   SegaVDP p;

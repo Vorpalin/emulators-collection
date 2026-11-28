@@ -32,10 +32,10 @@ struct SegaVDPState {
   int line = 0;                        ///< Current scanline.
   int lineCycles = 0;                  ///< CPU cycles elapsed in the line.
   int hintCounter = 0;                 ///< Line counter (R10 reload).
-  uint8_t vscroll = 0;                 ///< Vertical scroll latched at frame start.
-  bool pal = false;                    ///< 50 Hz timing (313 lines).
-  bool gameGear = false;               ///< Game Gear VDP variant.
-  bool irqLevel = false;               ///< Last level driven on /INT.
+  uint8_t vscroll = 0;    ///< Vertical scroll latched at frame start.
+  bool pal = false;       ///< 50 Hz timing (313 lines).
+  bool gameGear = false;  ///< Game Gear VDP variant.
+  bool irqLevel = false;  ///< Last level driven on /INT.
 };
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SegaVDPState, vram, cram, reg, address, code,
@@ -68,8 +68,8 @@ class SegaVDP {
   /** @brief VDP flavour. */
   enum class Model { MasterSystem, GameGear };
 
-  static constexpr int kWidth = 256;        ///< Framebuffer width.
-  static constexpr int kMaxHeight = 240;    ///< Framebuffer height.
+  static constexpr int kWidth = 256;          ///< Framebuffer width.
+  static constexpr int kMaxHeight = 240;      ///< Framebuffer height.
   static constexpr int kCyclesPerLine = 228;  ///< Z80 cycles per scanline.
 
   /** @brief Constructs the VDP. @param model Master System or Game Gear. */
@@ -91,12 +91,12 @@ class SegaVDP {
 
   /// @name Port interface (SMS: 0xBE data, 0xBF control/status, 0x7E/0x7F)
   /// @{
-  uint8_t readData();               ///< Port 0xBE read.
-  void writeData(uint8_t value);    ///< Port 0xBE write.
-  uint8_t readStatus();             ///< Port 0xBF read (clears flags/latch).
-  void writeControl(uint8_t value); ///< Port 0xBF write.
-  uint8_t readVCounter() const;     ///< Port 0x7E read.
-  uint8_t readHCounter() const;     ///< Port 0x7F read (approximate).
+  uint8_t readData();                ///< Port 0xBE read.
+  void writeData(uint8_t value);     ///< Port 0xBE write.
+  uint8_t readStatus();              ///< Port 0xBF read (clears flags/latch).
+  void writeControl(uint8_t value);  ///< Port 0xBF write.
+  uint8_t readVCounter() const;      ///< Port 0x7E read.
+  uint8_t readHCounter() const;      ///< Port 0x7F read (approximate).
   /// @}
 
   /** @brief Level of the /INT line (true = asserted). */
@@ -107,7 +107,7 @@ class SegaVDP {
   /** @brief Callback invoked once per frame, when VBlank begins. */
   void onFrameReady(std::function<void()> cb) { frameReadyCallback_ = cb; }
 
-  /** @brief Full 256x240 RGB555 framebuffer (only the visible part is valid). */
+  /** @brief 256x240 RGB555 framebuffer (only the visible part is valid). */
   const std::array<uint16_t, kWidth * kMaxHeight> &framebuffer() const {
     return fb_;
   }
