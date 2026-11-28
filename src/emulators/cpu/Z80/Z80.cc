@@ -141,17 +141,25 @@ void Z80::setR8(int i, uint8_t v) {
 
 uint16_t Z80::rpGet(int p) const {
   switch (p) {
-    case 0: return pairBC();
-    case 1: return pairDE();
-    case 2: return idx_ == 0 ? hl() : (idx_ == 1 ? ix_ : iy_);
-    default: return sp_;
+    case 0:
+      return pairBC();
+    case 1:
+      return pairDE();
+    case 2:
+      return idx_ == 0 ? hl() : (idx_ == 1 ? ix_ : iy_);
+    default:
+      return sp_;
   }
 }
 
 void Z80::rpSet(int p, uint16_t v) {
   switch (p) {
-    case 0: setBC(v); break;
-    case 1: setDE(v); break;
+    case 0:
+      setBC(v);
+      break;
+    case 1:
+      setDE(v);
+      break;
     case 2:
       if (idx_ == 0) {
         setHL(v);
@@ -159,7 +167,9 @@ void Z80::rpSet(int p, uint16_t v) {
         indexReg() = v;
       }
       break;
-    default: sp_ = v; break;
+    default:
+      sp_ = v;
+      break;
   }
 }
 
@@ -181,10 +191,18 @@ bool Z80::cond(int cc) const {
   uint8_t f = r_[rF];
   bool t = false;
   switch (cc >> 1) {
-    case 0: t = (f & FZ) != 0; break;
-    case 1: t = (f & FC) != 0; break;
-    case 2: t = (f & FP) != 0; break;
-    default: t = (f & FS) != 0; break;
+    case 0:
+      t = (f & FZ) != 0;
+      break;
+    case 1:
+      t = (f & FC) != 0;
+      break;
+    case 2:
+      t = (f & FP) != 0;
+      break;
+    default:
+      t = (f & FS) != 0;
+      break;
   }
   return (cc & 1) ? t : !t;
 }
@@ -284,10 +302,18 @@ uint8_t Z80::sub8(uint8_t a, uint8_t v, uint8_t carry) {
 void Z80::alu(int op, uint8_t v) {
   uint8_t a = r_[rA];
   switch (op) {
-    case 0: r_[rA] = add8(a, v, 0); break;
-    case 1: r_[rA] = add8(a, v, r_[rF] & FC); break;
-    case 2: r_[rA] = sub8(a, v, 0); break;
-    case 3: r_[rA] = sub8(a, v, r_[rF] & FC); break;
+    case 0:
+      r_[rA] = add8(a, v, 0);
+      break;
+    case 1:
+      r_[rA] = add8(a, v, r_[rF] & FC);
+      break;
+    case 2:
+      r_[rA] = sub8(a, v, 0);
+      break;
+    case 3:
+      r_[rA] = sub8(a, v, r_[rF] & FC);
+      break;
     case 4:
       r_[rA] = a & v;
       setF(u8(szxyp(r_[rA]) | FH));
@@ -367,14 +393,38 @@ void Z80::sbc16(uint16_t b) {
 uint8_t Z80::rot(int y, uint8_t v) {
   uint8_t cf = 0, r = 0;
   switch (y) {
-    case 0: cf = v >> 7; r = u8((v << 1) | cf); break;                 // RLC
-    case 1: cf = v & 1; r = u8((v >> 1) | (cf << 7)); break;          // RRC
-    case 2: cf = v >> 7; r = u8((v << 1) | (r_[rF] & FC)); break;     // RL
-    case 3: cf = v & 1; r = u8((v >> 1) | ((r_[rF] & FC) << 7)); break;  // RR
-    case 4: cf = v >> 7; r = u8(v << 1); break;                       // SLA
-    case 5: cf = v & 1; r = u8((v >> 1) | (v & 0x80)); break;         // SRA
-    case 6: cf = v >> 7; r = u8((v << 1) | 1); break;                 // SLL
-    default: cf = v & 1; r = u8(v >> 1); break;                       // SRL
+    case 0:
+      cf = v >> 7;
+      r = u8((v << 1) | cf);
+      break;  // RLC
+    case 1:
+      cf = v & 1;
+      r = u8((v >> 1) | (cf << 7));
+      break;  // RRC
+    case 2:
+      cf = v >> 7;
+      r = u8((v << 1) | (r_[rF] & FC));
+      break;  // RL
+    case 3:
+      cf = v & 1;
+      r = u8((v >> 1) | ((r_[rF] & FC) << 7));
+      break;  // RR
+    case 4:
+      cf = v >> 7;
+      r = u8(v << 1);
+      break;  // SLA
+    case 5:
+      cf = v & 1;
+      r = u8((v >> 1) | (v & 0x80));
+      break;  // SRA
+    case 6:
+      cf = v >> 7;
+      r = u8((v << 1) | 1);
+      break;  // SLL
+    default:
+      cf = v & 1;
+      r = u8(v >> 1);
+      break;  // SRL
   }
   setF(u8(szxyp(r) | cf));
   return r;
@@ -494,8 +544,9 @@ void Z80::executeMain(uint8_t op, uint32_t &c) {
       switch (z) {
         case 0:
           switch (y) {
-            case 0: break;  // NOP
-            case 1:         // EX AF,AF'
+            case 0:
+              break;  // NOP
+            case 1:   // EX AF,AF'
               std::swap(r_[rA], alt_[rA]);
               std::swap(r_[rF], alt_[rF]);
               break;
@@ -643,7 +694,9 @@ void Z80::executeMain(uint8_t op, uint32_t &c) {
               setF(u8(keep | (a & (FX | FY)) | cf));
               break;
             }
-            case 4: daa(); break;
+            case 4:
+              daa();
+              break;
             case 5:  // CPL
               r_[rA] = u8(~a);
               setF(u8((r_[rF] & (FS | FZ | FP | FC)) | FH | FN |
@@ -817,20 +870,36 @@ void Z80::executeCB(uint32_t &c) {
     uint8_t v = read(c, addr);
     c += 1;
     switch (x) {
-      case 0: write(c, addr, rot(y, v)); break;
-      case 1: bit(y, v, u8(wz_ >> 8)); break;
-      case 2: write(c, addr, u8(v & ~(1 << y))); break;
-      default: write(c, addr, u8(v | (1 << y))); break;
+      case 0:
+        write(c, addr, rot(y, v));
+        break;
+      case 1:
+        bit(y, v, u8(wz_ >> 8));
+        break;
+      case 2:
+        write(c, addr, u8(v & ~(1 << y)));
+        break;
+      default:
+        write(c, addr, u8(v | (1 << y)));
+        break;
     }
     return;
   }
 
   uint8_t &reg = r_[static_cast<size_t>(z)];
   switch (x) {
-    case 0: reg = rot(y, reg); break;
-    case 1: bit(y, reg, reg); break;
-    case 2: reg = u8(reg & ~(1 << y)); break;
-    default: reg = u8(reg | (1 << y)); break;
+    case 0:
+      reg = rot(y, reg);
+      break;
+    case 1:
+      bit(y, reg, reg);
+      break;
+    case 2:
+      reg = u8(reg & ~(1 << y));
+      break;
+    default:
+      reg = u8(reg | (1 << y));
+      break;
   }
 }
 
@@ -850,12 +919,18 @@ void Z80::executeIndexedCB(uint32_t &c) {
 
   uint8_t res = v;
   switch (x) {
-    case 0: res = rot(y, v); break;
+    case 0:
+      res = rot(y, v);
+      break;
     case 1:  // BIT n,(IX+d): every z behaves the same; X/Y from address high.
       bit(y, v, u8(addr >> 8));
       return;
-    case 2: res = u8(v & ~(1 << y)); break;
-    default: res = u8(v | (1 << y)); break;
+    case 2:
+      res = u8(v & ~(1 << y));
+      break;
+    default:
+      res = u8(v | (1 << y));
+      break;
   }
   write(c, addr, res);
   // Undocumented: the result is also copied into a register (z != 6).
@@ -923,10 +998,16 @@ void Z80::executeED(uint32_t &c) {
       }
       default:
         switch (y) {
-          case 0: c += 1; i_ = r_[rA]; break;  // LD I,A
-          case 1: c += 1; rr_ = r_[rA]; break;  // LD R,A
-          case 2:                               // LD A,I
-          case 3: {                             // LD A,R
+          case 0:
+            c += 1;
+            i_ = r_[rA];
+            break;  // LD I,A
+          case 1:
+            c += 1;
+            rr_ = r_[rA];
+            break;   // LD R,A
+          case 2:    // LD A,I
+          case 3: {  // LD A,R
             c += 1;
             uint8_t v = y == 2 ? i_ : rr_;
             r_[rA] = v;
@@ -956,7 +1037,8 @@ void Z80::executeED(uint32_t &c) {
             wz_ = u16(addr + 1);
             break;
           }
-          default: break;  // ED 77 / ED 7F: NOP
+          default:
+            break;  // ED 77 / ED 7F: NOP
         }
         break;
     }
@@ -965,10 +1047,18 @@ void Z80::executeED(uint32_t &c) {
 
   if (x == 2 && y >= 4 && z <= 3) {
     switch (z) {
-      case 0: blockTransfer(y, c); break;
-      case 1: blockCompare(y, c); break;
-      case 2: blockIn(y, c); break;
-      default: blockOut(y, c); break;
+      case 0:
+        blockTransfer(y, c);
+        break;
+      case 1:
+        blockCompare(y, c);
+        break;
+      case 2:
+        blockIn(y, c);
+        break;
+      default:
+        blockOut(y, c);
+        break;
     }
   }
   // Every other ED opcode is an 8 T-state NOP.
@@ -1018,9 +1108,9 @@ void Z80::blockCompare(int y, uint32_t &c) {
   wz_ = u16(wz_ + (dec ? -1 : 1));
 
   uint8_t n = u8(res - (hf ? 1 : 0));
-  uint8_t f = u8((r_[rF] & FC) | (res & FS) | (res == 0 ? FZ : 0) |
-                 (hf ? FH : 0) | FN | (bc != 0 ? FP : 0) | (n & FX) |
-                 ((n & 2) ? FY : 0));
+  uint8_t f =
+      u8((r_[rF] & FC) | (res & FS) | (res == 0 ? FZ : 0) | (hf ? FH : 0) | FN |
+         (bc != 0 ? FP : 0) | (n & FX) | ((n & 2) ? FY : 0));
   if (repeat && bc != 0 && res != 0) {
     c += 5;
     pc_ = u16(pc_ - 2);

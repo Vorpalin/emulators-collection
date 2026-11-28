@@ -26,12 +26,12 @@ struct Z80State {
   uint8_t I = 0, R = 0, IM = 0;
   bool IFF1 = false, IFF2 = false;
   bool halted = false;
-  bool eiDelay = false;      ///< Interrupts blocked for one instruction (EI).
-  bool nmiPending = false;   ///< NMI edge latched, not yet serviced.
-  bool irqLine = false;      ///< Level of the /INT line.
-  uint8_t irqData = 0xFF;    ///< Byte placed on the data bus on INT ack.
-  uint8_t q = 0;             ///< Flags if the last instruction changed them.
-  bool ldAIR = false;        ///< Last instruction was LD A,I / LD A,R.
+  bool eiDelay = false;     ///< Interrupts blocked for one instruction (EI).
+  bool nmiPending = false;  ///< NMI edge latched, not yet serviced.
+  bool irqLine = false;     ///< Level of the /INT line.
+  uint8_t irqData = 0xFF;   ///< Byte placed on the data bus on INT ack.
+  uint8_t q = 0;            ///< Flags if the last instruction changed them.
+  bool ldAIR = false;       ///< Last instruction was LD A,I / LD A,R.
 };
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(Z80State, reg, alt, IX, IY, SP, PC, WZ, I, R,
@@ -132,13 +132,18 @@ class Z80 : public CPU {
   bool nmiPending_ = false, irqLine_ = false, ldAIR_ = false;
   uint8_t irqData_ = 0xFF;
   uint8_t q_ = 0, lastQ_ = 0;
-  int idx_ = 0;  ///< Active index prefix for the current instruction: 0/1=IX/2=IY.
+  // Active index prefix for the current instruction: 0 none, 1 IX, 2 IY.
+  int idx_ = 0;
 
   /// @name Register helpers
   /// @{
   uint16_t hl() const { return static_cast<uint16_t>((r_[rH] << 8) | r_[rL]); }
-  uint16_t pairBC() const { return static_cast<uint16_t>((r_[rB] << 8) | r_[rC]); }
-  uint16_t pairDE() const { return static_cast<uint16_t>((r_[rD] << 8) | r_[rE]); }
+  uint16_t pairBC() const {
+    return static_cast<uint16_t>((r_[rB] << 8) | r_[rC]);
+  }
+  uint16_t pairDE() const {
+    return static_cast<uint16_t>((r_[rD] << 8) | r_[rE]);
+  }
   void setHL(uint16_t v);
   void setBC(uint16_t v);
   void setDE(uint16_t v);
@@ -149,7 +154,7 @@ class Z80 : public CPU {
   uint16_t &indexReg() { return idx_ == 1 ? ix_ : iy_; }
   uint8_t getR8(int i) const;  ///< 8-bit register honouring IXH/IXL/IYH/IYL.
   void setR8(int i, uint8_t v);
-  uint16_t rpGet(int p) const;   ///< BC, DE, HL/IX/IY, SP.
+  uint16_t rpGet(int p) const;  ///< BC, DE, HL/IX/IY, SP.
   void rpSet(int p, uint16_t v);
   uint16_t rp2Get(int p) const;  ///< BC, DE, HL/IX/IY, AF.
   void rp2Set(int p, uint16_t v);

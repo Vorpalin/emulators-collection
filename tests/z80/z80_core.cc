@@ -34,12 +34,12 @@ class TestBus : public Z80Bus {
 
 int failures = 0;
 
-#define CHECK(cond)                                                       \
-  do {                                                                    \
-    if (!(cond)) {                                                        \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);         \
-      failures++;                                                         \
-    }                                                                     \
+#define CHECK(cond)                                               \
+  do {                                                            \
+    if (!(cond)) {                                                \
+      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
+      failures++;                                                 \
+    }                                                             \
   } while (0)
 
 constexpr size_t B = 0, C = 1, D = 2, E = 3, H = 4, L = 5, F = 6, A = 7;
@@ -64,27 +64,27 @@ struct Rig {
 };
 
 void testTimings() {
-  CHECK(Rig({0x00}).step() == 4);                    // NOP
-  CHECK(Rig({0x3E, 0x12}).step() == 7);              // LD A,n
-  CHECK(Rig({0x36, 0x12}).step() == 10);             // LD (HL),n
-  CHECK(Rig({0xDD, 0x7E, 0x05}).step() == 19);       // LD A,(IX+d)
-  CHECK(Rig({0xDD, 0x34, 0x05}).step() == 23);       // INC (IX+d)
-  CHECK(Rig({0xDD, 0x36, 0x05, 0x99}).step() == 19); // LD (IX+d),n
-  CHECK(Rig({0x09}).step() == 11);                   // ADD HL,BC
-  CHECK(Rig({0xC5}).step() == 11);                   // PUSH BC
-  CHECK(Rig({0xC1}).step() == 10);                   // POP BC
-  CHECK(Rig({0xCD, 0x00, 0x02}).step() == 17);       // CALL nn
-  CHECK(Rig({0xE3}).step() == 19);                   // EX (SP),HL
-  CHECK(Rig({0xDB, 0x10}).step() == 11);             // IN A,(n)
-  CHECK(Rig({0xD3, 0x10}).step() == 11);             // OUT (n),A
-  CHECK(Rig({0xED, 0x4A}).step() == 15);             // ADC HL,BC
-  CHECK(Rig({0xED, 0x44}).step() == 8);              // NEG
-  CHECK(Rig({0xED, 0x00}).step() == 8);              // undefined ED = NOP
-  CHECK(Rig({0xCB, 0x46}).step() == 12);             // BIT 0,(HL)
-  CHECK(Rig({0xCB, 0xC6}).step() == 15);             // SET 0,(HL)
-  CHECK(Rig({0xDD, 0xCB, 0x01, 0x46}).step() == 20); // BIT 0,(IX+d)
-  CHECK(Rig({0xDD, 0xCB, 0x01, 0xC6}).step() == 23); // SET 0,(IX+d)
-  CHECK(Rig({0xC7}).step() == 11);                   // RST 00
+  CHECK(Rig({0x00}).step() == 4);                     // NOP
+  CHECK(Rig({0x3E, 0x12}).step() == 7);               // LD A,n
+  CHECK(Rig({0x36, 0x12}).step() == 10);              // LD (HL),n
+  CHECK(Rig({0xDD, 0x7E, 0x05}).step() == 19);        // LD A,(IX+d)
+  CHECK(Rig({0xDD, 0x34, 0x05}).step() == 23);        // INC (IX+d)
+  CHECK(Rig({0xDD, 0x36, 0x05, 0x99}).step() == 19);  // LD (IX+d),n
+  CHECK(Rig({0x09}).step() == 11);                    // ADD HL,BC
+  CHECK(Rig({0xC5}).step() == 11);                    // PUSH BC
+  CHECK(Rig({0xC1}).step() == 10);                    // POP BC
+  CHECK(Rig({0xCD, 0x00, 0x02}).step() == 17);        // CALL nn
+  CHECK(Rig({0xE3}).step() == 19);                    // EX (SP),HL
+  CHECK(Rig({0xDB, 0x10}).step() == 11);              // IN A,(n)
+  CHECK(Rig({0xD3, 0x10}).step() == 11);              // OUT (n),A
+  CHECK(Rig({0xED, 0x4A}).step() == 15);              // ADC HL,BC
+  CHECK(Rig({0xED, 0x44}).step() == 8);               // NEG
+  CHECK(Rig({0xED, 0x00}).step() == 8);               // undefined ED = NOP
+  CHECK(Rig({0xCB, 0x46}).step() == 12);              // BIT 0,(HL)
+  CHECK(Rig({0xCB, 0xC6}).step() == 15);              // SET 0,(HL)
+  CHECK(Rig({0xDD, 0xCB, 0x01, 0x46}).step() == 20);  // BIT 0,(IX+d)
+  CHECK(Rig({0xDD, 0xCB, 0x01, 0xC6}).step() == 23);  // SET 0,(IX+d)
+  CHECK(Rig({0xC7}).step() == 11);                    // RST 00
 
   Rig djnz({0x10, 0x05});  // DJNZ: B=0 -> 255, taken
   CHECK(djnz.step() == 13);
@@ -168,7 +168,8 @@ void testArithmeticAndFlags() {
 }
 
 void testMemoryAndStack() {
-  Rig r({0x21, 0x00, 0x20, 0x36, 0xAB, 0x7E});  // LD HL,2000 ; LD (HL),AB ; LD A,(HL)
+  Rig r({0x21, 0x00, 0x20, 0x36, 0xAB,
+         0x7E});  // LD HL,2000 ; LD (HL),AB ; LD A,(HL)
   r.step();
   r.step();
   r.step();
@@ -220,7 +221,8 @@ void testIndexRegisters() {
 }
 
 void testIO() {
-  Rig io({0x3E, 0x12, 0xDB, 0x34, 0xD3, 0x56});  // LD A,12 ; IN A,(34) ; OUT (56),A
+  Rig io({0x3E, 0x12, 0xDB, 0x34, 0xD3,
+          0x56});  // LD A,12 ; IN A,(34) ; OUT (56),A
   io.step();
   io.step();
   CHECK(io.bus.lastPortRead == 0x1234);  // A supplies the high byte
@@ -249,7 +251,8 @@ void testInterrupts() {
   CHECK(im1.step() == 13);
   CHECK(im1.cpu.getPC() == 0x0038);
   CHECK(!im1.st().IFF1);
-  CHECK(im1.bus.mem[0xEFFE] == 0x00 && im1.bus.mem[0xEFFF] == 0x01);  // push 0100
+  CHECK(im1.bus.mem[0xEFFE] == 0x00 &&
+        im1.bus.mem[0xEFFF] == 0x01);  // push 0100
 
   // Interrupts stay off when IFF1 is clear.
   Rig masked({0x00});
