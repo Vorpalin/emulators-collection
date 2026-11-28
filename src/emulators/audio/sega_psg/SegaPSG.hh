@@ -14,16 +14,16 @@
 
 /** @brief Serializable state of the PSG. */
 struct SegaPSGState {
-  std::array<uint16_t, 3> tonePeriod{};         ///< 10-bit tone periods.
-  std::array<int, 4> counter{};                 ///< Down counters (3 tones + noise).
-  std::array<bool, 4> flip{};                   ///< Output flip-flops.
+  std::array<uint16_t, 3> tonePeriod{};  ///< 10-bit tone periods.
+  std::array<int, 4> counter{};          ///< Down counters (3 tones + noise).
+  std::array<bool, 4> flip{};            ///< Output flip-flops.
   std::array<uint8_t, 4> volume{{15, 15, 15, 15}};  ///< Attenuation, 15 = off.
-  uint8_t noiseControl = 0;                     ///< Bit 2 white noise, bits 1-0 rate.
-  uint16_t lfsr = 0x8000;                       ///< Noise shift register.
-  uint8_t latch = 0;                            ///< Latched register (bits 6-4 of the byte).
-  uint8_t stereo = 0xFF;                        ///< Game Gear stereo mask.
-  int cycleRemainder = 0;                       ///< CPU cycles not yet ticked (0-15).
-  double phase = 0.0;                           ///< Ticks since the last output sample.
+  uint8_t noiseControl = 0;  ///< Bit 2 white noise, bits 1-0 rate.
+  uint16_t lfsr = 0x8000;    ///< Noise shift register.
+  uint8_t latch = 0;         ///< Latched register (bits 6-4 of the byte).
+  uint8_t stereo = 0xFF;     ///< Game Gear stereo mask.
+  int cycleRemainder = 0;    ///< CPU cycles not yet ticked (0-15).
+  double phase = 0.0;        ///< Ticks since the last output sample.
   double accL = 0.0, accR = 0.0, accCount = 0.0;
   double hpPrevInL = 0.0, hpPrevOutL = 0.0;
   double hpPrevInR = 0.0, hpPrevOutR = 0.0;
@@ -32,8 +32,7 @@ struct SegaPSGState {
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(SegaPSGState, tonePeriod, counter, flip,
                                    volume, noiseControl, lfsr, latch, stereo,
                                    cycleRemainder, phase, accL, accR, accCount,
-                                   hpPrevInL, hpPrevOutL, hpPrevInR,
-                                   hpPrevOutR)
+                                   hpPrevInL, hpPrevOutL, hpPrevInR, hpPrevOutR)
 
 /**
  * @class SegaPSG
@@ -71,9 +70,12 @@ class SegaPSG {
   void setSampleRate(int hz);
 
   /** @brief Selects the 50 Hz clock (PAL: 3,546,893 Hz). */
-  void setPAL(bool pal) { clockHz_ = pal ? 3546893.0 : kClockHz; updateRate(); }
+  void setPAL(bool pal) {
+    clockHz_ = pal ? 3546893.0 : kClockHz;
+    updateRate();
+  }
 
-  /** @brief Enables or disables the DC-blocking high-pass filter (on by default). */
+  /** @brief Enables the DC-blocking high-pass filter (default: on). */
   void setHighPass(bool enabled) { highPass_ = enabled; }
 
   /** @brief Advances the chip by @p cpuCycles Z80 cycles. */
@@ -92,7 +94,7 @@ class SegaPSG {
   /** @brief Discards the samples produced so far. */
   void clearSamples() { samples_.clear(); }
 
-  SegaPSGState getState() const { return state_; }
+  const SegaPSGState &getState() const { return state_; }
   void setState(const SegaPSGState &s) { state_ = s; }
 
  private:

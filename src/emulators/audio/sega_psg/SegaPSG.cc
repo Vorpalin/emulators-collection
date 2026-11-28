@@ -5,7 +5,8 @@
 SegaPSG::SegaPSG() {
   // 2 dB per attenuation step; four channels at full volume sum to 1.0.
   for (size_t i = 0; i < 15; i++)
-    amplitude_[i] = static_cast<float>(0.25 * std::pow(10.0, -0.1 * static_cast<double>(i)));
+    amplitude_[i] = static_cast<float>(
+        0.25 * std::pow(10.0, -0.1 * static_cast<double>(i)));
   amplitude_[15] = 0.0f;
   reset();
   updateRate();
@@ -83,7 +84,8 @@ void SegaPSG::shiftNoise() {
 void SegaPSG::tick() {
   for (size_t ch = 0; ch < 3; ch++) {
     if (--state_.counter[ch] <= 0) {
-      state_.counter[ch] = state_.tonePeriod[ch] > 0 ? state_.tonePeriod[ch] : 1;
+      state_.counter[ch] =
+          state_.tonePeriod[ch] > 0 ? state_.tonePeriod[ch] : 1;
       state_.flip[ch] = !state_.flip[ch];
     }
   }

@@ -15,12 +15,12 @@ namespace {
 
 int failures = 0;
 
-#define CHECK(cond)                                                    \
-  do {                                                                 \
-    if (!(cond)) {                                                     \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);      \
-      failures++;                                                      \
-    }                                                                  \
+#define CHECK(cond)                                               \
+  do {                                                            \
+    if (!(cond)) {                                                \
+      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
+      failures++;                                                 \
+    }                                                             \
   } while (0)
 
 // 3,579,545 / 16 = 223,721.56 Hz, rounded up so every tick yields a sample.
@@ -34,7 +34,9 @@ void exactRig(SegaPSG &psg) {
   psg.setHighPass(false);
 }
 
-void ticks(SegaPSG &psg, int n) { psg.step(static_cast<uint32_t>(n * SegaPSG::kCyclesPerTick)); }
+void ticks(SegaPSG &psg, int n) {
+  psg.step(static_cast<uint32_t>(n * SegaPSG::kCyclesPerTick));
+}
 
 // Writes a 10-bit tone period using the two-byte protocol.
 void setTone(SegaPSG &psg, int ch, int period) {
@@ -125,7 +127,7 @@ void testPeriodTwoIsFastestSquare() {
 void testSamplePlaybackPeriodZero() {
   SegaPSG psg;
   exactRig(psg);
-  setTone(psg, 0, 0);   // Period 0: output stays high.
+  setTone(psg, 0, 0);  // Period 0: output stays high.
   setVolume(psg, 0, 0);
   ticks(psg, 16);
   for (size_t i = 0; i < 16; i++) CHECK(near(psg.samples()[2 * i], 0.25f));
@@ -147,7 +149,8 @@ void testVolumeCurve() {
     psg.clearSamples();
     ticks(psg, 2);
     const float a = psg.samples()[2];
-    const float expected = static_cast<float>(0.25 * std::pow(10.0, -0.1 * att));
+    const float expected =
+        static_cast<float>(0.25 * std::pow(10.0, -0.1 * att));
     CHECK(near(a, expected));  // 2 dB per step.
     CHECK(a < prev);
     prev = a;
@@ -177,7 +180,7 @@ void testPeriodicNoise() {
   // Rising edges of the noise flip-flop fall on ticks 1, 33, 65, ...
   ticks(psg, 449);  // 15 shifts: the single set bit has travelled to bit 0.
   CHECK(psg.getState().lfsr == 0x0001);
-  ticks(psg, 32);   // The 16th shift wraps it around.
+  ticks(psg, 32);  // The 16th shift wraps it around.
   CHECK(psg.getState().lfsr == 0x8000);
 }
 
