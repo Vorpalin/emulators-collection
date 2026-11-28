@@ -80,12 +80,14 @@ class SegaCartridge {
   Mapper mapper() const { return mapper_; }
   std::size_t pageCount() const { return pages_; }
   /** @brief Page currently shown in slot 0-2 (after wrapping). */
-  std::size_t page(int slot) const { return state_.bank[static_cast<size_t>(slot)] % pages_; }
+  std::size_t page(int slot) const {
+    return state_.bank[static_cast<size_t>(slot)] % pages_;
+  }
 
   /// @name Battery RAM
   /// @{
   bool hasBattery() const { return loaded(); }
-  std::vector<uint8_t> batteryRam() const { return state_.ram; }
+  const std::vector<uint8_t> &batteryRam() const { return state_.ram; }
   /** @brief Restores RAM; accepts 16 KiB (bank 0 only) or 32 KiB images. */
   bool loadBatteryRam(const uint8_t *data, std::size_t size);
   /** @brief True if the game changed RAM since the last call. */
@@ -96,7 +98,7 @@ class SegaCartridge {
   }
   /// @}
 
-  SegaCartridgeState getState() const { return state_; }
+  const SegaCartridgeState &getState() const { return state_; }
   void setState(const SegaCartridgeState &s);
 
  private:
@@ -107,7 +109,9 @@ class SegaCartridge {
   std::string error_;
   bool dirty_ = false;
 
-  bool ramMapped() const { return mapper_ == Mapper::Sega && (state_.ramControl & 0x08); }
+  bool ramMapped() const {
+    return mapper_ == Mapper::Sega && (state_.ramControl & 0x08);
+  }
   std::size_t ramOffset(uint16_t address) const {
     return ((state_.ramControl & 0x04) ? 0x4000u : 0u) + (address - 0x8000u);
   }

@@ -12,7 +12,8 @@ inline uint8_t expand5(unsigned v) {
 
 MasterSystem::MasterSystem(SegaVDP::Model model) : bus_(model) {
   bus_.psg().setSampleRate(sampleRate_);
-  for (std::size_t i = 3; i < framebuffer_.size(); i += 4) framebuffer_[i] = 0xFF;
+  for (std::size_t i = 3; i < framebuffer_.size(); i += 4)
+    framebuffer_[i] = 0xFF;
 }
 
 bool MasterSystem::loadProgram(const uint8_t* data, std::size_t size) {
@@ -40,12 +41,24 @@ void MasterSystem::setAudioSampleRate(int hz) {
 
 void MasterSystem::setKey(int key, bool pressed) {
   switch (key) {
-    case kRight: bus_.setButton(0, MasterSystemBus::kRight, pressed); break;
-    case kLeft: bus_.setButton(0, MasterSystemBus::kLeft, pressed); break;
-    case kUp: bus_.setButton(0, MasterSystemBus::kUp, pressed); break;
-    case kDown: bus_.setButton(0, MasterSystemBus::kDown, pressed); break;
-    case kA: bus_.setButton(0, MasterSystemBus::kButton1, pressed); break;
-    case kB: bus_.setButton(0, MasterSystemBus::kButton2, pressed); break;
+    case kRight:
+      bus_.setButton(0, MasterSystemBus::kRight, pressed);
+      break;
+    case kLeft:
+      bus_.setButton(0, MasterSystemBus::kLeft, pressed);
+      break;
+    case kUp:
+      bus_.setButton(0, MasterSystemBus::kUp, pressed);
+      break;
+    case kDown:
+      bus_.setButton(0, MasterSystemBus::kDown, pressed);
+      break;
+    case kA:
+      bus_.setButton(0, MasterSystemBus::kButton1, pressed);
+      break;
+    case kB:
+      bus_.setButton(0, MasterSystemBus::kButton2, pressed);
+      break;
     case kStart:
       // The Game Gear has a real Start button; the Master System only has
       // Pause, which raises a non-maskable interrupt.
@@ -55,7 +68,8 @@ void MasterSystem::setKey(int key, bool pressed) {
         bus_.setPause(pressed);
       }
       break;
-    default: break;  // Select and unknown keys do nothing.
+    default:
+      break;  // Select and unknown keys do nothing.
   }
 }
 

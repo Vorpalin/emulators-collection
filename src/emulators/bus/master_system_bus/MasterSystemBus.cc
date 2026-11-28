@@ -80,8 +80,8 @@ void MasterSystemBus::write(uint16_t address, uint8_t value) {
 uint8_t MasterSystemBus::joypadA() const {
   // Bits 0-5: player 1 up, down, left, right, button 1, button 2.
   // Bits 6-7: player 2 up, down. All active low.
-  uint8_t v = static_cast<uint8_t>(
-      ~((pad_[0] & 0x3F) | ((pad_[1] & 0x03) << 6)));
+  uint8_t v =
+      static_cast<uint8_t>(~((pad_[0] & 0x3F) | ((pad_[1] & 0x03) << 6)));
   if (!(ioControl_ & 0x01)) {  // TR of port A configured as output.
     v = static_cast<uint8_t>((v & ~0x20) | (((ioControl_ >> 4) & 1) << 5));
   }

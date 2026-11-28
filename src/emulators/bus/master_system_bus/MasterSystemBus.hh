@@ -50,14 +50,14 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(MasterSystemBusState, cpu, ram, vdp, psg,
  * | 0xC000-0xDFFF | 8 KiB system RAM                                       |
  * | 0xE000-0xFFFF | Mirror of the RAM (0xFFFC-0xFFFF also hold mapper regs)|
  *
- * **I/O ports** (decoded on the low 8 bits; address bit 6/7 select the block)
+ * **I/O ports** (decoded on the low 8 bits):
  *
- * | Ports     | Read                         | Write                       |
- * | --------- | ---------------------------- | --------------------------- |
- * | 0x00-0x3F | (Game Gear: 0x00 Start)      | even: memory ctrl (0x3E), odd: I/O ctrl (0x3F), GG 0x06: PSG stereo |
- * | 0x40-0x7F | even: V counter, odd: H counter | PSG                      |
- * | 0x80-0xBF | even: VDP data, odd: VDP status | even: VDP data, odd: VDP control |
- * | 0xC0-0xFF | even: joypad A (0xDC), odd: joypad B (0xDD) | -          |
+ * - 0x00-0x3F: even = memory control (0x3E), odd = I/O control (0x3F). On the
+ *   Game Gear, port 0x00 reads Start and port 0x06 writes the PSG stereo mask.
+ * - 0x40-0x7F: reads give the V counter (even) or H counter (odd); writes go
+ *   to the PSG.
+ * - 0x80-0xBF: even = VDP data, odd = VDP control (write) / status (read).
+ * - 0xC0-0xFF: reads give joypad A (even, 0xDC) or joypad B (odd, 0xDD).
  *
  * There is no BIOS: the machine starts in the state the BIOS leaves it in
  * (cartridge mapped, SP = 0xDFF0, PC = 0). The VDP /INT line drives the Z80

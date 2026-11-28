@@ -66,9 +66,12 @@ uint8_t SegaCartridge::read(uint16_t address) const {
 
 void SegaCartridge::write(uint16_t address, uint8_t value) {
   if (mapper_ == Mapper::Codemasters) {
-    if (address == 0x0000) state_.bank[0] = value;
-    else if (address == 0x4000) state_.bank[1] = value;
-    else if (address == 0x8000) state_.bank[2] = value;
+    if (address == 0x0000)
+      state_.bank[0] = value;
+    else if (address == 0x4000)
+      state_.bank[1] = value;
+    else if (address == 0x8000)
+      state_.bank[2] = value;
     return;
   }
   if (address >= 0x8000 && address < 0xC000 && ramMapped()) {
@@ -83,11 +86,20 @@ void SegaCartridge::write(uint16_t address, uint8_t value) {
 void SegaCartridge::writeMapper(uint16_t address, uint8_t value) {
   if (mapper_ != Mapper::Sega) return;
   switch (address) {
-    case 0xFFFC: state_.ramControl = value; break;
-    case 0xFFFD: state_.bank[0] = value; break;
-    case 0xFFFE: state_.bank[1] = value; break;
-    case 0xFFFF: state_.bank[2] = value; break;
-    default: break;
+    case 0xFFFC:
+      state_.ramControl = value;
+      break;
+    case 0xFFFD:
+      state_.bank[0] = value;
+      break;
+    case 0xFFFE:
+      state_.bank[1] = value;
+      break;
+    case 0xFFFF:
+      state_.bank[2] = value;
+      break;
+    default:
+      break;
   }
 }
 
