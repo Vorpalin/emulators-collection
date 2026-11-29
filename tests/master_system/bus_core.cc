@@ -14,12 +14,12 @@ namespace {
 
 int failures = 0;
 
-#define CHECK(cond)                                                    \
-  do {                                                                 \
-    if (!(cond)) {                                                     \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);      \
-      failures++;                                                      \
-    }                                                                  \
+#define CHECK(cond)                                               \
+  do {                                                            \
+    if (!(cond)) {                                                \
+      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
+      failures++;                                                 \
+    }                                                             \
   } while (0)
 
 constexpr uint16_t kRed = 31;
@@ -62,8 +62,8 @@ std::vector<uint8_t> demoRom() {
   };
   put(0x0000, {0xF3, 0xED, 0x56, 0xC3, 0x00, 0x01});  // DI ; IM 1 ; JP 0100
   // IRQ handler: acknowledge the VDP, increment the counter at 0xC000.
-  put(0x0038, {0xF5, 0xE5, 0xDB, 0xBF, 0x21, 0x00, 0xC0, 0x34, 0xE1, 0xF1,
-               0xFB, 0xC9});
+  put(0x0038,
+      {0xF5, 0xE5, 0xDB, 0xBF, 0x21, 0x00, 0xC0, 0x34, 0xE1, 0xF1, 0xFB, 0xC9});
   // NMI handler: increment the counter at 0xC001.
   put(0x0066, {0x21, 0x01, 0xC0, 0x34, 0xED, 0x45});
 
@@ -75,15 +75,15 @@ std::vector<uint8_t> demoRom() {
   a.vdpAddr(0, 3);    // CRAM: colour 0 black, colour 1 red.
   a.out(0xBE, 0x00);
   a.out(0xBE, 0x03);
-  a.vdpAddr(0x20, 1);  // Tile 1: eight rows of colour 1.
+  a.vdpAddr(0x20, 1);   // Tile 1: eight rows of colour 1.
   a.raw({0x06, 0x08});  // LD B,8
   a.raw({0x3E, 0xFF, 0xD3, 0xBE, 0xAF, 0xD3, 0xBE, 0xD3, 0xBE, 0xD3, 0xBE});
-  a.raw({0x10, 0xF3});  // DJNZ -13
+  a.raw({0x10, 0xF3});   // DJNZ -13
   a.vdpAddr(0x3800, 1);  // Name table entry (0,0) = tile 1.
   a.out(0xBE, 0x01);
   a.out(0xBE, 0x00);
-  a.vdpReg(1, 0x60);  // Display on + frame interrupt.
-  a.raw({0xFB});      // EI
+  a.vdpReg(1, 0x60);          // Display on + frame interrupt.
+  a.raw({0xFB});              // EI
   a.raw({0x76, 0x18, 0xFD});  // loop: HALT ; JR loop
   put(0x0100, {});
   for (size_t i = 0; i < a.b.size(); i++) rom[0x100 + i] = a.b[i];

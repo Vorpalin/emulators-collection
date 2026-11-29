@@ -17,12 +17,12 @@ namespace {
 
 int failures = 0;
 
-#define CHECK(cond)                                                    \
-  do {                                                                 \
-    if (!(cond)) {                                                     \
-      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);      \
-      failures++;                                                      \
-    }                                                                  \
+#define CHECK(cond)                                               \
+  do {                                                            \
+    if (!(cond)) {                                                \
+      std::printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
+      failures++;                                                 \
+    }                                                             \
   } while (0)
 
 struct Asm {
@@ -46,31 +46,30 @@ void put(std::vector<uint8_t>& rom, size_t at, const std::vector<uint8_t>& v) {
 std::vector<uint8_t> smsRom() {
   std::vector<uint8_t> rom(0x8000, 0);
   put(rom, 0x0000, {0xF3, 0xED, 0x56, 0xC3, 0x00, 0x01});
-  put(rom, 0x0038,
-      {0xF5, 0xE5,        // PUSH AF ; PUSH HL
-       0xDB, 0xBF,        // IN A,(BF)   acknowledge the VDP
-       0xDB, 0xDC,        // IN A,(DC)   joypad
-       0x2F,              // CPL
-       0xE6, 0x3F,        // AND 3F
-       0x21, 0x00, 0xC0,  // LD HL,C000  paused flag
-       0xB6,              // OR (HL)
-       0xF5,              // PUSH AF
-       0xAF,              // XOR A
-       0xD3, 0xBF,        // OUT (BF),A
-       0x3E, 0xC0,        // LD A,C0     CRAM address 0
-       0xD3, 0xBF,        // OUT (BF),A
-       0xF1,              // POP AF
-       0xD3, 0xBE,        // OUT (BE),A  colour 0
-       0xE1, 0xF1,        // POP HL ; POP AF
-       0xFB,              // EI
-       0xC9});            // RET
+  put(rom, 0x0038, {0xF5, 0xE5,        // PUSH AF ; PUSH HL
+                    0xDB, 0xBF,        // IN A,(BF)   acknowledge the VDP
+                    0xDB, 0xDC,        // IN A,(DC)   joypad
+                    0x2F,              // CPL
+                    0xE6, 0x3F,        // AND 3F
+                    0x21, 0x00, 0xC0,  // LD HL,C000  paused flag
+                    0xB6,              // OR (HL)
+                    0xF5,              // PUSH AF
+                    0xAF,              // XOR A
+                    0xD3, 0xBF,        // OUT (BF),A
+                    0x3E, 0xC0,        // LD A,C0     CRAM address 0
+                    0xD3, 0xBF,        // OUT (BF),A
+                    0xF1,              // POP AF
+                    0xD3, 0xBE,        // OUT (BE),A  colour 0
+                    0xE1, 0xF1,        // POP HL ; POP AF
+                    0xFB,              // EI
+                    0xC9});            // RET
   put(rom, 0x0066,
       {0x21, 0x00, 0xC0,  // LD HL,C000
        0x36, 0x30,        // LD (HL),30
        0xED, 0x45});      // RETN
   Asm a;
   a.vdpReg(0, 0x04);
-  a.vdpReg(1, 0x60);  // Display + frame interrupt.
+  a.vdpReg(1, 0x60);                // Display + frame interrupt.
   a.raw({0xFB, 0x76, 0x18, 0xFD});  // EI ; loop: HALT ; JR loop
   put(rom, 0x0100, a.b);
   return rom;
@@ -81,15 +80,14 @@ std::vector<uint8_t> smsRom() {
 std::vector<uint8_t> ggRom() {
   std::vector<uint8_t> rom(0x8000, 0);
   put(rom, 0x0000, {0xF3, 0xED, 0x56, 0xC3, 0x00, 0x01});
-  put(rom, 0x0038,
-      {0xF5, 0xDB, 0xBF,  // PUSH AF ; IN A,(BF)
-       0xDB, 0x00,        // IN A,(00)   Start button
-       0x2F, 0xE6, 0x80,  // CPL ; AND 80
-       0x07,              // RLCA        bit 7 -> bit 0 (red = 1)
-       0xF5, 0xAF, 0xD3, 0xBF, 0x3E, 0xC0, 0xD3, 0xBF, 0xF1,
-       0xD3, 0xBE,        // low byte of colour 0
-       0xAF, 0xD3, 0xBE,  // high byte
-       0xF1, 0xFB, 0xC9});
+  put(rom, 0x0038, {0xF5, 0xDB, 0xBF,  // PUSH AF ; IN A,(BF)
+                    0xDB, 0x00,        // IN A,(00)   Start button
+                    0x2F, 0xE6, 0x80,  // CPL ; AND 80
+                    0x07,              // RLCA        bit 7 -> bit 0 (red = 1)
+                    0xF5, 0xAF, 0xD3, 0xBF, 0x3E, 0xC0,
+                    0xD3, 0xBF, 0xF1, 0xD3, 0xBE,  // low byte of colour 0
+                    0xAF, 0xD3, 0xBE,              // high byte
+                    0xF1, 0xFB, 0xC9});
   Asm a;
   a.vdpReg(0, 0x04);
   a.vdpReg(1, 0x60);
@@ -111,7 +109,10 @@ struct Pixel {
 };
 
 Pixel pixel(const Console& c, int x, int y) {
-  const uint8_t* p = c.framebuffer() + (static_cast<size_t>(y) * static_cast<size_t>(c.width()) + static_cast<size_t>(x)) * 4;
+  const uint8_t* p = c.framebuffer() +
+                     (static_cast<size_t>(y) * static_cast<size_t>(c.width()) +
+                      static_cast<size_t>(x)) *
+                         4;
   return {p[0], p[1], p[2], p[3]};
 }
 
@@ -172,9 +173,9 @@ void testKeyMapping() {
   // Joypad bit n lights palette bit n: R = bits 0-1, G = bits 2-3, B = 4-5.
   // A 2-bit channel value of 1 is 10/31 -> 82, of 2 is 21/31 -> 173.
   const Case cases[] = {
-      {MasterSystem::kUp, 82, 0, 0},     {MasterSystem::kDown, 173, 0, 0},
-      {MasterSystem::kLeft, 0, 82, 0},   {MasterSystem::kRight, 0, 173, 0},
-      {MasterSystem::kA, 0, 0, 82},      {MasterSystem::kB, 0, 0, 173},
+      {MasterSystem::kUp, 82, 0, 0},   {MasterSystem::kDown, 173, 0, 0},
+      {MasterSystem::kLeft, 0, 82, 0}, {MasterSystem::kRight, 0, 173, 0},
+      {MasterSystem::kA, 0, 0, 82},    {MasterSystem::kB, 0, 0, 173},
   };
   for (const Case& c : cases) {
     MasterSystem sms;
@@ -258,8 +259,10 @@ void testStateAndReset() {
   CHECK(std::vector<uint8_t>(a.framebuffer(), a.framebuffer() + bytes) ==
         std::vector<uint8_t>(b.framebuffer(), b.framebuffer() + bytes));
   CHECK(a.audioFrameCount() == b.audioFrameCount());
-  CHECK(std::vector<float>(a.audioSamples(), a.audioSamples() + a.audioFrameCount() * 2) ==
-        std::vector<float>(b.audioSamples(), b.audioSamples() + b.audioFrameCount() * 2));
+  CHECK(std::vector<float>(a.audioSamples(),
+                           a.audioSamples() + a.audioFrameCount() * 2) ==
+        std::vector<float>(b.audioSamples(),
+                           b.audioSamples() + b.audioFrameCount() * 2));
   CHECK(a.saveState() == b.saveState());
 
   CHECK(!b.loadState("not json"));
