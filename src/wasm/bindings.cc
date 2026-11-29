@@ -12,6 +12,8 @@
 #include "emulators/console/atari2600/Atari2600.hh"
 #include "emulators/console/chip8/Chip8.hh"
 #include "emulators/console/game_boy/GameBoy.hh"
+#include "emulators/console/game_gear/GameGear.hh"
+#include "emulators/console/master_system/MasterSystem.hh"
 #include "emulators/console/nes/Nes.hh"
 
 using namespace emscripten;
@@ -64,6 +66,8 @@ std::vector<uint8_t> toBytes(const val& data) {
  * - `"atari2600"`: Atari 2600.
  * - `"gameboy"`: Game Boy.
  * - `"nes"`: Nintendo Entertainment System.
+ * - `"mastersystem"`: Sega Master System.
+ * - `"gamegear"`: Sega Game Gear.
  *
  * @note The pointers returned by framebufferPtr() and audioPtr() are
  *       addresses in the WebAssembly linear memory. They must be interpreted
@@ -105,6 +109,10 @@ class EmulatorWrapper {
       console = std::make_unique<GameBoy>();
     } else if (type == "nes") {
       console = std::make_unique<Nes>();
+    } else if (type == "mastersystem") {
+      console = std::make_unique<MasterSystem>();
+    } else if (type == "gamegear") {
+      console = std::make_unique<GameGear>();
     } else {
       return false;
     }
@@ -235,7 +243,8 @@ class EmulatorWrapper {
   /**
    * @brief Tells whether the loaded cartridge has battery-backed RAM.
    *
-   * Only such cartridges (Game Boy, NES) keep an "in-game save".
+   * Only such cartridges (Game Boy, NES, Master System, Game Gear) keep an
+   * "in-game save".
    */
   bool hasBattery() const { return console_ && console_->hasBattery(); }
 

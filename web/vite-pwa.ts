@@ -14,7 +14,8 @@ export function pwaPlugin() {
     manifest: {
       name: 'Emulators Collection',
       short_name: 'Emulators',
-      description: 'Play your CHIP-8, Atari 2600 and Game Boy ROMs right in your browser.',
+      description:
+        'Play your CHIP-8, Atari 2600, Game Boy, NES, Master System and Game Gear ROMs right in your browser.',
       theme_color: '#020617',
       background_color: '#020617',
       display: 'standalone',

@@ -64,7 +64,7 @@ create table if not exists public.games (
   id          uuid primary key default gen_random_uuid(),
   owner_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
   title       text not null,
-  system      text not null check (system in ('chip8', 'atari2600', 'gameboy', 'nes')),
+  system      text not null check (system in ('chip8', 'atari2600', 'gameboy', 'nes', 'mastersystem', 'gamegear')),
   size_bytes  bigint,
   created_at  timestamptz not null default now()
 );
@@ -78,10 +78,11 @@ alter table public.games drop constraint if exists games_has_rom;
 -- Legacy ROM reference columns are left untouched on existing databases so
 -- deployments can export old files before removing the old Storage bucket.
 
--- Allow the NES on databases created before it was supported.
+-- Allow the newer systems (NES, Master System, Game Gear) on databases created
+-- before they were supported.
 alter table public.games drop constraint if exists games_system_check;
 alter table public.games add constraint games_system_check
-  check (system in ('chip8', 'atari2600', 'gameboy', 'nes'));
+  check (system in ('chip8', 'atari2600', 'gameboy', 'nes', 'mastersystem', 'gamegear'));
 
 alter table public.games enable row level security;
 

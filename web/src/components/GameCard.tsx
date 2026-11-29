@@ -25,6 +25,16 @@ const ACCENTS: Record<SystemId, { gradient: string; glow: string; label: string 
     glow: 'group-hover:border-rose-400/40',
     label: 'text-rose-300',
   },
+  mastersystem: {
+    gradient: 'from-sky-500/20 via-sky-950/50 to-slate-950',
+    glow: 'group-hover:border-sky-400/40',
+    label: 'text-sky-300',
+  },
+  gamegear: {
+    gradient: 'from-teal-500/20 via-teal-950/50 to-slate-950',
+    glow: 'group-hover:border-teal-400/40',
+    label: 'text-teal-300',
+  },
 };
 
 function formatSize(bytes: number): string {

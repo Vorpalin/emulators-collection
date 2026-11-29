@@ -1,4 +1,4 @@
-export type SystemId = 'chip8' | 'atari2600' | 'gameboy' | 'nes';
+export type SystemId = 'chip8' | 'atari2600' | 'gameboy' | 'nes' | 'mastersystem' | 'gamegear';
 
 /**
  * Defines the structure of an action within a system, including its unique identifier, display label, and associated key code.
@@ -146,6 +146,57 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
       A: 'KeyA',
       B: 'KeyB',
       SELECT: 'ShiftRight',
+      START: 'Enter',
+    },
+  },
+  mastersystem: {
+    id: 'mastersystem',
+    label: 'Master System',
+    extensions: ['.sms'],
+    // 256x192 pixels, displayed at 4:3.
+    displayAspect: 4 / 3,
+    actions: [
+      { id: 'RIGHT', label: 'Right', key: 0 },
+      { id: 'LEFT', label: 'Left', key: 1 },
+      { id: 'UP', label: 'Up', key: 2 },
+      { id: 'DOWN', label: 'Down', key: 3 },
+      { id: 'A', label: 'Button 1', key: 4 },
+      { id: 'B', label: 'Button 2', key: 5 },
+      // The console has no Start button: Pause raises a non-maskable interrupt.
+      { id: 'START', label: 'Pause', key: 7 },
+    ],
+    defaultBindings: {
+      RIGHT: 'ArrowRight',
+      LEFT: 'ArrowLeft',
+      UP: 'ArrowUp',
+      DOWN: 'ArrowDown',
+      A: 'KeyA',
+      B: 'KeyB',
+      START: 'Enter',
+    },
+  },
+  gamegear: {
+    id: 'gamegear',
+    label: 'Game Gear',
+    extensions: ['.gg'],
+    // 160x144 pixels (10:9).
+    displayAspect: 160 / 144,
+    actions: [
+      { id: 'RIGHT', label: 'Right', key: 0 },
+      { id: 'LEFT', label: 'Left', key: 1 },
+      { id: 'UP', label: 'Up', key: 2 },
+      { id: 'DOWN', label: 'Down', key: 3 },
+      { id: 'A', label: 'Button 1', key: 4 },
+      { id: 'B', label: 'Button 2', key: 5 },
+      { id: 'START', label: 'Start', key: 7 },
+    ],
+    defaultBindings: {
+      RIGHT: 'ArrowRight',
+      LEFT: 'ArrowLeft',
+      UP: 'ArrowUp',
+      DOWN: 'ArrowDown',
+      A: 'KeyA',
+      B: 'KeyB',
       START: 'Enter',
     },
   },
