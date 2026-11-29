@@ -138,6 +138,68 @@ target_link_libraries(gameboy
 )
 
 # ============================================================
+# Zilog Z80 core (shared by the Sega Master System and Game Gear)
+# ============================================================
+
+add_library(z80 STATIC
+    src/emulators/cpu/Z80/Z80.cc
+)
+
+target_link_libraries(z80
+    PUBLIC
+        emulator_options
+        nlohmann_json::nlohmann_json
+)
+
+# ============================================================
+# Sega VDP (Master System / Game Gear video chip)
+# ============================================================
+
+add_library(sega_vdp STATIC
+    src/emulators/ppu/sega_vdp/SegaVDP.cc
+)
+
+target_link_libraries(sega_vdp
+    PUBLIC
+        emulator_options
+        nlohmann_json::nlohmann_json
+)
+
+# ============================================================
+# Sega PSG (SN76489 sound chip of the Master System / Game Gear)
+# ============================================================
+
+add_library(sega_psg STATIC
+    src/emulators/audio/sega_psg/SegaPSG.cc
+)
+
+target_link_libraries(sega_psg
+    PUBLIC
+        emulator_options
+        nlohmann_json::nlohmann_json
+)
+
+# ============================================================
+# Sega Master System / Game Gear: console, bus, mapper and cartridge. Combined
+# with the Z80, VDP and PSG libraries above it forms the complete machine.
+# ============================================================
+
+add_library(mastersystem STATIC
+    src/emulators/console/master_system/MasterSystem.cc
+    src/emulators/bus/master_system_bus/MasterSystemBus.cc
+    src/emulators/cartridge/sega_cartridge/SegaCartridge.cc
+)
+
+target_link_libraries(mastersystem
+    PUBLIC
+        emulator_options
+        z80
+        sega_vdp
+        sega_psg
+        nlohmann_json::nlohmann_json
+)
+
+# ============================================================
 # NES
 # ============================================================
 
@@ -191,6 +253,7 @@ if(EMSCRIPTEN)
             chip8
             atari2600
             gameboy
+            mastersystem
             nes
     )
 

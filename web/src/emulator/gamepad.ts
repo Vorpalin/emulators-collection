@@ -53,6 +53,22 @@ export const GAMEPAD_MAPPINGS: Record<SystemId, PadMapping> = {
       START: [9],
     },
   },
+  mastersystem: {
+    directions: GB_LIKE_DIRECTIONS,
+    buttons: {
+      A: [1, 3], // Button 1
+      B: [0, 2], // Button 2
+      START: [9], // Pause
+    },
+  },
+  gamegear: {
+    directions: GB_LIKE_DIRECTIONS,
+    buttons: {
+      A: [1, 3], // Button 1
+      B: [0, 2], // Button 2
+      START: [9],
+    },
+  },
   atari2600: {
     directions: GB_LIKE_DIRECTIONS,
     buttons: {

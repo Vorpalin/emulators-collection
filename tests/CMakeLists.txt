@@ -35,6 +35,40 @@ add_executable(gb_timer_accuracy gameboy/timer_accuracy.cc)
 target_link_libraries(gb_timer_accuracy PRIVATE gameboy)
 add_test(NAME gb.timer_accuracy COMMAND gb_timer_accuracy)
 
+# Z80 core: hand-assembled programs (results, flags, T-states, interrupts), no
+# downloaded files needed. The CP/M runner executes prelim/zexdoc/zexall.
+add_executable(z80_core z80/z80_core.cc)
+target_link_libraries(z80_core PRIVATE z80)
+add_test(NAME z80.core COMMAND z80_core)
+
+add_executable(z80_cpm_runner z80/z80_cpm_runner.cc)
+target_link_libraries(z80_cpm_runner PRIVATE z80)
+
+# Sega VDP: Mode 4 rendering, ports, flags, interrupts and counters, driven
+# through the CPU-visible ports (no downloaded files needed).
+add_executable(sega_vdp_core sega_vdp/vdp_core.cc)
+target_link_libraries(sega_vdp_core PRIVATE sega_vdp)
+add_test(NAME sega_vdp.core COMMAND sega_vdp_core)
+
+# Sega PSG: register protocol, tone/noise timing, volume curve, stereo and
+# sample rate (no downloaded files needed).
+add_executable(sega_psg_core sega_psg/psg_core.cc)
+target_link_libraries(sega_psg_core PRIVATE sega_psg)
+add_test(NAME sega_psg.core COMMAND sega_psg_core)
+
+# Master System bus: memory map, mappers, ports, joypads, interrupts, timing
+# and save states, plus a hand-assembled Z80 program running on the whole
+# machine (no downloaded files needed).
+add_executable(master_system_bus_core master_system/bus_core.cc)
+target_link_libraries(master_system_bus_core PRIVATE mastersystem)
+add_test(NAME master_system.bus COMMAND master_system_bus_core)
+
+# MasterSystem / GameGear consoles through the generic Console interface:
+# picture size, RGBA output, audio, key mapping, battery RAM and save states.
+add_executable(master_system_console_core master_system/console_core.cc)
+target_link_libraries(master_system_console_core PRIVATE mastersystem)
+add_test(NAME master_system.console COMMAND master_system_console_core)
+
 add_executable(chip8_rom_runner chip8/chip8_rom_runner.cc)
 target_link_libraries(chip8_rom_runner PRIVATE chip8)
 
@@ -44,3 +78,4 @@ target_link_libraries(battery_roundtrip PRIVATE gameboy nes)
 add_test(NAME battery.roundtrip COMMAND battery_roundtrip)
 
 include(${CMAKE_CURRENT_LIST_DIR}/RomTests.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/Z80Tests.cmake)

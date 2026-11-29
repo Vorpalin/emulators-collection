@@ -25,6 +25,12 @@ ROM is missing are simply not registered.
 | `cgb_features`     | Game Boy Color | Speed switch, WRAM/VRAM banking, HDMA and palettes on synthetic ROMs, no download needed |
 | `chip8_rom_runner` | CHIP-8    | Hash of the final framebuffer compared with a golden value        |
 | `battery_roundtrip` | GB, NES  | Battery RAM API (change detection, export/restore) on tiny synthetic ROMs, no download needed |
+| `z80_core`         | Z80       | Results, flags, T-state timings, interrupts and undocumented opcodes on hand-assembled programs, no download needed |
+| `z80_cpm_runner`   | Z80       | Runs the CP/M `prelim`, `zexdoc` and `zexall` exercisers and fails on any `ERROR` in the output |
+| `sega_vdp_core`    | Master System / Game Gear | Mode 4 rendering (tiles, scroll, sprites, priority, masks), ports, flags, interrupts and counters through the CPU-visible ports, no download needed |
+| `sega_psg_core`    | Master System / Game Gear | SN76489 register protocol, tone and noise timing, volume curve, Game Gear stereo and sample rate, no download needed |
+| `master_system_bus_core` | Master System / Game Gear | Memory map, Sega/Codemasters mappers, cartridge RAM, ports, joypads, interrupts, frame timing and save states, plus a hand-assembled Z80 program on the whole machine, no download needed |
+| `master_system_console_core` | Master System / Game Gear | `MasterSystem` and `GameGear` through the `Console` interface: picture size, RGBA output, audio, key mapping (joypad and Pause/Start), battery RAM and save states, using a Z80 program that mirrors the joypad into the backdrop colour |
 
 ## Known failures
 

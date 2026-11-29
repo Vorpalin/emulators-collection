@@ -294,6 +294,35 @@ function GameBoyButtons({
 }
 
 /**
+ * SegaButtons component renders the buttons for a Master System / Game Gear
+ * controller: two face buttons (1 and 2) and a Pause (Master System) or
+ * Start (Game Gear) pill.
+ * @param props - The properties for the SegaButtons component.
+ * @returns The rendered SegaButtons component.
+ */
+function SegaButtons({
+  compact = false,
+  startLabel,
+  ...props
+}: {
+  held: Held;
+  setAction: SetAction;
+  compact?: boolean;
+  startLabel: string;
+}) {
+  const size = compact ? 'w-12 h-12 text-base' : 'w-14 h-14 text-lg';
+  return (
+    <div className={compact ? 'space-y-2' : 'space-y-4'}>
+      <div className={`flex justify-center ${compact ? 'gap-3' : 'gap-4'}`}>
+        <PadButton id="A" label="1" {...props} className={`rounded-full ${size}`} />
+        <PadButton id="B" label="2" {...props} className={`rounded-full ${size}`} />
+      </div>
+      <Pills {...props} compact={compact} ids={[{ id: 'START', label: startLabel }]} />
+    </div>
+  );
+}
+
+/**
  * AtariButtons component renders the buttons for an Atari-style controller.
  * @param props - The properties for the AtariButtons component.
  * @returns The rendered AtariButtons component.
@@ -450,6 +479,8 @@ export default function TouchControls({
       right =
         system.id === 'gameboy' || system.id === 'nes' ? (
           <GameBoyButtons {...props} />
+        ) : system.id === 'mastersystem' || system.id === 'gamegear' ? (
+          <SegaButtons {...props} startLabel={system.id === 'gamegear' ? 'Start' : 'Pause'} />
         ) : (
           <AtariButtons {...props} />
         );

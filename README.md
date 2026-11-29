@@ -32,6 +32,7 @@ The emulators run directly in the browser through WebAssembly. No native emulato
 | **Atari 2600** | ✅ | MOS 6507, MOS 6532 RIOT, TIA, cartridges |
 | **Game Boy / Game Boy Color** | ✅ | Sharp LR35902, PPU, timer, interrupts, joypad, APU, cartridges with battery-backed RAM. Game Boy Color (`.gbc`, detected from the cartridge header): colour palettes, VRAM/WRAM banking, double-speed mode, HDMA |
 | **NES** | ✅ | Ricoh 2A03 (6502), 2C02 PPU, 5-channel APU, mappers 0, 1, 2, 3, 4 (MMC3), 7, 66 (`.nes`), battery-backed RAM |
+| **Sega Master System / Game Gear** | ✅ | Zilog Z80 (passes the `zexdoc` and `zexall` exercisers), Mode 4 VDP (scrolling, sprites, 192/224/240 lines), SN76489 PSG, Sega and Codemasters mappers, cartridge RAM (`.sms`, `.gg`). Game Gear: 160×144 viewport, 12-bit palette, stereo PSG. No BIOS (the machine starts in the state the BIOS leaves it in) and no SG-1000 / TMS9918 modes |
 
 The project is designed so that additional systems can be integrated without changing the architecture of the existing emulators. Accuracy is tracked with community test ROMs: see [Tests](#-tests) for what passes today and what is a known limitation.
 
@@ -44,7 +45,7 @@ The project is designed so that additional systems can be integrated without cha
 - Modular C++20 architecture
 - Common `Console` interface
 - Independent emulator cores
-- Reusable hardware components (the 6502 core is shared by the Atari 2600 and the NES)
+- Reusable hardware components (the 6502 core is shared by the Atari 2600 and the NES, the Z80 core, VDP and PSG by the Master System and the Game Gear)
 - CPU, bus, PPU, timer, controller, cartridge and audio abstractions
 - Save states (JSON) and battery-backed cartridge RAM (`.sav` images)
 - Strict compiler warnings
@@ -231,6 +232,27 @@ and for the NES, which reuses the `CPU65` core:
                                 └──────────────────┘
 ```
 
+and for the Master System and the Game Gear, which share the Z80 core, the VDP and the PSG:
+
+```text
+             ┌──────────────────────────┐
+             │ MasterSystem / GameGear  │
+             │         Console          │
+             └────────────┬─────────────┘
+                          │
+                          ▼
+             ┌──────────────────────────┐
+             │     MasterSystemBus      │
+             └────────────┬─────────────┘
+                          │
+       ┌──────────────┬───┴──────────┬────────────────┐
+       ▼              ▼              ▼                ▼
+   ┌────────┐    ┌──────────┐   ┌───────────┐   ┌───────────────┐
+   │  Z80   │    │ SegaVDP  │   │  SegaPSG  │   │ SegaCartridge │
+   │  CPU   │    │  Video   │   │ SN76489   │   │ Sega / Codem. │
+   └────────┘    └──────────┘   └───────────┘   └───────────────┘
+```
+
 This separation makes hardware components reusable, testable and easier to reason about.
 
 ---
@@ -325,6 +347,8 @@ emulators-collection/
 │       │   ├── chip8/
 │       │   ├── atari2600/
 │       │   ├── game_boy/
+│       │   ├── game_gear/
+│       │   ├── master_system/
 │       │   └── nes/
 │       │
 │       ├── cpu/
@@ -512,7 +536,7 @@ The project also uses `clang-format` and `cppcheck` to enforce consistent code q
 
 # 🧪 Tests
 
-The emulator cores are checked with community test ROMs (blargg's suites, nestest, MMC3 tests, CHIP-8 test ROMs, cgb-acid2 for the Game Boy Color) and by synthetic Game Boy Color feature ROMs driven by small native runners. The ROMs are downloaded, not committed:
+The emulator cores are checked with community test ROMs (blargg's suites, nestest, MMC3 tests, CHIP-8 test ROMs, cgb-acid2 for the Game Boy Color, the `zexdoc` and `zexall` exercisers for the Z80) and by synthetic feature ROMs (Game Boy Color, Master System / Game Gear) driven by small native runners. The ROMs are downloaded, not committed:
 
 ```bash
 sh tests/fetch_roms.sh build/test-roms
