@@ -102,7 +102,7 @@ export default function LoginPage() {
   };
 
   const input =
-    'w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition';
+    'w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400 transition';
 
   const subtitle =
     mode === 'signin' ? t('signIn') : mode === 'signup' ? t('createAccount') : t('resetPassword');
@@ -146,7 +146,12 @@ export default function LoginPage() {
             maxLength={20}
             pattern="[A-Za-z0-9_]{3,20}"
             title={t('usernameValidation')}
+            id="username"
+            name="username"
             autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             placeholder={t('username')}
             aria-label={t('username')}
             value={username}
@@ -156,8 +161,11 @@ export default function LoginPage() {
         )}
         <input
           type="email"
+          id="email"
+          name="email"
           required
-          autoComplete="email"
+          autoComplete={mode === 'signup' ? 'email' : 'username'}
+          spellCheck={false}
           placeholder={t('email')}
           aria-label={t('email')}
           value={email}
@@ -169,6 +177,8 @@ export default function LoginPage() {
           <div className="relative">
             <input
               type={showPassword ? 'text' : 'password'}
+              id="password"
+              name="password"
               required
               minLength={6}
               autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
@@ -176,13 +186,13 @@ export default function LoginPage() {
               aria-label={t('password')}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={`${input} pr-10`}
+              className={`${input} pr-12`}
             />
 
             <button
               type="button"
               onClick={() => setShowPassword((visible) => !visible)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition"
+              className="absolute right-1 top-1/2 -translate-y-1/2 rounded-lg p-2.5 text-slate-400 transition hover:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               aria-label={showPassword ? t('hidePassword') : t('showPassword')}
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -191,11 +201,11 @@ export default function LoginPage() {
         )}
 
         {mode === 'signin' && (
-          <div className="text-right -mt-2">
+          <div className="-mt-4 text-right">
             <button
               type="button"
               onClick={() => switchMode('forgot')}
-              className="text-xs text-slate-400 hover:text-cyan-400 transition"
+              className="rounded-md px-1 py-2.5 text-xs text-slate-400 transition hover:text-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             >
               {t('forgotPassword')}
             </button>
@@ -216,7 +226,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={busy || (mode === 'forgot' && cooldown > 0)}
-          className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-60 text-slate-950 font-semibold py-2.5 rounded-xl transition"
+          className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-60 text-slate-950 font-semibold py-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
         >
           {submitLabel}
         </button>
@@ -226,7 +236,7 @@ export default function LoginPage() {
           onClick={() =>
             switchMode(mode === 'signup' ? 'signin' : mode === 'signin' ? 'signup' : 'signin')
           }
-          className="w-full text-xs text-slate-400 hover:text-cyan-400 transition"
+          className="w-full rounded-md py-2.5 text-xs text-slate-400 transition hover:text-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
         >
           {mode === 'signin'
             ? t('noAccount')

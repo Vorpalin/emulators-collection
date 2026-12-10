@@ -91,7 +91,7 @@ export default function ResetPasswordPage() {
   };
 
   const input =
-    'w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition';
+    'w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400 transition';
 
   return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
@@ -133,17 +133,19 @@ export default function ResetPasswordPage() {
                 type={showPassword ? 'text' : 'password'}
                 required
                 minLength={6}
+                id="new-password"
+                name="new-password"
                 autoComplete="new-password"
                 placeholder={t('newPassword')}
                 aria-label={t('newPassword')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className={`${input} pr-10`}
+                className={`${input} pr-12`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((visible) => !visible)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition"
+                className="absolute right-1 top-1/2 -translate-y-1/2 rounded-lg p-2.5 text-slate-400 transition hover:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                 aria-label={showPassword ? t('hidePassword') : t('showPassword')}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -154,6 +156,8 @@ export default function ResetPasswordPage() {
               type={showPassword ? 'text' : 'password'}
               required
               minLength={6}
+              id="confirm-password"
+              name="confirm-password"
               autoComplete="new-password"
               placeholder={t('confirmPassword')}
               aria-label={t('confirmPassword')}

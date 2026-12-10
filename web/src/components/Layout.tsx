@@ -48,21 +48,21 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 font-sans text-slate-100 selection:bg-cyan-400 selection:text-slate-950">
-      <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950/85 px-4 backdrop-blur-xl sm:px-6">
+      <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950 px-4 sm:px-6">
         <div className="mx-auto flex min-h-[72px] max-w-7xl items-center justify-between gap-4">
           <Link
             to="/"
             className="group flex min-w-0 items-center gap-3"
             aria-label="Emulators Collection home"
           >
-            <div className="rounded-xl bg-gradient-to-br from-cyan-400 to-violet-500 p-2.5 shadow-lg shadow-cyan-500/10 transition group-hover:rotate-3 group-hover:scale-105">
+            <div className="rounded-xl bg-gradient-to-br from-cyan-400 to-violet-500 p-2.5 shadow-lg shadow-cyan-500/10 motion-safe:transition motion-safe:group-hover:rotate-3 motion-safe:group-hover:scale-105">
               <Cpu className="h-5 w-5 text-slate-950" />
             </div>
             <div className="min-w-0">
               <span className="block truncate text-sm font-extrabold tracking-[0.12em] text-white sm:text-base">
                 EMULATORS <span className="text-cyan-300">COLLECTION</span>
               </span>
-              <span className="hidden text-[10px] font-medium uppercase tracking-[0.22em] text-slate-500 sm:block">
+              <span className="hidden text-[10px] font-medium uppercase tracking-[0.22em] text-slate-400 sm:block">
                 {t('playClassics')}
               </span>
             </div>
@@ -106,7 +106,7 @@ export default function Layout() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={t('github')}
-              className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-800 hover:text-white"
+              className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white"
             >
               <Github className="h-4 w-4" />
             </a>
@@ -179,7 +179,7 @@ export default function Layout() {
                 <option value="en">{t('english')}</option>
                 <option value="fr">{t('french')}</option>
               </select>
-              <span className="max-w-[70%] truncate text-xs text-slate-500">
+              <span className="max-w-[70%] truncate text-xs text-slate-400">
                 {username ?? user?.email}
               </span>
               <button
@@ -199,7 +199,7 @@ export default function Layout() {
       </main>
 
       <footer className="border-t border-slate-800/70 bg-slate-950 px-4 py-5 sm:px-6">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 text-xs text-slate-600 sm:flex-row">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 text-xs text-slate-400 sm:flex-row">
           <span>© {new Date().getFullYear()} Emulators Collection</span>
           <span className="flex items-center gap-1.5">
             {t('builtForRetro')} <ChevronRight className="h-3 w-3 text-cyan-500" /> React ·
