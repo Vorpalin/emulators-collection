@@ -78,7 +78,7 @@ export default function LibraryPage() {
             <p className="mt-3 max-w-xl text-sm leading-6 text-slate-400">
               {t('libraryDescription')}
             </p>
-            <div className="mt-5 flex flex-wrap gap-2 text-xs text-slate-500">
+            <div className="mt-5 flex flex-wrap gap-2 text-xs text-slate-400">
               <span className="rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-1.5">
                 {loading ? '…' : games.length} {games.length === 1 ? t('game') : t('games')}
               </span>
@@ -92,7 +92,7 @@ export default function LibraryPage() {
             onClick={() => setAdding((value) => !value)}
             aria-expanded={adding}
             aria-controls="add-game-form"
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/15 transition hover:-translate-y-0.5 hover:bg-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/15 transition motion-safe:hover:-translate-y-0.5 hover:bg-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
           >
             <Plus className="h-4 w-4" /> {adding ? t('closeUpload') : t('addGame')}
           </button>
@@ -123,7 +123,7 @@ export default function LibraryPage() {
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-white">{t('browseGames')}</h2>
-            <p className="mt-1 text-sm text-slate-500" role="status" aria-live="polite">
+            <p className="mt-1 text-sm text-slate-400" role="status" aria-live="polite">
               {loading
                 ? t('loadingCollection')
                 : deletingGameId
@@ -134,21 +134,21 @@ export default function LibraryPage() {
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <div className="relative min-w-0 sm:w-72">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="search"
                 placeholder={t('searchCollection')}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 aria-label={t('searchGames')}
-                className="w-full rounded-xl border border-slate-800 bg-slate-900 py-2.5 pl-10 pr-10 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/10"
+                className="w-full rounded-xl border border-slate-800 bg-slate-900 py-2.5 pl-10 pr-10 text-sm text-slate-100 outline-none transition placeholder:text-slate-400 focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/10"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label={t('clearSearch')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -241,19 +241,19 @@ export default function LibraryPage() {
             {Array.from({ length: 8 }, (_, index) => (
               <div
                 key={index}
-                className="h-56 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/70"
+                className="h-56 motion-safe:animate-pulse rounded-2xl border border-slate-800 bg-slate-900/70"
               />
             ))}
           </div>
         ) : filtered.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 px-6 py-16 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-slate-500">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-slate-400">
               <Search className="h-6 w-6" />
             </div>
             <h3 className="font-semibold text-slate-200">
               {games.length === 0 ? t('libraryWaiting') : t('noGamesFound')}
             </h3>
-            <p className="mx-auto mt-2 max-w-md text-sm text-slate-500">
+            <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
               {games.length === 0
                 ? t('addRomStart', { formats: ACCEPTED_EXTENSIONS.split(',').join(', ') })
                 : t('tryAnotherFilter')}
