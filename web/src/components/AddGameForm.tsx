@@ -78,7 +78,7 @@ export default function AddGameForm({ onSubmit, onCancel }: Props) {
   };
 
   const input =
-    'w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition';
+    'w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400 transition';
 
   return (
     <form
@@ -94,7 +94,7 @@ export default function AddGameForm({ onSubmit, onCancel }: Props) {
           onClick={onCancel}
           disabled={busy}
           aria-label={t('closeAddGame')}
-          className="rounded-lg p-1 text-slate-500 transition hover:bg-slate-800 hover:text-slate-300 disabled:opacity-50"
+          className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-300 disabled:opacity-50"
         >
           <X className="w-4 h-4" />
         </button>
@@ -168,7 +168,7 @@ export default function AddGameForm({ onSubmit, onCancel }: Props) {
         </div>
       </div>
 
-      <p id="rom-file-help" className="text-xs text-slate-500">
+      <p id="rom-file-help" className="text-xs text-slate-400">
         {t('acceptedFormats', { formats: ACCEPTED_EXTENSIONS.split(',').join(', ') })}
       </p>
 
