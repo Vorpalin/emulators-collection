@@ -43,10 +43,7 @@ export default function App() {
         fallback={<div role="status" aria-busy="true" className="min-h-screen bg-slate-950" />}
       >
         <Routes>
-          <Route
-            path="/login"
-            element={GUEST_MODE ? <Navigate to="/" replace /> : <LoginPage />}
-          />
+          <Route path="/login" element={GUEST_MODE ? <Navigate to="/" replace /> : <LoginPage />} />
           <Route
             path="/reset-password"
             element={GUEST_MODE ? <Navigate to="/" replace /> : <ResetPasswordPage />}
