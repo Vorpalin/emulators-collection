@@ -7,6 +7,7 @@ import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import UpdatePrompt from './components/UpdatePrompt';
+import { GUEST_MODE } from './lib/config';
 
 // The player (emulator session, audio, touch controls) is by far the heaviest screen:
 // load the routes on demand so the login page does not pay for it.
@@ -15,6 +16,9 @@ const PlayerPage = lazy(() => import('./pages/PlayerPage'));
 const ControlsPage = lazy(() => import('./pages/ControlsPage'));
 
 const isNative = Capacitor.isNativePlatform();
+
+/** Where unknown URLs land: the library when no login exists, the login page otherwise. */
+const entryRoute = GUEST_MODE ? '/' : '/login';
 
 /**
  * Main application component.
@@ -39,8 +43,11 @@ export default function App() {
         fallback={<div role="status" aria-busy="true" className="min-h-screen bg-slate-950" />}
       >
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/login" element={GUEST_MODE ? <Navigate to="/" replace /> : <LoginPage />} />
+          <Route
+            path="/reset-password"
+            element={GUEST_MODE ? <Navigate to="/" replace /> : <ResetPasswordPage />}
+          />
 
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
@@ -50,7 +57,7 @@ export default function App() {
             </Route>
           </Route>
 
-          <Route path="*" element={<Navigate to="/login" replace />} />
+          <Route path="*" element={<Navigate to={entryRoute} replace />} />
         </Routes>
       </Suspense>
     </>

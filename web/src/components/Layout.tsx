@@ -14,7 +14,7 @@ const tabClass = ({ isActive }: { isActive: boolean }) =>
   }`;
 
 export default function Layout() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, guest } = useAuth();
   const { username } = useProfile();
   const { theme, setTheme } = useTheme();
   const { language, setLanguage, t } = useI18n();
@@ -110,20 +110,24 @@ export default function Layout() {
             >
               <Github className="h-4 w-4" />
             </a>
-            <div className="h-6 w-px bg-slate-800" />
-            <div
-              className="max-w-[180px] truncate text-xs text-slate-400"
-              title={username ?? user?.email ?? undefined}
-            >
-              {username ?? user?.email}
-            </div>
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-            >
-              <LogOut className="h-3.5 w-3.5" /> {t('signOut')}
-            </button>
+            {!guest && (
+              <>
+                <div className="h-6 w-px bg-slate-800" />
+                <div
+                  className="max-w-[180px] truncate text-xs text-slate-400"
+                  title={username ?? user?.email ?? undefined}
+                >
+                  {username ?? user?.email}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                >
+                  <LogOut className="h-3.5 w-3.5" /> {t('signOut')}
+                </button>
+              </>
+            )}
           </div>
 
           <button
@@ -179,16 +183,20 @@ export default function Layout() {
                 <option value="en">{t('english')}</option>
                 <option value="fr">{t('french')}</option>
               </select>
-              <span className="max-w-[70%] truncate text-xs text-slate-400">
-                {username ?? user?.email}
-              </span>
-              <button
-                type="button"
-                onClick={() => void signOut()}
-                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-400 hover:bg-rose-500/10 hover:text-rose-300"
-              >
-                <LogOut className="h-3.5 w-3.5" /> {t('signOut')}
-              </button>
+              {!guest && (
+                <>
+                  <span className="max-w-[70%] truncate text-xs text-slate-400">
+                    {username ?? user?.email}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void signOut()}
+                    className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-400 hover:bg-rose-500/10 hover:text-rose-300"
+                  >
+                    <LogOut className="h-3.5 w-3.5" /> {t('signOut')}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         )}
