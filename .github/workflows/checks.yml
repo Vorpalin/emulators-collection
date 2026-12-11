@@ -128,11 +128,12 @@ jobs:
       - name: Build website
         env:
           VITE_BASE: ${{ vars.PAGES_BASE || format('/{0}/', github.event.repository.name) }}
+          VITE_GUEST_MODE: ${{ vars.VITE_GUEST_MODE }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'placeholder' }}
         run: |
           docker run --name site-build \
-            -e VITE_BASE -e VITE_SUPABASE_URL -e VITE_SUPABASE_ANON_KEY \
+            -e VITE_BASE -e VITE_GUEST_MODE -e VITE_SUPABASE_URL -e VITE_SUPABASE_ANON_KEY \
             emulator-collection:latest \
             sh -c 'npm --prefix web run build && cp web/dist/index.html web/dist/404.html'
           docker cp site-build:/src/web/dist ./site
