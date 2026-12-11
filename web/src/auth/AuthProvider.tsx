@@ -1,11 +1,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { GUEST_MODE, GUEST_USER_ID } from '../lib/config';
 
 /**
  * AuthState interface defines the shape of the authentication state.
  * @property user - The current user, or null if not authenticated.
  * @property loading - Whether the authentication state is being loaded.
+ * @property guest - Whether the site runs in guest mode (no login required).
  * @property signOut - A function to sign out the current user.
  */
 interface AuthState {
@@ -13,9 +15,20 @@ interface AuthState {
   user: User | null;
   /** Whether the authentication state is being loaded. */
   loading: boolean;
+  /** Whether the site runs in guest mode (no login required). */
+  guest: boolean;
   /** A function to sign out the current user. */
   signOut: () => Promise<void>;
 }
+
+/** The fixed user used when the site is built in guest mode. */
+const GUEST_USER = {
+  id: GUEST_USER_ID,
+  aud: 'guest',
+  app_metadata: {},
+  user_metadata: {},
+  created_at: new Date(0).toISOString(),
+} as User;
 
 const AuthContext = createContext<AuthState | null>(null);
 
@@ -26,9 +39,10 @@ const AuthContext = createContext<AuthState | null>(null);
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!GUEST_MODE);
 
   useEffect(() => {
+    if (GUEST_MODE) return;
     let active = true;
 
     supabase.auth
@@ -56,9 +70,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value: AuthState = {
-    user: session?.user ?? null,
+    user: GUEST_MODE ? GUEST_USER : (session?.user ?? null),
     loading,
+    guest: GUEST_MODE,
     signOut: async () => {
+      if (GUEST_MODE) return;
       await supabase.auth.signOut();
     },
   };

@@ -1,24 +1,41 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
+import { GUEST_MODE } from '../lib/config';
 import { SYSTEMS, type SystemId } from '../emulator/systems';
 import { localizeBindings, useLayoutMap } from '../emulator/keyboardLayout';
 import type { Settings } from '../types';
 
 const DEFAULTS: Settings = { key_bindings: {}, crt_filter: true, volume: 80 };
 
+/** localStorage key holding the settings when running in guest mode. */
+const GUEST_SETTINGS_KEY = 'emulators-collection:settings';
+
+function readGuestSettings(): Settings {
+  try {
+    const raw = localStorage.getItem(GUEST_SETTINGS_KEY);
+    if (raw) return { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Settings>) };
+  } catch (error) {
+    console.warn('Could not read the local settings:', error);
+  }
+  return DEFAULTS;
+}
+
 /**
  * A custom React hook for managing the user's settings.
+ * Settings are stored in Supabase, or in localStorage when the site runs in guest mode.
  * @returns An object containing the user's settings, a loading state, an update function, and functions to get default and current key bindings for a given system.
  */
 export function useSettings() {
   const { user } = useAuth();
-  const [settings, setSettings] = useState<Settings>(DEFAULTS);
-  const [loading, setLoading] = useState(true);
+  const [settings, setSettings] = useState<Settings>(() =>
+    GUEST_MODE ? readGuestSettings() : DEFAULTS,
+  );
+  const [loading, setLoading] = useState(!GUEST_MODE);
   const layout = useLayoutMap();
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || GUEST_MODE) return;
     let cancelled = false;
     supabase
       .from('user_settings')
@@ -34,10 +51,20 @@ export function useSettings() {
     };
   }, [user]);
 
+  useEffect(() => {
+    if (!GUEST_MODE) return;
+    try {
+      localStorage.setItem(GUEST_SETTINGS_KEY, JSON.stringify(settings));
+    } catch (error) {
+      console.warn('Could not save the local settings:', error);
+    }
+  }, [settings]);
+
   const update = useCallback(
     async (patch: Partial<Settings>): Promise<void> => {
       if (!user) return;
       setSettings((prev) => ({ ...prev, ...patch }));
+      if (GUEST_MODE) return;
       await supabase.from('user_settings').upsert({
         user_id: user.id,
         ...patch,
