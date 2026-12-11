@@ -20,6 +20,7 @@ import {
 import { loadLocalGame, loadRom } from '../hooks/useGames';
 import { loadBattery, saveBattery } from '../lib/batteryStore';
 import { useSettings } from '../hooks/useSettings';
+import { useWakeLock } from '../hooks/useWakeLock';
 import TouchControls, {
   COMPACT_LANDSCAPE_QUERY,
   useIsTouchDevice,
@@ -277,6 +278,25 @@ export default function PlayerPage() {
     }
   };
 
+  useWakeLock(status === 'playing' && !paused);
+
+  // Pause automatically when the tab is hidden: no point burning CPU and battery in the
+  // background. The game stays paused on return so the player resumes on purpose.
+  useEffect(() => {
+    if (status !== 'playing') return;
+
+    const onVisibilityChange = () => {
+      const s = sessionRef.current;
+      if (document.visibilityState === 'hidden' && s && !s.isPaused) {
+        s.pause();
+        setPaused(true);
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [status]);
+
   const pressAction = (actionId: string, pressed: boolean) =>
     sessionRef.current?.setActionPressed(actionId, pressed);
 
@@ -456,7 +476,7 @@ export default function PlayerPage() {
       }
     >
       <div className="col-span-full flex items-start justify-between gap-2">
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-400">
           {t('displayPerConsole', { console: system?.label ?? '' })}
         </p>
         <button
@@ -898,7 +918,7 @@ export default function PlayerPage() {
       </div>
 
       {!immersive && (
-        <p className="text-xs text-slate-500">{isTouch ? t('touchHelp') : t('keyboardHelp')}</p>
+        <p className="text-xs text-slate-400">{isTouch ? t('touchHelp') : t('keyboardHelp')}</p>
       )}
     </div>
   );

@@ -38,6 +38,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const resolved = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
     document.documentElement.dataset.theme = resolved;
     document.documentElement.style.colorScheme = resolved;
+    // Keep the browser UI (address bar, status bar) in step with the chosen theme.
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', resolved === 'light' ? '#f1f5f9' : '#020617');
     try {
       localStorage.setItem('emulators-theme', theme);
     } catch {

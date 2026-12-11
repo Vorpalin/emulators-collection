@@ -88,7 +88,7 @@ html[data-theme='light'] [class~='hover:text-white']:hover {
   color: #0f172a !important;
 }
 
-html[data-theme='light'] [class~='placeholder:text-slate-600']::placeholder,
+html[data-theme='light'] [class~='placeholder:text-slate-400']::placeholder,
 html[data-theme='light'] [class~='placeholder:text-slate-500']::placeholder {
   color: #64748b !important;
 }

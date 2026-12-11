@@ -61,7 +61,7 @@ export default function GameCard({
 
   return (
     <article
-      className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-black/20 ${accent.glow}`}
+      className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 transition duration-300 motion-safe:hover:-translate-y-1 hover:shadow-xl hover:shadow-black/20 ${accent.glow}`}
     >
       <div
         className={`relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br ${accent.gradient}`}
@@ -74,13 +74,13 @@ export default function GameCard({
             backgroundSize: '18px 18px',
           }}
         />
-        <div className="relative text-center transition duration-300 group-hover:scale-105">
+        <div className="relative text-center transition duration-300 motion-safe:group-hover:scale-105">
           <div
             className={`font-mono text-4xl font-black tracking-[0.2em] opacity-25 ${accent.label}`}
           >
             {system?.label?.toUpperCase() ?? 'ROM'}
           </div>
-          <div className="mt-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-500">
+          <div className="mt-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-400">
             {t('emulatorCollection')}
           </div>
         </div>
@@ -98,7 +98,7 @@ export default function GameCard({
             <Link
               to={`/play/${game.id}`}
               aria-label={`${t('playGame')} ${game.title}`}
-              className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:scale-105 hover:bg-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition motion-safe:hover:scale-105 hover:bg-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
               {t('playGame')}
@@ -112,7 +112,7 @@ export default function GameCard({
           <h3 className="truncate font-semibold text-slate-100" title={game.title}>
             {game.title}
           </h3>
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-400">
             <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t('added')} </span>
             <time dateTime={game.created_at}>
@@ -134,7 +134,7 @@ export default function GameCard({
             deleting ? t('deleting', { title: game.title }) : t('deleteGame', { title: game.title })
           }
           disabled={deleting}
-          className="shrink-0 rounded-lg p-2 text-slate-600 transition hover:bg-rose-500/10 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-wait disabled:opacity-50"
+          className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-wait disabled:opacity-50"
         >
           <Trash2 className={`h-4 w-4 ${deleting ? 'animate-pulse' : ''}`} />
         </button>

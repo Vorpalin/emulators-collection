@@ -122,7 +122,7 @@ export default function ControlsPage() {
       )}
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
           {t('chooseSystem')}
         </h2>
         <div
@@ -156,7 +156,7 @@ export default function ControlsPage() {
             <h2 className="font-semibold text-white">
               {system.label} {t('keyboardLayout')}
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-400">
               {system.actions.length} {t('actions')} · {t('clickKeyRemap')}
             </p>
           </div>
@@ -179,7 +179,7 @@ export default function ControlsPage() {
             className="mx-5 mt-5 flex items-center gap-3 rounded-xl border border-cyan-400/30 bg-cyan-400/10 p-3.5 text-sm text-cyan-200"
           >
             <span className="relative flex h-2.5 w-2.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75" />
+              <span className="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-cyan-400 opacity-75" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-cyan-400" />
             </span>
             {t('pressKeyFor')}{' '}
@@ -197,7 +197,7 @@ export default function ControlsPage() {
                 className={`flex items-center justify-between gap-3 rounded-xl border p-3 transition ${active ? 'border-cyan-400/40 bg-cyan-400/5' : 'border-slate-800 bg-slate-950/60 hover:border-slate-700'}`}
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-slate-500">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-slate-400">
                     <Keyboard className="h-4 w-4" />
                   </div>
                   <span className="truncate text-sm font-medium text-slate-300">
@@ -225,7 +225,7 @@ export default function ControlsPage() {
           })}
         </div>
         <div
-          className="flex items-center gap-2 border-t border-slate-800 px-5 py-3 text-xs text-slate-500"
+          className="flex items-center gap-2 border-t border-slate-800 px-5 py-3 text-xs text-slate-400"
           role="status"
           aria-live="polite"
         >
