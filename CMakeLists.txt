@@ -194,6 +194,20 @@ target_link_libraries(sega_psg
 )
 
 # ============================================================
+# Mega Drive VDP (315-5313, Mode 5)
+# ============================================================
+
+add_library(megadrive_vdp STATIC
+    src/emulators/ppu/megadrive_vdp/MegaDriveVDP.cc
+)
+
+target_link_libraries(megadrive_vdp
+    PUBLIC
+        emulator_options
+        nlohmann_json::nlohmann_json
+)
+
+# ============================================================
 # Sega Master System / Game Gear: console, bus, mapper and cartridge. Combined
 # with the Z80, VDP and PSG libraries above it forms the complete machine.
 # ============================================================

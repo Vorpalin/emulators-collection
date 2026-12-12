@@ -55,6 +55,13 @@ add_executable(sega_vdp_core sega_vdp/vdp_core.cc)
 target_link_libraries(sega_vdp_core PRIVATE sega_vdp)
 add_test(NAME sega_vdp.core COMMAND sega_vdp_core)
 
+# Mega Drive VDP: ports, memories, planes, window, sprites, priorities,
+# shadow/highlight, DMA, interrupts and timing, driven through the CPU-visible
+# ports (no downloaded files needed).
+add_executable(megadrive_vdp_core megadrive_vdp/vdp_core.cc)
+target_link_libraries(megadrive_vdp_core PRIVATE megadrive_vdp)
+add_test(NAME megadrive_vdp.core COMMAND megadrive_vdp_core)
+
 # Sega PSG: register protocol, tone/noise timing, volume curve, stereo and
 # sample rate (no downloaded files needed).
 add_executable(sega_psg_core sega_psg/psg_core.cc)
