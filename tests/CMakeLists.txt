@@ -44,6 +44,11 @@ add_test(NAME z80.core COMMAND z80_core)
 add_executable(z80_cpm_runner z80/z80_cpm_runner.cc)
 target_link_libraries(z80_cpm_runner PRIVATE z80)
 
+# Motorola 68000 core: one test per instruction (registers, memory, cycles)
+# from the SingleStepTests/m68000 suite, downloaded by tests/fetch_roms.sh.
+add_executable(m68000_sst m68000/m68000_sst.cc)
+target_link_libraries(m68000_sst PRIVATE m68000)
+
 # Sega VDP: Mode 4 rendering, ports, flags, interrupts and counters, driven
 # through the CPU-visible ports (no downloaded files needed).
 add_executable(sega_vdp_core sega_vdp/vdp_core.cc)
@@ -79,3 +84,4 @@ add_test(NAME battery.roundtrip COMMAND battery_roundtrip)
 
 include(${CMAKE_CURRENT_LIST_DIR}/RomTests.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/Z80Tests.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/M68000Tests.cmake)

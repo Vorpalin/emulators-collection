@@ -152,6 +152,20 @@ target_link_libraries(z80
 )
 
 # ============================================================
+# Motorola 68000 core (Sega Mega Drive main CPU)
+# ============================================================
+
+add_library(m68000 STATIC
+    src/emulators/cpu/M68000/M68000.cc
+)
+
+target_link_libraries(m68000
+    PUBLIC
+        emulator_options
+        nlohmann_json::nlohmann_json
+)
+
+# ============================================================
 # Sega VDP (Master System / Game Gear video chip)
 # ============================================================
 
