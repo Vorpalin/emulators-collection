@@ -228,6 +228,26 @@ target_link_libraries(mastersystem
 )
 
 # ============================================================
+# Sega Mega Drive / Genesis: bus and cartridge. Combined with the 68000, Z80,
+# VDP and PSG libraries it forms the machine (console and FM chip come next).
+# ============================================================
+
+add_library(megadrive STATIC
+    src/emulators/bus/megadrive_bus/MegaDriveBus.cc
+    src/emulators/cartridge/megadrive_cartridge/MegaDriveCartridge.cc
+)
+
+target_link_libraries(megadrive
+    PUBLIC
+        emulator_options
+        m68000
+        z80
+        megadrive_vdp
+        sega_psg
+        nlohmann_json::nlohmann_json
+)
+
+# ============================================================
 # NES
 # ============================================================
 

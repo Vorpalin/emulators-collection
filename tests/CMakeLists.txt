@@ -62,6 +62,13 @@ add_executable(megadrive_vdp_core megadrive_vdp/vdp_core.cc)
 target_link_libraries(megadrive_vdp_core PRIVATE megadrive_vdp)
 add_test(NAME megadrive_vdp.core COMMAND megadrive_vdp_core)
 
+# Mega Drive cartridge and bus: image formats, header, regions, battery RAM,
+# SSF2 mapper, memory map, Z80 arbitration and banking, VDP/PSG/FM ports and
+# controllers (no downloaded files needed).
+add_executable(megadrive_bus_core megadrive_bus/bus_core.cc)
+target_link_libraries(megadrive_bus_core PRIVATE megadrive)
+add_test(NAME megadrive.bus COMMAND megadrive_bus_core)
+
 # Sega PSG: register protocol, tone/noise timing, volume curve, stereo and
 # sample rate (no downloaded files needed).
 add_executable(sega_psg_core sega_psg/psg_core.cc)
