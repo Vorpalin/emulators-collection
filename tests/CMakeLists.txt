@@ -69,6 +69,13 @@ add_executable(megadrive_bus_core megadrive_bus/bus_core.cc)
 target_link_libraries(megadrive_bus_core PRIVATE megadrive)
 add_test(NAME megadrive.bus COMMAND megadrive_bus_core)
 
+# Mega Drive console end to end: a hand-assembled 68000 program drives the VDP,
+# DMA, PSG, Z80 and pad on the whole machine; picture, audio, save states and
+# battery RAM are checked (no downloaded files needed).
+add_executable(megadrive_console_core megadrive/console_core.cc)
+target_link_libraries(megadrive_console_core PRIVATE megadrive)
+add_test(NAME megadrive.console COMMAND megadrive_console_core)
+
 # Sega PSG: register protocol, tone/noise timing, volume curve, stereo and
 # sample rate (no downloaded files needed).
 add_executable(sega_psg_core sega_psg/psg_core.cc)
