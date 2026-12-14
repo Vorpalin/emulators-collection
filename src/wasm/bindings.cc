@@ -14,8 +14,8 @@
 #include "emulators/console/game_boy/GameBoy.hh"
 #include "emulators/console/game_gear/GameGear.hh"
 #include "emulators/console/master_system/MasterSystem.hh"
-#include "emulators/console/sega_mega_drive/SegaMegaDrive.hh"
 #include "emulators/console/nes/Nes.hh"
+#include "emulators/console/sega_mega_drive/SegaMegaDrive.hh"
 
 using namespace emscripten;
 
