@@ -322,6 +322,40 @@ function SegaButtons({
   );
 }
 
+/** Six-button Mega Drive pad, including the Mode switch used by six-button games. */
+function MegaDriveButtons({
+  compact = false,
+  ...props
+}: {
+  held: Held;
+  setAction: SetAction;
+  compact?: boolean;
+}) {
+  const size = compact ? 'w-10 h-10 text-sm' : 'w-12 h-12 text-base';
+  return (
+    <div className={compact ? 'space-y-2' : 'space-y-3'}>
+      <div className="flex justify-center gap-1">
+        {(['X', 'Y', 'Z'] as const).map((id) => (
+          <PadButton key={id} id={id} label={id} {...props} className={`rounded-full ${size}`} />
+        ))}
+      </div>
+      <div className="flex justify-center gap-1">
+        {(['A', 'B', 'C'] as const).map((id) => (
+          <PadButton key={id} id={id} label={id} {...props} className={`rounded-full ${size}`} />
+        ))}
+      </div>
+      <Pills
+        {...props}
+        compact={compact}
+        ids={[
+          { id: 'MODE', label: 'Mode' },
+          { id: 'START', label: 'Start' },
+        ]}
+      />
+    </div>
+  );
+}
+
 /**
  * AtariButtons component renders the buttons for an Atari-style controller.
  * @param props - The properties for the AtariButtons component.
@@ -477,7 +511,9 @@ export default function TouchControls({
     } else {
       left = <DPad {...props} />;
       right =
-        system.id === 'gameboy' || system.id === 'nes' ? (
+        system.id === 'megadrive' ? (
+          <MegaDriveButtons {...props} />
+        ) : system.id === 'gameboy' || system.id === 'nes' ? (
           <GameBoyButtons {...props} />
         ) : system.id === 'mastersystem' || system.id === 'gamegear' ? (
           <SegaButtons {...props} startLabel={system.id === 'gamegear' ? 'Start' : 'Pause'} />

@@ -305,6 +305,7 @@ if(EMSCRIPTEN)
             atari2600
             gameboy
             mastersystem
+            megadrive
             nes
     )
 

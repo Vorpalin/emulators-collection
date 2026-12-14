@@ -64,7 +64,7 @@ create table if not exists public.games (
   id          uuid primary key default gen_random_uuid(),
   owner_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
   title       text not null,
-  system      text not null check (system in ('chip8', 'atari2600', 'gameboy', 'nes', 'mastersystem', 'gamegear')),
+  system      text not null check (system in ('chip8', 'atari2600', 'gameboy', 'nes', 'mastersystem', 'gamegear', 'megadrive')),
   size_bytes  bigint,
   created_at  timestamptz not null default now()
 );
@@ -82,7 +82,7 @@ alter table public.games drop constraint if exists games_has_rom;
 -- before they were supported.
 alter table public.games drop constraint if exists games_system_check;
 alter table public.games add constraint games_system_check
-  check (system in ('chip8', 'atari2600', 'gameboy', 'nes', 'mastersystem', 'gamegear'));
+  check (system in ('chip8', 'atari2600', 'gameboy', 'nes', 'mastersystem', 'gamegear', 'megadrive'));
 
 alter table public.games enable row level security;
 

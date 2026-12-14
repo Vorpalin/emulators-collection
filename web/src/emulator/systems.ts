@@ -1,4 +1,4 @@
-export type SystemId = 'chip8' | 'atari2600' | 'gameboy' | 'nes' | 'mastersystem' | 'gamegear';
+export type SystemId = 'chip8' | 'atari2600' | 'gameboy' | 'nes' | 'mastersystem' | 'gamegear' | 'megadrive';
 
 /**
  * Defines the structure of an action within a system, including its unique identifier, display label, and associated key code.
@@ -173,6 +173,41 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
       A: 'KeyA',
       B: 'KeyB',
       START: 'Enter',
+    },
+  },
+  megadrive: {
+    id: 'megadrive',
+    label: 'Sega Mega Drive',
+    extensions: ['.md', '.gen', '.bin', '.smd'],
+    // The Mega Drive's active display is 4:3 in both 256- and 320-pixel modes.
+    displayAspect: 4 / 3,
+    actions: [
+      { id: 'RIGHT', label: 'Right', key: 0 },
+      { id: 'LEFT', label: 'Left', key: 1 },
+      { id: 'UP', label: 'Up', key: 2 },
+      { id: 'DOWN', label: 'Down', key: 3 },
+      { id: 'A', label: 'A', key: 4 },
+      { id: 'B', label: 'B', key: 5 },
+      { id: 'C', label: 'C', key: 6 },
+      { id: 'START', label: 'Start', key: 7 },
+      { id: 'X', label: 'X', key: 8 },
+      { id: 'Y', label: 'Y', key: 9 },
+      { id: 'Z', label: 'Z', key: 10 },
+      { id: 'MODE', label: 'Mode', key: 11 },
+    ],
+    defaultBindings: {
+      RIGHT: 'ArrowRight',
+      LEFT: 'ArrowLeft',
+      UP: 'ArrowUp',
+      DOWN: 'ArrowDown',
+      A: 'KeyA',
+      B: 'KeyS',
+      C: 'KeyD',
+      START: 'Enter',
+      X: 'KeyQ',
+      Y: 'KeyW',
+      Z: 'KeyE',
+      MODE: 'ShiftRight',
     },
   },
   gamegear: {

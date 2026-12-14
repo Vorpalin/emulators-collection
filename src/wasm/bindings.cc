@@ -14,6 +14,7 @@
 #include "emulators/console/game_boy/GameBoy.hh"
 #include "emulators/console/game_gear/GameGear.hh"
 #include "emulators/console/master_system/MasterSystem.hh"
+#include "emulators/console/sega_mega_drive/SegaMegaDrive.hh"
 #include "emulators/console/nes/Nes.hh"
 
 using namespace emscripten;
@@ -68,6 +69,7 @@ std::vector<uint8_t> toBytes(const val& data) {
  * - `"nes"`: Nintendo Entertainment System.
  * - `"mastersystem"`: Sega Master System.
  * - `"gamegear"`: Sega Game Gear.
+ * - `"megadrive"`: Sega Mega Drive / Genesis.
  *
  * @note The pointers returned by framebufferPtr() and audioPtr() are
  *       addresses in the WebAssembly linear memory. They must be interpreted
@@ -113,6 +115,8 @@ class EmulatorWrapper {
       console = std::make_unique<MasterSystem>();
     } else if (type == "gamegear") {
       console = std::make_unique<GameGear>();
+    } else if (type == "megadrive") {
+      console = std::make_unique<SegaMegaDrive>();
     } else {
       return false;
     }

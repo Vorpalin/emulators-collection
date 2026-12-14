@@ -61,6 +61,19 @@ export const GAMEPAD_MAPPINGS: Record<SystemId, PadMapping> = {
       START: [9], // Pause
     },
   },
+  megadrive: {
+    directions: GB_LIKE_DIRECTIONS,
+    buttons: {
+      A: [0],
+      B: [1],
+      C: [2],
+      X: [4],
+      Y: [3],
+      Z: [5],
+      MODE: [8],
+      START: [9],
+    },
+  },
   gamegear: {
     directions: GB_LIKE_DIRECTIONS,
     buttons: {
