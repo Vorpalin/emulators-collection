@@ -4,6 +4,8 @@
 // while the 68000 counts frame interrupts in RAM. The checks then look at the
 // picture, the audio, the state and the save/load round trip.
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -61,7 +63,7 @@ class Asm {
 };
 
 constexpr uint32_t kVdpData = 0xC00000, kVdpCtrl = 0xC00004, kPsg = 0xC00011;
-constexpr std::size_t kEntry = 0x200, kHandler = 0x400, kDmaData = 0x3F0;
+constexpr std::size_t kEntry = 0x200, kHandler = 0x800, kDmaData = 0x7F0;
 
 void put(std::vector<uint8_t> &rom, std::size_t off, const char *s) {
   std::memcpy(&rom[off], s, std::strlen(s));
@@ -73,9 +75,12 @@ void put32(std::vector<uint8_t> &rom, std::size_t off, uint32_t v) {
         static_cast<uint8_t>(v >> (24 - 8 * i));
 }
 
-// Builds the test ROM. `battery` adds a header SRAM range and a write to it.
-std::vector<uint8_t> buildRom(const char *region, bool battery) {
-  std::vector<uint8_t> rom(0x800, 0);
+// Builds the test ROM. `battery` adds a header SRAM range and a write to it,
+// `psg` plays a PSG tone and `fm` programs a YM2612 tone (through the Z80 area
+// of the 68000 map, while it holds the Z80 bus).
+std::vector<uint8_t> buildRom(const char *region, bool battery, bool psg = true,
+                              bool fm = false) {
+  std::vector<uint8_t> rom(0x1000, 0);
   std::memset(&rom[0x100], ' ', 0x100);
   put(rom, 0x100, "SEGA MEGA DRIVE ");
   put(rom, 0x120, "E2E TEST");
@@ -109,21 +114,33 @@ std::vector<uint8_t> buildRom(const char *region, bool battery) {
   for (int i = 0; i < 8; ++i) a.moveL(0x11111111, kVdpData);
   a.moveL(0x40000003, kVdpCtrl);
   a.moveW(0x0001, kVdpData);
-  // DMA of one word from ROM (0x3F0) to CRAM colour 2.
+  // DMA of one word from ROM (0x7F0) to CRAM colour 2.
   a.moveW(0x8174, kVdpCtrl);  // DMA enable on top of the above
   a.moveW(0x9301, kVdpCtrl);  // length low = 1
   a.moveW(0x9400, kVdpCtrl);
-  a.moveW(0x95F8, kVdpCtrl);  // source = 0x3F0 / 2
-  a.moveW(0x9601, kVdpCtrl);
+  a.moveW(0x95F8, kVdpCtrl);  // source = 0x7F0 / 2
+  a.moveW(0x9603, kVdpCtrl);
   a.moveW(0x9700, kVdpCtrl);  // memory-to-VDP
   a.moveL(0xC0040080, kVdpCtrl);
   // PSG: channel 0 tone, full volume.
-  a.moveB(0x8E, kPsg);
-  a.moveB(0x0F, kPsg);
-  a.moveB(0x90, kPsg);
+  if (psg) {
+    a.moveB(0x8E, kPsg);
+    a.moveB(0x0F, kPsg);
+    a.moveB(0x90, kPsg);
+  }
   // Z80 program: IM 1; EI; JR $ at 0 and, at 0x38, an interrupt handler that
   // increments the byte at 0x0101 and then spins.
   a.moveW(0x0100, 0xA11100);  // bus request
+  if (fm) {
+    // YM2612 channel 0: algorithm 7, operator 4 audible at about 1 kHz.
+    const uint8_t ym[][2] = {{0xB0, 0x07}, {0xB4, 0xC0}, {0x3C, 0x01},
+                             {0x4C, 0x00}, {0x5C, 0x1F}, {0xA4, 0x2C},
+                             {0xA0, 0xCE}, {0x28, 0xF0}};
+    for (const auto &r : ym) {
+      a.moveB(r[0], 0xA04000);
+      a.moveB(r[1], 0xA04001);
+    }
+  }
   const uint8_t z80Main[] = {0xED, 0x56, 0xFB, 0x18, 0xFE};
   const uint8_t z80Irq[] = {0x21, 0x01, 0x01, 0x34, 0x18, 0xFE};
   for (std::size_t i = 0; i < sizeof z80Main; ++i)
@@ -214,6 +231,49 @@ void testBoot() {
   for (std::size_t i = 0; i < c.audioFrameCount() * 2; ++i)
     sound = sound || c.audioSamples()[i] != 0.0f;
   CHECK(sound);
+}
+
+void testFm() {
+  // FM tone alone: a full-scale channel peaks around 0.25.
+  SegaMegaDrive c;
+  CHECK(run(c, buildRom("U", false, false, true)));
+  for (int i = 0; i < 3; ++i) c.stepFrame();
+  const auto s = state(c);
+  CHECK(s["ym"]["ch"][0]["fnum"].get<int>() == 1230);
+  CHECK(s["ym"]["ch"][0]["alg"].get<int>() == 7);
+  CHECK(s["ym"]["op"][0][3]["keyOn"].get<bool>());
+  CHECK(s["ym"]["op"][0][3]["volume"].get<int>() == 0);
+  float peak = 0;
+  for (std::size_t i = 0; i < c.audioFrameCount() * 2; ++i)
+    peak = std::max(peak, std::fabs(c.audioSamples()[i]));
+  CHECK(peak > 0.2f && peak <= 0.26f);
+
+  // Nothing programmed, no PSG: silence.
+  SegaMegaDrive q;
+  CHECK(run(q, buildRom("U", false, false, false)));
+  for (int i = 0; i < 3; ++i) q.stepFrame();
+  float quiet = 0;
+  for (std::size_t i = 0; i < q.audioFrameCount() * 2; ++i)
+    quiet = std::max(quiet, std::fabs(q.audioSamples()[i]));
+  CHECK(quiet == 0.0f);
+
+  // FM and PSG are mixed (the sum never exceeds full scale).
+  SegaMegaDrive both;
+  CHECK(run(both, buildRom("U", false, true, true)));
+  for (int i = 0; i < 3; ++i) both.stepFrame();
+  float mix = 0;
+  for (std::size_t i = 0; i < both.audioFrameCount() * 2; ++i)
+    mix = std::max(mix, std::fabs(both.audioSamples()[i]));
+  CHECK(mix > peak && mix <= 1.0f);
+
+  // The FM registers survive a state round trip.
+  const std::string saved = c.saveState();
+  c.stepFrame();
+  const std::string expected = c.saveState();
+  c.stepFrame();
+  CHECK(c.loadState(saved));
+  c.stepFrame();
+  CHECK(c.saveState() == expected);
 }
 
 void testPad() {
@@ -331,6 +391,7 @@ void testRegion() {
 
 int main() {
   testBoot();
+  testFm();
   testPad();
   testPalAndReset();
   testStateRoundTrip();
