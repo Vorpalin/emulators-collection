@@ -76,6 +76,13 @@ add_executable(megadrive_console_core megadrive/console_core.cc)
 target_link_libraries(megadrive_console_core PRIVATE megadrive)
 add_test(NAME megadrive.console COMMAND megadrive_console_core)
 
+# Yamaha YM2612: register protocol, pitch, levels, algorithms, feedback,
+# envelopes, LFO, panning, DAC, timers, channel 3 special mode and resampling
+# (no downloaded files needed).
+add_executable(ym2612_core ym2612/ym_core.cc)
+target_link_libraries(ym2612_core PRIVATE megadrive)
+add_test(NAME ym2612.core COMMAND ym2612_core)
+
 # Sega PSG: register protocol, tone/noise timing, volume curve, stereo and
 # sample rate (no downloaded files needed).
 add_executable(sega_psg_core sega_psg/psg_core.cc)

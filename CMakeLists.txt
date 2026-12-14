@@ -228,12 +228,14 @@ target_link_libraries(mastersystem
 )
 
 # ============================================================
-# Sega Mega Drive / Genesis: console, bus and cartridge. Combined with the
-# 68000, Z80, VDP and PSG libraries it forms the complete machine.
+# Sega Mega Drive / Genesis: console, bus, cartridge and YM2612 FM chip.
+# Combined with the 68000, Z80, VDP and PSG libraries it forms the complete
+# machine.
 # ============================================================
 
 add_library(megadrive STATIC
     src/emulators/console/sega_mega_drive/SegaMegaDrive.cc
+    src/emulators/audio/ym2612/YM2612.cc
     src/emulators/bus/megadrive_bus/MegaDriveBus.cc
     src/emulators/cartridge/megadrive_cartridge/MegaDriveCartridge.cc
 )
