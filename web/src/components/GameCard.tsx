@@ -92,7 +92,7 @@ export default function GameCard({
             <div className="arcade-cartridge-label">
               <span className="arcade-cartridge-index">EC / {game.system.toUpperCase()}</span>
               <strong>{system?.label?.toUpperCase() ?? 'ROM'}</strong>
-              <span className="arcade-cartridge-edition">{t('emulatorCollection')}</span>
+              <span className="arcade-cartridge-edition">EMULATORS COLLECTION</span>
             </div>
             <div className="arcade-cartridge-teeth">
               <i />
