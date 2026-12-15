@@ -21,6 +21,8 @@ import { loadLocalGame, loadRom } from '../hooks/useGames';
 import { loadBattery, saveBattery } from '../lib/batteryStore';
 import { useSettings } from '../hooks/useSettings';
 import { useWakeLock } from '../hooks/useWakeLock';
+import ControllerLayout from '../components/ControllerLayout';
+import { useKeyLabel } from '../emulator/keyboardLayout';
 import TouchControls, {
   COMPACT_LANDSCAPE_QUERY,
   useIsTouchDevice,
@@ -50,6 +52,7 @@ export default function PlayerPage() {
   const immersive = isTouch && compactLandscape;
   const gamepad = useGamepadName();
   const { t } = useI18n();
+  const keyLabel = useKeyLabel();
 
   const [game, setGame] = useState<Game | null>(null);
   const [rom, setRom] = useState<Uint8Array | null>(null);
@@ -68,6 +71,8 @@ export default function PlayerPage() {
   const [stateLoading, setStateLoading] = useState(false);
   const [stateMessage, setStateMessage] = useState<string | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const [desktopControllerOpen, setDesktopControllerOpen] = useState(false);
+  const [desktopPressedActions, setDesktopPressedActions] = useState<string[]>([]);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -860,6 +865,20 @@ export default function PlayerPage() {
           </div>
 
           <div className="flex items-center gap-3">
+            {!isTouch && (
+              <button
+                type="button"
+                onClick={() => setDesktopControllerOpen((open) => !open)}
+                aria-expanded={desktopControllerOpen}
+                aria-label={t('toggleOnScreenController')}
+                title={t('toggleOnScreenController')}
+                disabled={!playing}
+                className={`inline-flex items-center gap-1.5 rounded-lg border border-violet-500/40 text-xs text-violet-300 disabled:opacity-40 ${immersive ? 'p-1.5' : 'px-2.5 py-1.5'}`}
+              >
+                <Gamepad2 className="w-4 h-4" />
+                <span className="hidden sm:inline">{t('onScreenController')}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setDisplayOptionsOpen((v) => !v)}
@@ -915,6 +934,31 @@ export default function PlayerPage() {
             )}
           </div>
         </div>
+
+        {!isTouch && desktopControllerOpen && playing && !paused && system && (
+          <section className="border-t border-slate-800 bg-slate-900/70 p-4">
+            <ControllerLayout
+              system={system}
+              bindings={bindingsFor(game!.system)}
+              keyLabel={keyLabel}
+              title={t('onScreenController')}
+              hint={t('controllerPlayHint')}
+              pressedLabel={t('controllerPressed')}
+              layoutLabel={t('controllerKeyboardLayout')}
+              activeActions={desktopPressedActions}
+              onActionPress={(actionId) => {
+                setDesktopPressedActions((current) =>
+                  current.includes(actionId) ? current : [...current, actionId],
+                );
+                pressAction(actionId, true);
+              }}
+              onActionRelease={(actionId) => {
+                setDesktopPressedActions((current) => current.filter((id) => id !== actionId));
+                pressAction(actionId, false);
+              }}
+            />
+          </section>
+        )}
       </div>
 
       {!immersive && (
