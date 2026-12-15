@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Gamepad2, RotateCcw, Keyboard, CheckCircle2, AlertCircle, Plus, X } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 import { SYSTEM_LIST, SYSTEMS, type SystemId } from '../emulator/systems';
@@ -20,6 +20,28 @@ export default function ControlsPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
+  const [testedActions, setTestedActions] = useState<string[]>([]);
+
+  const findActionForCode = (code: string) =>
+    system.actions.find((action) => (bindings[action.id] ?? []).includes(code));
+
+  const handleTestKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const action = findActionForCode(event.code);
+    if (!action) return;
+    event.preventDefault();
+    if (!event.repeat) {
+      setTestedActions((current) =>
+        current.includes(action.id) ? current : [...current, action.id],
+      );
+    }
+  };
+
+  const handleTestKeyUp = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const action = findActionForCode(event.code);
+    if (!action) return;
+    event.preventDefault();
+    setTestedActions((current) => current.filter((id) => id !== action.id));
+  };
 
   const system = SYSTEMS[systemId];
   const bindings = bindingsFor(systemId);
@@ -114,9 +136,43 @@ export default function ControlsPage() {
         <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t('chooseSystem')}>
           {SYSTEM_LIST.map((item) => (
             <button key={item.id} type="button" onClick={() => {
-              setSystemId(item.id); setListening(null); setSaveError(null); setSaved(false); setSaveNotice(null);
+              setSystemId(item.id); setListening(null); setTestedActions([]); setSaveError(null); setSaved(false); setSaveNotice(null);
             }} aria-pressed={systemId === item.id} className={systemButton(systemId === item.id)}>{item.label}</button>
           ))}
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
+        <div>
+          <h2 className="font-semibold text-white">{t('testKeyboard')}</h2>
+          <p className="mt-1 text-xs text-slate-400">{t('pressKeysToTest')}</p>
+        </div>
+        <div
+          role="group"
+          aria-label={t('testKeyboard')}
+          tabIndex={0}
+          onKeyDown={handleTestKeyDown}
+          onKeyUp={handleTestKeyUp}
+          onBlur={() => setTestedActions([])}
+          className="min-h-24 rounded-xl border border-dashed border-slate-700 bg-slate-950/60 p-4 outline-none transition focus-visible:border-cyan-400 focus-visible:ring-2 focus-visible:ring-cyan-400/30"
+        >
+          <div className="flex flex-wrap gap-2">
+            {system.actions.map((action) => {
+              const active = testedActions.includes(action.id);
+              return (
+                <span
+                  key={action.id}
+                  className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${
+                    active
+                      ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-300'
+                      : 'border-slate-800 bg-slate-900 text-slate-500'
+                  }`}
+                >
+                  {action.label}
+                </span>
+              );
+            })}
+          </div>
         </div>
       </section>
 
