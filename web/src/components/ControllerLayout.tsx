@@ -50,10 +50,10 @@ function Control({ id, label, bindings, keyLabel, active, onPress, onRelease }: 
           <span
             key={code}
             className={
-              'rounded border px-1 py-0.5 text-[10px] font-mono transition ' +
+              'rounded-md border px-1.5 py-1 text-[11px] font-mono font-bold transition-all duration-100 ' +
               (active
-                ? 'border-emerald-300 bg-emerald-300/20 text-emerald-100 shadow-sm shadow-emerald-400/20'
-                : 'border-slate-700 bg-slate-900/70 text-cyan-300')
+                ? 'scale-105 border-emerald-200 bg-emerald-400 text-slate-950 shadow-[0_0_12px_rgba(52,211,153,0.85)] ring-2 ring-emerald-300/60'
+                : 'border-slate-600 bg-slate-950 text-cyan-300')
             }
           >
             {keyLabel(code)}
