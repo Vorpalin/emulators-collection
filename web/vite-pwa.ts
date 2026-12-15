@@ -14,7 +14,7 @@ export function pwaPlugin() {
     manifest: {
       name: 'Emulators Collection',
       short_name: 'Emulators',
-      description: 'La mémoire vivante du jeu vidéo — A living archive of classic gaming.',
+      description: 'La mémoire vivante du jeu vidéo — A living archive of gaming.',
       theme_color: '#07131f',
       background_color: '#07131f',
       display: 'standalone',
