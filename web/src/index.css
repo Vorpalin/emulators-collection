@@ -795,3 +795,13 @@ html[data-theme='light'] input,
 html[data-theme='light'] select {
   color-scheme: light;
 }
+
+
+/* Light theme: keep the hardware archive's specimen annotation legible. */
+html[data-theme='light'] .arcade-specimen-caption {
+  color: #475569 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+html[data-theme='light'] .arcade-specimen-caption strong {
+  color: #0e7490 !important;
+}
