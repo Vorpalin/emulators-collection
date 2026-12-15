@@ -9,6 +9,8 @@ interface Props {
   hint: string;
   pressedLabel: string;
   layoutLabel: string;
+  onActionPress: (actionId: string) => void;
+  onActionRelease: (actionId: string) => void;
 }
 
 interface ControlProps {
@@ -17,17 +19,27 @@ interface ControlProps {
   bindings: Record<string, string[]>;
   keyLabel: (code: string) => string;
   active: boolean;
+  onPress: () => void;
+  onRelease: () => void;
 }
 
-function Control({ id, label, bindings, keyLabel, active }: ControlProps) {
+function Control({ id, label, bindings, keyLabel, active, onPress, onRelease }: ControlProps) {
   const keys = bindings[id] ?? [];
   const stateClass = active
     ? 'border-emerald-400 bg-emerald-400/20 text-emerald-200 shadow-lg shadow-emerald-500/10'
     : 'border-slate-700 bg-slate-800 text-slate-200';
 
   return (
-    <div
-      className={'flex min-w-12 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 transition ' + stateClass}
+    <button
+      type="button"
+      onPointerDown={(event) => { event.preventDefault(); onPress(); }}
+      onPointerUp={onRelease}
+      onPointerLeave={onRelease}
+      onPointerCancel={onRelease}
+      onBlur={onRelease}
+      onKeyDown={(event) => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); onPress(); } }}
+      onKeyUp={(event) => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); onRelease(); } }}
+      className={'flex min-w-12 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ' + stateClass}
       title={id + ': ' + (keys.map(keyLabel).join(' / ') || '—')}
       aria-label={(label ?? id) + ': ' + (keys.map(keyLabel).join(', ') || 'unassigned')}
     >
@@ -35,7 +47,7 @@ function Control({ id, label, bindings, keyLabel, active }: ControlProps) {
       <span className="max-w-20 truncate text-[10px] font-mono text-cyan-300">
         {keys.length ? keys.map(keyLabel).join(' · ') : '—'}
       </span>
-    </div>
+    </button>
   );
 }
 
@@ -48,6 +60,8 @@ export default function ControllerLayout({
   hint,
   pressedLabel,
   layoutLabel,
+  onActionPress,
+  onActionRelease,
 }: Props) {
   const control = (id: string, label?: string) => (
     <Control
@@ -57,6 +71,8 @@ export default function ControllerLayout({
       bindings={bindings}
       keyLabel={keyLabel}
       active={activeActions.includes(id)}
+      onPress={() => onActionPress(id)}
+      onRelease={() => onActionRelease(id)}
     />
   );
 
