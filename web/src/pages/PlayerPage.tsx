@@ -738,7 +738,7 @@ export default function PlayerPage() {
               onAction={pressAction}
             >
               <div
-                className={`relative flex items-center justify-center bg-black ${
+                className={`arcade-screen relative flex items-center justify-center bg-black ${
                   immersive
                     ? 'p-1'
                     : `p-3 sm:p-4 ${
