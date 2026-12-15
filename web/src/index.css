@@ -245,3 +245,10 @@ html[data-theme='light'] article[data-arcade-system]{background:linear-gradient(
 html[data-theme='light'] .arcade-player{background:#111827!important}
 @media(max-width:640px){.arcade-hero{border-radius:1.35rem!important}article[data-arcade-system]>div:first-child{min-height:148px}}
 @media(prefers-reduced-motion:reduce){button,a,article{transition-duration:.01ms!important}}
+
+[data-arcade-system] button[aria-pressed="true"]{background:var(--arcade-accent)!important;color:#111522!important;border-color:var(--arcade-accent)!important;box-shadow:0 0 22px var(--arcade-glow)}
+[data-arcade-system] section{border-color:rgba(var(--arcade-accent-rgb),.2)}
+.arcade-screen{border-color:rgba(var(--arcade-accent-rgb),.62)!important;box-shadow:0 0 0 5px rgba(var(--arcade-accent-rgb),.08),0 0 38px var(--arcade-glow),inset 0 0 24px rgba(0,0,0,.4)}
+[data-arcade-system="gameboy"] .arcade-screen{border-color:#9bb56c!important;box-shadow:0 0 0 5px rgba(182,227,93,.12),0 0 34px rgba(182,227,93,.18)}
+[data-arcade-system="atari2600"] .arcade-screen{border-color:#bd8540!important}
+[data-arcade-system="nes"] .arcade-screen{border-color:#d94b62!important}
