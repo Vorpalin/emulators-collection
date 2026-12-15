@@ -84,7 +84,7 @@ export default function LibraryPage() {
         <div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div className="max-w-2xl">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-300">
-              <Sparkles className="h-3.5 w-3.5" /> {t('retroCollection')}
+              <Sparkles className="h-3.5 w-3.5" /> {t('Collection')}
             </div>
             <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
               {t('gameLibrary')}

@@ -42,7 +42,7 @@ const messages: Record<Language, Record<string, string>> = {
     english: 'English',
     french: 'Français',
     github: 'View project on GitHub',
-    retroCollection: 'Your retro collection',
+    Collection: 'Your collection',
     gameLibrary: 'Game library',
     libraryDescription:
       'Your personal collection, ready to play. Add your own ROMs and launch them directly in your browser.',
@@ -249,7 +249,7 @@ const messages: Record<Language, Record<string, string>> = {
     english: 'English',
     french: 'Français',
     github: 'Voir le projet sur GitHub',
-    retroCollection: 'Votre collection rétro',
+    Collection: 'Votre collection',
     gameLibrary: 'Bibliothèque de jeux',
     libraryDescription:
       'Votre collection personnelle, prête à jouer. Ajoutez vos propres ROM et lancez-les directement dans votre navigateur.',
