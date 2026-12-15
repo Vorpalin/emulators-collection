@@ -6,7 +6,6 @@ import {
   Sparkles,
   X,
   SlidersHorizontal,
-  Cpu,
   Gamepad2,
 } from 'lucide-react';
 import AddGameForm from '../components/AddGameForm';
@@ -19,7 +18,7 @@ import { useI18n } from '../i18n/I18nProvider';
 type SortMode = 'recent' | 'oldest' | 'az' | 'za';
 
 export default function LibraryPage() {
-  const { games, loading, error, add, remove } = useGames();
+  const { games, loading, error, add, rename, remove } = useGames();
   const { t } = useI18n();
   const [filter, setFilter] = useState<SystemId | 'all'>('all');
   const [query, setQuery] = useState('');
@@ -45,6 +44,20 @@ export default function LibraryPage() {
         return sort === 'oldest' ? dateA - dateB : dateB - dateA;
       });
   }, [games, filter, query, sort]);
+
+  const onRename = (game: Game) => {
+    const nextTitle = window.prompt(t('renameGamePrompt'), game.title);
+    if (nextTitle === null || nextTitle.trim() === game.title) return;
+    if (!nextTitle.trim()) {
+      setActionError(t('renameGameEmpty'));
+      return;
+    }
+    setActionError(null);
+    setDeleteMessage(null);
+    rename(game, nextTitle).catch((err) =>
+      setActionError(err instanceof Error ? err.message : String(err)),
+    );
+  };
 
   const onDelete = (game: Game) => {
     if (deletingGameId) return;
@@ -320,6 +333,7 @@ export default function LibraryPage() {
                 key={game.id}
                 game={game}
                 onDelete={onDelete}
+                onRename={onRename}
                 deleting={deletingGameId === game.id}
               />
             ))}
