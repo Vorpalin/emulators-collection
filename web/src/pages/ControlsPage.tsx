@@ -187,6 +187,13 @@ export default function ControlsPage() {
       </section>
 
       <div
+        tabIndex={0}
+        role="group"
+        aria-label={t('testKeyboard')}
+        className="rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+        onPointerDownCapture={(event) => {
+          if (event.button === 0) event.currentTarget.focus();
+        }}
         onKeyDown={handleTestKeyDown}
         onKeyUp={handleTestKeyUp}
         onBlur={(event) => {
