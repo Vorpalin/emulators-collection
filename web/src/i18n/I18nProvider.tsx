@@ -235,7 +235,7 @@ const messages: Record<Language, Record<string, string>> = {
     signOut: 'Déconnexion',
     directionalPad: 'Croix directionnelle',
     gameScreen: 'Écran de {title}',
-    playClassics: 'La mémoire vivante du jeu vidéo rétro',
+    playClassics: 'La mémoire vivante du jeu vidéo',
     mainNavigation: 'Navigation principale',
     mobileNavigation: 'Navigation mobile',
     openMenu: 'Ouvrir le menu',
