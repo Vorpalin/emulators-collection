@@ -134,16 +134,18 @@ int main() {
   std::printf("== HBlank HDMA\n");
   Expect("HDMA5 right after start", hb.getBus().read(0xC000) & 0x80, 0x00);
   Expect("HDMA5 when finished", hb.getBus().read(0xC001), 0xFF);
-  Expect("first byte copied", hb.getBus().read(0xC002), 0x10);
-  Expect("last byte copied", hb.getBus().read(0xC003), 0x2F);
+  // Inspect VRAM through the PPU state: CPU reads are intentionally blocked
+  // during Mode 3 and can otherwise make a successful DMA look like 0xFF.
+  const auto hbState = hb.getBus().getState();
+  Expect("first byte copied", hbState.ppu.vram[0x1000], 0x10);
+  Expect("last byte copied", hbState.ppu.vram[0x101F], 0x2F);
 
   // A block started by the PPU's HBlank callback must stall the CPU during the
   // same bus step. Otherwise the next CPU instruction runs before the queued
   // eight-M-cycle DMA stall is consumed.
-  for (uint16_t i = 0; i < 16; ++i)
-    hb.getBus().write(static_cast<uint16_t>(0xC100 + i),
-                      static_cast<uint8_t>(0xA0 + i));
   auto dmaState = hb.getBus().getState();
+  for (uint16_t i = 0; i < 16; ++i)
+    dmaState.wram[0x100 + i] = static_cast<uint8_t>(0xA0 + i);
   dmaState.ppu.regs.setMode(PixelTransfer);
   dmaState.ppu.regs.ly = 0;
   dmaState.ppu.dotCounter = 170;  // next 12 dots enter HBlank
@@ -155,7 +157,9 @@ int main() {
   const uint32_t hblankStepCycles = hb.getBus().step();
   std::printf("== HBlank DMA stall timing\n");
   Expect("callback stall included in same step", hblankStepCycles, 44);
-  Expect("callback DMA copied first byte", hb.getBus().read(0x9000), 0xA0);
+  const auto callbackState = hb.getBus().getState();
+  Expect("callback DMA copied first byte", callbackState.ppu.vram[0x0100],
+         0xA0);
 
   // --- OAM DMA: incremental transfer and CPU bus restriction ---------------
   Bytes oam;

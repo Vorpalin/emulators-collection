@@ -89,7 +89,8 @@ void testStatInterruptUsesRisingEdge() {
 
   auto state = ppu.getState();
   state.regs.lcdc = 0x80;
-  state.regs.stat = 0x20;  // OAM mode interrupt enabled.
+  state.regs.stat = static_cast<uint8_t>(
+      0x20 | static_cast<uint8_t>(OAMSearch));  // OAM mode + interrupt enabled.
   state.regs.ly = 0;
   state.regs.lyc = 1;
   ppu.setState(state);
