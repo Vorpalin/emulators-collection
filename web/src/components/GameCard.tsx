@@ -80,14 +80,15 @@ export default function GameCard({
             backgroundSize: '18px 18px',
           }}
         />
-        <div className="relative text-center transition duration-300 motion-safe:group-hover:scale-105">
-          <div
-            className={`font-mono text-4xl font-black tracking-[0.2em] opacity-25 ${accent.label}`}
-          >
-            {system?.label?.toUpperCase() ?? 'ROM'}
-          </div>
-          <div className="mt-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-400">
-            {t('emulatorCollection')}
+        <div className="arcade-cartridge-wrap relative transition duration-300 motion-safe:group-hover:-translate-y-2 motion-safe:group-hover:rotate-1">
+          <div className="arcade-cartridge">
+            <div className="arcade-cartridge-ridge" />
+            <div className="arcade-cartridge-label">
+              <span className="arcade-cartridge-index">EC / {game.system.toUpperCase()}</span>
+              <strong>{system?.label?.toUpperCase() ?? 'ROM'}</strong>
+              <span className="arcade-cartridge-edition">{t('emulatorCollection')}</span>
+            </div>
+            <div className="arcade-cartridge-teeth"><i /><i /><i /><i /><i /></div>
           </div>
         </div>
         <span
