@@ -1,5 +1,6 @@
 import { loadEmulatorModule, type EmulatorInstance, type EmulatorModule } from './wasm';
 import type { SystemDef } from './systems';
+import type { KeyBinding } from '../types';
 import { GAMEPAD_MAPPINGS, readGamepadActions } from './gamepad';
 import { LocalizedError } from '../lib/errors';
 
@@ -67,7 +68,7 @@ export interface SessionOptions {
   /**
    * A record mapping action IDs to keyboard key codes.
    */
-  bindings: Record<string, string>;
+  bindings: Record<string, KeyBinding>;
   /**
    * The initial volume level (0 to 100).
    */
@@ -241,7 +242,7 @@ export class EmulatorSession {
 
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
-    window.addEventListener('blur', this.releaseAll);
+    window.addEventListener('blur', this.releaseInputs);
     window.addEventListener('pagehide', this.flushBattery);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
 
@@ -316,7 +317,7 @@ export class EmulatorSession {
    * Updates the key bindings for the emulator session.
    * @param bindings A record of key bindings to update.
    */
-  updateBindings(bindings: Record<string, string>): void {
+  updateBindings(bindings: Record<string, KeyBinding>): void {
     this.rebuildKeyMap(this.opts.system, bindings);
   }
 
@@ -394,7 +395,7 @@ export class EmulatorSession {
 
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
-    window.removeEventListener('blur', this.releaseAll);
+    window.removeEventListener('blur', this.releaseInputs);
     window.removeEventListener('pagehide', this.flushBattery);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
 
@@ -581,7 +582,10 @@ export class EmulatorSession {
   };
 
   private onVisibilityChange = (): void => {
-    if (document.visibilityState === 'hidden') this.flushBattery();
+    if (document.visibilityState === 'hidden') {
+      this.releaseInputs();
+      this.flushBattery();
+    }
   };
 
   /**
@@ -645,14 +649,18 @@ export class EmulatorSession {
    * @param system The system definition containing the actions to map.
    * @param bindings A record of key bindings mapping action IDs to keyboard key codes.
    */
-  private rebuildKeyMap(system: SystemDef, bindings: Record<string, string>): void {
+  private rebuildKeyMap(system: SystemDef, bindings: Record<string, KeyBinding>): void {
+    // Release keys using the old map before replacing it, otherwise a held key
+    // could remain pressed in the emulator with no way to release it.
+    this.releaseAll();
     this.keyMap.clear();
 
     for (const action of system.actions) {
-      const code = bindings[action.id];
+      const value = bindings[action.id];
+      const codes = value ? (Array.isArray(value) ? value : [value]) : [];
 
-      if (code) {
-        this.keyMap.set(code, action.key);
+      for (const code of codes) {
+        if (code) this.keyMap.set(code, action.key);
       }
     }
   }
@@ -673,8 +681,9 @@ export class EmulatorSession {
 
     if (e.repeat || this.paused) return;
 
+    const actionAlreadyPressed = [...this.pressed].some((code) => this.keyMap.get(code) === key);
     this.pressed.add(e.code);
-    this.emu.setKey(key, true);
+    if (!actionAlreadyPressed) this.emu.setKey(key, true);
 
     if (this.audioCtx.state === 'suspended') void this.audioCtx.resume();
   };
@@ -693,7 +702,8 @@ export class EmulatorSession {
     e.preventDefault();
 
     this.pressed.delete(e.code);
-    this.emu.setKey(key, false);
+    const actionStillPressed = [...this.pressed].some((code) => this.keyMap.get(code) === key);
+    if (!actionStillPressed) this.emu.setKey(key, false);
   };
 
   /**
@@ -701,19 +711,23 @@ export class EmulatorSession {
    * This method is called when the emulator session loses focus or when the user switches to another application.
    * It ensures that no keys remain in a pressed state when the emulator session is not active.
    */
+  private releaseInputs = (): void => {
+    this.releaseAll();
+    this.releasePad();
+  };
+
   private releaseAll = (): void => {
     if (!this.emu) {
       this.pressed.clear();
       return;
     }
 
+    const keys = new Set<number>();
     for (const code of this.pressed) {
       const key = this.keyMap.get(code);
-
-      if (key !== undefined) {
-        this.emu.setKey(key, false);
-      }
+      if (key !== undefined) keys.add(key);
     }
+    for (const key of keys) this.emu.setKey(key, false);
 
     this.pressed.clear();
   };

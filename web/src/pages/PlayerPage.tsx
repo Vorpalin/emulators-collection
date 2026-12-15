@@ -21,6 +21,8 @@ import { loadLocalGame, loadRom } from '../hooks/useGames';
 import { loadBattery, saveBattery } from '../lib/batteryStore';
 import { useSettings } from '../hooks/useSettings';
 import { useWakeLock } from '../hooks/useWakeLock';
+import ControllerLayout from '../components/ControllerLayout';
+import { useKeyLabel } from '../emulator/keyboardLayout';
 import TouchControls, {
   COMPACT_LANDSCAPE_QUERY,
   useIsTouchDevice,
@@ -50,6 +52,7 @@ export default function PlayerPage() {
   const immersive = isTouch && compactLandscape;
   const gamepad = useGamepadName();
   const { t } = useI18n();
+  const keyLabel = useKeyLabel();
 
   const [game, setGame] = useState<Game | null>(null);
   const [rom, setRom] = useState<Uint8Array | null>(null);
@@ -68,6 +71,10 @@ export default function PlayerPage() {
   const [stateLoading, setStateLoading] = useState(false);
   const [stateMessage, setStateMessage] = useState<string | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const [desktopControllerOpen, setDesktopControllerOpen] = useState(false);
+  const [desktopPressedActions, setDesktopPressedActions] = useState<string[]>([]);
+  const [desktopKeyboardActions, setDesktopKeyboardActions] = useState<string[]>([]);
+  const desktopPhysicalKeysRef = useRef<Set<string>>(new Set());
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -299,6 +306,61 @@ export default function PlayerPage() {
 
   const pressAction = (actionId: string, pressed: boolean) =>
     sessionRef.current?.setActionPressed(actionId, pressed);
+
+  useEffect(() => {
+    if (status === 'playing' && !paused) return;
+    setDesktopPressedActions([]);
+    setDesktopKeyboardActions([]);
+    desktopPhysicalKeysRef.current.clear();
+  }, [status, paused, gameId]);
+
+  // Mirror physical keyboard input in the on-screen controller. The emulator
+  // session handles the actual game input; this effect only drives the UI.
+  useEffect(() => {
+    if (status !== 'playing' || paused || !game) {
+      desktopPhysicalKeysRef.current.clear();
+      setDesktopKeyboardActions([]);
+      return;
+    }
+
+    const bindings = bindingsFor(game.system);
+    const updateActiveActions = () => {
+      const pressedKeys = desktopPhysicalKeysRef.current;
+      const active = Object.entries(bindings)
+        .filter(([, keys]) => keys.some((code) => pressedKeys.has(code)))
+        .map(([actionId]) => actionId);
+      setDesktopKeyboardActions(active);
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code === '' || event.repeat) return;
+      desktopPhysicalKeysRef.current.add(event.code);
+      updateActiveActions();
+    };
+
+    const onKeyUp = (event: KeyboardEvent) => {
+      desktopPhysicalKeysRef.current.delete(event.code);
+      updateActiveActions();
+    };
+
+    const releasePhysicalKeys = () => {
+      desktopPhysicalKeysRef.current.clear();
+      setDesktopKeyboardActions([]);
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', releasePhysicalKeys);
+    document.addEventListener('visibilitychange', releasePhysicalKeys);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', releasePhysicalKeys);
+      document.removeEventListener('visibilitychange', releasePhysicalKeys);
+      releasePhysicalKeys();
+    };
+  }, [status, paused, game?.system]);
 
   const togglePause = () => {
     const s = sessionRef.current;
@@ -656,108 +718,169 @@ export default function PlayerPage() {
           </div>
         </div>
 
-        {/* Screen (+ touch controls on mobile) */}
-        <div className={`relative ${immersive ? 'min-h-0 flex-1' : ''}`}>
-          <TouchControls
-            system={system}
-            enabled={isTouch}
-            disabled={!playing || paused}
-            onAction={pressAction}
-          >
-            <div
-              className={`relative flex items-center justify-center bg-black ${
-                immersive
-                  ? 'p-1'
-                  : `p-3 sm:p-4 ${
-                      isLandscape && isTouch ? 'min-h-[160px]' : 'min-h-[240px] sm:min-h-[320px]'
-                    }`
-              }`}
+        {/* Game screen and optional desktop controller. On wide screens the
+            controller sits beside the game instead of pushing it below. */}
+        <div
+          className={
+            'relative ' +
+            (immersive ? 'min-h-0 flex-1 ' : '') +
+            (!isTouch && desktopControllerOpen && playing && !paused
+              ? 'grid grid-cols-1 items-center gap-3 xl:grid-cols-[minmax(140px,180px)_minmax(0,1fr)_minmax(140px,180px)] xl:gap-4 xl:p-4'
+              : '')
+          }
+        >
+          <div className="min-w-0 xl:order-2">
+            <TouchControls
+              system={system}
+              enabled={isTouch}
+              disabled={!playing || paused}
+              onAction={pressAction}
             >
               <div
-                className={
-                  'relative flex items-center justify-center overflow-hidden shadow-2xl ' +
-                  (display.deviceFrame === 'gameboy'
-                    ? immersive
-                      ? 'border-[8px] border-[#8b956d] rounded-[18px]'
-                      : 'border-[14px] border-[#8b956d] rounded-[28px]'
-                    : display.deviceFrame === 'arcade'
-                      ? immersive
-                        ? 'border-[6px] border-slate-700 rounded-lg'
-                        : 'border-[10px] border-slate-700 rounded-xl'
-                      : 'border-4 border-slate-800 rounded-lg')
-                }
-                style={{
-                  aspectRatio: String(aspect),
-                  boxShadow:
-                    display.glow && playing
-                      ? `0 0 24px 4px ${glowColor}, 0 0 65px ${glowColor}`
-                      : undefined,
-                  width: screenWidth,
-                }}
+                className={`relative flex items-center justify-center bg-black ${
+                  immersive
+                    ? 'p-1'
+                    : `p-3 sm:p-4 ${
+                        isLandscape && isTouch ? 'min-h-[160px]' : 'min-h-[240px] sm:min-h-[320px]'
+                      }`
+                }`}
               >
-                <canvas
-                  ref={canvasRef}
-                  role="img"
-                  aria-label={t('gameScreen', { title: game?.title ?? t('game') })}
+                <div
                   className={
-                    'block ' +
-                    (display.blur ? 'display-soft-blur ' : '') +
-                    ((gbPalette ?? display.palette) === 'gb-green'
-                      ? 'display-gb-green'
-                      : (gbPalette ?? display.palette) === 'gb-gray'
-                        ? 'display-gb-gray'
-                        : (gbPalette ?? display.palette) === 'gb-blue'
-                          ? 'display-gb-blue'
-                          : '') +
-                    (display.integerScale ? ' display-integer-scale' : ' display-smooth-scale')
+                    'relative flex items-center justify-center overflow-hidden shadow-2xl ' +
+                    (display.deviceFrame === 'gameboy'
+                      ? immersive
+                        ? 'border-[8px] border-[#8b956d] rounded-[18px]'
+                        : 'border-[14px] border-[#8b956d] rounded-[28px]'
+                      : display.deviceFrame === 'arcade'
+                        ? immersive
+                          ? 'border-[6px] border-slate-700 rounded-lg'
+                          : 'border-[10px] border-slate-700 rounded-xl'
+                        : 'border-4 border-slate-800 rounded-lg')
                   }
-                />
-
-                {playing && (display.scanlines || display.curvature) && (
-                  <div
-                    className={
-                      'pointer-events-none absolute inset-0 z-20 ' +
-                      (display.curvature ? 'display-curvature' : '')
-                    }
-                    style={{
-                      background: display.scanlines
-                        ? 'linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.25) 50%), linear-gradient(90deg, rgba(255,0,0,0.06), rgba(0,255,0,0.02), rgba(0,0,255,0.06))'
+                  style={{
+                    aspectRatio: String(aspect),
+                    boxShadow:
+                      display.glow && playing
+                        ? `0 0 24px 4px ${glowColor}, 0 0 65px ${glowColor}`
                         : undefined,
-                      backgroundSize: '100% 4px, 6px 100%',
-                    }}
+                    width: screenWidth,
+                  }}
+                >
+                  <canvas
+                    ref={canvasRef}
+                    role="img"
+                    aria-label={t('gameScreen', { title: game?.title ?? t('game') })}
+                    className={
+                      'block ' +
+                      (display.blur ? 'display-soft-blur ' : '') +
+                      ((gbPalette ?? display.palette) === 'gb-green'
+                        ? 'display-gb-green'
+                        : (gbPalette ?? display.palette) === 'gb-gray'
+                          ? 'display-gb-gray'
+                          : (gbPalette ?? display.palette) === 'gb-blue'
+                            ? 'display-gb-blue'
+                            : '') +
+                      (display.integerScale ? ' display-integer-scale' : ' display-smooth-scale')
+                    }
                   />
-                )}
 
-                {paused && (
-                  <div className="absolute inset-0 bg-slate-950/70 flex flex-col items-center justify-center text-white z-30">
-                    <Pause className="w-8 h-8 sm:w-12 sm:h-12 text-amber-400 mb-1 sm:mb-2" />
-                    <span className="font-bold tracking-widest text-sm sm:text-lg">
-                      {t('pause')}
-                    </span>
-                  </div>
-                )}
+                  {playing && (display.scanlines || display.curvature) && (
+                    <div
+                      className={
+                        'pointer-events-none absolute inset-0 z-20 ' +
+                        (display.curvature ? 'display-curvature' : '')
+                      }
+                      style={{
+                        background: display.scanlines
+                          ? 'linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.25) 50%), linear-gradient(90deg, rgba(255,0,0,0.06), rgba(0,255,0,0.02), rgba(0,0,255,0.06))'
+                          : undefined,
+                        backgroundSize: '100% 4px, 6px 100%',
+                      }}
+                    />
+                  )}
 
-                {!playing && (
-                  <div className="absolute inset-0 z-30 bg-slate-950 flex items-center justify-center">
-                    <button
-                      type="button"
-                      onClick={() => void start()}
-                      disabled={status !== 'ready' || settingsLoading}
-                      className={`bg-cyan-500 hover:bg-cyan-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-bold rounded-xl shadow-lg flex items-center space-x-2 transition ${
-                        immersive ? 'px-4 py-2 text-sm' : 'px-6 py-3'
-                      }`}
-                    >
-                      <Play className="w-5 h-5 fill-current" />
-                      <span role="status" aria-live="polite">
-                        {status === 'loading' || settingsLoading ? t('loading') : t('startGame')}
+                  {paused && (
+                    <div className="absolute inset-0 bg-slate-950/70 flex flex-col items-center justify-center text-white z-30">
+                      <Pause className="w-8 h-8 sm:w-12 sm:h-12 text-amber-400 mb-1 sm:mb-2" />
+                      <span className="font-bold tracking-widest text-sm sm:text-lg">
+                        {t('pause')}
                       </span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          </TouchControls>
+                    </div>
+                  )}
 
+                  {!playing && (
+                    <div className="absolute inset-0 z-30 bg-slate-950 flex items-center justify-center">
+                      <button
+                        type="button"
+                        onClick={() => void start()}
+                        disabled={status !== 'ready' || settingsLoading}
+                        className={`bg-cyan-500 hover:bg-cyan-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-bold rounded-xl shadow-lg flex items-center space-x-2 transition ${
+                          immersive ? 'px-4 py-2 text-sm' : 'px-6 py-3'
+                        }`}
+                      >
+                        <Play className="w-5 h-5 fill-current" />
+                        <span role="status" aria-live="polite">
+                          {status === 'loading' || settingsLoading ? t('loading') : t('startGame')}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </TouchControls>
+          </div>
+
+          {!isTouch && desktopControllerOpen && playing && !paused && system && (
+            <div className="min-w-0 xl:order-1">
+              <ControllerLayout
+                system={system}
+                bindings={bindingsFor(game!.system)}
+                keyLabel={keyLabel}
+                title={t('onScreenController')}
+                hint={t('controllerPlayHint')}
+                pressedLabel={t('controllerPressed')}
+                layoutLabel={t('controllerKeyboardLayout')}
+                activeActions={[...new Set([...desktopPressedActions, ...desktopKeyboardActions])]}
+                side="left"
+                onActionPress={(actionId) => {
+                  setDesktopPressedActions((current) =>
+                    current.includes(actionId) ? current : [...current, actionId],
+                  );
+                  pressAction(actionId, true);
+                }}
+                onActionRelease={(actionId) => {
+                  setDesktopPressedActions((current) => current.filter((id) => id !== actionId));
+                  pressAction(actionId, false);
+                }}
+              />
+            </div>
+          )}
+          {!isTouch && desktopControllerOpen && playing && !paused && system && (
+            <div className="min-w-0 xl:order-3">
+              <ControllerLayout
+                system={system}
+                bindings={bindingsFor(game!.system)}
+                keyLabel={keyLabel}
+                title={t('onScreenController')}
+                hint={t('controllerPlayHint')}
+                pressedLabel={t('controllerPressed')}
+                layoutLabel={t('controllerKeyboardLayout')}
+                activeActions={[...new Set([...desktopPressedActions, ...desktopKeyboardActions])]}
+                side="right"
+                onActionPress={(actionId) => {
+                  setDesktopPressedActions((current) =>
+                    current.includes(actionId) ? current : [...current, actionId],
+                  );
+                  pressAction(actionId, true);
+                }}
+                onActionRelease={(actionId) => {
+                  setDesktopPressedActions((current) => current.filter((id) => id !== actionId));
+                  pressAction(actionId, false);
+                }}
+              />
+            </div>
+          )}
           {isTouch && displayPanel}
         </div>
 
@@ -860,6 +983,20 @@ export default function PlayerPage() {
           </div>
 
           <div className="flex items-center gap-3">
+            {!isTouch && (
+              <button
+                type="button"
+                onClick={() => setDesktopControllerOpen((open) => !open)}
+                aria-expanded={desktopControllerOpen}
+                aria-label={t('toggleOnScreenController')}
+                title={t('toggleOnScreenController')}
+                disabled={!playing}
+                className={`inline-flex items-center gap-1.5 rounded-lg border border-violet-500/40 text-xs text-violet-300 disabled:opacity-40 ${immersive ? 'p-1.5' : 'px-2.5 py-1.5'}`}
+              >
+                <Gamepad2 className="w-4 h-4" />
+                <span className="hidden sm:inline">{t('onScreenController')}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setDisplayOptionsOpen((v) => !v)}
