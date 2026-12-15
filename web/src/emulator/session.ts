@@ -242,7 +242,7 @@ export class EmulatorSession {
 
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
-    window.addEventListener('blur', this.releaseAll);
+    window.addEventListener('blur', this.releaseInputs);
     window.addEventListener('pagehide', this.flushBattery);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
 
@@ -395,7 +395,7 @@ export class EmulatorSession {
 
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
-    window.removeEventListener('blur', this.releaseAll);
+    window.removeEventListener('blur', this.releaseInputs);
     window.removeEventListener('pagehide', this.flushBattery);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
 
@@ -582,7 +582,10 @@ export class EmulatorSession {
   };
 
   private onVisibilityChange = (): void => {
-    if (document.visibilityState === 'hidden') this.flushBattery();
+    if (document.visibilityState === 'hidden') {
+      this.releaseInputs();
+      this.flushBattery();
+    }
   };
 
   /**
@@ -647,6 +650,9 @@ export class EmulatorSession {
    * @param bindings A record of key bindings mapping action IDs to keyboard key codes.
    */
   private rebuildKeyMap(system: SystemDef, bindings: Record<string, KeyBinding>): void {
+    // Release keys using the old map before replacing it, otherwise a held key
+    // could remain pressed in the emulator with no way to release it.
+    this.releaseAll();
     this.keyMap.clear();
 
     for (const action of system.actions) {
@@ -705,19 +711,23 @@ export class EmulatorSession {
    * This method is called when the emulator session loses focus or when the user switches to another application.
    * It ensures that no keys remain in a pressed state when the emulator session is not active.
    */
+  private releaseInputs = (): void => {
+    this.releaseAll();
+    this.releasePad();
+  };
+
   private releaseAll = (): void => {
     if (!this.emu) {
       this.pressed.clear();
       return;
     }
 
+    const keys = new Set<number>();
     for (const code of this.pressed) {
       const key = this.keyMap.get(code);
-
-      if (key !== undefined) {
-        this.emu.setKey(key, false);
-      }
+      if (key !== undefined) keys.add(key);
     }
+    for (const key of keys) this.emu.setKey(key, false);
 
     this.pressed.clear();
   };
