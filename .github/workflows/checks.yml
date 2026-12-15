@@ -181,7 +181,7 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: build/test-roms
-          key: test-roms-${{ runner.os }}-${{ hashFiles('tests/fetch_roms.sh') }}
+          key: test-roms-full-${{ runner.os }}-${{ hashFiles('tests/fetch_roms.sh') }}
 
       - name: Cache C++ compilation
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
@@ -192,7 +192,7 @@ jobs:
             ccache-release-${{ runner.os }}-
 
       - name: Fetch test ROMs
-        run: sh tests/fetch_roms.sh build/test-roms
+        run: sh tests/fetch_roms.sh build/test-roms full
 
       - name: Configure
         run: |
