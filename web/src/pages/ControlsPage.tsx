@@ -4,6 +4,7 @@ import { useSettings } from '../hooks/useSettings';
 import { SYSTEM_LIST, SYSTEMS, type SystemId } from '../emulator/systems';
 import { useKeyLabel } from '../emulator/keyboardLayout';
 import { useI18n } from '../i18n/I18nProvider';
+import ControllerLayout from '../components/ControllerLayout';
 
 interface ListeningTarget {
   actionId: string;
@@ -176,6 +177,14 @@ export default function ControlsPage() {
         </div>
       </section>
 
+      <ControllerLayout
+        system={system}
+        bindings={bindings}
+        keyLabel={keyLabel}
+        activeActions={system.actions
+          .filter((action) => (bindings[action.id] ?? []).some((code) => testedKeys.includes(code)))
+          .map((action) => action.id)}
+      />
       <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60">
         <div className="flex flex-col gap-3 border-b border-slate-800 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
