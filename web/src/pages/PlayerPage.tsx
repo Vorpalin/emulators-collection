@@ -673,7 +673,7 @@ export default function PlayerPage() {
             'relative ' +
             (immersive ? 'min-h-0 flex-1 ' : '') +
             (!isTouch && desktopControllerOpen && playing && !paused
-              ? 'grid grid-cols-1 items-center gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(260px,320px)] lg:gap-4 lg:p-4'
+              ? 'grid grid-cols-1 items-center gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(320px,360px)] lg:gap-4 lg:p-4'
               : '')
           }
         >
