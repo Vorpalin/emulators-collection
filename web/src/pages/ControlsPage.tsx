@@ -182,8 +182,8 @@ export default function ControlsPage() {
     }`;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-7">
-      <header className="relative overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8">
+    <div className="mx-auto max-w-4xl space-y-7" data-arcade-system={systemId}>
+      <header className="arcade-page-heading relative overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8">
         <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-violet-500/10 blur-3xl" />
         <div className="relative flex items-start gap-4">
           <div className="rounded-2xl bg-violet-500/10 p-3 text-violet-300 ring-1 ring-violet-400/20">
