@@ -75,16 +75,21 @@ export function useSettings() {
   );
 
   const defaultsFor = useCallback(
-    (system: SystemId): Record<string, string> =>
+    (system: SystemId): Record<string, string[]> =>
       localizeBindings(SYSTEMS[system].defaultBindings, layout),
     [layout],
   );
 
   const bindingsFor = useCallback(
-    (system: SystemId): Record<string, string> => ({
-      ...defaultsFor(system),
-      ...settings.key_bindings[system],
-    }),
+    (system: SystemId): Record<string, string[]> => {
+      const stored = settings.key_bindings[system] ?? {};
+      return Object.fromEntries(
+        Object.entries({ ...defaultsFor(system), ...stored }).map(([id, value]) => [
+          id,
+          value ? (Array.isArray(value) ? value : [value]) : [],
+        ]),
+      );
+    },
     [defaultsFor, settings.key_bindings],
   );
 

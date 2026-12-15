@@ -9,8 +9,10 @@ export interface Game {
   created_at: string;
 }
 
+export type KeyBinding = string | string[];
+
 export interface Settings {
-  key_bindings: Partial<Record<SystemId, Record<string, string>>>;
+  key_bindings: Partial<Record<SystemId, Record<string, KeyBinding>>>;
   crt_filter: boolean;
   volume: number;
 }

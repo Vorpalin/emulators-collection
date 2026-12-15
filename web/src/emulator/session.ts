@@ -1,5 +1,6 @@
 import { loadEmulatorModule, type EmulatorInstance, type EmulatorModule } from './wasm';
 import type { SystemDef } from './systems';
+import type { KeyBinding } from '../types';
 import { GAMEPAD_MAPPINGS, readGamepadActions } from './gamepad';
 import { LocalizedError } from '../lib/errors';
 
@@ -67,7 +68,7 @@ export interface SessionOptions {
   /**
    * A record mapping action IDs to keyboard key codes.
    */
-  bindings: Record<string, string>;
+  bindings: Record<string, KeyBinding>;
   /**
    * The initial volume level (0 to 100).
    */
@@ -316,7 +317,7 @@ export class EmulatorSession {
    * Updates the key bindings for the emulator session.
    * @param bindings A record of key bindings to update.
    */
-  updateBindings(bindings: Record<string, string>): void {
+  updateBindings(bindings: Record<string, KeyBinding>): void {
     this.rebuildKeyMap(this.opts.system, bindings);
   }
 
@@ -645,14 +646,15 @@ export class EmulatorSession {
    * @param system The system definition containing the actions to map.
    * @param bindings A record of key bindings mapping action IDs to keyboard key codes.
    */
-  private rebuildKeyMap(system: SystemDef, bindings: Record<string, string>): void {
+  private rebuildKeyMap(system: SystemDef, bindings: Record<string, KeyBinding>): void {
     this.keyMap.clear();
 
     for (const action of system.actions) {
-      const code = bindings[action.id];
+      const value = bindings[action.id];
+      const codes = value ? (Array.isArray(value) ? value : [value]) : [];
 
-      if (code) {
-        this.keyMap.set(code, action.key);
+      for (const code of codes) {
+        if (code) this.keyMap.set(code, action.key);
       }
     }
   }
@@ -673,8 +675,9 @@ export class EmulatorSession {
 
     if (e.repeat || this.paused) return;
 
+    const actionAlreadyPressed = [...this.pressed].some((code) => this.keyMap.get(code) === key);
     this.pressed.add(e.code);
-    this.emu.setKey(key, true);
+    if (!actionAlreadyPressed) this.emu.setKey(key, true);
 
     if (this.audioCtx.state === 'suspended') void this.audioCtx.resume();
   };
@@ -693,7 +696,8 @@ export class EmulatorSession {
     e.preventDefault();
 
     this.pressed.delete(e.code);
-    this.emu.setKey(key, false);
+    const actionStillPressed = [...this.pressed].some((code) => this.keyMap.get(code) === key);
+    if (!actionStillPressed) this.emu.setKey(key, false);
   };
 
   /**

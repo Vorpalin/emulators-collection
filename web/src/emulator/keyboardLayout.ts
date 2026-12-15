@@ -126,10 +126,13 @@ export function localizeBinding(code: string, layout: LayoutMap | null): string 
  * @returns A record of the localized keyboard binding codes.
  */
 export function localizeBindings(
-  bindings: Record<string, string>,
+  bindings: Record<string, string | string[]>,
   layout: LayoutMap | null,
-): Record<string, string> {
+): Record<string, string[]> {
   return Object.fromEntries(
-    Object.entries(bindings).map(([id, code]) => [id, localizeBinding(code, layout)]),
+    Object.entries(bindings).map(([id, value]) => [
+      id,
+      (Array.isArray(value) ? value : [value]).map((code) => localizeBinding(code, layout)),
+    ]),
   );
 }

@@ -57,7 +57,7 @@ export interface SystemDef {
   /**
    * The default input bindings for the system, mapping action identifiers to key codes or input sources.
    */
-  defaultBindings: Record<string, string>;
+  defaultBindings: Record<string, string | string[]>;
 }
 
 const HEX = '0123456789ABCDEF'.split('');
@@ -70,7 +70,15 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     displayAspect: 2,
     actions: HEX.map((h) => ({ id: h, label: h, key: parseInt(h, 16) })),
     defaultBindings: Object.fromEntries(
-      HEX.map((h) => [h, /\d/.test(h) ? `Digit${h}` : `Key${h}`]),
+      HEX.map((h) => [
+        h,
+        ({
+          '2': ['Digit2', 'ArrowUp', 'KeyZ'],
+          '8': ['Digit8', 'ArrowDown', 'KeyS'],
+          '4': ['Digit4', 'ArrowLeft', 'KeyQ'],
+          '6': ['Digit6', 'ArrowRight', 'KeyD'],
+        } as Record<string, string[]>)[h] ?? (/\d/.test(h) ? `Digit${h}` : `Key${h}`),
+      ]),
     ),
   },
   atari2600: {
@@ -88,10 +96,10 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
       { id: 'SELECT', label: 'Select', key: 6 },
     ],
     defaultBindings: {
-      RIGHT: 'ArrowRight',
-      LEFT: 'ArrowLeft',
-      DOWN: 'ArrowDown',
-      UP: 'ArrowUp',
+      RIGHT: ['ArrowRight', 'KeyD'],
+      LEFT: ['ArrowLeft', 'KeyQ'],
+      DOWN: ['ArrowDown', 'KeyS'],
+      UP: ['ArrowUp', 'KeyZ'],
       FIRE: 'Space',
       RESET: 'Enter',
       SELECT: 'ShiftRight',
@@ -113,10 +121,10 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
       { id: 'START', label: 'Start', key: 7 },
     ],
     defaultBindings: {
-      RIGHT: 'ArrowRight',
-      LEFT: 'ArrowLeft',
-      UP: 'ArrowUp',
-      DOWN: 'ArrowDown',
+      RIGHT: ['ArrowRight', 'KeyD'],
+      LEFT: ['ArrowLeft', 'KeyQ'],
+      UP: ['ArrowUp', 'KeyZ'],
+      DOWN: ['ArrowDown', 'KeyS'],
       A: 'KeyA',
       B: 'KeyB',
       SELECT: 'ShiftRight',
@@ -140,10 +148,10 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
       { id: 'START', label: 'Start', key: 7 },
     ],
     defaultBindings: {
-      RIGHT: 'ArrowRight',
-      LEFT: 'ArrowLeft',
-      UP: 'ArrowUp',
-      DOWN: 'ArrowDown',
+      RIGHT: ['ArrowRight', 'KeyD'],
+      LEFT: ['ArrowLeft', 'KeyQ'],
+      UP: ['ArrowUp', 'KeyZ'],
+      DOWN: ['ArrowDown', 'KeyS'],
       A: 'KeyA',
       B: 'KeyB',
       SELECT: 'ShiftRight',
@@ -167,10 +175,10 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
       { id: 'START', label: 'Pause', key: 7 },
     ],
     defaultBindings: {
-      RIGHT: 'ArrowRight',
-      LEFT: 'ArrowLeft',
-      UP: 'ArrowUp',
-      DOWN: 'ArrowDown',
+      RIGHT: ['ArrowRight', 'KeyD'],
+      LEFT: ['ArrowLeft', 'KeyQ'],
+      UP: ['ArrowUp', 'KeyZ'],
+      DOWN: ['ArrowDown', 'KeyS'],
       A: 'KeyA',
       B: 'KeyB',
       START: 'Enter',
@@ -197,10 +205,10 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
       { id: 'MODE', label: 'Mode', key: 11 },
     ],
     defaultBindings: {
-      RIGHT: 'ArrowRight',
-      LEFT: 'ArrowLeft',
-      UP: 'ArrowUp',
-      DOWN: 'ArrowDown',
+      RIGHT: ['ArrowRight', 'KeyD'],
+      LEFT: ['ArrowLeft', 'KeyQ'],
+      UP: ['ArrowUp', 'KeyZ'],
+      DOWN: ['ArrowDown', 'KeyS'],
       A: 'KeyA',
       B: 'KeyS',
       C: 'KeyD',
@@ -227,10 +235,10 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
       { id: 'START', label: 'Start', key: 7 },
     ],
     defaultBindings: {
-      RIGHT: 'ArrowRight',
-      LEFT: 'ArrowLeft',
-      UP: 'ArrowUp',
-      DOWN: 'ArrowDown',
+      RIGHT: ['ArrowRight', 'KeyD'],
+      LEFT: ['ArrowLeft', 'KeyQ'],
+      UP: ['ArrowUp', 'KeyZ'],
+      DOWN: ['ArrowDown', 'KeyS'],
       A: 'KeyA',
       B: 'KeyB',
       START: 'Enter',
