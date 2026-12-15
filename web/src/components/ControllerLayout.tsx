@@ -26,6 +26,7 @@ interface ControlProps {
 
 function Control({ id, label, bindings, keyLabel, active, onPress, onRelease }: ControlProps) {
   const keys = bindings[id] ?? [];
+  const isDirectional = ['UP', 'DOWN', 'LEFT', 'RIGHT'].includes(id);
   const stateClass = active
     ? 'border-emerald-400 bg-emerald-400/20 text-emerald-200 shadow-lg shadow-emerald-500/10'
     : 'border-slate-700 bg-slate-800 text-slate-200';
@@ -54,20 +55,21 @@ function Control({ id, label, bindings, keyLabel, active, onPress, onRelease }: 
         }
       }}
       className={
-        'flex min-w-12 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ' +
+        'flex shrink-0 flex-col items-center justify-center gap-1 rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ' +
+        (isDirectional ? 'h-16 w-14 px-1 py-1' : 'min-w-12 px-2 py-2') +
         stateClass
       }
       title={id + ': ' + (keys.map(keyLabel).join(' / ') || '—')}
       aria-label={(label ?? id) + ': ' + (keys.map(keyLabel).join(', ') || 'unassigned')}
     >
       <span className="text-sm font-bold">{label ?? id}</span>
-      <span className="flex max-w-full flex-wrap justify-center gap-1">
+      <span className="flex max-w-full flex-nowrap items-center justify-center gap-1">
         {keys.length ? (
           keys.map((code) => (
             <span
               key={code}
               className={
-                'rounded-md border px-1.5 py-1 text-[11px] font-mono font-bold transition-all duration-100 ' +
+                'rounded-md border px-1 py-0.5 text-[10px] leading-4 font-mono font-bold whitespace-nowrap transition-all duration-100 ' +
                 (active
                   ? 'scale-105 border-emerald-200 bg-emerald-400 text-slate-950 shadow-[0_0_12px_rgba(52,211,153,0.85)] ring-2 ring-emerald-300/60'
                   : 'border-slate-600 bg-slate-950 text-cyan-300')
@@ -111,7 +113,7 @@ export default function ControllerLayout({
   );
 
   const dpad = (
-    <div className="grid grid-cols-3 grid-rows-3 gap-1">
+    <div className="grid w-max grid-cols-[repeat(3,3.5rem)] grid-rows-[repeat(3,4rem)] gap-1">
       <span />
       {control('UP', '↑')}
       <span />
