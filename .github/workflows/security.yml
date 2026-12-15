@@ -98,11 +98,15 @@ jobs:
             libsdl2-dev \
             libsdl2-ttf-dev
 
+      - name: Fetch test ROMs
+        run: sh tests/fetch_roms.sh build/test-roms
+
       - name: Configure
         run: |
           cmake -S . -B build \
             -G Ninja \
             -DCMAKE_BUILD_TYPE=Debug \
+            -DBUILD_TESTS=ON \
             -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
             -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
 
@@ -116,7 +120,8 @@ jobs:
         run: |
           ctest \
             --test-dir build \
-            --output-on-failure
+            --output-on-failure \
+            -LE known-failure
 
   docker:
     name: Docker Security Scan
