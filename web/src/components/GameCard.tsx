@@ -80,7 +80,11 @@ export default function GameCard({
             backgroundSize: '18px 18px',
           }}
         />
-        <div className="arcade-cartridge-wrap relative transition duration-300 motion-safe:group-hover:-translate-y-2 motion-safe:group-hover:rotate-1">
+        <Link
+          to={`/play/${game.id}`}
+          aria-label={`${t('playGame')} ${game.title}`}
+          className="arcade-cartridge-wrap relative rounded-xl transition duration-300 motion-safe:group-hover:-translate-y-2 motion-safe:group-hover:rotate-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+        >
           <div className="arcade-cartridge">
             <div className="arcade-cartridge-ridge" />
             <div className="arcade-cartridge-label">
@@ -90,7 +94,7 @@ export default function GameCard({
             </div>
             <div className="arcade-cartridge-teeth"><i /><i /><i /><i /><i /></div>
           </div>
-        </div>
+        </Link>
         <span
           className={`absolute left-3 top-3 rounded-lg border border-white/10 bg-slate-950/70 px-2.5 py-1 text-[11px] font-semibold backdrop-blur ${accent.label}`}
         >
@@ -101,11 +105,11 @@ export default function GameCard({
           {sourceLabel(game, t('romStoredLocally'))}
         </span>
         {system && (
-          <div className="absolute inset-0 flex items-center justify-center bg-slate-950/70 opacity-0 backdrop-blur-sm transition duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-950/70 opacity-0 backdrop-blur-sm transition duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
             <Link
               to={`/play/${game.id}`}
               aria-label={`${t('playGame')} ${game.title}`}
-              className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition motion-safe:hover:scale-105 hover:bg-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="pointer-events-auto inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition motion-safe:hover:scale-105 hover:bg-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
               {t('playGame')}
