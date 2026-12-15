@@ -90,6 +90,47 @@ jobs:
       - name: Run pre-commit
         run: pre-commit run --all-files
 
+  cpp-unit-tests:
+    name: C++ Unit Tests
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            cmake \
+            ninja-build \
+            libsdl2-dev \
+            libsdl2-ttf-dev \
+            python3
+
+      - name: Fetch test ROMs
+        run: sh tests/fetch_roms.sh build/test-roms
+
+      - name: Configure
+        run: |
+          cmake -S . -B build \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Run unit tests
+        run: |
+          ctest \
+            --test-dir build \
+            --output-on-failure \
+            -LE known-failure
+
   build:
     name: Build
     runs-on: ubuntu-24.04
