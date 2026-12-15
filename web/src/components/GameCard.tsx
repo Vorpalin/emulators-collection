@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Play, Trash2, CalendarDays, HardDrive } from 'lucide-react';
+import { Play, Trash2, CalendarDays, HardDrive, Pencil } from 'lucide-react';
 import { SYSTEMS, type SystemId } from '../emulator/systems';
 import type { Game } from '../types';
 import { useI18n } from '../i18n/I18nProvider';
@@ -54,10 +54,12 @@ function sourceLabel(game: Game, storedLocallyLabel: string): string {
 export default function GameCard({
   game,
   onDelete,
+  onRename,
   deleting = false,
 }: {
   game: Game;
   onDelete: (game: Game) => void;
+  onRename: (game: Game) => void;
   deleting?: boolean;
 }) {
   const { t, language } = useI18n();
@@ -141,6 +143,16 @@ export default function GameCard({
             </time>
           </p>
         </div>
+        <div className="flex shrink-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={() => onRename(game)}
+          title={t('renameGame')}
+          aria-label={t('renameGame')}
+          className="rounded-lg p-2 text-slate-400 transition hover:bg-cyan-500/10 hover:text-cyan-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+        >
+          <Pencil className="h-4 w-4" />
+        </button>
         <button
           type="button"
           onClick={() => onDelete(game)}
@@ -155,6 +167,7 @@ export default function GameCard({
         >
           <Trash2 className={`h-4 w-4 ${deleting ? 'animate-pulse' : ''}`} />
         </button>
+        </div>
       </div>
     </article>
   );
