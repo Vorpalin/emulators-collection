@@ -730,105 +730,105 @@ export default function PlayerPage() {
           }
         >
           <div className="min-w-0 xl:order-2">
-          <TouchControls
-            system={system}
-            enabled={isTouch}
-            disabled={!playing || paused}
-            onAction={pressAction}
-          >
-            <div
-              className={`relative flex items-center justify-center bg-black ${
-                immersive
-                  ? 'p-1'
-                  : `p-3 sm:p-4 ${
-                      isLandscape && isTouch ? 'min-h-[160px]' : 'min-h-[240px] sm:min-h-[320px]'
-                    }`
-              }`}
+            <TouchControls
+              system={system}
+              enabled={isTouch}
+              disabled={!playing || paused}
+              onAction={pressAction}
             >
               <div
-                className={
-                  'relative flex items-center justify-center overflow-hidden shadow-2xl ' +
-                  (display.deviceFrame === 'gameboy'
-                    ? immersive
-                      ? 'border-[8px] border-[#8b956d] rounded-[18px]'
-                      : 'border-[14px] border-[#8b956d] rounded-[28px]'
-                    : display.deviceFrame === 'arcade'
-                      ? immersive
-                        ? 'border-[6px] border-slate-700 rounded-lg'
-                        : 'border-[10px] border-slate-700 rounded-xl'
-                      : 'border-4 border-slate-800 rounded-lg')
-                }
-                style={{
-                  aspectRatio: String(aspect),
-                  boxShadow:
-                    display.glow && playing
-                      ? `0 0 24px 4px ${glowColor}, 0 0 65px ${glowColor}`
-                      : undefined,
-                  width: screenWidth,
-                }}
+                className={`relative flex items-center justify-center bg-black ${
+                  immersive
+                    ? 'p-1'
+                    : `p-3 sm:p-4 ${
+                        isLandscape && isTouch ? 'min-h-[160px]' : 'min-h-[240px] sm:min-h-[320px]'
+                      }`
+                }`}
               >
-                <canvas
-                  ref={canvasRef}
-                  role="img"
-                  aria-label={t('gameScreen', { title: game?.title ?? t('game') })}
+                <div
                   className={
-                    'block ' +
-                    (display.blur ? 'display-soft-blur ' : '') +
-                    ((gbPalette ?? display.palette) === 'gb-green'
-                      ? 'display-gb-green'
-                      : (gbPalette ?? display.palette) === 'gb-gray'
-                        ? 'display-gb-gray'
-                        : (gbPalette ?? display.palette) === 'gb-blue'
-                          ? 'display-gb-blue'
-                          : '') +
-                    (display.integerScale ? ' display-integer-scale' : ' display-smooth-scale')
+                    'relative flex items-center justify-center overflow-hidden shadow-2xl ' +
+                    (display.deviceFrame === 'gameboy'
+                      ? immersive
+                        ? 'border-[8px] border-[#8b956d] rounded-[18px]'
+                        : 'border-[14px] border-[#8b956d] rounded-[28px]'
+                      : display.deviceFrame === 'arcade'
+                        ? immersive
+                          ? 'border-[6px] border-slate-700 rounded-lg'
+                          : 'border-[10px] border-slate-700 rounded-xl'
+                        : 'border-4 border-slate-800 rounded-lg')
                   }
-                />
-
-                {playing && (display.scanlines || display.curvature) && (
-                  <div
-                    className={
-                      'pointer-events-none absolute inset-0 z-20 ' +
-                      (display.curvature ? 'display-curvature' : '')
-                    }
-                    style={{
-                      background: display.scanlines
-                        ? 'linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.25) 50%), linear-gradient(90deg, rgba(255,0,0,0.06), rgba(0,255,0,0.02), rgba(0,0,255,0.06))'
+                  style={{
+                    aspectRatio: String(aspect),
+                    boxShadow:
+                      display.glow && playing
+                        ? `0 0 24px 4px ${glowColor}, 0 0 65px ${glowColor}`
                         : undefined,
-                      backgroundSize: '100% 4px, 6px 100%',
-                    }}
+                    width: screenWidth,
+                  }}
+                >
+                  <canvas
+                    ref={canvasRef}
+                    role="img"
+                    aria-label={t('gameScreen', { title: game?.title ?? t('game') })}
+                    className={
+                      'block ' +
+                      (display.blur ? 'display-soft-blur ' : '') +
+                      ((gbPalette ?? display.palette) === 'gb-green'
+                        ? 'display-gb-green'
+                        : (gbPalette ?? display.palette) === 'gb-gray'
+                          ? 'display-gb-gray'
+                          : (gbPalette ?? display.palette) === 'gb-blue'
+                            ? 'display-gb-blue'
+                            : '') +
+                      (display.integerScale ? ' display-integer-scale' : ' display-smooth-scale')
+                    }
                   />
-                )}
 
-                {paused && (
-                  <div className="absolute inset-0 bg-slate-950/70 flex flex-col items-center justify-center text-white z-30">
-                    <Pause className="w-8 h-8 sm:w-12 sm:h-12 text-amber-400 mb-1 sm:mb-2" />
-                    <span className="font-bold tracking-widest text-sm sm:text-lg">
-                      {t('pause')}
-                    </span>
-                  </div>
-                )}
+                  {playing && (display.scanlines || display.curvature) && (
+                    <div
+                      className={
+                        'pointer-events-none absolute inset-0 z-20 ' +
+                        (display.curvature ? 'display-curvature' : '')
+                      }
+                      style={{
+                        background: display.scanlines
+                          ? 'linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.25) 50%), linear-gradient(90deg, rgba(255,0,0,0.06), rgba(0,255,0,0.02), rgba(0,0,255,0.06))'
+                          : undefined,
+                        backgroundSize: '100% 4px, 6px 100%',
+                      }}
+                    />
+                  )}
 
-                {!playing && (
-                  <div className="absolute inset-0 z-30 bg-slate-950 flex items-center justify-center">
-                    <button
-                      type="button"
-                      onClick={() => void start()}
-                      disabled={status !== 'ready' || settingsLoading}
-                      className={`bg-cyan-500 hover:bg-cyan-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-bold rounded-xl shadow-lg flex items-center space-x-2 transition ${
-                        immersive ? 'px-4 py-2 text-sm' : 'px-6 py-3'
-                      }`}
-                    >
-                      <Play className="w-5 h-5 fill-current" />
-                      <span role="status" aria-live="polite">
-                        {status === 'loading' || settingsLoading ? t('loading') : t('startGame')}
+                  {paused && (
+                    <div className="absolute inset-0 bg-slate-950/70 flex flex-col items-center justify-center text-white z-30">
+                      <Pause className="w-8 h-8 sm:w-12 sm:h-12 text-amber-400 mb-1 sm:mb-2" />
+                      <span className="font-bold tracking-widest text-sm sm:text-lg">
+                        {t('pause')}
                       </span>
-                    </button>
-                  </div>
-                )}
+                    </div>
+                  )}
+
+                  {!playing && (
+                    <div className="absolute inset-0 z-30 bg-slate-950 flex items-center justify-center">
+                      <button
+                        type="button"
+                        onClick={() => void start()}
+                        disabled={status !== 'ready' || settingsLoading}
+                        className={`bg-cyan-500 hover:bg-cyan-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-bold rounded-xl shadow-lg flex items-center space-x-2 transition ${
+                          immersive ? 'px-4 py-2 text-sm' : 'px-6 py-3'
+                        }`}
+                      >
+                        <Play className="w-5 h-5 fill-current" />
+                        <span role="status" aria-live="polite">
+                          {status === 'loading' || settingsLoading ? t('loading') : t('startGame')}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          </TouchControls>
+            </TouchControls>
           </div>
 
           {!isTouch && desktopControllerOpen && playing && !paused && system && (
@@ -1052,7 +1052,6 @@ export default function PlayerPage() {
             )}
           </div>
         </div>
-
       </div>
 
       {!immersive && (

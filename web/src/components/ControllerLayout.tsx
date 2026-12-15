@@ -33,32 +33,52 @@ function Control({ id, label, bindings, keyLabel, active, onPress, onRelease }: 
   return (
     <button
       type="button"
-      onPointerDown={(event) => { event.preventDefault(); onPress(); }}
+      onPointerDown={(event) => {
+        event.preventDefault();
+        onPress();
+      }}
       onPointerUp={onRelease}
       onPointerLeave={onRelease}
       onPointerCancel={onRelease}
       onBlur={onRelease}
-      onKeyDown={(event) => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); onPress(); } }}
-      onKeyUp={(event) => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); onRelease(); } }}
-      className={'flex min-w-12 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ' + stateClass}
+      onKeyDown={(event) => {
+        if (event.key === ' ' || event.key === 'Enter') {
+          event.preventDefault();
+          onPress();
+        }
+      }}
+      onKeyUp={(event) => {
+        if (event.key === ' ' || event.key === 'Enter') {
+          event.preventDefault();
+          onRelease();
+        }
+      }}
+      className={
+        'flex min-w-12 flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ' +
+        stateClass
+      }
       title={id + ': ' + (keys.map(keyLabel).join(' / ') || '—')}
       aria-label={(label ?? id) + ': ' + (keys.map(keyLabel).join(', ') || 'unassigned')}
     >
       <span className="text-sm font-bold">{label ?? id}</span>
       <span className="flex max-w-full flex-wrap justify-center gap-1">
-        {keys.length ? keys.map((code) => (
-          <span
-            key={code}
-            className={
-              'rounded-md border px-1.5 py-1 text-[11px] font-mono font-bold transition-all duration-100 ' +
-              (active
-                ? 'scale-105 border-emerald-200 bg-emerald-400 text-slate-950 shadow-[0_0_12px_rgba(52,211,153,0.85)] ring-2 ring-emerald-300/60'
-                : 'border-slate-600 bg-slate-950 text-cyan-300')
-            }
-          >
-            {keyLabel(code)}
-          </span>
-        )) : <span className="text-[10px] font-mono text-slate-500">—</span>}
+        {keys.length ? (
+          keys.map((code) => (
+            <span
+              key={code}
+              className={
+                'rounded-md border px-1.5 py-1 text-[11px] font-mono font-bold transition-all duration-100 ' +
+                (active
+                  ? 'scale-105 border-emerald-200 bg-emerald-400 text-slate-950 shadow-[0_0_12px_rgba(52,211,153,0.85)] ring-2 ring-emerald-300/60'
+                  : 'border-slate-600 bg-slate-950 text-cyan-300')
+              }
+            >
+              {keyLabel(code)}
+            </span>
+          ))
+        ) : (
+          <span className="text-[10px] font-mono text-slate-500">—</span>
+        )}
       </span>
     </button>
   );

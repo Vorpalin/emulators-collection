@@ -81,7 +81,8 @@ const messages: Record<Language, Record<string, string>> = {
     chooseSystem: 'Choose a system',
     keyboardLayout: 'keyboard layout',
     keyboardProfiles: 'Keyboard profiles',
-    keyboardProfilesDescription: 'Save named control schemes locally, or move them between devices with JSON.',
+    keyboardProfilesDescription:
+      'Save named control schemes locally, or move them between devices with JSON.',
     profileName: 'Profile name',
     saveProfile: 'Save profile',
     selectProfile: 'Choose a saved profile',
@@ -103,11 +104,13 @@ const messages: Record<Language, Record<string, string>> = {
     removeKey: 'Remove key',
     sameAction: 'this action',
     testKeyboard: 'Test your keyboard',
-    pressKeysToTest: 'Focus this area, then press your configured keys to see which actions are triggered.',
+    pressKeysToTest:
+      'Focus this area, then press your configured keys to see which actions are triggered.',
     restoreDefaults: 'Restore defaults',
     pressKeyFor: 'Press a key for',
     escapeCancels: 'Escape cancels.',
-    keyAlreadyAssigned: '{key} is already assigned to {action}. Choose another key or remove the existing binding first.',
+    keyAlreadyAssigned:
+      '{key} is already assigned to {action}. Choose another key or remove the existing binding first.',
     keyAssignmentSwapped: 'An existing key assignment was swapped.',
     savingKeyboard: 'Saving keyboard changes…',
     keyboardSaved: 'Keyboard changes saved.',
@@ -282,7 +285,8 @@ const messages: Record<Language, Record<string, string>> = {
     chooseSystem: 'Choisir un système',
     keyboardLayout: 'configuration du clavier',
     keyboardProfiles: 'Profils de commandes',
-    keyboardProfilesDescription: 'Enregistrez des configurations nommées localement ou transférez-les entre appareils avec JSON.',
+    keyboardProfilesDescription:
+      'Enregistrez des configurations nommées localement ou transférez-les entre appareils avec JSON.',
     profileName: 'Nom du profil',
     saveProfile: 'Enregistrer',
     selectProfile: 'Choisir un profil enregistré',
@@ -291,7 +295,8 @@ const messages: Record<Language, Record<string, string>> = {
     exportBindings: 'Exporter JSON',
     importBindings: 'Importer JSON',
     controllerLayout: 'manette',
-    controllerLayoutHint: 'Appuyez sur une touche configurée pour illuminer le bouton correspondant.',
+    controllerLayoutHint:
+      'Appuyez sur une touche configurée pour illuminer le bouton correspondant.',
     controllerPressed: 'Illuminé = touche enfoncée',
     onScreenController: 'Manette à l’écran',
     toggleOnScreenController: 'Afficher ou masquer la manette à l’écran',
@@ -304,11 +309,13 @@ const messages: Record<Language, Record<string, string>> = {
     removeKey: 'Supprimer la touche',
     sameAction: 'cette action',
     testKeyboard: 'Tester le clavier',
-    pressKeysToTest: 'Cliquez dans cette zone, puis appuyez sur vos touches configurées pour voir les actions déclenchées.',
+    pressKeysToTest:
+      'Cliquez dans cette zone, puis appuyez sur vos touches configurées pour voir les actions déclenchées.',
     restoreDefaults: 'Rétablir les valeurs par défaut',
     pressKeyFor: 'Appuyez sur une touche pour',
     escapeCancels: 'Échap pour annuler.',
-    keyAlreadyAssigned: '{key} est déjà assignée à {action}. Choisissez une autre touche ou supprimez d’abord cette affectation.',
+    keyAlreadyAssigned:
+      '{key} est déjà assignée à {action}. Choisissez une autre touche ou supprimez d’abord cette affectation.',
     keyAssignmentSwapped: 'Une affectation de touche existante a été échangée.',
     savingKeyboard: 'Enregistrement des commandes…',
     keyboardSaved: 'Commandes enregistrées.',

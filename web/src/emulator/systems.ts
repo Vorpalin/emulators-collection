@@ -72,12 +72,14 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     defaultBindings: Object.fromEntries(
       HEX.map((h) => [
         h,
-        ({
-          '2': ['Digit2', 'ArrowUp', 'KeyZ'],
-          '8': ['Digit8', 'ArrowDown', 'KeyS'],
-          '4': ['Digit4', 'ArrowLeft', 'KeyQ'],
-          '6': ['Digit6', 'ArrowRight', 'KeyD'],
-        } as Record<string, string[]>)[h] ?? (/\d/.test(h) ? `Digit${h}` : `Key${h}`),
+        (
+          {
+            '2': ['Digit2', 'ArrowUp', 'KeyZ'],
+            '8': ['Digit8', 'ArrowDown', 'KeyS'],
+            '4': ['Digit4', 'ArrowLeft', 'KeyQ'],
+            '6': ['Digit6', 'ArrowRight', 'KeyD'],
+          } as Record<string, string[]>
+        )[h] ?? (/\d/.test(h) ? `Digit${h}` : `Key${h}`),
       ]),
     ),
   },
