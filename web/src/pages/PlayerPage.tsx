@@ -666,8 +666,17 @@ export default function PlayerPage() {
           </div>
         </div>
 
-        {/* Screen (+ touch controls on mobile) */}
-        <div className={`relative ${immersive ? 'min-h-0 flex-1' : ''}`}>
+        {/* Game screen and optional desktop controller. On wide screens the
+            controller sits beside the game instead of pushing it below. */}
+        <div
+          className={
+            'relative ' +
+            (immersive ? 'min-h-0 flex-1 ' : '') +
+            (!isTouch && desktopControllerOpen && playing && !paused
+              ? 'grid grid-cols-1 items-center gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(260px,320px)] lg:gap-4 lg:p-4'
+              : '')
+          }
+        >
           <TouchControls
             system={system}
             enabled={isTouch}
@@ -768,6 +777,30 @@ export default function PlayerPage() {
             </div>
           </TouchControls>
 
+          {!isTouch && desktopControllerOpen && playing && !paused && system && (
+            <aside className="min-w-0 border-t border-slate-800 bg-slate-900/70 p-2 sm:p-3 lg:rounded-2xl lg:border lg:p-3">
+              <ControllerLayout
+                system={system}
+                bindings={bindingsFor(game!.system)}
+                keyLabel={keyLabel}
+                title={t('onScreenController')}
+                hint={t('controllerPlayHint')}
+                pressedLabel={t('controllerPressed')}
+                layoutLabel={t('controllerKeyboardLayout')}
+                activeActions={desktopPressedActions}
+                onActionPress={(actionId) => {
+                  setDesktopPressedActions((current) =>
+                    current.includes(actionId) ? current : [...current, actionId],
+                  );
+                  pressAction(actionId, true);
+                }}
+                onActionRelease={(actionId) => {
+                  setDesktopPressedActions((current) => current.filter((id) => id !== actionId));
+                  pressAction(actionId, false);
+                }}
+              />
+            </aside>
+          )}
           {isTouch && displayPanel}
         </div>
 
@@ -940,30 +973,6 @@ export default function PlayerPage() {
           </div>
         </div>
 
-        {!isTouch && desktopControllerOpen && playing && !paused && system && (
-          <section className="border-t border-slate-800 bg-slate-900/70 p-4">
-            <ControllerLayout
-              system={system}
-              bindings={bindingsFor(game!.system)}
-              keyLabel={keyLabel}
-              title={t('onScreenController')}
-              hint={t('controllerPlayHint')}
-              pressedLabel={t('controllerPressed')}
-              layoutLabel={t('controllerKeyboardLayout')}
-              activeActions={desktopPressedActions}
-              onActionPress={(actionId) => {
-                setDesktopPressedActions((current) =>
-                  current.includes(actionId) ? current : [...current, actionId],
-                );
-                pressAction(actionId, true);
-              }}
-              onActionRelease={(actionId) => {
-                setDesktopPressedActions((current) => current.filter((id) => id !== actionId));
-                pressAction(actionId, false);
-              }}
-            />
-          </section>
-        )}
       </div>
 
       {!immersive && (
