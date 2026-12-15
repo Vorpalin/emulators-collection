@@ -11,6 +11,7 @@ interface Props {
   layoutLabel: string;
   onActionPress: (actionId: string) => void;
   onActionRelease: (actionId: string) => void;
+  side?: 'left' | 'right';
 }
 
 interface ControlProps {
@@ -62,6 +63,7 @@ export default function ControllerLayout({
   layoutLabel,
   onActionPress,
   onActionRelease,
+  side,
 }: Props) {
   const control = (id: string, label?: string) => (
     <Control
@@ -90,6 +92,75 @@ export default function ControllerLayout({
     </div>
   );
 
+  const leftControls =
+    system.id === 'chip8' ? (
+      <div className="grid grid-cols-4 gap-1.5">
+        {'123C456D'.split('').map((id) => control(id))}
+      </div>
+    ) : (
+      dpad
+    );
+
+  const rightControls =
+    system.id === 'chip8' ? (
+      <div className="grid grid-cols-4 gap-1.5">
+        {'789EA0BF'.split('').map((id) => control(id))}
+      </div>
+    ) : system.id === 'atari2600' ? (
+      <div className="flex flex-col items-center gap-2">
+        {control('FIRE')}
+        <div className="flex flex-wrap justify-center gap-2">
+          {control('SELECT')}
+          {control('RESET')}
+        </div>
+      </div>
+    ) : (
+      <div className="flex flex-col items-center gap-2">
+        {system.id === 'megadrive' ? (
+          <>
+            <div className="flex gap-1">
+              {control('X')}
+              {control('Y')}
+              {control('Z')}
+            </div>
+            <div className="flex gap-1">
+              {control('A')}
+              {control('B')}
+              {control('C')}
+            </div>
+            <div className="flex gap-1">
+              {control('MODE')}
+              {control('START')}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex gap-2">
+              {control('A', system.id === 'mastersystem' || system.id === 'gamegear' ? '1' : 'A')}
+              {control('B', system.id === 'mastersystem' || system.id === 'gamegear' ? '2' : 'B')}
+            </div>
+            <div className="flex gap-2">
+              {system.actions.some((action) => action.id === 'SELECT') && control('SELECT')}
+              {control('START', system.id === 'mastersystem' ? 'Pause' : 'Start')}
+            </div>
+          </>
+        )}
+      </div>
+    );
+
+  if (side) {
+    return (
+      <section
+        aria-label={side === 'left' ? 'Directional controls' : 'Action buttons'}
+        className="flex h-full min-h-40 flex-col items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-2 sm:p-3"
+      >
+        <div className="flex min-h-32 w-full items-center justify-center rounded-xl border border-slate-700/80 bg-slate-950/80 p-2 shadow-inner">
+          {side === 'left' ? leftControls : rightControls}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
       <div>
@@ -107,48 +178,12 @@ export default function ControllerLayout({
         ) : system.id === 'atari2600' ? (
           <>
             {dpad}
-            <div className="flex flex-col items-center gap-2">
-              {control('FIRE')}
-              <div className="flex gap-2">
-                {control('SELECT')}
-                {control('RESET')}
-              </div>
-            </div>
+            {rightControls}
           </>
         ) : (
           <>
             {dpad}
-            <div className="flex flex-col items-center gap-3">
-              {system.id === 'megadrive' ? (
-                <>
-                  <div className="flex gap-1">
-                    {control('X')}
-                    {control('Y')}
-                    {control('Z')}
-                  </div>
-                  <div className="flex gap-1">
-                    {control('A')}
-                    {control('B')}
-                    {control('C')}
-                  </div>
-                  <div className="flex gap-1">
-                    {control('MODE')}
-                    {control('START')}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="flex gap-2">
-                    {control('A', system.id === 'mastersystem' || system.id === 'gamegear' ? '1' : 'A')}
-                    {control('B', system.id === 'mastersystem' || system.id === 'gamegear' ? '2' : 'B')}
-                  </div>
-                  <div className="flex gap-2">
-                    {system.actions.some((action) => action.id === 'SELECT') && control('SELECT')}
-                    {control('START', system.id === 'mastersystem' ? 'Pause' : 'Start')}
-                  </div>
-                </>
-              )}
-            </div>
+            {rightControls}
           </>
         )}
       </div>
