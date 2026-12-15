@@ -20,7 +20,7 @@ export default function ControlsPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
-  const [testedActions, setTestedActions] = useState<string[]>([]);
+  const [testedKeys, setTestedKeys] = useState<string[]>([]);
 
   const findActionForCode = (code: string) =>
     system.actions.find((action) => (bindings[action.id] ?? []).includes(code));
@@ -30,8 +30,8 @@ export default function ControlsPage() {
     if (!action) return;
     event.preventDefault();
     if (!event.repeat) {
-      setTestedActions((current) =>
-        current.includes(action.id) ? current : [...current, action.id],
+      setTestedKeys((current) =>
+        current.includes(event.code) ? current : [...current, event.code],
       );
     }
   };
@@ -40,7 +40,7 @@ export default function ControlsPage() {
     const action = findActionForCode(event.code);
     if (!action) return;
     event.preventDefault();
-    setTestedActions((current) => current.filter((id) => id !== action.id));
+    setTestedKeys((current) => current.filter((code) => code !== event.code));
   };
 
   const system = SYSTEMS[systemId];
@@ -136,7 +136,7 @@ export default function ControlsPage() {
         <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t('chooseSystem')}>
           {SYSTEM_LIST.map((item) => (
             <button key={item.id} type="button" onClick={() => {
-              setSystemId(item.id); setListening(null); setTestedActions([]); setSaveError(null); setSaved(false); setSaveNotice(null);
+              setSystemId(item.id); setListening(null); setTestedKeys([]); setSaveError(null); setSaved(false); setSaveNotice(null);
             }} aria-pressed={systemId === item.id} className={systemButton(systemId === item.id)}>{item.label}</button>
           ))}
         </div>
@@ -153,12 +153,12 @@ export default function ControlsPage() {
           tabIndex={0}
           onKeyDown={handleTestKeyDown}
           onKeyUp={handleTestKeyUp}
-          onBlur={() => setTestedActions([])}
+          onBlur={() => setTestedKeys([])}
           className="min-h-24 rounded-xl border border-dashed border-slate-700 bg-slate-950/60 p-4 outline-none transition focus-visible:border-cyan-400 focus-visible:ring-2 focus-visible:ring-cyan-400/30"
         >
           <div className="flex flex-wrap gap-2">
             {system.actions.map((action) => {
-              const active = testedActions.includes(action.id);
+              const active = (bindings[action.id] ?? []).some((code) => testedKeys.includes(code));
               return (
                 <span
                   key={action.id}
