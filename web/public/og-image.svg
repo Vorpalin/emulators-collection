@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1c2a"/>
+      <stop offset="1" stop-color="#030914"/>
+    </linearGradient>
+    <linearGradient id="label" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#67e8d2"/>
+      <stop offset="1" stop-color="#34d399"/>
+    </linearGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M36 0H0V36" fill="none" stroke="#8be9dc" stroke-opacity=".07"/>
+    </pattern>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#2dd4bf" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#2dd4bf" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <circle cx="940" cy="315" r="390" fill="url(#glow)"/>
+  <path d="M0 520H1200" stroke="#67e8d2" stroke-opacity=".18"/>
+  <g transform="translate(825 130) rotate(7 150 180)">
+    <rect x="0" y="0" width="300" height="360" rx="34" fill="#07131f" stroke="#67e8d2" stroke-opacity=".42" stroke-width="3"/>
+    <path d="M66 24h168l22 30v230l-34 40H78l-34-40V54l22-30Z" fill="url(#label)" stroke="#a5f3e7" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M88 24v42h124V24M82 100h136v88H82z" fill="none" stroke="#082f35" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M108 122h25v25h-25zm48 0h25v25h-25zM108 210v30m73-30v30" fill="none" stroke="#082f35" stroke-width="8" stroke-linecap="round"/>
+    <path d="M88 290h124" stroke="#082f35" stroke-width="7" stroke-linecap="round" opacity=".6"/>
+  </g>
+  <g fill="#e7f7f5" font-family="Inter,Segoe UI,Arial,sans-serif">
+    <text x="92" y="190" font-size="22" font-weight="700" letter-spacing="7" fill="#67e8d2">RETRO HARDWARE MUSEUM</text>
+    <text x="88" y="280" font-size="62" font-weight="800" letter-spacing="1">EMULATORS</text>
+    <text x="88" y="354" font-size="62" font-weight="800" letter-spacing="1" fill="#67e8d2">COLLECTION</text>
+    <text x="92" y="425" font-size="27" fill="#b7c8d2">A living archive of classic gaming</text>
+    <text x="92" y="476" font-size="22" fill="#8fa5b3">La mémoire vivante du jeu vidéo</text>
+  </g>
+  <g fill="#67e8d2" opacity=".8">
+    <circle cx="96" cy="550" r="4"/><circle cx="118" cy="550" r="4"/><circle cx="140" cy="550" r="4"/>
+  </g>
+  <text x="165" y="557" fill="#78909c" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" letter-spacing="4">PLAY · PRESERVE · EXPLORE</text>
+</svg>
