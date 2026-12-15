@@ -47,15 +47,15 @@ export default function Layout() {
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-950 font-sans text-slate-100 selection:bg-cyan-400 selection:text-slate-950">
-      <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950 px-4 sm:px-6">
+    <div className="arcade-shell flex min-h-screen flex-col bg-slate-950 font-sans text-slate-100 selection:bg-cyan-400 selection:text-slate-950">
+      <header className="arcade-topbar sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950 px-4 sm:px-6">
         <div className="mx-auto flex min-h-[72px] max-w-7xl items-center justify-between gap-4">
           <Link
             to="/"
             className="group flex min-w-0 items-center gap-3"
             aria-label="Emulators Collection home"
           >
-            <div className="rounded-xl bg-gradient-to-br from-cyan-400 to-violet-500 p-2.5 shadow-lg shadow-cyan-500/10 motion-safe:transition motion-safe:group-hover:rotate-3 motion-safe:group-hover:scale-105">
+            <div className="arcade-brand-mark rounded-xl bg-gradient-to-br from-cyan-400 to-violet-500 p-2.5 shadow-lg shadow-cyan-500/10 motion-safe:transition motion-safe:group-hover:rotate-3 motion-safe:group-hover:scale-105">
               <Cpu className="h-5 w-5 text-slate-950" />
             </div>
             <div className="min-w-0">
