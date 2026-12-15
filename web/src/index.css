@@ -478,21 +478,23 @@ html[data-theme='light'] .arcade-player {
   border-color: #d94b62 !important;
 }
 
-
 /* Signature identity: a curated archive of real retro hardware. */
 .arcade-brand-mark {
   position: relative;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(255,255,255,.32);
+  border: 1px solid rgba(255, 255, 255, 0.32);
   border-radius: 13px !important;
-  box-shadow: 0 0 0 3px rgba(56,232,224,.06), 0 8px 26px rgba(0,0,0,.35), 0 0 28px rgba(56,232,224,.16) !important;
+  box-shadow:
+    0 0 0 3px rgba(56, 232, 224, 0.06),
+    0 8px 26px rgba(0, 0, 0, 0.35),
+    0 0 28px rgba(56, 232, 224, 0.16) !important;
 }
 .arcade-brand-mark::after {
   content: '';
   position: absolute;
   inset: 3px;
-  border: 1px solid rgba(8,10,19,.35);
+  border: 1px solid rgba(8, 10, 19, 0.35);
   border-radius: 9px;
   pointer-events: none;
 }
@@ -512,15 +514,17 @@ html[data-theme='light'] .arcade-player {
   position: absolute;
   width: 184px;
   height: 184px;
-  border: 1px solid rgba(56,232,224,.16);
+  border: 1px solid rgba(56, 232, 224, 0.16);
   border-radius: 50%;
   transform: rotateX(68deg) rotateZ(-24deg);
 }
-.arcade-specimen-orbit-one { box-shadow: 0 0 30px rgba(56,232,224,.06); }
+.arcade-specimen-orbit-one {
+  box-shadow: 0 0 30px rgba(56, 232, 224, 0.06);
+}
 .arcade-specimen-orbit-two {
   width: 148px;
   height: 148px;
-  border-color: rgba(167,139,250,.22);
+  border-color: rgba(167, 139, 250, 0.22);
   transform: rotateX(68deg) rotateZ(38deg);
 }
 .arcade-specimen-console {
@@ -529,10 +533,13 @@ html[data-theme='light'] .arcade-player {
   width: 126px;
   height: 154px;
   padding: 10px;
-  border: 1px solid rgba(255,255,255,.2);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 18px 18px 24px 24px;
   background: linear-gradient(145deg, #303b52, #141b2b 62%, #0c1220);
-  box-shadow: 12px 18px 28px rgba(0,0,0,.4), inset 1px 1px 1px rgba(255,255,255,.16), inset -3px -4px 8px rgba(0,0,0,.35);
+  box-shadow:
+    12px 18px 28px rgba(0, 0, 0, 0.4),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.16),
+    inset -3px -4px 8px rgba(0, 0, 0, 0.35);
   transform: rotateY(-16deg) rotateX(5deg);
 }
 .arcade-specimen-console-top {
@@ -546,7 +553,7 @@ html[data-theme='light'] .arcade-player {
   height: 5px;
   border-radius: 50%;
   background: #5de7d7;
-  box-shadow: 0 0 9px rgba(93,231,215,.85);
+  box-shadow: 0 0 9px rgba(93, 231, 215, 0.85);
 }
 .arcade-specimen-screen {
   display: grid;
@@ -556,9 +563,15 @@ html[data-theme='light'] .arcade-player {
   border-radius: 9px;
   color: #b6e35d;
   background: radial-gradient(ellipse at 50% 40%, #263b32, #0b1718 78%);
-  box-shadow: inset 0 0 18px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.12);
+  box-shadow:
+    inset 0 0 18px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(255, 255, 255, 0.12);
 }
-.arcade-specimen-screen svg { width: 31px; height: 31px; filter: drop-shadow(0 0 8px rgba(182,227,93,.45)); }
+.arcade-specimen-screen svg {
+  width: 31px;
+  height: 31px;
+  filter: drop-shadow(0 0 8px rgba(182, 227, 93, 0.45));
+}
 .arcade-specimen-console-bottom {
   display: flex;
   justify-content: center;
@@ -570,7 +583,9 @@ html[data-theme='light'] .arcade-player {
   height: 10px;
   border-radius: 50%;
   background: linear-gradient(145deg, #68758a, #202a3d);
-  box-shadow: inset 1px 1px 1px rgba(255,255,255,.2), 1px 2px 3px rgba(0,0,0,.5);
+  box-shadow:
+    inset 1px 1px 1px rgba(255, 255, 255, 0.2),
+    1px 2px 3px rgba(0, 0, 0, 0.5);
 }
 .arcade-specimen-caption {
   position: absolute;
@@ -579,29 +594,38 @@ html[data-theme='light'] .arcade-player {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  color: rgba(148,163,184,.65);
+  color: rgba(148, 163, 184, 0.65);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 8px;
-  letter-spacing: .16em;
+  letter-spacing: 0.16em;
 }
-.arcade-specimen-caption strong { color: rgba(56,232,224,.72); font-size: 9px; font-weight: 700; }
-.arcade-cartridge-wrap { z-index: 1; }
+.arcade-specimen-caption strong {
+  color: rgba(56, 232, 224, 0.72);
+  font-size: 9px;
+  font-weight: 700;
+}
+.arcade-cartridge-wrap {
+  z-index: 1;
+}
 .arcade-cartridge {
   position: relative;
   width: 116px;
   height: 112px;
   padding: 10px 9px 13px;
-  border: 1px solid rgba(255,255,255,.2);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 10px 10px 15px 15px;
   background: linear-gradient(135deg, #566176 0%, #252f43 24%, #121a2b 72%, #303b50 100%);
-  box-shadow: 0 12px 24px rgba(0,0,0,.42), inset 1px 1px 1px rgba(255,255,255,.22), inset -2px -3px 5px rgba(0,0,0,.45);
-  clip-path: polygon(8% 0,92% 0,100% 10%,100% 100%,0 100%,0 10%);
+  box-shadow:
+    0 12px 24px rgba(0, 0, 0, 0.42),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.22),
+    inset -2px -3px 5px rgba(0, 0, 0, 0.45);
+  clip-path: polygon(8% 0, 92% 0, 100% 10%, 100% 100%, 0 100%, 0 10%);
 }
 .arcade-cartridge-ridge {
   height: 7px;
   margin: 0 4px 8px;
-  border-top: 1px solid rgba(255,255,255,.2);
-  border-bottom: 1px solid rgba(0,0,0,.45);
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.45);
 }
 .arcade-cartridge-label {
   display: flex;
@@ -610,18 +634,22 @@ html[data-theme='light'] .arcade-player {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  border: 1px solid rgba(var(--arcade-accent-rgb),.45);
+  border: 1px solid rgba(var(--arcade-accent-rgb), 0.45);
   border-radius: 5px;
-  background: linear-gradient(145deg, rgba(var(--arcade-accent-rgb),.2), rgba(7,11,20,.94) 72%);
-  box-shadow: inset 0 0 16px rgba(var(--arcade-accent-rgb),.08);
+  background: linear-gradient(
+    145deg,
+    rgba(var(--arcade-accent-rgb), 0.2),
+    rgba(7, 11, 20, 0.94) 72%
+  );
+  box-shadow: inset 0 0 16px rgba(var(--arcade-accent-rgb), 0.08);
   text-align: center;
 }
 .arcade-cartridge-index,
 .arcade-cartridge-edition {
-  color: rgba(226,232,240,.62);
+  color: rgba(226, 232, 240, 0.62);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 6px;
-  letter-spacing: .13em;
+  letter-spacing: 0.13em;
 }
 .arcade-cartridge-label strong {
   max-width: 90px;
@@ -629,9 +657,9 @@ html[data-theme='light'] .arcade-player {
   color: rgb(var(--arcade-accent-rgb));
   font-size: 11px;
   font-weight: 900;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   text-overflow: ellipsis;
-  text-shadow: 0 0 12px rgba(var(--arcade-accent-rgb),.35);
+  text-shadow: 0 0 12px rgba(var(--arcade-accent-rgb), 0.35);
   white-space: nowrap;
 }
 .arcade-cartridge-teeth {
@@ -650,20 +678,31 @@ article[data-arcade-system] > div:first-child {
   min-height: 190px;
 }
 article[data-arcade-system]:hover .arcade-cartridge {
-  box-shadow: 0 18px 30px rgba(0,0,0,.5), 0 0 24px var(--arcade-glow), inset 1px 1px 1px rgba(255,255,255,.22);
+  box-shadow:
+    0 18px 30px rgba(0, 0, 0, 0.5),
+    0 0 24px var(--arcade-glow),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.22);
 }
 @media (max-width: 640px) {
-  .arcade-hero { min-height: auto; }
-  article[data-arcade-system] > div:first-child { min-height: 166px; }
-  .arcade-cartridge { transform: scale(.92); }
+  .arcade-hero {
+    min-height: auto;
+  }
+  article[data-arcade-system] > div:first-child {
+    min-height: 166px;
+  }
+  .arcade-cartridge {
+    transform: scale(0.92);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .arcade-specimen-console,
-  .arcade-cartridge { transform: none; }
+  .arcade-cartridge {
+    transform: none;
+  }
 }
 html[data-theme='light'] .arcade-specimen-console {
   background: linear-gradient(145deg, #dce3ee, #aeb9ca 62%, #8b98ad);
-  border-color: rgba(51,65,85,.28);
+  border-color: rgba(51, 65, 85, 0.28);
 }
 html[data-theme='light'] .arcade-cartridge {
   background: linear-gradient(135deg, #9aa6b8, #657187 55%, #46536a);

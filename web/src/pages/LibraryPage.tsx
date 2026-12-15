@@ -1,5 +1,14 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, Plus, Search, Sparkles, X, SlidersHorizontal, Cpu, Gamepad2 } from 'lucide-react';
+import {
+  AlertCircle,
+  Plus,
+  Search,
+  Sparkles,
+  X,
+  SlidersHorizontal,
+  Cpu,
+  Gamepad2,
+} from 'lucide-react';
 import AddGameForm from '../components/AddGameForm';
 import GameCard from '../components/GameCard';
 import { useGames } from '../hooks/useGames';
@@ -96,9 +105,14 @@ export default function LibraryPage() {
                 <span className="arcade-specimen-led" />
                 <span className="arcade-specimen-led" />
               </div>
-              <div className="arcade-specimen-screen"><Gamepad2 /></div>
+              <div className="arcade-specimen-screen">
+                <Gamepad2 />
+              </div>
               <div className="arcade-specimen-console-bottom">
-                <span /><span /><span /><span />
+                <span />
+                <span />
+                <span />
+                <span />
               </div>
             </div>
             <div className="arcade-specimen-caption">
