@@ -103,11 +103,19 @@ jobs:
             libsdl2-ttf-dev \
             python3
 
-      - name: Cache C++ test ROMs
+      - name: Cache fast C++ test ROMs
+        if: github.event_name == 'pull_request'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: build/test-roms
-          key: test-roms-${{ runner.os }}-${{ hashFiles('tests/fetch_roms.sh') }}
+          key: test-roms-fast-${{ runner.os }}-${{ hashFiles('tests/fetch_roms.sh') }}
+
+      - name: Cache full C++ test ROMs
+        if: github.event_name != 'pull_request'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: build/test-roms
+          key: test-roms-full-${{ runner.os }}-${{ hashFiles('tests/fetch_roms.sh') }}
 
       - name: Cache sanitizer compilation
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
@@ -117,8 +125,13 @@ jobs:
           restore-keys: |
             ccache-sanitizers-${{ runner.os }}-
 
-      - name: Fetch test ROMs
-        run: sh tests/fetch_roms.sh build/test-roms
+      - name: Fetch fast test ROMs (pull requests)
+        if: github.event_name == 'pull_request'
+        run: sh tests/fetch_roms.sh build/test-roms fast
+
+      - name: Fetch full test ROMs (push and schedule)
+        if: github.event_name != 'pull_request'
+        run: sh tests/fetch_roms.sh build/test-roms full
 
       - name: Configure
         run: |
