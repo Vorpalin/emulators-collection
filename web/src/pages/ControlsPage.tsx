@@ -61,7 +61,7 @@ export default function ControlsPage() {
     anchor.href = url;
     anchor.download = 'emulators-collection-' + systemId + '-controls.json';
     anchor.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
   const importBindings = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -71,7 +71,10 @@ export default function ControlsPage() {
     try {
       const parsed: unknown = JSON.parse(await file.text());
       if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON object.');
-      const candidate = parsed as { bindings?: unknown };
+      const candidate = parsed as { bindings?: unknown; system?: unknown };
+      if (candidate.system !== undefined && candidate.system !== systemId) {
+        throw new Error('This file contains controls for ' + String(candidate.system) + ', not ' + systemId + '.');
+      }
       const raw = candidate.bindings ?? parsed;
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid bindings object.');
       const next: Record<string, string[]> = {};
