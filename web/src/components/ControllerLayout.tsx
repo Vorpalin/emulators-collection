@@ -56,7 +56,7 @@ function Control({ id, label, bindings, keyLabel, active, onPress, onRelease }: 
       }}
       className={
         'flex shrink-0 flex-col items-center justify-center gap-1 rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ' +
-        (isDirectional ? 'h-16 w-14 px-1 py-1 ' : 'min-w-12 px-2 py-2 ') +
+        (isDirectional ? 'h-16 w-full min-w-0 px-1 py-1 ' : 'min-w-12 px-2 py-2 ') +
         stateClass
       }
       title={id + ': ' + (keys.map(keyLabel).join(' / ') || '—')}
@@ -113,7 +113,7 @@ export default function ControllerLayout({
   );
 
   const dpad = (
-    <div className="grid w-max grid-cols-[repeat(3,3.5rem)] grid-rows-[repeat(3,4rem)] gap-1">
+    <div className="grid w-full min-w-0 max-w-44 grid-cols-3 grid-rows-[repeat(3,4rem)] gap-1">
       <span />
       {control('UP', '↑')}
       <span />
@@ -186,9 +186,9 @@ export default function ControllerLayout({
     return (
       <section
         aria-label={side === 'left' ? 'Directional controls' : 'Action buttons'}
-        className="flex h-full min-h-40 flex-col items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-2 sm:p-3"
+        className="flex h-full min-h-40 w-full min-w-0 flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60 p-2 sm:p-3"
       >
-        <div className="flex min-h-32 w-full items-center justify-center rounded-xl border border-slate-700/80 bg-slate-950/80 p-2 shadow-inner">
+        <div className="flex min-h-32 w-full min-w-0 items-center justify-center overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950/80 p-2 shadow-inner">
           {side === 'left' ? leftControls : rightControls}
         </div>
       </section>
