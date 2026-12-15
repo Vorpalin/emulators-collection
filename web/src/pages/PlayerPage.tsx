@@ -673,10 +673,11 @@ export default function PlayerPage() {
             'relative ' +
             (immersive ? 'min-h-0 flex-1 ' : '') +
             (!isTouch && desktopControllerOpen && playing && !paused
-              ? 'grid grid-cols-1 items-center gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(320px,360px)] lg:gap-4 lg:p-4'
+              ? 'grid grid-cols-1 items-center gap-3 xl:grid-cols-[minmax(140px,180px)_minmax(0,1fr)_minmax(140px,180px)] xl:gap-4 xl:p-4'
               : '')
           }
         >
+          <div className="min-w-0 xl:order-2">
           <TouchControls
             system={system}
             enabled={isTouch}
@@ -776,9 +777,10 @@ export default function PlayerPage() {
               </div>
             </div>
           </TouchControls>
+          </div>
 
           {!isTouch && desktopControllerOpen && playing && !paused && system && (
-            <aside className="min-w-0 border-t border-slate-800 bg-slate-900/70 p-2 sm:p-3 lg:rounded-2xl lg:border lg:p-3">
+            <div className="min-w-0 xl:order-1">
               <ControllerLayout
                 system={system}
                 bindings={bindingsFor(game!.system)}
@@ -788,6 +790,7 @@ export default function PlayerPage() {
                 pressedLabel={t('controllerPressed')}
                 layoutLabel={t('controllerKeyboardLayout')}
                 activeActions={desktopPressedActions}
+                side="left"
                 onActionPress={(actionId) => {
                   setDesktopPressedActions((current) =>
                     current.includes(actionId) ? current : [...current, actionId],
@@ -799,7 +802,32 @@ export default function PlayerPage() {
                   pressAction(actionId, false);
                 }}
               />
-            </aside>
+            </div>
+          )}
+          {!isTouch && desktopControllerOpen && playing && !paused && system && (
+            <div className="min-w-0 xl:order-3">
+              <ControllerLayout
+                system={system}
+                bindings={bindingsFor(game!.system)}
+                keyLabel={keyLabel}
+                title={t('onScreenController')}
+                hint={t('controllerPlayHint')}
+                pressedLabel={t('controllerPressed')}
+                layoutLabel={t('controllerKeyboardLayout')}
+                activeActions={desktopPressedActions}
+                side="right"
+                onActionPress={(actionId) => {
+                  setDesktopPressedActions((current) =>
+                    current.includes(actionId) ? current : [...current, actionId],
+                  );
+                  pressAction(actionId, true);
+                }}
+                onActionRelease={(actionId) => {
+                  setDesktopPressedActions((current) => current.filter((id) => id !== actionId));
+                  pressAction(actionId, false);
+                }}
+              />
+            </div>
           )}
           {isTouch && displayPanel}
         </div>
