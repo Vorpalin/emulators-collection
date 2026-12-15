@@ -119,6 +119,14 @@ export function useGames() {
     setGames((prev) => [game, ...prev]);
   }, []);
 
+  const rename = useCallback(async (game: Game, title: string): Promise<void> => {
+    const normalizedTitle = title.trim();
+    if (!normalizedTitle) throw new Error('A game title cannot be empty.');
+    const updatedGame = { ...game, title: normalizedTitle };
+    await saveGame(updatedGame);
+    setGames((prev) => prev.map((entry) => (entry.id === game.id ? updatedGame : entry)));
+  }, []);
+
   const remove = useCallback(async (game: Game): Promise<void> => {
     // Do not delete the shared Supabase row: another browser may still have
     // its own local ROM and metadata for this game.
@@ -130,7 +138,7 @@ export function useGames() {
     setGames((prev) => prev.filter((entry) => entry.id !== game.id));
   }, []);
 
-  return { games, loading, error, add, remove, refresh };
+  return { games, loading, error, add, rename, remove, refresh };
 }
 
 /** Loads a ROM from this browser's IndexedDB store. */
