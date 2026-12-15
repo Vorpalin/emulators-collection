@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Gamepad2, RotateCcw, Keyboard, CheckCircle2, AlertCircle, Plus, X } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 import { SYSTEM_LIST, SYSTEMS, type SystemId } from '../emulator/systems';
@@ -22,6 +22,75 @@ export default function ControlsPage() {
   const [saved, setSaved] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [testedKeys, setTestedKeys] = useState<string[]>([]);
+  const [profileName, setProfileName] = useState('');
+  const [selectedProfile, setSelectedProfile] = useState('');
+  const [profiles, setProfiles] = useState<Record<string, Record<string, Record<string, string[]>>>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('emulators-collection:keyboard-profiles') ?? '{}');
+    } catch {
+      return {};
+    }
+  });
+  const importInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('emulators-collection:keyboard-profiles', JSON.stringify(profiles));
+    } catch (error) {
+      console.warn('Could not save keyboard profiles:', error);
+    }
+  }, [profiles]);
+
+  useEffect(() => setSelectedProfile(''), [systemId]);
+
+  const saveProfile = () => {
+    const name = profileName.trim();
+    if (!name) return;
+    setProfiles((current) => ({
+      ...current,
+      [systemId]: { ...(current[systemId] ?? {}), [name]: bindings },
+    }));
+    setSelectedProfile(name);
+    setProfileName('');
+  };
+
+  const exportBindings = () => {
+    const payload = JSON.stringify({ version: 1, system: systemId, bindings }, null, 2);
+    const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'emulators-collection-' + systemId + '-controls.json';
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importBindings = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON object.');
+      const candidate = parsed as { bindings?: unknown };
+      const raw = candidate.bindings ?? parsed;
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid bindings object.');
+      const next: Record<string, string[]> = {};
+      for (const action of system.actions) {
+        const value = (raw as Record<string, unknown>)[action.id];
+        if (value === undefined) continue;
+        const codes = Array.isArray(value) ? value : [value];
+        if (!codes.every((code) => typeof code === 'string' && code.length > 0)) {
+          throw new Error('Invalid key binding for ' + action.id + '.');
+        }
+        next[action.id] = [...new Set(codes as string[])];
+      }
+      if (Object.keys(next).length === 0) throw new Error('No bindings for this system were found.');
+      await save({ ...defaultsFor(systemId), ...next });
+      setSaveNotice(null);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : String(error));
+    }
+  };
 
   const findActionForCode = (code: string) =>
     system.actions.find((action) => (bindings[action.id] ?? []).includes(code));
@@ -174,6 +243,27 @@ export default function ControlsPage() {
               );
             })}
           </div>
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+        <div><h2 className="font-semibold text-white">{t('keyboardProfiles')}</h2><p className="mt-1 text-xs text-slate-400">{t('keyboardProfilesDescription')}</p></div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input value={profileName} onChange={(event) => setProfileName(event.target.value)} placeholder={t('profileName')} maxLength={40} className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
+          <button type="button" disabled={!profileName.trim()} onClick={saveProfile} className="rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-40">{t('saveProfile')}</button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <select value={selectedProfile} onChange={(event) => setSelectedProfile(event.target.value)} className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
+            <option value="">{t('selectProfile')}</option>
+            {Object.keys(profiles[systemId] ?? {}).sort().map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+          <button type="button" disabled={!selectedProfile} onClick={() => { const preset = profiles[systemId]?.[selectedProfile]; if (preset) void save(preset); }} className="rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-200 disabled:opacity-40">{t('applyProfile')}</button>
+          <button type="button" disabled={!selectedProfile} onClick={() => { setProfiles((current) => { const next = { ...current, [systemId]: { ...(current[systemId] ?? {}) } }; delete next[systemId][selectedProfile]; return next; }); setSelectedProfile(''); }} className="rounded-xl border border-rose-500/30 px-3 py-2 text-sm text-rose-300 disabled:opacity-40">{t('deleteProfile')}</button>
+        </div>
+        <div className="flex flex-wrap gap-2 border-t border-slate-800 pt-3">
+          <button type="button" onClick={exportBindings} className="rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-200">{t('exportBindings')}</button>
+          <button type="button" onClick={() => importInput.current?.click()} className="rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-200">{t('importBindings')}</button>
+          <input ref={importInput} type="file" accept="application/json,.json" onChange={(event) => void importBindings(event)} className="hidden" />
         </div>
       </section>
 
