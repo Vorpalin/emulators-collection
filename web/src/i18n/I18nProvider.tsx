@@ -28,7 +28,7 @@ const messages: Record<Language, Record<string, string>> = {
     signOut: 'Sign out',
     directionalPad: 'Directional pad',
     gameScreen: '{title} screen',
-    playClassics: 'A living archive of classic gaming',
+    playClassics: 'A living archive of gaming',
     mainNavigation: 'Main navigation',
     mobileNavigation: 'Mobile navigation',
     openMenu: 'Open menu',
