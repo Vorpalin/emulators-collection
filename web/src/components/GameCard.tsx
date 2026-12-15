@@ -66,6 +66,7 @@ export default function GameCard({
 
   return (
     <article
+      data-arcade-system={game.system}
       className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 transition duration-300 motion-safe:hover:-translate-y-1 hover:shadow-xl hover:shadow-black/20 ${accent.glow}`}
     >
       <div
