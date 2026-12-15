@@ -116,13 +116,13 @@ jobs:
             python3
 
       - name: Cache C++ test ROMs
-        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: build/test-roms
           key: test-roms-${{ runner.os }}-${{ hashFiles('tests/fetch_roms.sh') }}
 
       - name: Cache C++ compilation
-        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: .ccache
           key: ccache-release-${{ runner.os }}-${{ github.sha }}
@@ -178,13 +178,13 @@ jobs:
             python3
 
       - name: Cache C++ test ROMs
-        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: build/test-roms
           key: test-roms-${{ runner.os }}-${{ hashFiles('tests/fetch_roms.sh') }}
 
       - name: Cache C++ compilation
-        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: .ccache
           key: ccache-release-${{ runner.os }}-${{ github.sha }}
