@@ -44,11 +44,44 @@ add_test(NAME z80.core COMMAND z80_core)
 add_executable(z80_cpm_runner z80/z80_cpm_runner.cc)
 target_link_libraries(z80_cpm_runner PRIVATE z80)
 
+# Motorola 68000 core: one test per instruction (registers, memory, cycles)
+# from the SingleStepTests/m68000 suite, downloaded by tests/fetch_roms.sh.
+add_executable(m68000_sst m68000/m68000_sst.cc)
+target_link_libraries(m68000_sst PRIVATE m68000)
+
 # Sega VDP: Mode 4 rendering, ports, flags, interrupts and counters, driven
 # through the CPU-visible ports (no downloaded files needed).
 add_executable(sega_vdp_core sega_vdp/vdp_core.cc)
 target_link_libraries(sega_vdp_core PRIVATE sega_vdp)
 add_test(NAME sega_vdp.core COMMAND sega_vdp_core)
+
+# Mega Drive VDP: ports, memories, planes, window, sprites, priorities,
+# shadow/highlight, DMA, interrupts and timing, driven through the CPU-visible
+# ports (no downloaded files needed).
+add_executable(megadrive_vdp_core megadrive_vdp/vdp_core.cc)
+target_link_libraries(megadrive_vdp_core PRIVATE megadrive_vdp)
+add_test(NAME megadrive_vdp.core COMMAND megadrive_vdp_core)
+
+# Mega Drive cartridge and bus: image formats, header, regions, battery RAM,
+# SSF2 mapper, memory map, Z80 arbitration and banking, VDP/PSG/FM ports and
+# controllers (no downloaded files needed).
+add_executable(megadrive_bus_core megadrive_bus/bus_core.cc)
+target_link_libraries(megadrive_bus_core PRIVATE megadrive)
+add_test(NAME megadrive.bus COMMAND megadrive_bus_core)
+
+# Mega Drive console end to end: a hand-assembled 68000 program drives the VDP,
+# DMA, PSG, Z80 and pad on the whole machine; picture, audio, save states and
+# battery RAM are checked (no downloaded files needed).
+add_executable(megadrive_console_core megadrive/console_core.cc)
+target_link_libraries(megadrive_console_core PRIVATE megadrive)
+add_test(NAME megadrive.console COMMAND megadrive_console_core)
+
+# Yamaha YM2612: register protocol, pitch, levels, algorithms, feedback,
+# envelopes, LFO, panning, DAC, timers, channel 3 special mode and resampling
+# (no downloaded files needed).
+add_executable(ym2612_core ym2612/ym_core.cc)
+target_link_libraries(ym2612_core PRIVATE megadrive)
+add_test(NAME ym2612.core COMMAND ym2612_core)
 
 # Sega PSG: register protocol, tone/noise timing, volume curve, stereo and
 # sample rate (no downloaded files needed).
@@ -79,3 +112,4 @@ add_test(NAME battery.roundtrip COMMAND battery_roundtrip)
 
 include(${CMAKE_CURRENT_LIST_DIR}/RomTests.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/Z80Tests.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/M68000Tests.cmake)

@@ -152,6 +152,20 @@ target_link_libraries(z80
 )
 
 # ============================================================
+# Motorola 68000 core (Sega Mega Drive main CPU)
+# ============================================================
+
+add_library(m68000 STATIC
+    src/emulators/cpu/M68000/M68000.cc
+)
+
+target_link_libraries(m68000
+    PUBLIC
+        emulator_options
+        nlohmann_json::nlohmann_json
+)
+
+# ============================================================
 # Sega VDP (Master System / Game Gear video chip)
 # ============================================================
 
@@ -180,6 +194,20 @@ target_link_libraries(sega_psg
 )
 
 # ============================================================
+# Mega Drive VDP (315-5313, Mode 5)
+# ============================================================
+
+add_library(megadrive_vdp STATIC
+    src/emulators/ppu/megadrive_vdp/MegaDriveVDP.cc
+)
+
+target_link_libraries(megadrive_vdp
+    PUBLIC
+        emulator_options
+        nlohmann_json::nlohmann_json
+)
+
+# ============================================================
 # Sega Master System / Game Gear: console, bus, mapper and cartridge. Combined
 # with the Z80, VDP and PSG libraries above it forms the complete machine.
 # ============================================================
@@ -195,6 +223,29 @@ target_link_libraries(mastersystem
         emulator_options
         z80
         sega_vdp
+        sega_psg
+        nlohmann_json::nlohmann_json
+)
+
+# ============================================================
+# Sega Mega Drive / Genesis: console, bus, cartridge and YM2612 FM chip.
+# Combined with the 68000, Z80, VDP and PSG libraries it forms the complete
+# machine.
+# ============================================================
+
+add_library(megadrive STATIC
+    src/emulators/console/sega_mega_drive/SegaMegaDrive.cc
+    src/emulators/audio/ym2612/YM2612.cc
+    src/emulators/bus/megadrive_bus/MegaDriveBus.cc
+    src/emulators/cartridge/megadrive_cartridge/MegaDriveCartridge.cc
+)
+
+target_link_libraries(megadrive
+    PUBLIC
+        emulator_options
+        m68000
+        z80
+        megadrive_vdp
         sega_psg
         nlohmann_json::nlohmann_json
 )
@@ -254,6 +305,7 @@ if(EMSCRIPTEN)
             atari2600
             gameboy
             mastersystem
+            megadrive
             nes
     )
 

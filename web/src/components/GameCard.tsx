@@ -35,6 +35,11 @@ const ACCENTS: Record<SystemId, { gradient: string; glow: string; label: string 
     glow: 'group-hover:border-teal-400/40',
     label: 'text-teal-300',
   },
+  megadrive: {
+    gradient: 'from-red-500/20 via-red-950/50 to-slate-950',
+    glow: 'group-hover:border-red-400/40',
+    label: 'text-red-300',
+  },
 };
 
 function formatSize(bytes: number): string {

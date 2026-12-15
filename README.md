@@ -32,6 +32,7 @@ The emulators run directly in the browser through WebAssembly. No native emulato
 | **Atari 2600** | ✅ | MOS 6507, MOS 6532 RIOT, TIA, cartridges |
 | **Game Boy / Game Boy Color** | ✅ | Sharp LR35902, PPU, timer, interrupts, joypad, APU, cartridges with battery-backed RAM. Game Boy Color (`.gbc`, detected from the cartridge header): colour palettes, VRAM/WRAM banking, double-speed mode, HDMA |
 | **NES** | ✅ | Ricoh 2A03 (6502), 2C02 PPU, 5-channel APU, mappers 0, 1, 2, 3, 4 (MMC3), 7, 66 (`.nes`), battery-backed RAM |
+| **Sega Mega Drive / Genesis** | ✅ | Motorola 68000, Z80 sound coprocessor, Mega Drive VDP (Mode 5), YM2612 FM synthesizer and SN76489 PSG, 3-/6-button controller (`.md`, `.gen`, `.bin`, `.smd`) |
 | **Sega Master System / Game Gear** | ✅ | Zilog Z80 (passes the `zexdoc` and `zexall` exercisers), Mode 4 VDP (scrolling, sprites, 192/224/240 lines), SN76489 PSG, Sega and Codemasters mappers, cartridge RAM (`.sms`, `.gg`). Game Gear: 160×144 viewport, 12-bit palette, stereo PSG. No BIOS (the machine starts in the state the BIOS leaves it in) and no SG-1000 / TMS9918 modes |
 
 The project is designed so that additional systems can be integrated without changing the architecture of the existing emulators. Accuracy is tracked with community test ROMs: see [Tests](#-tests) for what passes today and what is a known limitation.
@@ -178,6 +179,8 @@ For example, the Game Boy architecture is roughly:
      │         │          │ (MBC, RAM)   │
      └─────────┘          └─────────────┘
 ```
+
+The Mega Drive combines a Motorola 68000 main CPU, a Z80 sound CPU, the Mode 5 VDP, YM2612 FM synthesizer and SN76489 PSG. Its controller supports both three- and six-button input, including the Mode switch.
 
 The same approach is used for the Atari 2600:
 
@@ -349,7 +352,8 @@ emulators-collection/
 │       │   ├── game_boy/
 │       │   ├── game_gear/
 │       │   ├── master_system/
-│       │   └── nes/
+│       │   ├── nes/
+│       │   └── sega_mega_drive/
 │       │
 │       ├── cpu/
 │       ├── bus/
@@ -704,7 +708,7 @@ Register test ROMs in `tests/RomTests.cmake` whenever a suitable ROM exists.
 
 ### 9. Update this README
 
-Add the system to the supported-systems table.
+Add the system to the supported-systems table and describe its hardware and controller inputs.
 
 ---
 
