@@ -708,7 +708,6 @@ html[data-theme='light'] .arcade-cartridge {
   background: linear-gradient(135deg, #9aa6b8, #657187 55%, #46536a);
 }
 
-
 /* Light theme: keep the archive accents saturated and all control surfaces readable. */
 html[data-theme='light'] .arcade-topbar nav {
   background: #e8edf6 !important;
@@ -717,7 +716,9 @@ html[data-theme='light'] .arcade-topbar nav {
 html[data-theme='light'] .arcade-topbar a[aria-current='page'] {
   color: #075985 !important;
   background: #d7f0f7 !important;
-  box-shadow: inset 0 0 0 1px #8acddd, 0 2px 8px rgba(14,116,144,.08);
+  box-shadow:
+    inset 0 0 0 1px #8acddd,
+    0 2px 8px rgba(14, 116, 144, 0.08);
 }
 html[data-theme='light'] .arcade-topbar a:not([aria-current='page']) {
   color: #475569 !important;
@@ -746,13 +747,15 @@ html[data-theme='light'] .controller-side-panel {
 html[data-theme='light'] .controller-well {
   background: linear-gradient(145deg, #e2e8f0, #f8fafc) !important;
   border-color: #b8c5d6 !important;
-  box-shadow: inset 0 2px 7px rgba(15,23,42,.08) !important;
+  box-shadow: inset 0 2px 7px rgba(15, 23, 42, 0.08) !important;
 }
 html[data-theme='light'] .controller-control {
   color: #1e293b !important;
   background: linear-gradient(145deg, #fff, #e2e8f0) !important;
   border-color: #94a3b8 !important;
-  box-shadow: 0 2px 4px rgba(15,23,42,.12), inset 0 1px 0 #fff;
+  box-shadow:
+    0 2px 4px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 #fff;
 }
 html[data-theme='light'] .controller-control:active {
   background: #dbeafe !important;
@@ -795,7 +798,6 @@ html[data-theme='light'] input,
 html[data-theme='light'] select {
   color-scheme: light;
 }
-
 
 /* Light theme: keep the hardware archive's specimen annotation legible. */
 html[data-theme='light'] .arcade-specimen-caption {

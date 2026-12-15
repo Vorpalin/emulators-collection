@@ -1,13 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  AlertCircle,
-  Plus,
-  Search,
-  Sparkles,
-  X,
-  SlidersHorizontal,
-  Gamepad2,
-} from 'lucide-react';
+import { AlertCircle, Plus, Search, Sparkles, X, SlidersHorizontal, Gamepad2 } from 'lucide-react';
 import AddGameForm from '../components/AddGameForm';
 import GameCard from '../components/GameCard';
 import { useGames } from '../hooks/useGames';
