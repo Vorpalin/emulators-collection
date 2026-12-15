@@ -25,7 +25,6 @@ export default function ControlsPage() {
   const [simulatedActions, setSimulatedActions] = useState<string[]>([]);
   const importInput = useRef<HTMLInputElement>(null);
 
-
   const exportBindings = () => {
     const payload = JSON.stringify({ version: 1, system: systemId, bindings }, null, 2);
     const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
@@ -181,7 +180,7 @@ export default function ControlsPage() {
         <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t('chooseSystem')}>
           {SYSTEM_LIST.map((item) => (
             <button key={item.id} type="button" onClick={() => {
-              setSystemId(item.id); setListening(null); setTestedKeys([]); setSaveError(null); setSaved(false); setSaveNotice(null);
+              setSystemId(item.id); setListening(null); setTestedKeys([]); setSimulatedActions([]); setSaveError(null); setSaved(false); setSaveNotice(null);
             }} aria-pressed={systemId === item.id} className={systemButton(systemId === item.id)}>{item.label}</button>
           ))}
         </div>
@@ -226,10 +225,15 @@ export default function ControlsPage() {
             <h2 className="font-semibold text-white">{system.label} {t('keyboardLayout')}</h2>
             <p className="mt-1 text-xs text-slate-400">{system.actions.length} {t('actions')} · {t('multipleKeysHint')}</p>
           </div>
-          <button type="button" disabled={loading || saving} onClick={() => { setListening(null); void save(defaultsFor(systemId)); }}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:border-slate-700 hover:text-white disabled:opacity-50">
-            <RotateCcw className="h-3.5 w-3.5" />{t('restoreDefaults')}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={exportBindings} className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-slate-600 hover:text-white">{t('exportBindings')}</button>
+            <button type="button" onClick={() => importInput.current?.click()} className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-slate-600 hover:text-white">{t('importBindings')}</button>
+            <input ref={importInput} type="file" accept="application/json,.json" onChange={(event) => void importBindings(event)} className="hidden" />
+            <button type="button" disabled={loading || saving} onClick={() => { setListening(null); void save(defaultsFor(systemId)); }}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:border-slate-700 hover:text-white disabled:opacity-50">
+              <RotateCcw className="h-3.5 w-3.5" />{t('restoreDefaults')}
+            </button>
+          </div>
         </div>
 
         {listening && <div role="status" className="mx-5 mt-5 flex items-center gap-3 rounded-xl border border-cyan-400/30 bg-cyan-400/10 p-3.5 text-sm text-cyan-200">
