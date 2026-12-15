@@ -56,7 +56,7 @@ function Control({ id, label, bindings, keyLabel, active, onPress, onRelease }: 
       }}
       className={
         'flex shrink-0 flex-col items-center justify-center gap-1 rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ' +
-        (isDirectional ? 'h-16 w-14 px-1 py-1' : 'min-w-12 px-2 py-2') +
+        (isDirectional ? 'h-16 w-14 px-1 py-1 ' : 'min-w-12 px-2 py-2 ') +
         stateClass
       }
       title={id + ': ' + (keys.map(keyLabel).join(' / ') || '—')}
