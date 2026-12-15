@@ -707,3 +707,91 @@ html[data-theme='light'] .arcade-specimen-console {
 html[data-theme='light'] .arcade-cartridge {
   background: linear-gradient(135deg, #9aa6b8, #657187 55%, #46536a);
 }
+
+
+/* Light theme: keep the archive accents saturated and all control surfaces readable. */
+html[data-theme='light'] .arcade-topbar nav {
+  background: #e8edf6 !important;
+  border-color: #cbd5e1 !important;
+}
+html[data-theme='light'] .arcade-topbar a[aria-current='page'] {
+  color: #075985 !important;
+  background: #d7f0f7 !important;
+  box-shadow: inset 0 0 0 1px #8acddd, 0 2px 8px rgba(14,116,144,.08);
+}
+html[data-theme='light'] .arcade-topbar a:not([aria-current='page']) {
+  color: #475569 !important;
+}
+html[data-theme='light'] .arcade-topbar a:not([aria-current='page']):hover {
+  color: #0f172a !important;
+  background: #dbe4ef !important;
+}
+html[data-theme='light'] .arcade-topbar select,
+html[data-theme='light'] .arcade-topbar button {
+  color: #334155 !important;
+  background-color: #fff !important;
+  border-color: #cbd5e1 !important;
+}
+html[data-theme='light'] .arcade-page-heading {
+  background: linear-gradient(135deg, #f3efff, #fff 58%, #edf8fb) !important;
+}
+html[data-theme='light'] .arcade-page-heading h1,
+html[data-theme='light'] .arcade-page-heading p {
+  color: #172033 !important;
+}
+html[data-theme='light'] .controller-side-panel {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+html[data-theme='light'] .controller-well {
+  background: linear-gradient(145deg, #e2e8f0, #f8fafc) !important;
+  border-color: #b8c5d6 !important;
+  box-shadow: inset 0 2px 7px rgba(15,23,42,.08) !important;
+}
+html[data-theme='light'] .controller-control {
+  color: #1e293b !important;
+  background: linear-gradient(145deg, #fff, #e2e8f0) !important;
+  border-color: #94a3b8 !important;
+  box-shadow: 0 2px 4px rgba(15,23,42,.12), inset 0 1px 0 #fff;
+}
+html[data-theme='light'] .controller-control:active {
+  background: #dbeafe !important;
+}
+html[data-theme='light'] .controller-keycap {
+  color: #075985 !important;
+  background: #e0f2fe !important;
+  border-color: #7dd3fc !important;
+}
+html[data-theme='light'] .controller-dpad-center {
+  background: #cbd5e1 !important;
+}
+html[data-theme='light'] .controller-side-panel h2,
+html[data-theme='light'] .controller-side-panel h3 {
+  color: #172033 !important;
+}
+html[data-theme='light'] [data-arcade-system] button[aria-pressed='true'] {
+  color: #083344 !important;
+  background: #a5e5ee !important;
+  border-color: #0e7490 !important;
+}
+html[data-theme='light'] .arcade-hero .text-cyan-300,
+html[data-theme='light'] .arcade-hero [class~='text-cyan-300'] {
+  color: #0e7490 !important;
+}
+html[data-theme='light'] .arcade-hero button,
+html[data-theme='light'] button.bg-cyan-400 {
+  color: #082f49 !important;
+  background: #67d5e5 !important;
+}
+html[data-theme='light'] .arcade-hero button:hover,
+html[data-theme='light'] button.bg-cyan-400:hover {
+  background: #38bfd4 !important;
+}
+html[data-theme='light'] select,
+html[data-theme='light'] option {
+  color: #1e293b;
+}
+html[data-theme='light'] input,
+html[data-theme='light'] select {
+  color-scheme: light;
+}
