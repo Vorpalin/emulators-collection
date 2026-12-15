@@ -305,6 +305,11 @@ export default function PlayerPage() {
   const pressAction = (actionId: string, pressed: boolean) =>
     sessionRef.current?.setActionPressed(actionId, pressed);
 
+  useEffect(() => {
+    if (status === 'playing' && !paused) return;
+    setDesktopPressedActions([]);
+  }, [status, paused, gameId]);
+
   const togglePause = () => {
     const s = sessionRef.current;
     if (!s) return;
