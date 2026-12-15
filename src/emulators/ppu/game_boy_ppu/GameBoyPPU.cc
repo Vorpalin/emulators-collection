@@ -353,13 +353,13 @@ void GameBoyPPU::renderSpritesLine(int line) {
     }
   }
 
-  // Draw lowest-priority sprites first: larger X first, then larger OAM index.
-  // This leaves the DMG winner (smallest X, then smallest OAM index) on top.
+  // Draw the highest-priority sprite first. On DMG, smaller X wins;
+  // ties are resolved by the lower OAM index.
   std::stable_sort(visibleSprites.begin(), visibleSprites.end(),
                    [](const Entry& a, const Entry& b) {
                      if (a.sprite.x != b.sprite.x)
-                       return a.sprite.x > b.sprite.x;
-                     return a.oamIndex > b.oamIndex;
+                       return a.sprite.x < b.sprite.x;
+                     return a.oamIndex < b.oamIndex;
                    });
 
   std::array<bool, SCREEN_WIDTH> claimed{};
