@@ -55,7 +55,7 @@ export default function Layout() {
             className="group flex min-w-0 items-center gap-3"
             aria-label="Emulators Collection home"
           >
-            <div className="arcade-brand-mark rounded-xl bg-gradient-to-br from-cyan-400 to-violet-500 p-2.5 shadow-lg shadow-cyan-500/10 motion-safe:transition motion-safe:group-hover:rotate-3 motion-safe:group-hover:scale-105">
+            <div className="arcade-brand-mark rounded-xl bg-gradient-to-br from-cyan-300 to-violet-500 p-2.5 shadow-lg shadow-cyan-500/10 motion-safe:transition motion-safe:group-hover:rotate-3 motion-safe:group-hover:scale-105">
               <Cpu className="h-5 w-5 text-slate-950" />
             </div>
             <div className="min-w-0">
