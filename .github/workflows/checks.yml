@@ -90,12 +90,6 @@ jobs:
       - name: Run pre-commit
         run: pre-commit run --all-files
 
-      - name: Inspect formatted PlayerPage
-        if: always()
-        run: |
-          ./web/node_modules/.bin/prettier --write web/src/pages/PlayerPage.tsx
-          git diff -- web/src/pages/PlayerPage.tsx
-
   build:
     name: Build
     runs-on: ubuntu-24.04
