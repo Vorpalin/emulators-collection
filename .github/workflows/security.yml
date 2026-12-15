@@ -81,6 +81,9 @@ jobs:
   sanitizers:
     name: ASan / UBSan
     runs-on: ubuntu-24.04
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_COMPILERCHECK: content
 
     steps:
       - name: Checkout
@@ -93,10 +96,26 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             build-essential \
+            ccache \
             cmake \
             ninja-build \
             libsdl2-dev \
-            libsdl2-ttf-dev
+            libsdl2-ttf-dev \
+            python3
+
+      - name: Cache C++ test ROMs
+        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9
+        with:
+          path: build/test-roms
+          key: test-roms-${{ runner.os }}-${{ hashFiles('tests/fetch_roms.sh') }}
+
+      - name: Cache sanitizer compilation
+        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9
+        with:
+          path: .ccache
+          key: ccache-sanitizers-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            ccache-sanitizers-${{ runner.os }}-
 
       - name: Fetch test ROMs
         run: sh tests/fetch_roms.sh build/test-roms
@@ -106,6 +125,7 @@ jobs:
           cmake -S . -B build \
             -G Ninja \
             -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DBUILD_TESTS=ON \
             -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
             -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
@@ -113,7 +133,8 @@ jobs:
       - name: Build
         run: cmake --build build --parallel
 
-      - name: Run tests
+      - name: Run fast tests with sanitizers (pull requests)
+        if: github.event_name == 'pull_request'
         env:
           ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
           UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
@@ -121,6 +142,19 @@ jobs:
           ctest \
             --test-dir build \
             --output-on-failure \
+            --parallel 2 \
+            -LE 'known-failure|slow'
+
+      - name: Run full test suite with sanitizers (push and schedule)
+        if: github.event_name != 'pull_request'
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          ctest \
+            --test-dir build \
+            --output-on-failure \
+            --parallel 2 \
             -LE known-failure
 
   docker:
