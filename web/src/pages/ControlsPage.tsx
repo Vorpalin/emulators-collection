@@ -271,6 +271,10 @@ export default function ControlsPage() {
         system={system}
         bindings={bindings}
         keyLabel={keyLabel}
+        title={t('controllerLayout')}
+        hint={t('controllerLayoutHint')}
+        pressedLabel={t('controllerPressed')}
+        layoutLabel={t('controllerKeyboardLayout')}
         activeActions={system.actions
           .filter((action) => (bindings[action.id] ?? []).some((code) => testedKeys.includes(code)))
           .map((action) => action.id)}
