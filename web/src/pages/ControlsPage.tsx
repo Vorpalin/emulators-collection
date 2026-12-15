@@ -22,37 +22,9 @@ export default function ControlsPage() {
   const [saved, setSaved] = useState(false);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [testedKeys, setTestedKeys] = useState<string[]>([]);
-  const [profileName, setProfileName] = useState('');
-  const [selectedProfile, setSelectedProfile] = useState('');
-  const [profiles, setProfiles] = useState<Record<string, Record<string, Record<string, string[]>>>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('emulators-collection:keyboard-profiles') ?? '{}');
-    } catch {
-      return {};
-    }
-  });
+  const [simulatedActions, setSimulatedActions] = useState<string[]>([]);
   const importInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('emulators-collection:keyboard-profiles', JSON.stringify(profiles));
-    } catch (error) {
-      console.warn('Could not save keyboard profiles:', error);
-    }
-  }, [profiles]);
-
-  useEffect(() => setSelectedProfile(''), [systemId]);
-
-  const saveProfile = () => {
-    const name = profileName.trim();
-    if (!name) return;
-    setProfiles((current) => ({
-      ...current,
-      [systemId]: { ...(current[systemId] ?? {}), [name]: bindings },
-    }));
-    setSelectedProfile(name);
-    setProfileName('');
-  };
 
   const exportBindings = () => {
     const payload = JSON.stringify({ version: 1, system: systemId, bindings }, null, 2);
@@ -215,73 +187,39 @@ export default function ControlsPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
-        <div>
-          <h2 className="font-semibold text-white">{t('testKeyboard')}</h2>
-          <p className="mt-1 text-xs text-slate-400">{t('pressKeysToTest')}</p>
-        </div>
-        <div
-          role="group"
-          aria-label={t('testKeyboard')}
-          tabIndex={0}
-          onKeyDown={handleTestKeyDown}
-          onKeyUp={handleTestKeyUp}
-          onBlur={() => setTestedKeys([])}
-          className="min-h-24 rounded-xl border border-dashed border-slate-700 bg-slate-950/60 p-4 outline-none transition focus-visible:border-cyan-400 focus-visible:ring-2 focus-visible:ring-cyan-400/30"
-        >
-          <div className="flex flex-wrap gap-2">
-            {system.actions.map((action) => {
-              const active = (bindings[action.id] ?? []).some((code) => testedKeys.includes(code));
-              return (
-                <span
-                  key={action.id}
-                  className={`rounded-lg border px-3 py-2 text-sm font-medium transition ${
-                    active
-                      ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-300'
-                      : 'border-slate-800 bg-slate-900 text-slate-500'
-                  }`}
-                >
-                  {action.label}
-                </span>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <div
+        onKeyDown={handleTestKeyDown}
+        onKeyUp={handleTestKeyUp}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            setTestedKeys([]);
+            setSimulatedActions([]);
+          }
+        }}
+      >
+        <ControllerLayout
+          system={system}
+          bindings={bindings}
+          keyLabel={keyLabel}
+          title={t('testKeyboard')}
+          hint={t('pressKeysToTest')}
+          pressedLabel={t('controllerPressed')}
+          layoutLabel={t('controllerKeyboardLayout')}
+          activeActions={[
+            ...system.actions
+              .filter((action) => (bindings[action.id] ?? []).some((code) => testedKeys.includes(code)))
+              .map((action) => action.id),
+            ...simulatedActions,
+          ]}
+          onActionPress={(actionId) => setSimulatedActions((current) =>
+            current.includes(actionId) ? current : [...current, actionId],
+          )}
+          onActionRelease={(actionId) => setSimulatedActions((current) =>
+            current.filter((id) => id !== actionId),
+          )}
+        />
+      </div>
 
-      <section className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-        <div><h2 className="font-semibold text-white">{t('keyboardProfiles')}</h2><p className="mt-1 text-xs text-slate-400">{t('keyboardProfilesDescription')}</p></div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input value={profileName} onChange={(event) => setProfileName(event.target.value)} placeholder={t('profileName')} maxLength={40} className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-cyan-400" />
-          <button type="button" disabled={!profileName.trim()} onClick={saveProfile} className="rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-40">{t('saveProfile')}</button>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <select value={selectedProfile} onChange={(event) => setSelectedProfile(event.target.value)} className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white">
-            <option value="">{t('selectProfile')}</option>
-            {Object.keys(profiles[systemId] ?? {}).sort().map((name) => <option key={name} value={name}>{name}</option>)}
-          </select>
-          <button type="button" disabled={!selectedProfile} onClick={() => { const preset = profiles[systemId]?.[selectedProfile]; if (preset) void save(preset); }} className="rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-200 disabled:opacity-40">{t('applyProfile')}</button>
-          <button type="button" disabled={!selectedProfile} onClick={() => { setProfiles((current) => { const next = { ...current, [systemId]: { ...(current[systemId] ?? {}) } }; delete next[systemId][selectedProfile]; return next; }); setSelectedProfile(''); }} className="rounded-xl border border-rose-500/30 px-3 py-2 text-sm text-rose-300 disabled:opacity-40">{t('deleteProfile')}</button>
-        </div>
-        <div className="flex flex-wrap gap-2 border-t border-slate-800 pt-3">
-          <button type="button" onClick={exportBindings} className="rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-200">{t('exportBindings')}</button>
-          <button type="button" onClick={() => importInput.current?.click()} className="rounded-xl border border-slate-700 px-3 py-2 text-sm text-slate-200">{t('importBindings')}</button>
-          <input ref={importInput} type="file" accept="application/json,.json" onChange={(event) => void importBindings(event)} className="hidden" />
-        </div>
-      </section>
-
-      <ControllerLayout
-        system={system}
-        bindings={bindings}
-        keyLabel={keyLabel}
-        title={t('controllerLayout')}
-        hint={t('controllerLayoutHint')}
-        pressedLabel={t('controllerPressed')}
-        layoutLabel={t('controllerKeyboardLayout')}
-        activeActions={system.actions
-          .filter((action) => (bindings[action.id] ?? []).some((code) => testedKeys.includes(code)))
-          .map((action) => action.id)}
-      />
       <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60">
         <div className="flex flex-col gap-3 border-b border-slate-800 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
