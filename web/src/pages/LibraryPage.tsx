@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, Plus, Search, Sparkles, X, SlidersHorizontal } from 'lucide-react';
+import { AlertCircle, Plus, Search, Sparkles, X, SlidersHorizontal, Gamepad2 } from 'lucide-react';
 import AddGameForm from '../components/AddGameForm';
 import GameCard from '../components/GameCard';
 import { useGames } from '../hooks/useGames';
@@ -10,7 +10,7 @@ import { useI18n } from '../i18n/I18nProvider';
 type SortMode = 'recent' | 'oldest' | 'az' | 'za';
 
 export default function LibraryPage() {
-  const { games, loading, error, add, remove } = useGames();
+  const { games, loading, error, add, rename, remove } = useGames();
   const { t } = useI18n();
   const [filter, setFilter] = useState<SystemId | 'all'>('all');
   const [query, setQuery] = useState('');
@@ -36,6 +36,20 @@ export default function LibraryPage() {
         return sort === 'oldest' ? dateA - dateB : dateB - dateA;
       });
   }, [games, filter, query, sort]);
+
+  const onRename = (game: Game) => {
+    const nextTitle = window.prompt(t('renameGamePrompt'), game.title);
+    if (nextTitle === null || nextTitle.trim() === game.title) return;
+    if (!nextTitle.trim()) {
+      setActionError(t('renameGameEmpty'));
+      return;
+    }
+    setActionError(null);
+    setDeleteMessage(null);
+    rename(game, nextTitle).catch((err) =>
+      setActionError(err instanceof Error ? err.message : String(err)),
+    );
+  };
 
   const onDelete = (game: Game) => {
     if (deletingGameId) return;
@@ -64,13 +78,13 @@ export default function LibraryPage() {
 
   return (
     <div className="space-y-8">
-      <section className="relative overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8">
+      <section className="arcade-hero relative overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8">
         <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-cyan-500/10 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 right-1/4 h-48 w-48 rounded-full bg-violet-500/10 blur-3xl" />
         <div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div className="max-w-2xl">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-300">
-              <Sparkles className="h-3.5 w-3.5" /> {t('retroCollection')}
+              <Sparkles className="h-3.5 w-3.5" /> {t('Collection')}
             </div>
             <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
               {t('gameLibrary')}
@@ -85,6 +99,30 @@ export default function LibraryPage() {
               <span className="rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-1.5">
                 {SYSTEM_LIST.length} {t('systemsSupported')}
               </span>
+            </div>
+          </div>
+          <div className="arcade-hero-specimen hidden lg:flex" aria-hidden="true">
+            <div className="arcade-specimen-orbit arcade-specimen-orbit-one" />
+            <div className="arcade-specimen-orbit arcade-specimen-orbit-two" />
+            <div className="arcade-specimen-console">
+              <div className="arcade-specimen-console-top">
+                <span className="arcade-specimen-led" />
+                <span className="arcade-specimen-led" />
+                <span className="arcade-specimen-led" />
+              </div>
+              <div className="arcade-specimen-screen">
+                <Gamepad2 />
+              </div>
+              <div className="arcade-specimen-console-bottom">
+                <span />
+                <span />
+                <span />
+                <span />
+              </div>
+            </div>
+            <div className="arcade-specimen-caption">
+              <span>HARDWARE ARCHIVE</span>
+              <strong>EST. 1972 — NOW</strong>
             </div>
           </div>
           <button
@@ -287,6 +325,7 @@ export default function LibraryPage() {
                 key={game.id}
                 game={game}
                 onDelete={onDelete}
+                onRename={onRename}
                 deleting={deletingGameId === game.id}
               />
             ))}

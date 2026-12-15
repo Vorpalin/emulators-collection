@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Play, Trash2, CalendarDays, HardDrive } from 'lucide-react';
+import { Play, Trash2, CalendarDays, HardDrive, Pencil } from 'lucide-react';
 import { SYSTEMS, type SystemId } from '../emulator/systems';
 import type { Game } from '../types';
 import { useI18n } from '../i18n/I18nProvider';
@@ -54,10 +54,12 @@ function sourceLabel(game: Game, storedLocallyLabel: string): string {
 export default function GameCard({
   game,
   onDelete,
+  onRename,
   deleting = false,
 }: {
   game: Game;
   onDelete: (game: Game) => void;
+  onRename: (game: Game) => void;
   deleting?: boolean;
 }) {
   const { t, language } = useI18n();
@@ -66,6 +68,7 @@ export default function GameCard({
 
   return (
     <article
+      data-arcade-system={game.system}
       className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 transition duration-300 motion-safe:hover:-translate-y-1 hover:shadow-xl hover:shadow-black/20 ${accent.glow}`}
     >
       <div
@@ -79,16 +82,27 @@ export default function GameCard({
             backgroundSize: '18px 18px',
           }}
         />
-        <div className="relative text-center transition duration-300 motion-safe:group-hover:scale-105">
-          <div
-            className={`font-mono text-4xl font-black tracking-[0.2em] opacity-25 ${accent.label}`}
-          >
-            {system?.label?.toUpperCase() ?? 'ROM'}
+        <Link
+          to={`/play/${game.id}`}
+          aria-label={`${t('playGame')} ${game.title}`}
+          className="arcade-cartridge-wrap relative rounded-xl transition duration-300 motion-safe:group-hover:-translate-y-2 motion-safe:group-hover:rotate-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+        >
+          <div className="arcade-cartridge">
+            <div className="arcade-cartridge-ridge" />
+            <div className="arcade-cartridge-label">
+              <span className="arcade-cartridge-index">EC / {game.system.toUpperCase()}</span>
+              <strong>{system?.label?.toUpperCase() ?? 'ROM'}</strong>
+              <span className="arcade-cartridge-edition">EMULATORS COLLECTION</span>
+            </div>
+            <div className="arcade-cartridge-teeth">
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+            </div>
           </div>
-          <div className="mt-2 text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-400">
-            {t('emulatorCollection')}
-          </div>
-        </div>
+        </Link>
         <span
           className={`absolute left-3 top-3 rounded-lg border border-white/10 bg-slate-950/70 px-2.5 py-1 text-[11px] font-semibold backdrop-blur ${accent.label}`}
         >
@@ -99,11 +113,11 @@ export default function GameCard({
           {sourceLabel(game, t('romStoredLocally'))}
         </span>
         {system && (
-          <div className="absolute inset-0 flex items-center justify-center bg-slate-950/70 opacity-0 backdrop-blur-sm transition duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-950/70 opacity-0 backdrop-blur-sm transition duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
             <Link
               to={`/play/${game.id}`}
               aria-label={`${t('playGame')} ${game.title}`}
-              className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition motion-safe:hover:scale-105 hover:bg-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="pointer-events-auto inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition motion-safe:hover:scale-105 hover:bg-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
               {t('playGame')}
@@ -129,20 +143,35 @@ export default function GameCard({
             </time>
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => onDelete(game)}
-          title={
-            deleting ? t('deleting', { title: game.title }) : t('deleteGame', { title: game.title })
-          }
-          aria-label={
-            deleting ? t('deleting', { title: game.title }) : t('deleteGame', { title: game.title })
-          }
-          disabled={deleting}
-          className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-wait disabled:opacity-50"
-        >
-          <Trash2 className={`h-4 w-4 ${deleting ? 'animate-pulse' : ''}`} />
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onRename(game)}
+            title={t('renameGame')}
+            aria-label={t('renameGame')}
+            className="rounded-lg p-2 text-slate-400 transition hover:bg-cyan-500/10 hover:text-cyan-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+          >
+            <Pencil className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onDelete(game)}
+            title={
+              deleting
+                ? t('deleting', { title: game.title })
+                : t('deleteGame', { title: game.title })
+            }
+            aria-label={
+              deleting
+                ? t('deleting', { title: game.title })
+                : t('deleteGame', { title: game.title })
+            }
+            disabled={deleting}
+            className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-wait disabled:opacity-50"
+          >
+            <Trash2 className={`h-4 w-4 ${deleting ? 'animate-pulse' : ''}`} />
+          </button>
+        </div>
       </div>
     </article>
   );
