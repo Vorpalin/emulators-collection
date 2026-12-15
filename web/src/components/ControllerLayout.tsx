@@ -45,8 +45,20 @@ function Control({ id, label, bindings, keyLabel, active, onPress, onRelease }: 
       aria-label={(label ?? id) + ': ' + (keys.map(keyLabel).join(', ') || 'unassigned')}
     >
       <span className="text-sm font-bold">{label ?? id}</span>
-      <span className="max-w-20 truncate text-[10px] font-mono text-cyan-300">
-        {keys.length ? keys.map(keyLabel).join(' · ') : '—'}
+      <span className="flex max-w-full flex-wrap justify-center gap-1">
+        {keys.length ? keys.map((code) => (
+          <span
+            key={code}
+            className={
+              'rounded border px-1 py-0.5 text-[10px] font-mono transition ' +
+              (active
+                ? 'border-emerald-300 bg-emerald-300/20 text-emerald-100 shadow-sm shadow-emerald-400/20'
+                : 'border-slate-700 bg-slate-900/70 text-cyan-300')
+            }
+          >
+            {keyLabel(code)}
+          </span>
+        )) : <span className="text-[10px] font-mono text-slate-500">—</span>}
       </span>
     </button>
   );
