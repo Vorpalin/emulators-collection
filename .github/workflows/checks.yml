@@ -91,8 +91,11 @@ jobs:
         run: pre-commit run --all-files
 
   cpp-unit-tests:
-    name: C++ Unit Tests
+    name: C++ Unit Tests (fast)
     runs-on: ubuntu-24.04
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_COMPILERCHECK: content
 
     steps:
       - name: Checkout repository
@@ -105,11 +108,26 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential \
+            ccache \
             cmake \
             ninja-build \
             libsdl2-dev \
             libsdl2-ttf-dev \
             python3
+
+      - name: Cache C++ test ROMs
+        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9
+        with:
+          path: build/test-roms
+          key: test-roms-${{ runner.os }}-${{ hashFiles('tests/fetch_roms.sh') }}
+
+      - name: Cache C++ compilation
+        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9
+        with:
+          path: .ccache
+          key: ccache-release-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            ccache-release-${{ runner.os }}-
 
       - name: Fetch test ROMs
         run: sh tests/fetch_roms.sh build/test-roms
@@ -119,17 +137,81 @@ jobs:
           cmake -S . -B build \
             -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DBUILD_TESTS=ON
 
       - name: Build
         run: cmake --build build --parallel
 
-      - name: Run unit tests
+      - name: Run fast unit tests
         run: |
           ctest \
             --test-dir build \
             --output-on-failure \
-            -LE known-failure
+            --parallel 2 \
+            -LE 'known-failure|slow'
+
+  slow-tests:
+    name: C++ Unit Tests (slow)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_COMPILERCHECK: content
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            ccache \
+            cmake \
+            ninja-build \
+            libsdl2-dev \
+            libsdl2-ttf-dev \
+            python3
+
+      - name: Cache C++ test ROMs
+        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9
+        with:
+          path: build/test-roms
+          key: test-roms-${{ runner.os }}-${{ hashFiles('tests/fetch_roms.sh') }}
+
+      - name: Cache C++ compilation
+        uses: actions/cache@0c45773b623bea8c8e75f6c82b208c3cf94ea4f9
+        with:
+          path: .ccache
+          key: ccache-release-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            ccache-release-${{ runner.os }}-
+
+      - name: Fetch test ROMs
+        run: sh tests/fetch_roms.sh build/test-roms
+
+      - name: Configure
+        run: |
+          cmake -S . -B build \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DBUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Run slow unit tests
+        run: |
+          ctest \
+            --test-dir build \
+            --output-on-failure \
+            --parallel 2 \
+            -L slow
 
   build:
     name: Build
