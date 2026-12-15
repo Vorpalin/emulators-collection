@@ -655,6 +655,7 @@ export default function PlayerPage() {
 
       <div
         ref={frameRef}
+        data-arcade-system={game?.system}
         aria-busy={status === 'loading' || settingsLoading}
         style={
           immersive
@@ -666,7 +667,7 @@ export default function PlayerPage() {
             : undefined
         }
         className={
-          'flex flex-col overflow-hidden bg-slate-950 shadow-2xl ' +
+          'arcade-player flex flex-col overflow-hidden bg-slate-950 shadow-2xl ' +
           (immersive
             ? 'fixed inset-0 z-[60] rounded-none'
             : 'relative rounded-2xl border border-slate-800')
