@@ -73,6 +73,8 @@ export default function PlayerPage() {
   const [fullscreen, setFullscreen] = useState(false);
   const [desktopControllerOpen, setDesktopControllerOpen] = useState(false);
   const [desktopPressedActions, setDesktopPressedActions] = useState<string[]>([]);
+  const [desktopKeyboardActions, setDesktopKeyboardActions] = useState<string[]>([]);
+  const desktopPhysicalKeysRef = useRef<Set<string>>(new Set());
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -308,7 +310,57 @@ export default function PlayerPage() {
   useEffect(() => {
     if (status === 'playing' && !paused) return;
     setDesktopPressedActions([]);
+    setDesktopKeyboardActions([]);
+    desktopPhysicalKeysRef.current.clear();
   }, [status, paused, gameId]);
+
+  // Mirror physical keyboard input in the on-screen controller. The emulator
+  // session handles the actual game input; this effect only drives the UI.
+  useEffect(() => {
+    if (status !== 'playing' || paused || !game) {
+      desktopPhysicalKeysRef.current.clear();
+      setDesktopKeyboardActions([]);
+      return;
+    }
+
+    const bindings = bindingsFor(game.system);
+    const updateActiveActions = () => {
+      const pressedKeys = desktopPhysicalKeysRef.current;
+      const active = Object.entries(bindings)
+        .filter(([, keys]) => keys.some((code) => pressedKeys.has(code)))
+        .map(([actionId]) => actionId);
+      setDesktopKeyboardActions(active);
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code === '' || event.repeat) return;
+      desktopPhysicalKeysRef.current.add(event.code);
+      updateActiveActions();
+    };
+
+    const onKeyUp = (event: KeyboardEvent) => {
+      desktopPhysicalKeysRef.current.delete(event.code);
+      updateActiveActions();
+    };
+
+    const releasePhysicalKeys = () => {
+      desktopPhysicalKeysRef.current.clear();
+      setDesktopKeyboardActions([]);
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', releasePhysicalKeys);
+    document.addEventListener('visibilitychange', releasePhysicalKeys);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', releasePhysicalKeys);
+      document.removeEventListener('visibilitychange', releasePhysicalKeys);
+      releasePhysicalKeys();
+    };
+  }, [status, paused, game?.system]);
 
   const togglePause = () => {
     const s = sessionRef.current;
@@ -789,7 +841,7 @@ export default function PlayerPage() {
                 hint={t('controllerPlayHint')}
                 pressedLabel={t('controllerPressed')}
                 layoutLabel={t('controllerKeyboardLayout')}
-                activeActions={desktopPressedActions}
+                activeActions={[...new Set([...desktopPressedActions, ...desktopKeyboardActions])]}
                 side="left"
                 onActionPress={(actionId) => {
                   setDesktopPressedActions((current) =>
@@ -814,7 +866,7 @@ export default function PlayerPage() {
                 hint={t('controllerPlayHint')}
                 pressedLabel={t('controllerPressed')}
                 layoutLabel={t('controllerKeyboardLayout')}
-                activeActions={desktopPressedActions}
+                activeActions={[...new Set([...desktopPressedActions, ...desktopKeyboardActions])]}
                 side="right"
                 onActionPress={(actionId) => {
                   setDesktopPressedActions((current) =>
