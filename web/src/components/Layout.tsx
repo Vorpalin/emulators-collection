@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, Link } from 'react-router-dom';
-import { Cpu, FolderOpen, Gamepad2, LogOut, Menu, X, Github, ChevronRight } from 'lucide-react';
+import { FolderOpen, Gamepad2, LogOut, Menu, X, Github, ChevronRight } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { useProfile } from '../hooks/useProfile';
 import { useTheme } from '../theme/ThemeProvider';
@@ -55,8 +55,12 @@ export default function Layout() {
             className="group flex min-w-0 items-center gap-3"
             aria-label="Emulators Collection home"
           >
-            <div className="arcade-brand-mark rounded-xl bg-gradient-to-br from-cyan-300 to-violet-500 p-2.5 shadow-lg shadow-cyan-500/10 motion-safe:transition motion-safe:group-hover:rotate-3 motion-safe:group-hover:scale-105">
-              <Cpu className="h-5 w-5 text-slate-950" />
+            <div className="arcade-brand-mark flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-300/40 bg-gradient-to-br from-cyan-300 via-teal-300 to-emerald-400 shadow-lg shadow-cyan-500/15 motion-safe:transition motion-safe:group-hover:-rotate-3 motion-safe:group-hover:scale-105" aria-hidden="true">
+              <svg viewBox="0 0 40 40" className="h-8 w-8" fill="none">
+                <path d="M9 5.5h22l2.5 4v22L29 35H11l-4.5-3.5v-22L9 5.5Z" stroke="#082f35" strokeWidth="2" strokeLinejoin="round" />
+                <path d="M12 5.5v5h16v-5M12 15h16v10H12z" stroke="#082f35" strokeWidth="2" strokeLinejoin="round" />
+                <path d="M16 19h3v3h-3zM21 19h3v3h-3zM16 27v3m8-3v3" stroke="#082f35" strokeWidth="2" strokeLinecap="round" />
+              </svg>
             </div>
             <div className="min-w-0">
               <span className="block truncate text-sm font-extrabold tracking-[0.12em] text-white sm:text-base">
