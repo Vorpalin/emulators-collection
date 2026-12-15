@@ -55,7 +55,7 @@ function Control({ id, label, bindings, keyLabel, active, onPress, onRelease }: 
         }
       }}
       className={
-        'flex shrink-0 flex-col items-center justify-center gap-1 rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ' +
+        'controller-control flex shrink-0 flex-col items-center justify-center gap-1 rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ' +
         (isDirectional ? 'h-16 w-full min-w-0 px-1 py-1 ' : 'min-w-12 px-2 py-2 ') +
         stateClass
       }
@@ -69,7 +69,7 @@ function Control({ id, label, bindings, keyLabel, active, onPress, onRelease }: 
             <span
               key={code}
               className={
-                'rounded-md border px-1 py-0.5 text-[10px] leading-4 font-mono font-bold whitespace-nowrap transition-all duration-100 ' +
+                'controller-keycap rounded-md border px-1 py-0.5 text-[10px] leading-4 font-mono font-bold whitespace-nowrap transition-all duration-100 ' +
                 (active
                   ? 'scale-105 border-emerald-200 bg-emerald-400 text-slate-950 shadow-[0_0_12px_rgba(52,211,153,0.85)] ring-2 ring-emerald-300/60'
                   : 'border-slate-600 bg-slate-950 text-cyan-300')
@@ -118,7 +118,7 @@ export default function ControllerLayout({
       {control('UP', '↑')}
       <span />
       {control('LEFT', '←')}
-      <div className="rounded-lg bg-slate-800/80" />
+      <div className="controller-dpad-center rounded-lg bg-slate-800/80" />
       {control('RIGHT', '→')}
       <span />
       {control('DOWN', '↓')}
@@ -186,9 +186,9 @@ export default function ControllerLayout({
     return (
       <section
         aria-label={side === 'left' ? 'Directional controls' : 'Action buttons'}
-        className="flex h-full min-h-40 w-full min-w-0 flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60 p-2 sm:p-3"
+        className="controller-side-panel flex h-full min-h-40 w-full min-w-0 flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60 p-2 sm:p-3"
       >
-        <div className="flex min-h-32 w-full min-w-0 items-center justify-center overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950/80 p-2 shadow-inner">
+        <div className="controller-well flex min-h-32 w-full min-w-0 items-center justify-center overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950/80 p-2 shadow-inner">
           {side === 'left' ? leftControls : rightControls}
         </div>
       </section>
@@ -196,7 +196,7 @@ export default function ControllerLayout({
   }
 
   return (
-    <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+    <section className="controller-side-panel space-y-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
       <div>
         <h2 className="font-semibold text-white">
           {system.label} · {title}
@@ -204,7 +204,7 @@ export default function ControllerLayout({
         <p className="mt-1 text-xs text-slate-400">{hint}</p>
       </div>
 
-      <div className="mx-auto flex min-h-40 max-w-xl items-center justify-between gap-5 rounded-[2rem] border border-slate-700 bg-slate-950/80 px-5 py-6 shadow-inner sm:px-10">
+      <div className="controller-well mx-auto flex min-h-40 max-w-xl items-center justify-between gap-5 rounded-[2rem] border border-slate-700 bg-slate-950/80 px-5 py-6 shadow-inner sm:px-10">
         {system.id === 'chip8' ? (
           <div className="grid grid-cols-4 gap-2">
             {'123C456D789EA0BF'.split('').map((id) => control(id))}
