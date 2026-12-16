@@ -223,7 +223,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # Docker Hub credentials are unavailable to Dependabot and fork PRs.
+      # Public base images can still be pulled anonymously for these builds.
       - name: Log in to Docker Hub
+        if: github.event_name != 'pull_request' || (github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository)
         uses: docker/login-action@9780b0c442fbb1117ed29e0efdff1e18412f7567
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
