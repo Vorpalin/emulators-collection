@@ -14,6 +14,49 @@ permissions:
   contents: read
 
 jobs:
+  refresh-npm-lockfile:
+    name: Refresh npm security lockfile
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout pull request branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+
+      - name: Update compatible dependencies
+        working-directory: web
+        shell: bash
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          set +e
+          npm audit fix --package-lock-only --ignore-scripts --no-fund
+          audit_fix_status=$?
+          set -e
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e 'const a=require("/tmp/npm-audit.json"); console.log("npm audit summary:", JSON.stringify(a.metadata?.vulnerabilities ?? {}));' | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "npm audit fix exit code: $audit_fix_status" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit refreshed lockfile
+        shell: bash
+        run: |
+          if git diff --quiet -- web/package-lock.json; then
+            echo "Lockfile is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/package-lock.json
+          git commit -m "fix(deps): refresh vulnerable npm dependencies"
+          git push
   dependency-review:
     name: Dependency Review
     runs-on: ubuntu-24.04
