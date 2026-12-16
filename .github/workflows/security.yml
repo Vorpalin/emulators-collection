@@ -239,6 +239,15 @@ jobs:
             type=gha,scope=security-docker
           cache-to: type=gha,scope=security-docker,mode=max
 
+      - name: Report Docker vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: emulator-collection:security
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: false
+          exit-code: '0'
+
       - name: Scan Docker image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
