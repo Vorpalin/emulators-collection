@@ -29,6 +29,38 @@ jobs:
         with:
           fail-on-severity: high
 
+  vulnerability-gate:
+    name: CVE Vulnerability Gate
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Scan repository dependencies for vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: false
+          exit-code: '1'
+          format: sarif
+          output: trivy-fs-results.sarif
+
+      - name: Upload filesystem scan results
+        if: always() && hashFiles('trivy-fs-results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3
+        with:
+          sarif_file: trivy-fs-results.sarif
+
   codeql:
     name: CodeQL
     runs-on: ubuntu-24.04
@@ -214,9 +246,11 @@ jobs:
           format: sarif
           output: trivy-results.sarif
           severity: CRITICAL,HIGH
-          ignore-unfixed: true
+          ignore-unfixed: false
+          exit-code: '1'
 
       - name: Upload Trivy results
+        if: always() && hashFiles('trivy-results.sarif') != ''
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3
         with:
           sarif_file: trivy-results.sarif
