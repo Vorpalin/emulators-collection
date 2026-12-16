@@ -3,7 +3,6 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
 import { GUEST_MODE } from '../lib/config';
 import { SYSTEMS, type SystemId } from '../emulator/systems';
-import { useLayoutMap } from '../emulator/keyboardLayout';
 import type { Settings } from '../types';
 
 const DEFAULTS: Settings = { key_bindings: {}, crt_filter: true, volume: 80 };
@@ -32,7 +31,6 @@ export function useSettings() {
     GUEST_MODE ? readGuestSettings() : DEFAULTS,
   );
   const [loading, setLoading] = useState(!GUEST_MODE);
-  const layout = useLayoutMap();
 
   useEffect(() => {
     if (!user || GUEST_MODE) return;
@@ -82,17 +80,28 @@ export function useSettings() {
           Array.isArray(value) ? value : [value],
         ]),
       ),
-    [layout],
+    [],
   );
 
   const bindingsFor = useCallback(
     (system: SystemId): Record<string, string[]> => {
       const stored = settings.key_bindings[system] ?? {};
+      const merged = { ...defaultsFor(system), ...stored };
+      const used = new Set<string>();
+
+      // Keep the first action assigned to a physical key. This also sanitizes
+      // legacy settings that may contain duplicates from older default layouts.
       return Object.fromEntries(
-        Object.entries({ ...defaultsFor(system), ...stored }).map(([id, value]) => [
-          id,
-          value ? (Array.isArray(value) ? value : [value]) : [],
-        ]),
+        SYSTEMS[system].actions.map((action) => {
+          const value = merged[action.id];
+          const codes = value ? (Array.isArray(value) ? value : [value]) : [];
+          const unique = codes.filter((code) => {
+            if (!code || used.has(code)) return false;
+            used.add(code);
+            return true;
+          });
+          return [action.id, unique];
+        }),
       );
     },
     [defaultsFor, settings.key_bindings],
