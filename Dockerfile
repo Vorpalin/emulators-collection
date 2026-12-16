@@ -1,17 +1,20 @@
+# syntax=docker/dockerfile:1.7
+
 # Build the WebAssembly modules with the Emscripten toolchain.
-FROM emscripten/emsdk:7.0.1 AS wasm-builder
+FROM emscripten/emsdk:7.0.5 AS wasm-builder
 
 ARG WARNINGS_AS_ERRORS=OFF
 
 WORKDIR /src
 
 # Avoid apt-get upgrade: it invalidates caches and makes builds less reproducible.
-RUN apt-get update \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update \
     && apt-get install -y --no-install-recommends \
         cmake \
         ninja-build \
-        git \
-    && rm -rf /var/lib/apt/lists/*
+        git
 
 # Copy only files required by CMake to keep the WASM build cache reusable.
 COPY CMakeLists.txt ./
