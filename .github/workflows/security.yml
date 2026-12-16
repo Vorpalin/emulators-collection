@@ -29,6 +29,60 @@ jobs:
         with:
           fail-on-severity: high
 
+  vulnerability-gate:
+    name: CVE Vulnerability Gate
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Report repository vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: false
+          exit-code: '0'
+          format: table
+
+      - name: Scan repository dependencies for vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: false
+          exit-code: '1'
+          format: sarif
+          output: trivy-fs-results.sarif
+
+      - name: Upload filesystem scan results
+        if: always() && hashFiles('trivy-fs-results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3
+        with:
+          sarif_file: trivy-fs-results.sarif
+
+      - name: Report medium and low repository vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: MEDIUM,LOW
+          ignore-unfixed: false
+          exit-code: '0'
+          format: table
+
   codeql:
     name: CodeQL
     runs-on: ubuntu-24.04
@@ -196,27 +250,89 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
-      - name: Build Docker image
+      # Keep the development image visible in the report, but do not use it as
+      # the release gate: it contains the Node/npm toolchain and build-only dependencies.
+      - name: Build development Docker image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: .
-          tags: emulator-collection:security
+          target: dev
+          pull: true
+          tags: emulator-collection:security-dev
           load: true
           cache-from: |
             type=gha,scope=ci-emulator
             type=gha,scope=security-docker
           cache-to: type=gha,scope=security-docker,mode=max
 
+      - name: Report development image vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: emulator-collection:security-dev
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: false
+          exit-code: '0'
+
+      - name: Report medium and low development image vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: emulator-collection:security-dev
+          format: table
+          severity: MEDIUM,LOW
+          ignore-unfixed: false
+          exit-code: '0'
+
+      # Scan the production artifact, not the final Dockerfile stage (dev).
+      # The dev stage contains Node/npm and build-time dependencies that are not shipped.
+      # These placeholder values are used only to compile the static bundle for scanning.
+      - name: Build production Docker image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: .
+          target: production
+          pull: true
+          tags: emulator-collection:security-production
+          build-args: |
+            VITE_BASE=/
+            VITE_SUPABASE_URL=https://security-scan.invalid
+            VITE_SUPABASE_ANON_KEY=security-scan-placeholder
+          load: true
+          cache-from: |
+            type=gha,scope=ci-emulator
+            type=gha,scope=security-docker
+          cache-to: type=gha,scope=security-docker,mode=max
+
+      - name: Report Docker vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: emulator-collection:security-production
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: false
+          exit-code: '0'
+
+      - name: Report medium and low production image vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: emulator-collection:security-production
+          format: table
+          severity: MEDIUM,LOW
+          ignore-unfixed: false
+          exit-code: '0'
+
       - name: Scan Docker image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
-          image-ref: emulator-collection:security
+          image-ref: emulator-collection:security-production
           format: sarif
           output: trivy-results.sarif
           severity: CRITICAL,HIGH
-          ignore-unfixed: true
+          ignore-unfixed: false
+          exit-code: '1'
 
       - name: Upload Trivy results
+        if: always() && hashFiles('trivy-results.sarif') != ''
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3
         with:
           sarif_file: trivy-results.sarif

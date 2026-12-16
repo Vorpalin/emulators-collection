@@ -38,6 +38,13 @@ FROM node:24-bookworm-slim AS web-base
 
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 
+# Refresh Debian security updates in the development toolchain image.
+# This stage is also used by the dev image, while production ships only Nginx.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /src
 
 # Cache npm dependencies independently from source changes.
@@ -72,6 +79,14 @@ RUN VITE_BASE="${VITE_BASE}" \
 #   docker build --target production -t emulators-collection:prod \
 #       --build-arg VITE_SUPABASE_URL=... --build-arg VITE_SUPABASE_ANON_KEY=... .
 FROM nginxinc/nginx-unprivileged:1.31-alpine AS production
+
+# The upstream image can be published before Alpine's security fixes are reflected
+# in its layers. Refresh the Alpine packages while building the production image.
+USER root
+RUN apk update \
+    && apk upgrade --no-cache \
+    && rm -rf /var/cache/apk/*
+USER 101
 
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=site-builder /src/web/dist /usr/share/nginx/html
