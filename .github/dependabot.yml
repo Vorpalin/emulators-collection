@@ -31,7 +31,16 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    ignore:
+      # TypeDoc does not support TypeScript 7 yet.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
+      # Vite and its official plugins have coupled peer dependency ranges.
+      vite:
+        patterns:
+          - "vite"
+          - "@vitejs/*"
       npm-security-updates:
         applies-to: "security-updates"
         patterns:
