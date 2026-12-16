@@ -38,6 +38,13 @@ FROM node:24-bookworm-slim AS web-base
 
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 
+# Refresh Debian security updates in the development toolchain image.
+# This stage is also used by the dev image, while production ships only Nginx.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /src
 
 # Cache npm dependencies independently from source changes.
