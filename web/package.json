@@ -13,7 +13,7 @@
     "docs": "typedoc"
   },
   "dependencies": {
-    "@capacitor/app": "^8.1.2",
+    "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^8.5.2",
     "@supabase/supabase-js": "^2.45.0",
     "lucide-react": "^0.468.0",
