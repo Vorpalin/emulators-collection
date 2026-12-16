@@ -69,10 +69,9 @@ export default function ControlsPage() {
         for (const code of uniqueCodes) {
           const owner = Object.entries(next).find(([, assigned]) => assigned.includes(code));
           if (owner) {
-            const ownerLabel = system.actions.find((item) => item.id === owner[0])?.label ?? owner[0];
-            throw new Error(
-              t('keyAlreadyAssigned', { key: keyLabel(code), action: ownerLabel }),
-            );
+            const ownerLabel =
+              system.actions.find((item) => item.id === owner[0])?.label ?? owner[0];
+            throw new Error(t('keyAlreadyAssigned', { key: keyLabel(code), action: ownerLabel }));
           }
         }
         next[action.id] = uniqueCodes;
@@ -87,9 +86,7 @@ export default function ControlsPage() {
           const owner = owners.get(code);
           if (owner) {
             const ownerLabel = system.actions.find((item) => item.id === owner)?.label ?? owner;
-            throw new Error(
-              t('keyAlreadyAssigned', { key: keyLabel(code), action: ownerLabel }),
-            );
+            throw new Error(t('keyAlreadyAssigned', { key: keyLabel(code), action: ownerLabel }));
           }
           owners.set(code, action.id);
         }
