@@ -468,7 +468,7 @@ Then open `http://localhost:8080`. Set `--build-arg VITE_BASE=/sub/path/` to ser
 
 ### Build stages
 
-1. **`wasm-builder`**: Emscripten compiles the C++ emulator cores into `.js` and `.wasm` artifacts.
+1. **`wasm-builder`**: Emscripten SDK **7.0.5** compiles the C++ emulator cores into `.js` and `.wasm` artifacts. APT package indexes and downloads use BuildKit cache mounts.
 2. **`web-base`**: Node.js 24 (Bookworm slim), the npm dependencies, the web sources and the WebAssembly output.
 3. **`site-builder`**: `npm run build`, producing the static site.
 4. **`production`**: nginx serving the static site.
