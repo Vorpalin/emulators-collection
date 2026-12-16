@@ -13,8 +13,8 @@
     "docs": "typedoc"
   },
   "dependencies": {
-    "@capacitor/app": "^8.1.2",
-    "@capacitor/core": "^8.5.2",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.1",
     "@supabase/supabase-js": "^2.45.0",
     "lucide-react": "^0.468.0",
     "postcss-selector-parser": "^7.1.6",
@@ -24,7 +24,7 @@
     "source-map-js": "^1.2.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.4.3",
+    "@capacitor/cli": "^9.1.1",
     "@tailwindcss/vite": "^4.0.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
