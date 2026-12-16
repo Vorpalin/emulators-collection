@@ -239,11 +239,20 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
-      - name: Build Docker image
+      # Scan the production artifact, not the final Dockerfile stage (dev).
+      # The dev stage contains Node/npm and build-time dependencies that are not shipped.
+      # These placeholder values are used only to compile the static bundle for scanning.
+      - name: Build production Docker image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
         with:
           context: .
-          tags: emulator-collection:security
+          target: production
+          pull: true
+          tags: emulator-collection:security-production
+          build-args: |
+            VITE_BASE=/
+            VITE_SUPABASE_URL=https://security-scan.invalid
+            VITE_SUPABASE_ANON_KEY=security-scan-placeholder
           load: true
           cache-from: |
             type=gha,scope=ci-emulator
@@ -253,7 +262,7 @@ jobs:
       - name: Report Docker vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
-          image-ref: emulator-collection:security
+          image-ref: emulator-collection:security-production
           format: table
           severity: CRITICAL,HIGH
           ignore-unfixed: false
@@ -262,7 +271,7 @@ jobs:
       - name: Scan Docker image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
-          image-ref: emulator-collection:security
+          image-ref: emulator-collection:security-production
           format: sarif
           output: trivy-results.sarif
           severity: CRITICAL,HIGH
