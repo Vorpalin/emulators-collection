@@ -72,6 +72,17 @@ jobs:
         with:
           sarif_file: trivy-fs-results.sarif
 
+      - name: Report medium and low repository vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: MEDIUM,LOW
+          ignore-unfixed: false
+          exit-code: '0'
+          format: table
+
   codeql:
     name: CodeQL
     runs-on: ubuntu-24.04
@@ -263,6 +274,15 @@ jobs:
           ignore-unfixed: false
           exit-code: '0'
 
+      - name: Report medium and low development image vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: emulator-collection:security-dev
+          format: table
+          severity: MEDIUM,LOW
+          ignore-unfixed: false
+          exit-code: '0'
+
       # Scan the production artifact, not the final Dockerfile stage (dev).
       # The dev stage contains Node/npm and build-time dependencies that are not shipped.
       # These placeholder values are used only to compile the static bundle for scanning.
@@ -289,6 +309,15 @@ jobs:
           image-ref: emulator-collection:security-production
           format: table
           severity: CRITICAL,HIGH
+          ignore-unfixed: false
+          exit-code: '0'
+
+      - name: Report medium and low production image vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: emulator-collection:security-production
+          format: table
+          severity: MEDIUM,LOW
           ignore-unfixed: false
           exit-code: '0'
 
