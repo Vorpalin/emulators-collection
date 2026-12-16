@@ -36,6 +36,8 @@ RUN emcmake cmake \
 # major as CI (.github/workflows/checks.yml) and the README.
 FROM node:24-bookworm-slim AS web-base
 
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false
+
 WORKDIR /src
 
 # Cache npm dependencies independently from source changes.
