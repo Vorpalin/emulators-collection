@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
 import { GUEST_MODE } from '../lib/config';
 import { SYSTEMS, type SystemId } from '../emulator/systems';
-import { localizeBindings, useLayoutMap } from '../emulator/keyboardLayout';
+import { useLayoutMap } from '../emulator/keyboardLayout';
 import type { Settings } from '../types';
 
 const DEFAULTS: Settings = { key_bindings: {}, crt_filter: true, volume: 80 };
@@ -76,7 +76,12 @@ export function useSettings() {
 
   const defaultsFor = useCallback(
     (system: SystemId): Record<string, string[]> =>
-      localizeBindings(SYSTEMS[system].defaultBindings, layout),
+      Object.fromEntries(
+        Object.entries(SYSTEMS[system].defaultBindings).map(([id, value]) => [
+          id,
+          Array.isArray(value) ? value : [value],
+        ]),
+      ),
     [layout],
   );
 
