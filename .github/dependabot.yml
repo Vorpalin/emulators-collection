@@ -36,3 +36,13 @@ updates:
         applies-to: "security-updates"
         patterns:
           - "*"
+      # These packages have peer dependencies on each other and must move together.
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      capacitor:
+        patterns:
+          - "@capacitor/*"
