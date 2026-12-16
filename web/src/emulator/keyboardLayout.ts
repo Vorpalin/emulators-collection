@@ -103,36 +103,3 @@ export function useKeyLabel(): (code: string) => string {
   const layout = useLayoutMap();
   return (code) => keyLabelFor(code, layout);
 }
-
-/**
- * Localizes a keyboard binding code based on the provided layout map.
- * @param code The keyboard binding code to localize.
- * @param layout The layout map to use for localization, or null if not available.
- * @returns The localized keyboard binding code.
- */
-export function localizeBinding(code: string, layout: LayoutMap | null): string {
-  if (!layout || !code.startsWith('Key')) return code;
-  const letter = code.slice(3).toLowerCase();
-  for (const [physical, printed] of layout) {
-    if (printed === letter) return physical;
-  }
-  return code;
-}
-
-/**
- * Localizes a set of keyboard bindings based on the provided layout map.
- * @param bindings A record of keyboard binding codes to localize.
- * @param layout The layout map to use for localization, or null if not available.
- * @returns A record of the localized keyboard binding codes.
- */
-export function localizeBindings(
-  bindings: Record<string, string | string[]>,
-  layout: LayoutMap | null,
-): Record<string, string[]> {
-  return Object.fromEntries(
-    Object.entries(bindings).map(([id, value]) => [
-      id,
-      (Array.isArray(value) ? value : [value]).map((code) => localizeBinding(code, layout)),
-    ]),
-  );
-}

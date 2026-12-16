@@ -65,11 +65,33 @@ export default function ControlsPage() {
         if (!codes.every((code) => typeof code === 'string' && code.length > 0)) {
           throw new Error('Invalid key binding for ' + action.id + '.');
         }
-        next[action.id] = [...new Set(codes as string[])];
+        const uniqueCodes = [...new Set(codes as string[])];
+        for (const code of uniqueCodes) {
+          const owner = Object.entries(next).find(([, assigned]) => assigned.includes(code));
+          if (owner) {
+            const ownerLabel =
+              system.actions.find((item) => item.id === owner[0])?.label ?? owner[0];
+            throw new Error(t('keyAlreadyAssigned', { key: keyLabel(code), action: ownerLabel }));
+          }
+        }
+        next[action.id] = uniqueCodes;
       }
       if (Object.keys(next).length === 0)
         throw new Error('No bindings for this system were found.');
-      await save({ ...defaultsFor(systemId), ...next });
+
+      const complete = { ...defaultsFor(systemId), ...next };
+      const owners = new Map<string, string>();
+      for (const action of system.actions) {
+        for (const code of complete[action.id] ?? []) {
+          const owner = owners.get(code);
+          if (owner) {
+            const ownerLabel = system.actions.find((item) => item.id === owner)?.label ?? owner;
+            throw new Error(t('keyAlreadyAssigned', { key: keyLabel(code), action: ownerLabel }));
+          }
+          owners.set(code, action.id);
+        }
+      }
+      await save(complete);
       setSaveNotice(null);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : String(error));
