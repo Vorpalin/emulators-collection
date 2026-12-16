@@ -74,9 +74,9 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
         h,
         (
           {
-            '2': ['Digit2', 'ArrowUp', 'KeyZ'],
+            '2': ['Digit2', 'ArrowUp', 'KeyW'],
             '8': ['Digit8', 'ArrowDown', 'KeyS'],
-            '4': ['Digit4', 'ArrowLeft', 'KeyQ'],
+            '4': ['Digit4', 'ArrowLeft', 'KeyA'],
             '6': ['Digit6', 'ArrowRight', 'KeyD'],
           } as Record<string, string[]>
         )[h] ?? (/\d/.test(h) ? `Digit${h}` : `Key${h}`),
@@ -99,9 +99,9 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     ],
     defaultBindings: {
       RIGHT: ['ArrowRight', 'KeyD'],
-      LEFT: ['ArrowLeft', 'KeyQ'],
+      LEFT: ['ArrowLeft', 'KeyA'],
       DOWN: ['ArrowDown', 'KeyS'],
-      UP: ['ArrowUp', 'KeyZ'],
+      UP: ['ArrowUp', 'KeyW'],
       FIRE: 'Space',
       RESET: 'Enter',
       SELECT: 'ShiftRight',
@@ -124,8 +124,8 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     ],
     defaultBindings: {
       RIGHT: ['ArrowRight', 'KeyD'],
-      LEFT: ['ArrowLeft', 'KeyQ'],
-      UP: ['ArrowUp', 'KeyZ'],
+      LEFT: ['ArrowLeft', 'KeyA'],
+      UP: ['ArrowUp', 'KeyW'],
       DOWN: ['ArrowDown', 'KeyS'],
       A: 'KeyK',
       B: 'KeyL',
@@ -151,8 +151,8 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     ],
     defaultBindings: {
       RIGHT: ['ArrowRight', 'KeyD'],
-      LEFT: ['ArrowLeft', 'KeyQ'],
-      UP: ['ArrowUp', 'KeyZ'],
+      LEFT: ['ArrowLeft', 'KeyA'],
+      UP: ['ArrowUp', 'KeyW'],
       DOWN: ['ArrowDown', 'KeyS'],
       A: 'KeyK',
       B: 'KeyL',
@@ -178,8 +178,8 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     ],
     defaultBindings: {
       RIGHT: ['ArrowRight', 'KeyD'],
-      LEFT: ['ArrowLeft', 'KeyQ'],
-      UP: ['ArrowUp', 'KeyZ'],
+      LEFT: ['ArrowLeft', 'KeyA'],
+      UP: ['ArrowUp', 'KeyW'],
       DOWN: ['ArrowDown', 'KeyS'],
       A: 'KeyK',
       B: 'KeyL',
@@ -208,8 +208,8 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     ],
     defaultBindings: {
       RIGHT: ['ArrowRight', 'KeyD'],
-      LEFT: ['ArrowLeft', 'KeyQ'],
-      UP: ['ArrowUp', 'KeyZ'],
+      LEFT: ['ArrowLeft', 'KeyA'],
+      UP: ['ArrowUp', 'KeyW'],
       DOWN: ['ArrowDown', 'KeyS'],
       A: 'KeyK',
       B: 'KeyL',
@@ -238,8 +238,8 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     ],
     defaultBindings: {
       RIGHT: ['ArrowRight', 'KeyD'],
-      LEFT: ['ArrowLeft', 'KeyQ'],
-      UP: ['ArrowUp', 'KeyZ'],
+      LEFT: ['ArrowLeft', 'KeyA'],
+      UP: ['ArrowUp', 'KeyW'],
       DOWN: ['ArrowDown', 'KeyS'],
       A: 'KeyK',
       B: 'KeyL',
