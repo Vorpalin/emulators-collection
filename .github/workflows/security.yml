@@ -239,6 +239,30 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
 
+      # Keep the development image visible in the report, but do not use it as
+      # the release gate: it contains the Node/npm toolchain and build-only dependencies.
+      - name: Build development Docker image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc
+        with:
+          context: .
+          target: dev
+          pull: true
+          tags: emulator-collection:security-dev
+          load: true
+          cache-from: |
+            type=gha,scope=ci-emulator
+            type=gha,scope=security-docker
+          cache-to: type=gha,scope=security-docker,mode=max
+
+      - name: Report development image vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: emulator-collection:security-dev
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: false
+          exit-code: '0'
+
       # Scan the production artifact, not the final Dockerfile stage (dev).
       # The dev stage contains Node/npm and build-time dependencies that are not shipped.
       # These placeholder values are used only to compile the static bundle for scanning.
