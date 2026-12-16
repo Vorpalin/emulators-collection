@@ -23,3 +23,16 @@ updates:
       # together with CI and the README, instead of taking every major bump.
       - dependency-name: "node"
         update-types: ["version-update:semver-major"]
+
+  # Keep the web application's npm dependency graph up to date.
+  - package-ecosystem: "npm"
+    directory: "/web"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      npm-security-updates:
+        applies-to: "security-updates"
+        patterns:
+          - "*"
