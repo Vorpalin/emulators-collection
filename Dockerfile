@@ -73,6 +73,14 @@ RUN VITE_BASE="${VITE_BASE}" \
 #       --build-arg VITE_SUPABASE_URL=... --build-arg VITE_SUPABASE_ANON_KEY=... .
 FROM nginxinc/nginx-unprivileged:1.31-alpine AS production
 
+# The upstream image can be published before Alpine's security fixes are reflected
+# in its layers. Refresh the Alpine packages while building the production image.
+USER root
+RUN apk update \
+    && apk upgrade --no-cache \
+    && rm -rf /var/cache/apk/*
+USER 101
+
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=site-builder /src/web/dist /usr/share/nginx/html
 
