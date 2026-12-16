@@ -660,7 +660,12 @@ export class EmulatorSession {
       const codes = value ? (Array.isArray(value) ? value : [value]) : [];
 
       for (const code of codes) {
-        if (code) this.keyMap.set(code, action.key);
+        if (!code) continue;
+
+        // A physical key must never trigger two emulator actions. Keep the first
+        // configured owner so malformed imports or legacy settings cannot create
+        // ambiguous input (the controls editor prevents new duplicates as well).
+        if (!this.keyMap.has(code)) this.keyMap.set(code, action.key);
       }
     }
   }
