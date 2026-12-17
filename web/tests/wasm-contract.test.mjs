@@ -14,8 +14,10 @@ test('Embind exports every method declared by the TypeScript emulator contract',
   const interfaceBody = declarations.match(/export interface EmulatorInstance \{([\s\S]*?)\n\}/)?.[1];
   assert.ok(interfaceBody, 'EmulatorInstance interface must exist');
 
+  // Embind supplies delete() automatically on bound class instances.
   const declared = [...interfaceBody.matchAll(/^\s{2}(\w+)\(/gm)]
     .map((match) => match[1])
+    .filter((name) => name !== 'delete')
     .sort();
   const exported = [...bindings.matchAll(/\.function\("([^"]+)"/g)]
     .map((match) => match[1])
