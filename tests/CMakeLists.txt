@@ -5,6 +5,11 @@
 set(TEST_ROMS_DIR "${CMAKE_BINARY_DIR}/test-roms" CACHE PATH
     "Directory containing the downloaded test ROMs")
 
+# NES CPU/PPU clock relationship and deterministic save-state timing.
+add_executable(nes_ppu_timing nes/ppu_timing.cc)
+target_link_libraries(nes_ppu_timing PRIVATE nes)
+add_test(NAME nes.ppu_timing COMMAND nes_ppu_timing)
+
 # Atari 2600 hardware components: RIOT RAM/I/O/timer and TIA rendering/WSYNC.
 add_executable(atari2600_core atari2600/atari2600_core.cc)
 target_link_libraries(atari2600_core PRIVATE atari2600)
