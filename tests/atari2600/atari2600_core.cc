@@ -30,6 +30,7 @@ void testRiotIntervalTimer() {
   assert(riot.read(0x84) == 1);
   riot.update(1);
   assert(riot.read(0x84) == 0);
+  riot.update(1);
   assert((riot.read(0x85) & 0x80) != 0);
   assert((riot.read(0x85) & 0x80) == 0);  // TIMINT read clears the flag.
 
