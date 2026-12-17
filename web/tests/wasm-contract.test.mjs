@@ -21,9 +21,7 @@ test('Embind exports every method declared by the TypeScript emulator contract',
     .map((match) => match[1])
     .filter((name) => name !== 'delete')
     .sort();
-  const exported = [...bindings.matchAll(/\.function\("([^"]+)"/g)]
-    .map((match) => match[1])
-    .sort();
+  const exported = [...bindings.matchAll(/\.function\("([^"]+)"/g)].map((match) => match[1]).sort();
 
   assert.deepEqual(exported, declared, 'C++ Embind and TypeScript method names must stay in sync');
 });
@@ -40,9 +38,7 @@ test('every frontend system has a matching C++ WebAssembly factory branch', asyn
   const typeBody = systems.match(/export type SystemId =([\s\S]*?);/)?.[1];
   assert.ok(typeBody, 'SystemId union must exist');
 
-  const frontendIds = [...typeBody.matchAll(/'([a-z0-9]+)'/g)]
-    .map((match) => match[1])
-    .sort();
+  const frontendIds = [...typeBody.matchAll(/'([a-z0-9]+)'/g)].map((match) => match[1]).sort();
   const wasmIds = [...factory.matchAll(/(?:type|system) == "([a-z0-9]+)"/g)]
     .map((match) => match[1])
     .sort();
