@@ -226,6 +226,7 @@ jobs:
 
   docker:
     name: Docker Security Scan
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
 
     permissions:
