@@ -3,7 +3,14 @@ import { openEmulatorDatabase, ROM_STORE } from './emulatorDatabase';
 async function checkAvailableStorage(requiredBytes: number): Promise<void> {
   if (!navigator.storage?.estimate) return;
 
-  const { usage = 0, quota } = await navigator.storage.estimate();
+  let estimate: StorageEstimate;
+  try {
+    estimate = await navigator.storage.estimate();
+  } catch {
+    // Quota estimation is advisory. Let the actual IndexedDB write decide.
+    return;
+  }
+  const { usage = 0, quota } = estimate;
   if (quota !== undefined && requiredBytes > Math.max(0, quota - usage)) {
     throw new Error(
       'There is not enough estimated browser storage for this ROM. Free some space or remove unused games and try again.',
@@ -33,7 +40,8 @@ export async function saveRom(gameId: string, file: File): Promise<void> {
       const transaction = database.transaction(ROM_STORE, 'readwrite');
       transaction.objectStore(ROM_STORE).put(file, gameId);
       transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
+      transaction.onerror = () =>
+        reject(transaction.error ?? new Error('ROM storage transaction failed.'));
       transaction.onabort = () =>
         reject(transaction.error ?? new Error('ROM storage was aborted.'));
     });
@@ -54,8 +62,28 @@ export async function getRom(gameId: string): Promise<Uint8Array> {
   const file = await new Promise<Blob | undefined>((resolve, reject) => {
     const transaction = database.transaction(ROM_STORE, 'readonly');
     const request = transaction.objectStore(ROM_STORE).get(gameId);
-    request.onsuccess = () => resolve(request.result as Blob | undefined);
-    request.onerror = () => reject(request.error);
+    let result: Blob | undefined;
+    request.onsuccess = () => {
+      const value: unknown = request.result;
+      if (value === undefined) {
+        result = undefined;
+      } else if (value instanceof Blob) {
+        result = value;
+      } else {
+        reject(
+          new Error(
+            'The stored ROM is corrupted. Remove this library entry and import the ROM again.',
+          ),
+        );
+      }
+    };
+    request.onerror = () =>
+      reject(request.error ?? new Error('Unable to read the stored ROM.'));
+    transaction.oncomplete = () => resolve(result);
+    transaction.onerror = () =>
+      reject(transaction.error ?? new Error('ROM loading transaction failed.'));
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error('ROM loading was aborted.'));
   });
 
   if (!file) {
@@ -76,7 +104,8 @@ export async function deleteRom(gameId: string): Promise<void> {
     transaction.objectStore(ROM_STORE).delete(gameId);
     transaction.oncomplete = () => resolve();
     transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error ?? new Error('ROM deletion was aborted.'));
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error('ROM deletion was aborted.'));
   });
 }
 
