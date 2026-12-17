@@ -5,6 +5,11 @@
 set(TEST_ROMS_DIR "${CMAKE_BINARY_DIR}/test-roms" CACHE PATH
     "Directory containing the downloaded test ROMs")
 
+# Atari 2600 hardware components: RIOT RAM/I/O/timer and TIA rendering/WSYNC.
+add_executable(atari2600_core atari2600/atari2600_core.cc)
+target_link_libraries(atari2600_core PRIVATE atari2600)
+add_test(NAME atari2600.core COMMAND atari2600_core)
+
 add_executable(nes_rom_runner nes/nes_rom_runner.cc)
 target_link_libraries(nes_rom_runner PRIVATE nes)
 
