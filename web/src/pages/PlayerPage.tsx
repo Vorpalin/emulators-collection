@@ -92,6 +92,7 @@ export default function PlayerPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<EmulatorSession | null>(null);
+  const startRequestRef = useRef(0);
   const stateInputRef = useRef<HTMLInputElement>(null);
 
   const DEFAULT_DISPLAY = {
@@ -242,10 +243,11 @@ export default function PlayerPage() {
 
   useEffect(
     () => () => {
+      startRequestRef.current++;
       sessionRef.current?.destroy();
       sessionRef.current = null;
     },
-    [],
+    [gameId],
   );
 
   useEffect(() => {
@@ -257,6 +259,7 @@ export default function PlayerPage() {
 
   const start = async () => {
     if (!game || !rom || !canvasRef.current) return;
+    const requestId = ++startRequestRef.current;
 
     const system = SYSTEMS[game.system];
     if (!system) {
@@ -275,6 +278,8 @@ export default function PlayerPage() {
       console.warn('Unable to read the stored in-game save:', e);
     }
 
+    if (requestId !== startRequestRef.current) return;
+
     const session = new EmulatorSession({
       canvas: canvasRef.current,
       system,
@@ -291,7 +296,7 @@ export default function PlayerPage() {
       await session.start(rom, battery);
       // Navigation or a game change may destroy the session while audio/WASM
       // initialization is awaiting browser APIs. Do not publish a dead session.
-      if (session.isDestroyed || sessionRef.current !== session) return;
+      if (requestId !== startRequestRef.current || session.isDestroyed || sessionRef.current !== session) return;
       setPaused(false);
       setFastForward(false);
       setStatus('playing');
