@@ -4,7 +4,8 @@ import { GUEST_MODE, GUEST_USER_ID } from '../lib/config';
 import { deleteRom, getRom, listRomIds, saveRom } from '../lib/romStore';
 import { deleteBattery } from '../lib/batteryStore';
 import { deleteGame, getGame, listGames, saveGame } from '../lib/gameStore';
-import { LocalizedError, localizedMessage } from '../lib/errors';
+import { LocalizedError } from '../lib/errors';
+import { validateRomFile } from '../lib/romValidation';
 import type { SystemId } from '../emulator/systems';
 import type { Game } from '../types';
 
@@ -13,16 +14,6 @@ export interface NewGame {
   title: string;
   system: SystemId;
   file: File;
-}
-
-/**
- * Validates that an imported ROM contains data. Its maximum size is determined
- * by the browser's available IndexedDB quota rather than a fixed app limit.
- * @returns A message in the current interface language if the file is invalid, otherwise null.
- */
-export function validateRomFile(file: File): string | null {
-  if (file.size === 0) return localizedMessage('romFileEmpty', 'The file is empty.');
-  return null;
 }
 
 /**
@@ -87,7 +78,7 @@ export function useGames() {
   }, [refresh]);
 
   const add = useCallback(async ({ title, system, file }: NewGame): Promise<void> => {
-    const fileError = validateRomFile(file);
+    const fileError = validateRomFile(file, system);
     if (fileError) throw new Error(fileError);
 
     let ownerId = GUEST_USER_ID;
