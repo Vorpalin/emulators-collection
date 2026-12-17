@@ -16,9 +16,9 @@ int main() {
   assert(state.channel1.volume == 1);
 
   // The frame sequencer clocks length on steps 2, 4, 6 and 0.
-  apu.stepFrame();  // Step 1: no length clock.
+  apu.tick(8192);  // Step 1: no length clock.
   assert(apu.getState().channel1.enabled);
-  apu.stepFrame();  // Step 2: length reaches zero and disables the channel.
+  apu.tick(8192);  // Step 2: length reaches zero and disables the channel.
   state = apu.getState();
   assert(state.channel1.length == 0);
   assert(!state.channel1.enabled);
@@ -32,10 +32,10 @@ int main() {
   assert(state.channel1.enabled);
   assert(state.channel1.volume == 1);
   while (state.frameStep != 6) {
-    apu.stepFrame();
+    apu.tick(8192);
     state = apu.getState();
   }
-  apu.stepFrame();  // Step 7.
+  apu.tick(8192);  // Step 7.
   state = apu.getState();
   assert(state.channel1.volume == 2);
   assert(state.channel1.envelopeTimer == 1);
