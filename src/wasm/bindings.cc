@@ -9,13 +9,7 @@
 #include <vector>
 
 #include "emulators/console/Console.hh"
-#include "emulators/console/atari2600/Atari2600.hh"
-#include "emulators/console/chip8/Chip8.hh"
-#include "emulators/console/game_boy/GameBoy.hh"
-#include "emulators/console/game_gear/GameGear.hh"
-#include "emulators/console/master_system/MasterSystem.hh"
-#include "emulators/console/nes/Nes.hh"
-#include "emulators/console/sega_mega_drive/SegaMegaDrive.hh"
+#include "console_factory.hh"
 
 using namespace emscripten;
 
@@ -102,24 +96,8 @@ class EmulatorWrapper {
    * @retval false If the selected emulator fails to load the ROM.
    */
   bool load(const std::string& type, const val& rom) {
-    std::unique_ptr<Console> console;
-    if (type == "chip8") {
-      console = std::make_unique<Chip8>();
-    } else if (type == "atari2600") {
-      console = std::make_unique<Atari2600>();
-    } else if (type == "gameboy") {
-      console = std::make_unique<GameBoy>();
-    } else if (type == "nes") {
-      console = std::make_unique<Nes>();
-    } else if (type == "mastersystem") {
-      console = std::make_unique<MasterSystem>();
-    } else if (type == "gamegear") {
-      console = std::make_unique<GameGear>();
-    } else if (type == "megadrive") {
-      console = std::make_unique<SegaMegaDrive>();
-    } else {
-      return false;
-    }
+    std::unique_ptr<Console> console = createWasmConsole(type);
+    if (!console) return false;
     if (sampleRate_ > 0) console->setAudioSampleRate(sampleRate_);
     const auto bytes = toBytes(rom);
     if (!console->loadProgram(bytes.data(), bytes.size())) return false;
