@@ -19,7 +19,12 @@ export function useIntegerScaleCanvas(
       }
 
       const bounds = screen.getBoundingClientRect();
-      const size = integerScaleSize(bounds.width, bounds.height, canvas.width, canvas.height);
+      const size = integerScaleSize(
+        bounds.width,
+        bounds.height,
+        canvas.width,
+        canvas.height,
+      );
       canvas.style.width = size?.width ?? '100%';
       canvas.style.height = size?.height ?? '100%';
     };
