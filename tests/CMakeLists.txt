@@ -10,7 +10,7 @@ add_executable(gb_apu_frame_sequencer gameboy/apu_frame_sequencer.cc)
 target_link_libraries(gb_apu_frame_sequencer PRIVATE gameboy)
 add_test(NAME gb.apu_frame_sequencer COMMAND gb_apu_frame_sequencer)
 
-# NES CPU/PPU clock relationship and deterministic save-state timing.
+# NES PPU vblank/NMI line edge transitions.\nadd_executable(nes_nmi_edges nes/nmi_edges.cc)\ntarget_link_libraries(nes_nmi_edges PRIVATE nes)\nadd_test(NAME nes.nmi_edges COMMAND nes_nmi_edges)\n\n# NES CPU/PPU clock relationship and deterministic save-state timing.
 add_executable(nes_ppu_timing nes/ppu_timing.cc)
 target_link_libraries(nes_ppu_timing PRIVATE nes)
 add_test(NAME nes.ppu_timing COMMAND nes_ppu_timing)
@@ -55,7 +55,7 @@ add_executable(gb_timer_accuracy gameboy/timer_accuracy.cc)
 target_link_libraries(gb_timer_accuracy PRIVATE gameboy)
 add_test(NAME gb.timer_accuracy COMMAND gb_timer_accuracy)
 
-# Z80 core: hand-assembled programs (results, flags, T-states, interrupts), no
+# LR35902 instruction timing: representative register, memory and branch cycles.\nadd_executable(gb_instruction_cycles gameboy/instruction_cycles.cc)\ntarget_link_libraries(gb_instruction_cycles PRIVATE gameboy)\nadd_test(NAME gb.instruction_cycles COMMAND gb_instruction_cycles)\n\n# Z80 core: hand-assembled programs (results, flags, T-states, interrupts), no
 # downloaded files needed. The CP/M runner executes prelim/zexdoc/zexall.
 add_executable(z80_core z80/z80_core.cc)
 target_link_libraries(z80_core PRIVATE z80)
