@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DATABASE_VERSION, openEmulatorDatabase, needsSaveStateIndex } from '../src/lib/emulatorDatabase.ts';
+import {
+  DATABASE_VERSION,
+  needsSaveStateIndex,
+  openEmulatorDatabase,
+} from '../src/lib/emulatorDatabase.ts';
 
 function openAtVersion(version) {
   return new Promise((resolve, reject) => {
@@ -34,44 +38,48 @@ test('migration adds the save-state index only when it is missing', () => {
   assert.equal(needsSaveStateIndex(['legacyIndex']), true);
 });
 
-test('upgrading a v4 library preserves records and adds the missing index', { skip: !globalThis.indexedDB }, async () => {
-  await new Promise((resolve, reject) => {
-    const request = indexedDB.deleteDatabase('emulators-collection');
-    request.onsuccess = resolve;
-    request.onerror = () => reject(request.error);
-  });
+test(
+  'upgrading a v4 library preserves records and adds the missing index',
+  { skip: !globalThis.indexedDB },
+  async () => {
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.deleteDatabase('emulators-collection');
+      request.onsuccess = resolve;
+      request.onerror = () => reject(request.error);
+    });
 
-  const legacy = await openAtVersion(4);
-  const transaction = legacy.transaction(
-    ['roms', 'battery', 'games', 'saveStates'],
-    'readwrite',
-  );
-  transaction.objectStore('roms').put(new Blob(['rom-data']), 'game-a');
-  transaction.objectStore('battery').put({ gameId: 'game-a', data: [1, 2, 3] });
-  transaction.objectStore('games').put({ id: 'game-a', title: 'Legacy game' });
-  transaction.objectStore('saveStates').put({
-    gameId: 'game-a',
-    slotId: 'slot-1',
-    name: 'Legacy save',
-    data: '{"state":1}',
-    createdAt: 1,
-    updatedAt: 1,
-  });
-  await new Promise((resolve, reject) => {
-    transaction.oncomplete = resolve;
-    transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error);
-  });
-  legacy.close();
+    const legacy = await openAtVersion(4);
+    const transaction = legacy.transaction(
+      ['roms', 'battery', 'games', 'saveStates'],
+      'readwrite',
+    );
+    transaction.objectStore('roms').put(new Blob(['rom-data']), 'game-a');
+    transaction.objectStore('battery').put({ gameId: 'game-a', data: [1, 2, 3] });
+    transaction.objectStore('games').put({ id: 'game-a', title: 'Legacy game' });
+    transaction.objectStore('saveStates').put({
+      gameId: 'game-a',
+      slotId: 'slot-1',
+      name: 'Legacy save',
+      data: '{"state":1}',
+      createdAt: 1,
+      updatedAt: 1,
+    });
+    await new Promise((resolve, reject) => {
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    legacy.close();
 
-  const upgraded = await openEmulatorDatabase();
-  assert.equal(upgraded.version, 5);
-  const read = upgraded.transaction(['roms', 'games', 'saveStates'], 'readonly');
-  const gameRequest = requestResult(read.objectStore('games').get('game-a'));
-  const romRequest = requestResult(read.objectStore('roms').get('game-a'));
-  const [game, rom] = await Promise.all([gameRequest, romRequest]);
-  assert.equal(game.title, 'Legacy game');
-  assert.equal(rom.size, 8);
-  assert.equal(read.objectStore('saveStates').indexNames.contains('byGame'), true);
-  upgraded.close();
-});
+    const upgraded = await openEmulatorDatabase();
+    assert.equal(upgraded.version, 5);
+    const read = upgraded.transaction(['roms', 'games', 'saveStates'], 'readonly');
+    const gameRequest = requestResult(read.objectStore('games').get('game-a'));
+    const romRequest = requestResult(read.objectStore('roms').get('game-a'));
+    const [game, rom] = await Promise.all([gameRequest, romRequest]);
+    assert.equal(game.title, 'Legacy game');
+    assert.equal(rom.size, 8);
+    assert.equal(read.objectStore('saveStates').indexNames.contains('byGame'), true);
+    upgraded.close();
+  },
+);
