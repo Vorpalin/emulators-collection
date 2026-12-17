@@ -326,8 +326,7 @@ uint32_t GameBoyBus::step() {
   // quantum is groundwork, not a claim of fully interleaved bus timing.
   constexpr uint32_t kMachineCycleTCycles = 4;
   while (remaining > 0) {
-    const uint32_t chunk =
-        std::min<uint32_t>(remaining, kMachineCycleTCycles);
+    const uint32_t chunk = std::min<uint32_t>(remaining, kMachineCycleTCycles);
     const uint32_t dots = doubleSpeed_ ? chunk / 2 : chunk;
     ppu.tick(static_cast<uint8_t>(dots));
     timer.tick(static_cast<uint8_t>(chunk));
