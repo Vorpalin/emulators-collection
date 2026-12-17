@@ -319,11 +319,14 @@ uint32_t GameBoyBus::step() {
   remaining += stallCycles_ * 4;
   stallCycles_ = 0;
 
-  // In double-speed mode the CPU and timer run twice as fast, while the PPU
-  // and APU keep their normal clock. Keep chunks small enough for the
-  // peripherals' 8-bit tick() interfaces.
+  // Advance in one machine-cycle-sized quantum (4 CPU T-cycles) rather
+  // than batching up to 64 T-cycles. This keeps HBlank/DMA callbacks and
+  // peripheral state transitions observable at M-cycle boundaries. CPU
+  // memory accesses are still instruction-batched in this stage; the finer
+  // quantum is groundwork, not a claim of fully interleaved bus timing.
+  constexpr uint32_t kMachineCycleTCycles = 4;
   while (remaining > 0) {
-    const uint32_t chunk = std::min<uint32_t>(remaining, 64);
+    const uint32_t chunk = std::min<uint32_t>(remaining, kMachineCycleTCycles);
     const uint32_t dots = doubleSpeed_ ? chunk / 2 : chunk;
     ppu.tick(static_cast<uint8_t>(dots));
     timer.tick(static_cast<uint8_t>(chunk));
