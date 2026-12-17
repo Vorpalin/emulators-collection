@@ -296,6 +296,7 @@ if(EMSCRIPTEN)
 
     add_executable(emulators
         src/wasm/bindings.cc
+        src/wasm/console_factory.cc
     )
 
     target_link_libraries(emulators
