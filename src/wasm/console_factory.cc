@@ -1,3 +1,4 @@
+// clang-format off
 #include "console_factory.hh"
 
 #include "emulators/console/atari2600/Atari2600.hh"
@@ -18,3 +19,4 @@ std::unique_ptr<Console> createWasmConsole(const std::string& system) {
   if (system == "megadrive") return std::make_unique<SegaMegaDrive>();
   return nullptr;
 }
+// clang-format on
