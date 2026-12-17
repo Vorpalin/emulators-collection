@@ -126,7 +126,7 @@ The session reports battery-RAM changes to the battery store. Save-state UI call
 
 ## Tests and generated references
 
-- Native core tests are registered with CTest; see [tests/README.md](../tests/README.md).
+- Native core tests are registered with CTest; see [native test suite](https://github.com/Vorpalin/emulators-collection/blob/main/tests/README.md).
 - Frontend tests run with Node's test runner from `web/` using `npm test`; coverage is available with `npm run test:coverage`.
 - Doxygen generates the C++ reference; TypeDoc generates the frontend API reference. The Documentation workflow synchronizes generated pages and handwritten `docs/*.md` files to the GitHub Wiki.
 
