@@ -1,3 +1,4 @@
+// clang-format off
 #pragma once
 
 #include <memory>
@@ -15,3 +16,4 @@
  * @return A fresh console instance, or nullptr for an unknown identifier.
  */
 std::unique_ptr<Console> createWasmConsole(const std::string& system);
+// clang-format on
