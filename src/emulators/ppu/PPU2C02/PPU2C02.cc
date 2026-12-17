@@ -57,8 +57,13 @@ uint8_t PPU2C02::fetchPattern(uint16_t addr) {
 /// Follow the A12 address line. A rising edge that comes after A12 stayed low
 /// for a while clocks the mapper (MMC3 scanline counter).
 void PPU2C02::trackA12(uint16_t addr) {
+  // MMC3 clocks its scanline counter on a qualified A12 rising edge. A12
+  // must have remained low for at least 8 PPU dots; shorter low pulses are
+  // filtered and must not clock the IRQ counter.
+  constexpr uint64_t kMmc3A12LowFilterDots = 8;
   const bool a12 = (addr & 0x1000) != 0;
-  if (a12 && !s_.a12 && s_.dot_counter - s_.a12_low_since >= 10) {
+  if (a12 && !s_.a12 &&
+      s_.dot_counter - s_.a12_low_since >= kMmc3A12LowFilterDots) {
     cart_->onScanline();
   }
   if (!a12 && s_.a12) s_.a12_low_since = s_.dot_counter;
