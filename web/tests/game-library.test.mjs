@@ -9,16 +9,34 @@ const games = [
 ];
 
 test('filters by system and case-insensitive title query', () => {
-  assert.deepEqual(filterAndSortGames(games, 'gameboy', ' zEL ', 'recent').map((g) => g.id), ['1']);
-  assert.deepEqual(filterAndSortGames(games, 'all', 'son', 'recent').map((g) => g.id), ['2']);
+  assert.deepEqual(
+    filterAndSortGames(games, 'gameboy', ' zEL ', 'recent').map((game) => game.id),
+    ['1'],
+  );
+  assert.deepEqual(
+    filterAndSortGames(games, 'all', 'son', 'recent').map((game) => game.id),
+    ['2'],
+  );
 });
 
 test('sorts alphabetically in both directions', () => {
-  assert.deepEqual(filterAndSortGames(games, 'all', '', 'az').map((g) => g.title), ['Metroid', 'Sonic', 'Zelda']);
-  assert.deepEqual(filterAndSortGames(games, 'all', '', 'za').map((g) => g.title), ['Zelda', 'Sonic', 'Metroid']);
+  assert.deepEqual(
+    filterAndSortGames(games, 'all', '', 'az').map((game) => game.title),
+    ['Metroid', 'Sonic', 'Zelda'],
+  );
+  assert.deepEqual(
+    filterAndSortGames(games, 'all', '', 'za').map((game) => game.title),
+    ['Zelda', 'Sonic', 'Metroid'],
+  );
 });
 
 test('sorts by creation date without mutating the original array', () => {
-  assert.deepEqual(filterAndSortGames(games, 'all', '', 'oldest').map((g) => g.id), ['1', '3', '2']);
-  assert.deepEqual(games.map((g) => g.id), ['1', '2', '3']);
+  assert.deepEqual(
+    filterAndSortGames(games, 'all', '', 'oldest').map((game) => game.id),
+    ['1', '3', '2'],
+  );
+  assert.deepEqual(
+    games.map((game) => game.id),
+    ['1', '2', '3'],
+  );
 });
