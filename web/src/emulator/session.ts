@@ -292,6 +292,11 @@ export class EmulatorSession {
     return this.paused;
   }
 
+  /** True after destroy() has begun, including while asynchronous startup is pending. */
+  get isDestroyed(): boolean {
+    return this.destroyed;
+  }
+
   /**
    * Resets the emulator session, clearing the current state and returning to the initial state of the loaded ROM.
    */
