@@ -70,6 +70,51 @@ void testHaltWakesWhenEnabledInterruptBecomesPending() {
   expect("Woken CPU executes next opcode", state.PC, 0x102);
 }
 
+void testEiDelayIsNotRestartedBySecondEi() {
+  GameBoy gb;
+  loadProgram(gb, {0xFB, 0xFB, 0x00});  // EI; EI; NOP
+  auto& bus = gb.getBus();
+  bus.step();
+  auto state = bus.getState().cpu;
+  expect("First EI leaves one instruction delay", state.imeDelay, 1);
+  expect("First EI does not enable IME immediately", state.IME, 0);
+  bus.step();
+  state = bus.getState().cpu;
+  expect("Second EI completes original delay", state.imeDelay, 0);
+  expect("Second EI enables IME", state.IME, 1);
+}
+
+void testDiCancelsPendingEi() {
+  GameBoy gb;
+  loadProgram(gb, {0xFB, 0xF3, 0x00});  // EI; DI; NOP
+  auto& bus = gb.getBus();
+  bus.step();
+  bus.step();
+  const auto state = bus.getState().cpu;
+  expect("DI cancels delayed EI", state.imeDelay, 0);
+  expect("DI keeps IME disabled", state.IME, 0);
+}
+
+void testRetiEnablesImeAndCancelsDelay() {
+  GameBoy gb;
+  loadProgram(gb, {0xD9, 0x00, 0x00});  // RETI
+  auto& bus = gb.getBus();
+  auto state = bus.getState().cpu;
+  state.SP = 0xFFFC;
+  state.imeDelay = 2;
+  state.IME = false;
+  bus.write(0xFFFC, 0x34);
+  bus.write(0xFFFD, 0x12);
+  auto busState = bus.getState();
+  busState.cpu = state;
+  bus.setState(busState);
+  bus.step();
+  state = bus.getState().cpu;
+  expect("RETI restores return address", state.PC, 0x1234);
+  expect("RETI enables IME immediately", state.IME, 1);
+  expect("RETI clears pending EI delay", state.imeDelay, 0);
+}
+
 void testResetClearsDelayedImeEnable() {
   GameBoy gb;
   loadProgram(gb, {0xFB, 0x00, 0x00});  // EI; NOP; NOP
@@ -90,5 +135,8 @@ int main() {
   testHaltBugSuppressesOneOpcodeFetchIncrement();
   testHaltWakesWhenEnabledInterruptBecomesPending();
   testResetClearsDelayedImeEnable();
+  testEiDelayIsNotRestartedBySecondEi();
+  testDiCancelsPendingEi();
+  testRetiEnablesImeAndCancelsDelay();
   return failures == 0 ? 0 : 1;
 }
