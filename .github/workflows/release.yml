@@ -22,9 +22,59 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: 22
+          node-version: 24
 
-      - name: Release
+      - name: Install native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build
+
+      - name: Checkout Emscripten SDK
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: emscripten-core/emsdk
+          path: emsdk-src
+          persist-credentials: false
+
+      - name: Install and activate Emscripten
+        run: ./emsdk-src/emsdk install 7.0.5 && ./emsdk-src/emsdk activate 7.0.5
+
+      - name: Build WebAssembly release modules
+        run: |
+          source ./emsdk-src/emsdk_env.sh
+          emcmake cmake -S . -B build-wasm -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DWARNINGS_AS_ERRORS=ON
+          cmake --build build-wasm --parallel
+          mkdir -p web/src/wasm
+          cp build-wasm/emulators.js build-wasm/emulators.wasm web/src/wasm/
+
+      - name: Install frontend dependencies
+        working-directory: web
+        run: npm ci --prefer-offline
+
+      - name: Build production web bundle
+        working-directory: web
+        env:
+          VITE_BASE: /
+          VITE_SUPABASE_URL: https://release.invalid
+          VITE_SUPABASE_ANON_KEY: release-build-placeholder
+        run: npm run build
+
+      - name: Package release artifact
+        run: |
+          mkdir -p release
+          tar -czf release/emulators-collection-web.tar.gz -C web/dist .
+
+      - name: Install pinned release tooling
+        run: >-
+          npm install --no-save --package-lock=false
+          semantic-release@24.2.9
+          @semantic-release/commit-analyzer@13.0.1
+          @semantic-release/release-notes-generator@14.0.3
+          @semantic-release/github@11.0.3
+
+      - name: Publish release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npx --yes semantic-release
+        run: npx --no-install semantic-release
