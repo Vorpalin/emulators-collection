@@ -10,6 +10,7 @@ import {
 } from 'react';
 import type { SystemDef } from '../emulator/systems';
 import { useI18n } from '../i18n/I18nProvider';
+import { transitionPressedActions } from '../emulator/touchInput';
 
 /**
  * Custom hook to determine if the current device matches a given media query.
@@ -470,10 +471,10 @@ export default function TouchControls({
   }, [onAction]);
 
   const setAction = useCallback<SetAction>((id, pressed) => {
-    if (heldRef.current.has(id) === pressed) return;
-    if (pressed) heldRef.current.add(id);
-    else heldRef.current.delete(id);
-    setHeld(new Set(heldRef.current));
+    const next = transitionPressedActions(heldRef.current, id, pressed);
+    if (!next) return;
+    heldRef.current = next;
+    setHeld(next);
     onActionRef.current(id, pressed);
     if (pressed) navigator.vibrate?.(8);
   }, []);
