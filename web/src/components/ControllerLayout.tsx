@@ -55,7 +55,7 @@ function Control({
       onKeyDown={(event) => {
         if (event.key === ' ' || event.key === 'Enter') {
           event.preventDefault();
-          onPress();
+          if (!event.repeat) onPress();
         }
       }}
       onKeyUp={(event) => {
@@ -75,6 +75,8 @@ function Control({
       }
       title={id + ': ' + (keys.map(keyLabel).join(' / ') || '—')}
       aria-label={(label ?? id) + ': ' + (keys.map(keyLabel).join(', ') || 'unassigned')}
+      aria-pressed={active}
+      aria-keyshortcuts={keys.join(' ') || undefined}
     >
       <span className="text-sm font-bold">{label ?? id}</span>
       <span className="flex max-w-full flex-wrap items-center justify-center gap-1">
