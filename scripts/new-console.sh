@@ -14,6 +14,13 @@ class_name=$(printf '%s' "$name" | awk '{
     printf "%s", toupper(substr(word, 1, 1)) substr(word, 2)
   }
 }')
+case "$class_name" in
+  [A-Za-z]*) ;;
+  *)
+    echo "Console name must produce a C++ identifier starting with a letter." >&2
+    exit 2
+    ;;
+esac
 if [ -z "$slug" ] || [ -z "$class_name" ]; then
   echo "Console name must contain at least one letter or digit." >&2
   exit 2
@@ -130,16 +137,13 @@ bool $class_name::loadState(const std::string& json) {
 EOF
 
 cat > "$test_file" <<EOF
-#include <cassert>
-
 #include "emulators/console/$slug/$class_name.hh"
 
 int main() {
   $class_name console;
-  assert(console.width() == 0);
-  assert(console.height() == 0);
-  assert(console.framebuffer() == nullptr);
-  assert(!console.loadProgram(nullptr, 0));
+  if (console.width() != 0 || console.height() != 0) return 1;
+  if (console.framebuffer() != nullptr) return 1;
+  if (console.loadProgram(nullptr, 0)) return 1;
   return 0;
 }
 EOF
