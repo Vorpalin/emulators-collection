@@ -22,9 +22,19 @@ interface ControlProps {
   active: boolean;
   onPress: () => void;
   onRelease: () => void;
+  compact?: boolean;
 }
 
-function Control({ id, label, bindings, keyLabel, active, onPress, onRelease }: ControlProps) {
+function Control({
+  id,
+  label,
+  bindings,
+  keyLabel,
+  active,
+  onPress,
+  onRelease,
+  compact = false,
+}: ControlProps) {
   const keys = bindings[id] ?? [];
   const isDirectional = ['UP', 'DOWN', 'LEFT', 'RIGHT'].includes(id);
   const stateClass = active
@@ -56,14 +66,18 @@ function Control({ id, label, bindings, keyLabel, active, onPress, onRelease }: 
       }}
       className={
         'controller-control flex shrink-0 flex-col items-center justify-center gap-1 rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ' +
-        (isDirectional ? 'h-16 w-full min-w-0 px-1 py-1 ' : 'min-w-12 px-2 py-2 ') +
+        (isDirectional
+          ? 'h-16 w-full min-w-0 px-1 py-1 '
+          : compact
+            ? 'h-16 w-full min-w-0 px-1 py-2 '
+            : 'min-w-12 px-2 py-2 ') +
         stateClass
       }
       title={id + ': ' + (keys.map(keyLabel).join(' / ') || '—')}
       aria-label={(label ?? id) + ': ' + (keys.map(keyLabel).join(', ') || 'unassigned')}
     >
       <span className="text-sm font-bold">{label ?? id}</span>
-      <span className="flex max-w-full flex-nowrap items-center justify-center gap-1">
+      <span className="flex max-w-full flex-wrap items-center justify-center gap-1">
         {keys.length ? (
           keys.map((code) => (
             <span
@@ -109,6 +123,7 @@ export default function ControllerLayout({
       active={activeActions.includes(id)}
       onPress={() => onActionPress(id)}
       onRelease={() => onActionRelease(id)}
+      compact={Boolean(side)}
     />
   );
 
@@ -128,7 +143,7 @@ export default function ControllerLayout({
 
   const leftControls =
     system.id === 'chip8' ? (
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid w-full min-w-0 grid-cols-4 gap-1">
         {'123C456D'.split('').map((id) => control(id))}
       </div>
     ) : (
@@ -137,43 +152,43 @@ export default function ControllerLayout({
 
   const rightControls =
     system.id === 'chip8' ? (
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid w-full min-w-0 grid-cols-4 gap-1">
         {'789EA0BF'.split('').map((id) => control(id))}
       </div>
     ) : system.id === 'atari2600' ? (
-      <div className="flex flex-col items-center gap-2">
+      <div className="flex w-full min-w-0 flex-col items-center gap-2">
         {control('FIRE')}
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="grid w-full min-w-0 grid-cols-2 gap-1">
           {control('SELECT')}
           {control('RESET')}
         </div>
       </div>
     ) : (
-      <div className="flex flex-col items-center gap-2">
+      <div className="flex w-full min-w-0 flex-col items-center gap-2">
         {system.id === 'megadrive' ? (
           <>
-            <div className="flex gap-1">
+            <div className="grid w-full min-w-0 grid-cols-3 gap-1">
               {control('X')}
               {control('Y')}
               {control('Z')}
             </div>
-            <div className="flex gap-1">
+            <div className="grid w-full min-w-0 grid-cols-3 gap-1">
               {control('A')}
               {control('B')}
               {control('C')}
             </div>
-            <div className="flex gap-1">
+            <div className="grid w-full min-w-0 grid-cols-2 gap-1">
               {control('MODE')}
               {control('START')}
             </div>
           </>
         ) : (
           <>
-            <div className="flex gap-2">
+            <div className="grid w-full min-w-0 grid-cols-2 gap-1">
               {control('A', system.id === 'mastersystem' || system.id === 'gamegear' ? '1' : 'A')}
               {control('B', system.id === 'mastersystem' || system.id === 'gamegear' ? '2' : 'B')}
             </div>
-            <div className="flex gap-2">
+            <div className="grid w-full min-w-0 grid-cols-2 gap-1">
               {system.actions.some((action) => action.id === 'SELECT') && control('SELECT')}
               {control('START', system.id === 'mastersystem' ? 'Pause' : 'Start')}
             </div>
