@@ -1,11 +1,20 @@
 export type LayoutMap = ReadonlyMap<string, string>;
 
 const SPECIAL_NAMES: Record<string, string> = {
-  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
-  Space: 'Space', Enter: 'Enter', Backspace: 'Backspace', Tab: 'Tab',
-  ShiftLeft: 'Shift left', ShiftRight: 'Shift right',
-  ControlLeft: 'Ctrl left', ControlRight: 'Ctrl right',
-  AltLeft: 'Alt left', AltRight: 'Alt right',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  Space: 'Space',
+  Enter: 'Enter',
+  Backspace: 'Backspace',
+  Tab: 'Tab',
+  ShiftLeft: 'Shift left',
+  ShiftRight: 'Shift right',
+  ControlLeft: 'Ctrl left',
+  ControlRight: 'Ctrl right',
+  AltLeft: 'Alt left',
+  AltRight: 'Alt right',
 };
 
 /** Returns a readable keyboard label using the active physical layout when available. */
