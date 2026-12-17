@@ -4,6 +4,6 @@
 - [User guide](USER_GUIDE.md) — importing games, playing, saves and controls.
 - [System compatibility and ROM formats](COMPATIBILITY.md) — accepted extensions, implementation scope and known limitations.
 - [Final audit](FINAL_AUDIT.md) — verification snapshot, CI/security workflow coverage, known gaps and release checklist.
-- [Native test suite](../tests/README.md) — CTest setup, coverage and known failures.
+- [Native test suite](https://github.com/Vorpalin/emulators-collection/blob/main/tests/README.md) — CTest setup, coverage and known failures.
 
 The C++ and TypeScript API references are generated and published to the GitHub Wiki by the Documentation workflow.
