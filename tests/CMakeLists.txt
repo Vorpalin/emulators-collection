@@ -5,6 +5,11 @@
 set(TEST_ROMS_DIR "${CMAKE_BINARY_DIR}/test-roms" CACHE PATH
     "Directory containing the downloaded test ROMs")
 
+# NES MMC3 IRQ counter reload, enable and acknowledgement.
+add_executable(nes_mmc3_irq nes/mmc3_irq.cc)
+target_link_libraries(nes_mmc3_irq PRIVATE nes)
+add_test(NAME nes.mmc3_irq COMMAND nes_mmc3_irq)
+
 # Game Boy APU frame-sequencer length and envelope clocks.
 add_executable(gb_apu_frame_sequencer gameboy/apu_frame_sequencer.cc)
 target_link_libraries(gb_apu_frame_sequencer PRIVATE gameboy)
