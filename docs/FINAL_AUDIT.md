@@ -1,7 +1,7 @@
 # Final quality audit
 
-**Audit snapshot:** 17 December 2026  
-**Baseline commit:** `8cbf194bd29d21e6008340b17cf733bd8651ab57` (main, after PR #172)  
+**Audit snapshot:** 17 December 2026
+**Baseline commit:** `8cbf194bd29d21e6008340b17cf733bd8651ab57` (main, after PR #172)
 **Purpose:** record what was checked, distinguish passing automated gates from pending checks, and make the remaining compatibility work explicit.
 
 This is a repository-level audit of the source tree and GitHub Actions configuration. It is not a claim that every commercial title has been manually tested or that every hardware edge case is implemented.
