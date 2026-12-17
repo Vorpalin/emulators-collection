@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "docs": "typedoc"
+    "docs": "typedoc",
+    "test:browser": "node tests/browser-smoke.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^9.0.2",
