@@ -42,8 +42,7 @@ export async function saveRom(gameId: string, file: File): Promise<void> {
       transaction.oncomplete = () => resolve();
       transaction.onerror = () =>
         reject(transaction.error ?? new Error('ROM storage transaction failed.'));
-      transaction.onabort = () =>
-        reject(transaction.error ?? new Error('ROM storage was aborted.'));
+      transaction.onabort = () => reject(transaction.error ?? new Error('ROM storage was aborted.'));
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'QuotaExceededError') {
@@ -77,13 +76,11 @@ export async function getRom(gameId: string): Promise<Uint8Array> {
         );
       }
     };
-    request.onerror = () =>
-      reject(request.error ?? new Error('Unable to read the stored ROM.'));
+    request.onerror = () => reject(request.error ?? new Error('Unable to read the stored ROM.'));
     transaction.oncomplete = () => resolve(result);
     transaction.onerror = () =>
       reject(transaction.error ?? new Error('ROM loading transaction failed.'));
-    transaction.onabort = () =>
-      reject(transaction.error ?? new Error('ROM loading was aborted.'));
+    transaction.onabort = () => reject(transaction.error ?? new Error('ROM loading was aborted.'));
   });
 
   if (!file) {
@@ -104,8 +101,7 @@ export async function deleteRom(gameId: string): Promise<void> {
     transaction.objectStore(ROM_STORE).delete(gameId);
     transaction.oncomplete = () => resolve();
     transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () =>
-      reject(transaction.error ?? new Error('ROM deletion was aborted.'));
+    transaction.onabort = () => reject(transaction.error ?? new Error('ROM deletion was aborted.'));
   });
 }
 
