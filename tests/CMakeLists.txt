@@ -60,7 +60,12 @@ add_executable(gb_timer_accuracy gameboy/timer_accuracy.cc)
 target_link_libraries(gb_timer_accuracy PRIVATE gameboy)
 add_test(NAME gb.timer_accuracy COMMAND gb_timer_accuracy)
 
-# LR35902 instruction timing: representative register, memory and branch cycles.\nadd_executable(gb_instruction_cycles gameboy/instruction_cycles.cc)\ntarget_link_libraries(gb_instruction_cycles PRIVATE gameboy)\nadd_test(NAME gb.instruction_cycles COMMAND gb_instruction_cycles)\n\n# Z80 core: hand-assembled programs (results, flags, T-states, interrupts), no
+# LR35902 instruction timing: representative register, memory and branch cycles.
+add_executable(gb_instruction_cycles gameboy/instruction_cycles.cc)
+target_link_libraries(gb_instruction_cycles PRIVATE gameboy)
+add_test(NAME gb.instruction_cycles COMMAND gb_instruction_cycles)
+
+# Z80 core: hand-assembled programs (results, flags, T-states, interrupts), no
 # downloaded files needed. The CP/M runner executes prelim/zexdoc/zexall.
 add_executable(z80_core z80/z80_core.cc)
 target_link_libraries(z80_core PRIVATE z80)
