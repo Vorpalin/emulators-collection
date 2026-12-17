@@ -115,9 +115,17 @@ void NesBus::write(uint16_t address, uint8_t value) {
 }
 
 void NesBus::advance(uint32_t cpuCycles) {
-  for (uint32_t i = 0; i < cpuCycles * 3; ++i) ppu_.step();
-  apu_.step(cpuCycles);
-  cpu_cycles_ += cpuCycles;
+  // Keep the PPU and APU on an explicit shared CPU-cycle timeline. The PPU
+  // receives three dots and the APU one CPU tick for each 2A03 cycle.
+  // NesBus::step() still invokes this after a complete CPU instruction; this
+  // loop is a synchronization foundation, not yet cycle-interleaved bus I/O.
+  for (uint32_t cycle = 0; cycle < cpuCycles; ++cycle) {
+    ppu_.step();
+    ppu_.step();
+    ppu_.step();
+    apu_.step(1);
+    ++cpu_cycles_;
+  }
 }
 
 uint32_t NesBus::step() {
