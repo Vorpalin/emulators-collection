@@ -5,6 +5,13 @@ import { DATABASE_VERSION, openEmulatorDatabase, needsSaveStateIndex } from '../
 function openAtVersion(version) {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('emulators-collection', version);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      database.createObjectStore('roms');
+      database.createObjectStore('battery', { keyPath: 'gameId' });
+      database.createObjectStore('games', { keyPath: 'id' });
+      database.createObjectStore('saveStates', { keyPath: ['gameId', 'slotId'] });
+    };
     request.onerror = () => reject(request.error);
     request.onsuccess = () => resolve(request.result);
   });
@@ -60,8 +67,11 @@ test('upgrading a v4 library preserves records and adds the missing index', { sk
   const upgraded = await openEmulatorDatabase();
   assert.equal(upgraded.version, 5);
   const read = upgraded.transaction(['roms', 'games', 'saveStates'], 'readonly');
-  assert.equal((await requestResult(read.objectStore('games').get('game-a'))).title, 'Legacy game');
-  assert.equal((await requestResult(read.objectStore('roms').get('game-a'))).size, 8);
+  const gameRequest = requestResult(read.objectStore('games').get('game-a'));
+  const romRequest = requestResult(read.objectStore('roms').get('game-a'));
+  const [game, rom] = await Promise.all([gameRequest, romRequest]);
+  assert.equal(game.title, 'Legacy game');
+  assert.equal(rom.size, 8);
   assert.equal(read.objectStore('saveStates').indexNames.contains('byGame'), true);
   upgraded.close();
 });
