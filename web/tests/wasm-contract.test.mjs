@@ -11,7 +11,9 @@ test('Embind exports every method declared by the TypeScript emulator contract',
     read('web/src/emulator/wasm.ts'),
   ]);
 
-  const interfaceBody = declarations.match(/export interface EmulatorInstance \{([\s\S]*?)\n\}/)?.[1];
+  const interfaceBody = declarations.match(
+    /export interface EmulatorInstance \{([\s\S]*?)\n\}/,
+  )?.[1];
   assert.ok(interfaceBody, 'EmulatorInstance interface must exist');
 
   // Embind supplies delete() automatically on bound class instances.
@@ -23,7 +25,11 @@ test('Embind exports every method declared by the TypeScript emulator contract',
     .map((match) => match[1])
     .sort();
 
-  assert.deepEqual(exported, declared, 'C++ Embind and TypeScript method names must stay in sync');
+  assert.deepEqual(
+    exported,
+    declared,
+    'C++ Embind and TypeScript method names must stay in sync',
+  );
 });
 
 test('every frontend system has a matching C++ WebAssembly factory branch', async () => {
@@ -45,7 +51,11 @@ test('every frontend system has a matching C++ WebAssembly factory branch', asyn
     .map((match) => match[1])
     .sort();
 
-  assert.deepEqual(wasmIds, frontendIds, 'frontend and WebAssembly system identifiers must match');
+  assert.deepEqual(
+    wasmIds,
+    frontendIds,
+    'frontend and WebAssembly system identifiers must match',
+  );
 });
 
 test('the WebAssembly linker exports the memory views used by the frontend', async () => {
