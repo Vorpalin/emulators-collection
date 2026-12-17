@@ -16,6 +16,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+
+  web-quality:
+    name: Frontend tests and typecheck
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci --prefer-offline
+
+      - name: Type-check frontend
+        working-directory: web
+        run: npm run typecheck
   commit-messages:
     name: Commit messages
     if: github.event_name == 'pull_request'
