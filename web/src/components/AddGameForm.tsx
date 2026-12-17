@@ -3,6 +3,7 @@ import { Plus, Upload, X } from 'lucide-react';
 import { ACCEPTED_EXTENSIONS, SYSTEM_LIST, detectSystem, type SystemId } from '../emulator/systems';
 import type { NewGame } from '../hooks/useGames';
 import { validateRomFile } from '../lib/romValidation';
+import { toErrorMessage } from '../lib/errorMessage';
 import { useI18n } from '../i18n/I18nProvider';
 
 /**
@@ -73,7 +74,7 @@ export default function AddGameForm({ onSubmit, onCancel }: Props) {
       await onSubmit({ file, title: title.trim(), system });
       onCancel();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(toErrorMessage(err, t('importFailed')));
     } finally {
       setBusy(false);
     }
