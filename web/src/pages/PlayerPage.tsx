@@ -5,12 +5,16 @@ import {
   ArrowLeft,
   Download,
   FolderOpen,
+  FastForward,
   Gamepad2,
   Maximize2,
   Minimize2,
   Pause,
   Play,
+  Plus,
   RotateCcw,
+  Save,
+  Trash2,
   SlidersHorizontal,
   Upload,
   Volume2,
@@ -19,6 +23,12 @@ import {
 } from 'lucide-react';
 import { loadLocalGame, loadRom } from '../hooks/useGames';
 import { loadBattery, saveBattery } from '../lib/batteryStore';
+import {
+  deleteSaveState,
+  listSaveStates,
+  putSaveState,
+  type SaveStateRecord,
+} from '../lib/saveStateStore';
 import { useSettings } from '../hooks/useSettings';
 import { useWakeLock } from '../hooks/useWakeLock';
 import ControllerLayout from '../components/ControllerLayout';
@@ -66,10 +76,13 @@ export default function PlayerPage() {
   const gbPalette = isColorGameBoy ? 'native' : undefined;
 
   const [paused, setPaused] = useState(false);
+  const [fastForward, setFastForward] = useState(false);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState<number | null>(null);
   const [stateLoading, setStateLoading] = useState(false);
   const [stateMessage, setStateMessage] = useState<string | null>(null);
+  const [saveSlots, setSaveSlots] = useState<SaveStateRecord[]>([]);
+  const [selectedSaveSlot, setSelectedSaveSlot] = useState('');
   const [fullscreen, setFullscreen] = useState(false);
   const [desktopControllerOpen, setDesktopControllerOpen] = useState(false);
   const [desktopPressedActions, setDesktopPressedActions] = useState<string[]>([]);
@@ -277,6 +290,7 @@ export default function PlayerPage() {
       await session.start(rom, battery);
       sessionRef.current = session;
       setPaused(false);
+      setFastForward(false);
       setStatus('playing');
     } catch (e) {
       session.destroy();
@@ -284,6 +298,29 @@ export default function PlayerPage() {
       setStatus('error');
     }
   };
+
+  useEffect(() => {
+    if (!game?.id) {
+      setSaveSlots([]);
+      setSelectedSaveSlot('');
+      return;
+    }
+    let cancelled = false;
+    listSaveStates(game.id)
+      .then((slots) => {
+        if (cancelled) return;
+        setSaveSlots(slots);
+        setSelectedSaveSlot((current) =>
+          slots.some((slot) => slot.slotId === current) ? current : (slots[0]?.slotId ?? ''),
+        );
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [game?.id]);
 
   useWakeLock(status === 'playing' && !paused);
 
@@ -373,6 +410,12 @@ export default function PlayerPage() {
     }
 
     setPaused(s.isPaused);
+  };
+
+  const toggleFastForward = () => {
+    const next = !fastForward;
+    setFastForward(next);
+    sessionRef.current?.setFastForward(next);
   };
 
   const toggleMute = () => {
@@ -475,6 +518,81 @@ export default function PlayerPage() {
         setPaused(false);
       }
       setStateLoading(false);
+    }
+  };
+
+  const saveToSlot = async () => {
+    const session = sessionRef.current;
+    if (!session || !game) return;
+    setStateLoading(true);
+    setError(null);
+    try {
+      const existing = saveSlots.find((slot) => slot.slotId === selectedSaveSlot);
+      const slotId = existing?.slotId ?? crypto.randomUUID();
+      const name = existing?.name ?? `Slot ${saveSlots.length + 1}`;
+      await putSaveState(game.id, slotId, name, session.saveState());
+      const slots = await listSaveStates(game.id);
+      setSaveSlots(slots);
+      setSelectedSaveSlot(slotId);
+      setStateMessage(t('saveSlotSaved'));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setStateLoading(false);
+    }
+  };
+
+  const createSaveSlot = async () => {
+    const session = sessionRef.current;
+    if (!session || !game) return;
+    const name = window.prompt(t('newSaveSlotPrompt'), `Slot ${saveSlots.length + 1}`);
+    if (!name?.trim()) return;
+    setStateLoading(true);
+    setError(null);
+    try {
+      const slotId = crypto.randomUUID();
+      await putSaveState(game.id, slotId, name, session.saveState());
+      const slots = await listSaveStates(game.id);
+      setSaveSlots(slots);
+      setSelectedSaveSlot(slotId);
+      setStateMessage(t('saveSlotSaved'));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setStateLoading(false);
+    }
+  };
+
+  const loadFromSlot = () => {
+    const session = sessionRef.current;
+    const slot = saveSlots.find((item) => item.slotId === selectedSaveSlot);
+    if (!session || !slot) return;
+    const wasPaused = session.isPaused;
+    try {
+      if (!wasPaused) session.pause();
+      if (!session.loadState(slot.data)) throw new Error(t('saveStateLoadFailed'));
+      if (!wasPaused) session.resume();
+      setPaused(session.isPaused);
+      setStateMessage(t('loadSlotLoaded'));
+    } catch (e) {
+      if (!wasPaused && session.isPaused) session.resume();
+      setPaused(session.isPaused);
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const removeSaveSlot = async () => {
+    if (!game || !selectedSaveSlot) return;
+    const slot = saveSlots.find((item) => item.slotId === selectedSaveSlot);
+    if (!slot || !window.confirm(t('deleteSlotConfirm'))) return;
+    try {
+      await deleteSaveState(game.id, selectedSaveSlot);
+      const slots = await listSaveStates(game.id);
+      setSaveSlots(slots);
+      setSelectedSaveSlot(slots[0]?.slotId ?? '');
+      setStateMessage(t('deleteSlotDone'));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -934,6 +1052,19 @@ export default function PlayerPage() {
               {paused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
             </button>
 
+            {/* Fast-forward (2x, audio muted while active) */}
+            <button
+              type="button"
+              onClick={toggleFastForward}
+              disabled={!playing}
+              className={`${bar} ${fastForward ? 'bg-amber-500/20 text-amber-300 border-amber-400/40' : ''}`}
+              title={fastForward ? t('disableFastForward') : t('enableFastForward')}
+              aria-label={fastForward ? t('disableFastForward') : t('enableFastForward')}
+              aria-pressed={fastForward}
+            >
+              <FastForward className="w-4 h-4" />
+            </button>
+
             {/* Reset */}
             <button
               type="button"
@@ -981,6 +1112,63 @@ export default function PlayerPage() {
               onChange={(event) => void loadState(event)}
               className="hidden"
             />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <select
+              value={selectedSaveSlot}
+              onChange={(event) => setSelectedSaveSlot(event.target.value)}
+              disabled={!playing || saveSlots.length === 0 || stateLoading}
+              aria-label={t('saveStateSlot')}
+              className="max-w-32 rounded-lg border border-slate-600 bg-slate-900 px-2 py-1.5 text-xs text-slate-200 disabled:opacity-40"
+            >
+              <option value="">{t('saveStateSlot')}</option>
+              {saveSlots.map((slot) => (
+                <option key={slot.slotId} value={slot.slotId}>
+                  {slot.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => void saveToSlot()}
+              disabled={!playing || stateLoading}
+              className={bar}
+              title={t('saveSlot')}
+              aria-label={t('saveSlot')}
+            >
+              <Save className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void createSaveSlot()}
+              disabled={!playing || stateLoading}
+              className={bar}
+              title={t('newSaveSlot')}
+              aria-label={t('newSaveSlot')}
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={loadFromSlot}
+              disabled={!playing || !selectedSaveSlot || stateLoading}
+              className={bar}
+              title={t('loadSlot')}
+              aria-label={t('loadSlot')}
+            >
+              <FolderOpen className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void removeSaveSlot()}
+              disabled={!playing || !selectedSaveSlot || stateLoading}
+              className={bar}
+              title={t('deleteSlot')}
+              aria-label={t('deleteSlot')}
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
           </div>
 
           <div className="flex items-center gap-3">

@@ -10,6 +10,11 @@ add_executable(nes_mmc3_irq nes/mmc3_irq.cc)
 target_link_libraries(nes_mmc3_irq PRIVATE nes)
 add_test(NAME nes.mmc3_irq COMMAND nes_mmc3_irq)
 
+# Game Boy APU frame-sequencer length and envelope clocks.
+add_executable(gb_apu_frame_sequencer gameboy/apu_frame_sequencer.cc)
+target_link_libraries(gb_apu_frame_sequencer PRIVATE gameboy)
+add_test(NAME gb.apu_frame_sequencer COMMAND gb_apu_frame_sequencer)
+
 # NES PPU vblank/NMI line edge transitions.\nadd_executable(nes_nmi_edges nes/nmi_edges.cc)\ntarget_link_libraries(nes_nmi_edges PRIVATE nes)\nadd_test(NAME nes.nmi_edges COMMAND nes_nmi_edges)\n\n# NES CPU/PPU clock relationship and deterministic save-state timing.
 add_executable(nes_ppu_timing nes/ppu_timing.cc)
 target_link_libraries(nes_ppu_timing PRIVATE nes)

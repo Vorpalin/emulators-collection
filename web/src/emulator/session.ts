@@ -102,6 +102,8 @@ export class EmulatorSession {
   private raf = 0;
   /** Indicates whether the emulator session is paused. */
   private paused = false;
+  /** Runs two emulated frames per animation frame while fast-forward is active. */
+  private fastForward = false;
   /** Indicates whether the emulator session has been destroyed. */
   private destroyed = false;
   /** Indicates whether the emulator instance has already been deleted. */
@@ -118,6 +120,9 @@ export class EmulatorSession {
   private lastWallTime = 0;
   /** Wall-clock time (ms) owed to the emulator, spent in whole frames. */
   private wallDebt = 0;
+  /** Wall-clock time accumulated for the 2× fast-forward clock. */
+  private fastForwardDebt = 0;
+  private lastFastForwardTime = 0;
   /** A set of currently pressed keyboard keys. */
   private pressed = new Set<string>();
   /** A set of currently pressed gamepad actions. */
@@ -259,6 +264,7 @@ export class EmulatorSession {
 
     this.paused = true;
     this.lastWallTime = 0;
+    this.lastFastForwardTime = 0;
     this.wallDebt = 0;
     this.flushBattery();
     void this.audioCtx?.suspend();
@@ -273,6 +279,8 @@ export class EmulatorSession {
     if (this.destroyed) return;
 
     this.paused = false;
+    this.lastFastForwardTime = 0;
+    this.fastForwardDebt = 0;
     void this.audioCtx?.resume();
   }
 
@@ -292,6 +300,20 @@ export class EmulatorSession {
 
     this.emu.reset();
     this.queuedFrames = 0;
+  }
+
+  /**
+   * Enables or disables fast-forward. Audio is temporarily muted while enabled so
+   * accelerated samples do not accumulate in the real-time audio worklet queue.
+   */
+  setFastForward(enabled: boolean): void {
+    this.fastForward = enabled;
+    this.lastWallTime = 0;
+    this.wallDebt = 0;
+    this.lastFastForwardTime = 0;
+    this.fastForwardDebt = 0;
+    this.queuedFrames = 0;
+    this.applyVolume();
   }
 
   /**
@@ -438,13 +460,30 @@ export class EmulatorSession {
 
     if (!this.paused) {
       this.pollGamepad();
-      this.updatePacing(now);
+      if (this.fastForward) {
+        // Advance at twice the system's nominal frame rate, independent of
+        // monitor refresh rate. Audio is muted while accelerated frames run.
+        const frameMs = 1000 / (FRAME_RATES[this.opts.system.id] ?? DEFAULT_FRAME_RATE);
+        if (this.lastFastForwardTime === 0) this.lastFastForwardTime = now;
+        this.fastForwardDebt += Math.min(now - this.lastFastForwardTime, MAX_WALL_DELTA_MS) * 2;
+        this.lastFastForwardTime = now;
 
-      const audioPaced = this.pacing === 'audio';
-      const steps = audioPaced ? this.stepWithAudioClock() : this.stepWithWallClock(now);
+        let steps = 0;
+        while (this.fastForwardDebt >= frameMs && steps < MAX_STEPS_PER_TICK * 2) {
+          this.stepFrame(false);
+          this.fastForwardDebt -= frameMs;
+          steps++;
+        }
+        if (steps > 0) this.draw();
+      } else {
+        this.updatePacing(now);
 
-      if (steps > 0) {
-        this.draw();
+        const audioPaced = this.pacing === 'audio';
+        const steps = audioPaced ? this.stepWithAudioClock() : this.stepWithWallClock(now);
+
+        if (steps > 0) {
+          this.draw();
+        }
       }
     }
 
@@ -782,7 +821,7 @@ export class EmulatorSession {
    */
   private applyVolume(): void {
     if (this.gain) {
-      this.gain.gain.value = this.muted ? 0 : this.volume / 100;
+      this.gain.gain.value = this.muted || this.fastForward ? 0 : this.volume / 100;
     }
   }
 }
