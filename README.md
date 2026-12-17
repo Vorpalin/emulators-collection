@@ -647,6 +647,13 @@ sudo apt install doxygen graphviz
 
 The frontend documentation is generated with `npm run docs` from `web/`.
 
+For contributor and player documentation, start with the [documentation index](docs/README.md):
+
+- [Technical architecture](docs/ARCHITECTURE.md)
+- [User guide](docs/USER_GUIDE.md)
+- [System compatibility and ROM formats](docs/COMPATIBILITY.md)
+- [Final quality audit](docs/FINAL_AUDIT.md)
+
 ---
 
 # ➕ Adding a new emulator
