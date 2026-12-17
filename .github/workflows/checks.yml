@@ -41,6 +41,10 @@ jobs:
       - name: Type-check frontend
         working-directory: web
         run: npm run typecheck
+
+      - name: Run frontend tests with coverage
+        working-directory: web
+        run: npm run test:coverage
   commit-messages:
     name: Commit messages
     if: github.event_name == 'pull_request'
@@ -59,10 +63,6 @@ jobs:
           python-version: "3.x"
           cache: pip
           cache-dependency-path: .pre-commit-config.yaml
-
-      - name: Run frontend unit tests
-        working-directory: web
-        run: npm test
 
       - name: Install pre-commit
         run: pip install pre-commit
