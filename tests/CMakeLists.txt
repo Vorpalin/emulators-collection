@@ -5,6 +5,11 @@
 set(TEST_ROMS_DIR "${CMAKE_BINARY_DIR}/test-roms" CACHE PATH
     "Directory containing the downloaded test ROMs")
 
+# Game Boy APU frame-sequencer length and envelope clocks.
+add_executable(gb_apu_frame_sequencer gameboy/apu_frame_sequencer.cc)
+target_link_libraries(gb_apu_frame_sequencer PRIVATE gameboy)
+add_test(NAME gb.apu_frame_sequencer COMMAND gb_apu_frame_sequencer)
+
 # NES CPU/PPU clock relationship and deterministic save-state timing.
 add_executable(nes_ppu_timing nes/ppu_timing.cc)
 target_link_libraries(nes_ppu_timing PRIVATE nes)
