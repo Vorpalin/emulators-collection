@@ -145,6 +145,11 @@ add_executable(battery_roundtrip battery/battery_roundtrip.cc)
 target_link_libraries(battery_roundtrip PRIVATE gameboy nes)
 add_test(NAME battery.roundtrip COMMAND battery_roundtrip)
 
+# Game Boy channel 1 frequency-sweep regression coverage.
+add_executable(gb_apu_sweep gameboy/apu_sweep.cc)
+target_link_libraries(gb_apu_sweep PRIVATE gameboy)
+add_test(NAME gb.apu_sweep COMMAND gb_apu_sweep)
+
 include(${CMAKE_CURRENT_LIST_DIR}/RomTests.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/Z80Tests.cmake)
 include(${CMAKE_CURRENT_LIST_DIR}/M68000Tests.cmake)
