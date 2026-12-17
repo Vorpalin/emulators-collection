@@ -5,37 +5,24 @@ import GameCard from '../components/GameCard';
 import { useGames } from '../hooks/useGames';
 import { ACCEPTED_EXTENSIONS, SYSTEM_LIST, type SystemId } from '../emulator/systems';
 import type { Game } from '../types';
+import { filterAndSortGames, type LibrarySortMode } from '../lib/gameLibrary';
 import { useI18n } from '../i18n/I18nProvider';
-
-type SortMode = 'recent' | 'oldest' | 'az' | 'za';
 
 export default function LibraryPage() {
   const { games, loading, error, add, rename, remove } = useGames();
   const { t } = useI18n();
   const [filter, setFilter] = useState<SystemId | 'all'>('all');
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<SortMode>('recent');
+  const [sort, setSort] = useState<LibrarySortMode>('recent');
   const [adding, setAdding] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [deletingGameId, setDeletingGameId] = useState<string | null>(null);
   const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
 
-  const filtered = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase();
-    return games
-      .filter(
-        (game) =>
-          (filter === 'all' || game.system === filter) &&
-          game.title.toLocaleLowerCase().includes(normalizedQuery),
-      )
-      .sort((a, b) => {
-        if (sort === 'az') return a.title.localeCompare(b.title);
-        if (sort === 'za') return b.title.localeCompare(a.title);
-        const dateA = new Date(a.created_at).getTime();
-        const dateB = new Date(b.created_at).getTime();
-        return sort === 'oldest' ? dateA - dateB : dateB - dateA;
-      });
-  }, [games, filter, query, sort]);
+  const filtered = useMemo(
+    () => filterAndSortGames(games, filter, query, sort),
+    [games, filter, query, sort],
+  );
 
   const onRename = (game: Game) => {
     const nextTitle = window.prompt(t('renameGamePrompt'), game.title);
