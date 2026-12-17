@@ -296,7 +296,12 @@ export default function PlayerPage() {
       await session.start(rom, battery);
       // Navigation or a game change may destroy the session while audio/WASM
       // initialization is awaiting browser APIs. Do not publish a dead session.
-      if (requestId !== startRequestRef.current || session.isDestroyed || sessionRef.current !== session) return;
+      if (
+        requestId !== startRequestRef.current ||
+        session.isDestroyed ||
+        sessionRef.current !== session
+      )
+        return;
       setPaused(false);
       setFastForward(false);
       setStatus('playing');
