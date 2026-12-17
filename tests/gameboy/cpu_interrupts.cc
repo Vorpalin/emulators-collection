@@ -101,11 +101,13 @@ void testRetiEnablesImeAndCancelsDelay() {
   auto& bus = gb.getBus();
   auto state = bus.getState().cpu;
   state.SP = 0xFFFC;
-  state.imeDelay = 1;
+  state.imeDelay = 2;
   state.IME = false;
   bus.write(0xFFFC, 0x34);
   bus.write(0xFFFD, 0x12);
-  bus.setState(bus.getState());
+  auto busState = bus.getState();
+  busState.cpu = state;
+  bus.setState(busState);
   bus.step();
   state = bus.getState().cpu;
   expect("RETI restores return address", state.PC, 0x1234);
