@@ -44,7 +44,9 @@ int main() {
   assert(!cartridge.irqPending());
 
   // A reload request is honored on the next edge even after the counter has
-  // reached zero; IRQ remains masked until re-enabled. Re-enabling with a\n  // pending reload requires two subsequent edges before the counter reaches zero.
+  // reached zero; IRQ remains masked until re-enabled. Re-enabling with a\n  //
+  // pending reload requires two subsequent edges before the counter reaches
+  // zero.
   cartridge.cpuWrite(0xC000, 2);
   cartridge.cpuWrite(0xC001, 0);
   cartridge.onScanline();
