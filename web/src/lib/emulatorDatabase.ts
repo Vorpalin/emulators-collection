@@ -5,12 +5,17 @@
  * bootstrap metadata for ROMs already present locally during the migration.
  */
 const DATABASE_NAME = 'emulators-collection';
-export const DATABASE_VERSION = 5;
+const DATABASE_VERSION = 4;
 
 export const ROM_STORE = 'roms';
 export const BATTERY_STORE = 'battery';
 export const GAME_STORE = 'games';
 export const SAVE_STATE_STORE = 'saveStates';
+
+/** Whether the save-state store needs the compound game lookup index. */
+export function needsSaveStateIndex(indexNames: Iterable<string>): boolean {
+  return !Array.from(indexNames).includes('byGame');
+}
 
 let databasePromise: Promise<IDBDatabase> | undefined;
 
@@ -40,16 +45,6 @@ export function openEmulatorDatabase(): Promise<IDBDatabase> {
             keyPath: ['gameId', 'slotId'],
           });
           states.createIndex('byGame', 'gameId', { unique: false });
-        } else {
-          // Repair databases created by older builds that have the store but
-          // are missing its lookup index. Existing records are left untouched.
-          const upgrade = request.transaction;
-          if (upgrade) {
-            const states = upgrade.objectStore(SAVE_STATE_STORE);
-            if (!states.indexNames.contains('byGame')) {
-              states.createIndex('byGame', 'gameId', { unique: false });
-            }
-          }
         }
       };
 
