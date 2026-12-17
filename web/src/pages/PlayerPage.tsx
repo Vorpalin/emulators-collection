@@ -21,7 +21,12 @@ import {
 } from 'lucide-react';
 import { loadLocalGame, loadRom } from '../hooks/useGames';
 import { loadBattery, saveBattery } from '../lib/batteryStore';
-import { deleteSaveState, listSaveStates, putSaveState, type SaveStateRecord } from '../lib/saveStateStore';
+import {
+  deleteSaveState,
+  listSaveStates,
+  putSaveState,
+  type SaveStateRecord,
+} from '../lib/saveStateStore';
 import { useSettings } from '../hooks/useSettings';
 import { useWakeLock } from '../hooks/useWakeLock';
 import ControllerLayout from '../components/ControllerLayout';
@@ -1078,13 +1083,34 @@ export default function PlayerPage() {
                 <option key={slot.slotId} value={slot.slotId}>{slot.name}</option>
               ))}
             </select>
-            <button type="button" onClick={() => void saveToSlot()} disabled={!playing || stateLoading} className={bar} title={t('saveSlot')} aria-label={t('saveSlot')}>
+            <button
+              type="button"
+              onClick={() => void saveToSlot()}
+              disabled={!playing || stateLoading}
+              className={bar}
+              title={t('saveSlot')}
+              aria-label={t('saveSlot')}
+            >
               <Save className="w-4 h-4" />
             </button>
-            <button type="button" onClick={loadFromSlot} disabled={!playing || !selectedSaveSlot || stateLoading} className={bar} title={t('loadSlot')} aria-label={t('loadSlot')}>
+            <button
+              type="button"
+              onClick={loadFromSlot}
+              disabled={!playing || !selectedSaveSlot || stateLoading}
+              className={bar}
+              title={t('loadSlot')}
+              aria-label={t('loadSlot')}
+            >
               <FolderOpen className="w-4 h-4" />
             </button>
-            <button type="button" onClick={() => void removeSaveSlot()} disabled={!playing || !selectedSaveSlot || stateLoading} className={bar} title={t('deleteSlot')} aria-label={t('deleteSlot')}>
+            <button
+              type="button"
+              onClick={() => void removeSaveSlot()}
+              disabled={!playing || !selectedSaveSlot || stateLoading}
+              className={bar}
+              title={t('deleteSlot')}
+              aria-label={t('deleteSlot')}
+            >
               <Trash2 className="w-4 h-4" />
             </button>
           </div>
