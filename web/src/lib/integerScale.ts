@@ -16,9 +16,7 @@ export function integerScaleSize(
   const dimensions = [containerWidth, containerHeight, canvasWidth, canvasHeight];
   if (dimensions.some((value) => !Number.isFinite(value) || value <= 0)) return null;
 
-  const scale = Math.floor(
-    Math.min(containerWidth / canvasWidth, containerHeight / canvasHeight),
-  );
+  const scale = Math.floor(Math.min(containerWidth / canvasWidth, containerHeight / canvasHeight));
   if (scale < 1) return null;
 
   return {
