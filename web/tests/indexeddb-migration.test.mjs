@@ -49,10 +49,7 @@ test(
     });
 
     const legacy = await openAtVersion(4);
-    const transaction = legacy.transaction(
-      ['roms', 'battery', 'games', 'saveStates'],
-      'readwrite',
-    );
+    const transaction = legacy.transaction(['roms', 'battery', 'games', 'saveStates'], 'readwrite');
     transaction.objectStore('roms').put(new Blob(['rom-data']), 'game-a');
     transaction.objectStore('battery').put({ gameId: 'game-a', data: [1, 2, 3] });
     transaction.objectStore('games').put({ id: 'game-a', title: 'Legacy game' });
