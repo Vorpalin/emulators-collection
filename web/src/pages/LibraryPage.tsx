@@ -5,7 +5,7 @@ import GameCard from '../components/GameCard';
 import { useGames } from '../hooks/useGames';
 import { ACCEPTED_EXTENSIONS, SYSTEM_LIST, type SystemId } from '../emulator/systems';
 import type { Game } from '../types';
-import { filterAndSortGames, type LibraryLibrarySortMode } from '../lib/gameLibrary';
+import { filterAndSortGames, type LibrarySortMode } from '../lib/gameLibrary';
 import { useI18n } from '../i18n/I18nProvider';
 
 export default function LibraryPage() {
@@ -13,7 +13,7 @@ export default function LibraryPage() {
   const { t } = useI18n();
   const [filter, setFilter] = useState<SystemId | 'all'>('all');
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<LibraryLibrarySortMode>('recent');
+  const [sort, setSort] = useState<LibrarySortMode>('recent');
   const [adding, setAdding] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [deletingGameId, setDeletingGameId] = useState<string | null>(null);
