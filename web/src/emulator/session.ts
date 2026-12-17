@@ -102,6 +102,8 @@ export class EmulatorSession {
   private raf = 0;
   /** Indicates whether the emulator session is paused. */
   private paused = false;
+  /** Runs two emulated frames per animation frame while fast-forward is active. */
+  private fastForward = false;
   /** Indicates whether the emulator session has been destroyed. */
   private destroyed = false;
   /** Indicates whether the emulator instance has already been deleted. */
@@ -295,6 +297,18 @@ export class EmulatorSession {
   }
 
   /**
+   * Enables or disables fast-forward. Audio is temporarily muted while enabled so
+   * accelerated samples do not accumulate in the real-time audio worklet queue.
+   */
+  setFastForward(enabled: boolean): void {
+    this.fastForward = enabled;
+    this.lastWallTime = 0;
+    this.wallDebt = 0;
+    this.queuedFrames = 0;
+    this.applyVolume();
+  }
+
+  /**
    * Sets the volume level for the emulator session.
    * The volume level is clamped between 0 (muted) and 100 (maximum volume).
    * @param volume The desired volume level (0 to 100).
@@ -438,13 +452,21 @@ export class EmulatorSession {
 
     if (!this.paused) {
       this.pollGamepad();
-      this.updatePacing(now);
-
-      const audioPaced = this.pacing === 'audio';
-      const steps = audioPaced ? this.stepWithAudioClock() : this.stepWithWallClock(now);
-
-      if (steps > 0) {
+      if (this.fastForward) {
+        // A fixed number of frames per animation frame gives predictable
+        // acceleration without building an unbounded audio backlog.
+        this.stepFrame(false);
+        this.stepFrame(false);
         this.draw();
+      } else {
+        this.updatePacing(now);
+
+        const audioPaced = this.pacing === 'audio';
+        const steps = audioPaced ? this.stepWithAudioClock() : this.stepWithWallClock(now);
+
+        if (steps > 0) {
+          this.draw();
+        }
       }
     }
 
@@ -782,7 +804,7 @@ export class EmulatorSession {
    */
   private applyVolume(): void {
     if (this.gain) {
-      this.gain.gain.value = this.muted ? 0 : this.volume / 100;
+      this.gain.gain.value = this.muted || this.fastForward ? 0 : this.volume / 100;
     }
   }
 }
