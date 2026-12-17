@@ -286,17 +286,18 @@ export default function PlayerPage() {
       },
     });
 
+    sessionRef.current = session;
     try {
       await session.start(rom, battery);
       // Navigation or a game change may destroy the session while audio/WASM
       // initialization is awaiting browser APIs. Do not publish a dead session.
-      if (session.isDestroyed) return;
-      sessionRef.current = session;
+      if (session.isDestroyed || sessionRef.current !== session) return;
       setPaused(false);
       setFastForward(false);
       setStatus('playing');
     } catch (e) {
       session.destroy();
+      if (sessionRef.current === session) sessionRef.current = null;
       setError(e instanceof Error ? e.message : String(e));
       setStatus('error');
     }
