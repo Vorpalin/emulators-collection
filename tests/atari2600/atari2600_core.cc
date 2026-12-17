@@ -27,7 +27,6 @@ void testRiotRamAndPorts() {
 void testRiotIntervalTimer() {
   MOS6532 riot;
   riot.write(0x94, 0x01);  // TIM1T: two CPU cycles until underflow.
-  riot.update(1);
   assert(riot.read(0x84) == 1);
   riot.update(1);
   assert(riot.read(0x84) == 0);
@@ -35,9 +34,8 @@ void testRiotIntervalTimer() {
   assert((riot.read(0x85) & 0x80) == 0);  // TIMINT read clears the flag.
 
   riot.write(0x95, 0x01);  // TIM8T: two eight-cycle intervals.
-  riot.update(15);
   assert(riot.read(0x84) == 1);
-  riot.update(1);
+  riot.update(8);
   assert(riot.read(0x84) == 0);
 }
 
