@@ -1,7 +1,8 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Plus, Upload, X } from 'lucide-react';
 import { ACCEPTED_EXTENSIONS, SYSTEM_LIST, detectSystem, type SystemId } from '../emulator/systems';
-import { validateRomFile, type NewGame } from '../hooks/useGames';
+import type { NewGame } from '../hooks/useGames';
+import { validateRomFile } from '../lib/romValidation';
 import { useI18n } from '../i18n/I18nProvider';
 
 /**
@@ -54,11 +55,12 @@ export default function AddGameForm({ onSubmit, onCancel }: Props) {
 
   const onFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const picked = e.target.files?.[0] ?? null;
+    const detected = picked ? detectSystem(picked.name) : null;
+    const nextSystem = detected && !systemTouched ? detected : system;
     setFile(picked);
-    setError(picked ? validateRomFile(picked) : null);
+    setError(picked ? validateRomFile(picked, nextSystem) : null);
     if (!picked) return;
     if (!titleTouched) setTitle(titleFromFile(picked.name));
-    const detected = detectSystem(picked.name);
     if (detected && !systemTouched) setSystem(detected);
   };
 
