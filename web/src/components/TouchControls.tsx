@@ -528,20 +528,28 @@ export default function TouchControls({
     : landscape
       ? {
           display: 'grid',
+          width: '100%',
+          minWidth: 0,
           alignItems: 'center',
           gap: compact ? 4 : 8,
-          gridTemplateColumns: right ? 'auto minmax(0, 1fr) auto' : 'auto minmax(0, 1fr)',
+          gridTemplateColumns: right
+            ? 'minmax(0, auto) minmax(0, 1fr) minmax(0, auto)'
+            : 'minmax(0, auto) minmax(0, 1fr)',
           gridTemplateAreas: right ? '"left screen right"' : '"left screen"',
         }
       : {
           display: 'grid',
+          width: '100%',
+          minWidth: 0,
           gap: 12,
-          gridTemplateColumns: right ? '1fr 1fr' : '1fr',
+          gridTemplateColumns: right ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)',
           gridTemplateAreas: right ? '"screen screen" "left right"' : '"screen" "left"',
         };
 
   const cluster = (area: string): CSSProperties => ({
     gridArea: area,
+    minWidth: 0,
+    maxWidth: '100%',
     justifySelf: 'center',
     opacity: disabled ? 0.45 : 1,
     pointerEvents: disabled ? 'none' : 'auto',
@@ -550,7 +558,7 @@ export default function TouchControls({
 
   return (
     <div
-      className={touch ? (compact ? 'bg-black h-full px-2 pb-1' : 'bg-black pb-4 px-2') : undefined}
+      className={touch ? (compact ? 'bg-black h-full w-full min-w-0 overflow-hidden px-2 pb-1' : 'bg-black w-full min-w-0 overflow-hidden px-2 pb-4') : undefined}
       style={wrapper}
     >
       <div style={{ gridArea: 'screen', minWidth: 0, minHeight: 0 }}>{children}</div>
