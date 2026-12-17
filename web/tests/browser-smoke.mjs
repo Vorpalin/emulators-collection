@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
 const origin = 'http://127.0.0.1:4173';
+const viteCli = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
 const server = spawn(
-  'npm',
-  ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4173', '--strictPort'],
+  process.execPath,
+  [viteCli, 'preview', '--host', '127.0.0.1', '--port', '4173', '--strictPort'],
   { stdio: 'inherit' },
 );
 
