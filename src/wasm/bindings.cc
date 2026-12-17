@@ -8,8 +8,10 @@
 #include <utility>
 #include <vector>
 
+// clang-format off
 #include "console_factory.hh"
 #include "emulators/console/Console.hh"
+// clang-format on
 
 using namespace emscripten;
 
