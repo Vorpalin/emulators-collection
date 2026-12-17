@@ -116,6 +116,11 @@ add_executable(master_system_bus_core master_system/bus_core.cc)
 target_link_libraries(master_system_bus_core PRIVATE mastersystem)
 add_test(NAME master_system.bus COMMAND master_system_bus_core)
 
+# Sega cartridge mapper, RAM and copier-header handling.
+add_executable(sega_cartridge_core master_system/cartridge_core.cc)
+target_link_libraries(sega_cartridge_core PRIVATE mastersystem)
+add_test(NAME sega.cartridge COMMAND sega_cartridge_core)
+
 # MasterSystem / GameGear consoles through the generic Console interface:
 # picture size, RGBA output, audio, key mapping, battery RAM and save states.
 add_executable(master_system_console_core master_system/console_core.cc)
