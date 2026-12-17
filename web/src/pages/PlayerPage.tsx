@@ -1102,7 +1102,9 @@ export default function PlayerPage() {
             >
               <option value="">{t('saveStateSlot')}</option>
               {saveSlots.map((slot) => (
-                <option key={slot.slotId} value={slot.slotId}>{slot.name}</option>
+                <option key={slot.slotId} value={slot.slotId}>
+                  {slot.name}
+                </option>
               ))}
             </select>
             <button

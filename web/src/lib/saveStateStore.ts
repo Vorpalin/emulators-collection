@@ -44,10 +44,7 @@ export async function listSaveStates(gameId: string): Promise<SaveStateRecord[]>
 }
 
 /** Loads one named local save-state slot. */
-export function getSaveState(
-  gameId: string,
-  slotId: string,
-): Promise<SaveStateRecord | undefined> {
+export function getSaveState(gameId: string, slotId: string): Promise<SaveStateRecord | undefined> {
   if (!gameId.trim() || !slotId.trim()) {
     throw new Error('A game identifier and slot identifier are required.');
   }
