@@ -463,14 +463,18 @@ export class EmulatorSession {
       if (this.fastForward) {
         // Advance at twice the system's nominal frame rate, independent of
         // monitor refresh rate. Audio is muted while accelerated frames run.
-        const frameMs = 1000 / (FRAME_RATES[this.opts.system.id] ?? DEFAULT_FRAME_RATE);
+        const frameMs =
+          1000 / (FRAME_RATES[this.opts.system.id] ?? DEFAULT_FRAME_RATE);
         if (this.lastFastForwardTime === 0) this.lastFastForwardTime = now;
         this.fastForwardDebt +=
           Math.min(now - this.lastFastForwardTime, MAX_WALL_DELTA_MS) * 2;
         this.lastFastForwardTime = now;
 
         let steps = 0;
-        while (this.fastForwardDebt >= frameMs && steps < MAX_STEPS_PER_TICK * 2) {
+        while (
+          this.fastForwardDebt >= frameMs &&
+          steps < MAX_STEPS_PER_TICK * 2
+        ) {
           this.stepFrame(false);
           this.fastForwardDebt -= frameMs;
           steps++;
