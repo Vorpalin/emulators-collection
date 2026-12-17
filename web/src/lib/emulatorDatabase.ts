@@ -5,11 +5,12 @@
  * bootstrap metadata for ROMs already present locally during the migration.
  */
 const DATABASE_NAME = 'emulators-collection';
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 
 export const ROM_STORE = 'roms';
 export const BATTERY_STORE = 'battery';
 export const GAME_STORE = 'games';
+export const SAVE_STATE_STORE = 'saveStates';
 
 let databasePromise: Promise<IDBDatabase> | undefined;
 
@@ -33,6 +34,12 @@ export function openEmulatorDatabase(): Promise<IDBDatabase> {
         }
         if (!database.objectStoreNames.contains(GAME_STORE)) {
           database.createObjectStore(GAME_STORE, { keyPath: 'id' });
+        }
+        if (!database.objectStoreNames.contains(SAVE_STATE_STORE)) {
+          const states = database.createObjectStore(SAVE_STATE_STORE, {
+            keyPath: ['gameId', 'slotId'],
+          });
+          states.createIndex('byGame', 'gameId', { unique: false });
         }
       };
 
