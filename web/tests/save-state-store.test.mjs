@@ -22,10 +22,7 @@ test(
 
     assert.equal((await getSaveState('game-a', 'slot-1'))?.data, '{"state":"a"}');
     assert.equal((await getSaveState('game-b', 'slot-1'))?.data, '{"state":"b"}');
-    assert.deepEqual(
-      (await listSaveStates('game-a')).map((slot) => slot.slotId),
-      ['slot-1'],
-    );
+    assert.deepEqual((await listSaveStates('game-a')).map((slot) => slot.slotId), ['slot-1']);
 
     await deleteSaveState('game-a', 'slot-1');
     assert.equal(await getSaveState('game-a', 'slot-1'), undefined);
