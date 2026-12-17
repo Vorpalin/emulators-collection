@@ -8,8 +8,8 @@
 #include <utility>
 #include <vector>
 
-#include "emulators/console/Console.hh"
 #include "console_factory.hh"
+#include "emulators/console/Console.hh"
 
 using namespace emscripten;
 
