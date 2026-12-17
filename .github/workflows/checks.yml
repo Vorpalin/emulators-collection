@@ -273,8 +273,29 @@ jobs:
           path: emsdk-src
           persist-credentials: false
 
-      - name: Install Emscripten SDK (pull requests)
-        run: ./emsdk-src/emsdk install 7.0.5 && ./emsdk-src/emsdk activate 7.0.5
+      - name: Cache Emscripten SDK
+        id: emsdk-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            emsdk-src/upstream
+            emsdk-src/node
+          key: emsdk-7.0.5-v2-${{ runner.os }}
+
+      - name: Install Emscripten SDK (cache miss)
+        if: steps.emsdk-cache.outputs.cache-hit != 'true'
+        run: ./emsdk-src/emsdk install 7.0.5
+
+      - name: Activate Emscripten SDK
+        run: ./emsdk-src/emsdk activate 7.0.5
+
+      - name: Cache WebAssembly build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: build-wasm
+          key: wasm-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'src/emulators/**', 'src/wasm/**') }}
+          restore-keys: |
+            wasm-${{ runner.os }}-
 
       - name: Build WebAssembly (pull requests)
         run: |
