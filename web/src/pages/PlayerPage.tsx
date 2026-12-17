@@ -947,7 +947,7 @@ export default function PlayerPage() {
             <button
               type="button"
               onClick={toggleFastForward}
-              disabled={!playing || paused}
+              disabled={!playing}
               className={`${bar} ${fastForward ? 'bg-amber-500/20 text-amber-300 border-amber-400/40' : ''}`}
               title={fastForward ? t('disableFastForward') : t('enableFastForward')}
               aria-label={fastForward ? t('disableFastForward') : t('enableFastForward')}
