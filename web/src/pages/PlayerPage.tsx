@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useScreenGlow } from '../hooks/useScreenGlow';
 import { Link, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -108,7 +109,7 @@ export default function PlayerPage() {
   const [display, setDisplay] = useState(DEFAULT_DISPLAY);
   const [displayOptionsOpen, setDisplayOptionsOpen] = useState(false);
   const [displayLoadedFor, setDisplayLoadedFor] = useState<string | null>(null);
-  const [glowColor, setGlowColor] = useState('rgba(80, 220, 160, .3)');
+  const glowColor = useScreenGlow(canvasRef.current, display.glow, status === 'playing');
   const displayStorageKey = game ? `emulators-display-settings:${game.system}` : null;
 
   useEffect(() => {
@@ -131,42 +132,6 @@ export default function PlayerPage() {
       /* Keep settings active for this session. */
     }
   }, [display, displayStorageKey, displayLoadedFor]);
-
-  useEffect(() => {
-    if (status !== 'playing' || !display.glow || !canvasRef.current) return;
-    const sampleCanvas = document.createElement('canvas');
-    sampleCanvas.width = sampleCanvas.height = 4;
-    const sampleContext = sampleCanvas.getContext('2d', { willReadFrequently: true });
-    if (!sampleContext) return;
-    const sample = () => {
-      const source = canvasRef.current;
-      if (!source || source.width === 0 || source.height === 0) return;
-      try {
-        sampleContext.drawImage(source, 0, 0, 4, 4);
-        const pixels = sampleContext.getImageData(0, 0, 4, 4).data;
-        let red = 0,
-          green = 0,
-          blue = 0,
-          count = 0;
-        for (let i = 0; i < pixels.length; i += 4) {
-          if (pixels[i + 3] === 0) continue;
-          red += pixels[i];
-          green += pixels[i + 1];
-          blue += pixels[i + 2];
-          count++;
-        }
-        if (count)
-          setGlowColor(
-            `rgba(${Math.round(red / count)}, ${Math.round(green / count)}, ${Math.round(blue / count)}, .38)`,
-          );
-      } catch {
-        /* Canvas sampling may be unavailable on some browsers. */
-      }
-    };
-    sample();
-    const interval = window.setInterval(sample, 700);
-    return () => window.clearInterval(interval);
-  }, [status, display.glow]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
