@@ -11,27 +11,22 @@ CHIP-8:
 CPU:
   - changed-files:
       - any-glob-to-any-file:
-          - 'src/emulators/CPU/**'
+          - 'src/emulators/cpu/**'
 
 Processor:
   - changed-files:
       - any-glob-to-any-file:
-          - 'src/emulators/Processor/**'
-
-Chip:
-  - changed-files:
-      - any-glob-to-any-file:
-          - 'src/emulators/chip/**'
+          - 'src/emulators/processor/**'
 
 Cartridge:
   - changed-files:
       - any-glob-to-any-file:
-          - 'src/emulators/Cartridge/**'
+          - 'src/emulators/cartridge/**'
 
 Bus:
   - changed-files:
       - any-glob-to-any-file:
-          - 'src/emulators/BUS/**'
+          - 'src/emulators/bus/**'
 
 CI/CD:
   - changed-files:
