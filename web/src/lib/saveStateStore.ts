@@ -1,4 +1,6 @@
-import { SAVE_STATE_STORE, openEmulatorDatabase } from './emulatorDatabase';
+import { SAVE_STATE_STORE, openEmulatorDatabase } from './emulatorDatabase.ts';
+import { validateSaveStatePayload } from './saveStateValidation.ts';
+import { saveStateKey } from './saveStateKey.ts';
 
 export interface SaveStateRecord {
   gameId: string;
@@ -40,6 +42,11 @@ export async function listSaveStates(gameId: string): Promise<SaveStateRecord[]>
   const records = await withSaveStateStore<SaveStateRecord[]>('readonly', (store) =>
     store.index('byGame').getAll(gameId),
   );
+  if (!Array.isArray(records) || !records.every(validateSaveStatePayload)) {
+    throw new Error(
+      'One or more save-state records are corrupted. Delete the affected slot and save again.',
+    );
+  }
   return records.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
@@ -49,8 +56,13 @@ export function getSaveState(gameId: string, slotId: string): Promise<SaveStateR
     throw new Error('A game identifier and slot identifier are required.');
   }
   return withSaveStateStore<SaveStateRecord | undefined>('readonly', (store) =>
-    store.get([gameId, slotId]),
-  );
+    store.get(saveStateKey(gameId, slotId)),
+  ).then((record) => {
+    if (record !== undefined && !validateSaveStatePayload(record)) {
+      throw new Error('This save state is corrupted and cannot be loaded.');
+    }
+    return record;
+  });
 }
 
 /** Creates or replaces a local save-state slot without affecting battery RAM. */
@@ -85,5 +97,5 @@ export async function deleteSaveState(gameId: string, slotId: string): Promise<v
   if (!gameId.trim() || !slotId.trim()) {
     throw new Error('A game identifier and slot identifier are required.');
   }
-  await withSaveStateStore('readwrite', (store) => store.delete([gameId, slotId]));
+  await withSaveStateStore('readwrite', (store) => store.delete(saveStateKey(gameId, slotId)));
 }
