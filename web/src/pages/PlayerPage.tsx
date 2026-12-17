@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useScreenGlow } from '../hooks/useScreenGlow';
+import { useIntegerScaleCanvas } from '../hooks/useIntegerScaleCanvas';
 import { Link, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -133,38 +134,7 @@ export default function PlayerPage() {
     }
   }, [display, displayStorageKey, displayLoadedFor]);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const screen = canvas?.parentElement;
-    if (!canvas || !screen) return;
-    const resize = () => {
-      if (!display.integerScale || canvas.width <= 0 || canvas.height <= 0) {
-        canvas.style.width = '100%';
-        canvas.style.height = '100%';
-        return;
-      }
-      const bounds = screen.getBoundingClientRect();
-      const scale = Math.floor(
-        Math.min(bounds.width / canvas.width, bounds.height / canvas.height),
-      );
-      if (scale >= 1) {
-        canvas.style.width = `${canvas.width * scale}px`;
-        canvas.style.height = `${canvas.height * scale}px`;
-      } else {
-        canvas.style.width = '100%';
-        canvas.style.height = '100%';
-      }
-    };
-    const observer = new ResizeObserver(resize);
-    const mutationObserver = new MutationObserver(resize);
-    observer.observe(screen);
-    mutationObserver.observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] });
-    resize();
-    return () => {
-      observer.disconnect();
-      mutationObserver.disconnect();
-    };
-  }, [display.integerScale, status, display.ratio, game?.system]);
+  useIntegerScaleCanvas(canvasRef.current, display.integerScale);
 
   const effectiveVolume = volume ?? settings.volume;
 
