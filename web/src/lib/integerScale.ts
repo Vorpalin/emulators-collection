@@ -5,8 +5,7 @@ export interface IntegerScaleSize {
 
 /**
  * Calculate the largest whole-number canvas scale that fits in its container.
- * Returns null when the source dimensions are invalid or the container is
- * smaller than one native pixel in either direction.
+ * Returns null when source dimensions are invalid or the container is too small.
  */
 export function integerScaleSize(
   containerWidth: number,
