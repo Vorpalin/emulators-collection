@@ -10,6 +10,7 @@ import {
   Minimize2,
   Pause,
   Play,
+  Plus,
   RotateCcw,
   Save,
   Trash2,
@@ -520,6 +521,27 @@ export default function PlayerPage() {
       const existing = saveSlots.find((slot) => slot.slotId === selectedSaveSlot);
       const slotId = existing?.slotId ?? crypto.randomUUID();
       const name = existing?.name ?? `Slot ${saveSlots.length + 1}`;
+      await putSaveState(game.id, slotId, name, session.saveState());
+      const slots = await listSaveStates(game.id);
+      setSaveSlots(slots);
+      setSelectedSaveSlot(slotId);
+      setStateMessage(t('saveSlotSaved'));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setStateLoading(false);
+    }
+  };
+
+  const createSaveSlot = async () => {
+    const session = sessionRef.current;
+    if (!session || !game) return;
+    const name = window.prompt(t('newSaveSlotPrompt'), `Slot ${saveSlots.length + 1}`);
+    if (!name?.trim()) return;
+    setStateLoading(true);
+    setError(null);
+    try {
+      const slotId = crypto.randomUUID();
       await putSaveState(game.id, slotId, name, session.saveState());
       const slots = await listSaveStates(game.id);
       setSaveSlots(slots);
@@ -1092,6 +1114,16 @@ export default function PlayerPage() {
               aria-label={t('saveSlot')}
             >
               <Save className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void createSaveSlot()}
+              disabled={!playing || stateLoading}
+              className={bar}
+              title={t('newSaveSlot')}
+              aria-label={t('newSaveSlot')}
+            >
+              <Plus className="w-4 h-4" />
             </button>
             <button
               type="button"
