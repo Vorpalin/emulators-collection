@@ -1,3 +1,4 @@
+// clang-format off
 #include <memory>
 
 #include "console_factory.hh"
@@ -22,3 +23,4 @@ int main() {
   if (createWasmConsole("unknown") != nullptr) return 1;
   return 0;
 }
+// clang-format on
