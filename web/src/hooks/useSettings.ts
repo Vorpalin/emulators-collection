@@ -60,14 +60,19 @@ export function useSettings() {
 
   const update = useCallback(
     async (patch: Partial<Settings>): Promise<void> => {
+      if (GUEST_MODE) {
+        setSettings((prev) => ({ ...prev, ...patch }));
+        return;
+      }
       if (!user) return;
-      setSettings((prev) => ({ ...prev, ...patch }));
-      if (GUEST_MODE) return;
-      await supabase.from('user_settings').upsert({
+
+      const { error } = await supabase.from('user_settings').upsert({
         user_id: user.id,
         ...patch,
         updated_at: new Date().toISOString(),
       });
+      if (error) throw new Error(error.message);
+      setSettings((prev) => ({ ...prev, ...patch }));
     },
     [user],
   );
