@@ -5,7 +5,7 @@
 set(TEST_ROMS_DIR "${CMAKE_BINARY_DIR}/test-roms" CACHE PATH
     "Directory containing the downloaded test ROMs")
 
-# NES CPU/PPU clock relationship and deterministic save-state timing.
+# NES PPU vblank/NMI line edge transitions.\nadd_executable(nes_nmi_edges nes/nmi_edges.cc)\ntarget_link_libraries(nes_nmi_edges PRIVATE nes)\nadd_test(NAME nes.nmi_edges COMMAND nes_nmi_edges)\n\n# NES CPU/PPU clock relationship and deterministic save-state timing.
 add_executable(nes_ppu_timing nes/ppu_timing.cc)
 target_link_libraries(nes_ppu_timing PRIVATE nes)
 add_test(NAME nes.ppu_timing COMMAND nes_ppu_timing)
