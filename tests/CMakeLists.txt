@@ -15,6 +15,11 @@ add_executable(atari2600_core atari2600/atari2600_core.cc)
 target_link_libraries(atari2600_core PRIVATE atari2600)
 add_test(NAME atari2600.core COMMAND atari2600_core)
 
+# Atari 2600 cartridge mirroring, F8 bank switching and state restoration.
+add_executable(atari2600_cartridge_core atari2600/cartridge_core.cc)
+target_link_libraries(atari2600_cartridge_core PRIVATE atari2600)
+add_test(NAME atari2600.cartridge COMMAND atari2600_cartridge_core)
+
 add_executable(nes_rom_runner nes/nes_rom_runner.cc)
 target_link_libraries(nes_rom_runner PRIVATE nes)
 
@@ -78,6 +83,11 @@ add_test(NAME megadrive_vdp.core COMMAND megadrive_vdp_core)
 add_executable(megadrive_bus_core megadrive_bus/bus_core.cc)
 target_link_libraries(megadrive_bus_core PRIVATE megadrive)
 add_test(NAME megadrive.bus COMMAND megadrive_bus_core)
+
+# Mega Drive SMD interleaving and raw copier-header image formats.
+add_executable(megadrive_image_core megadrive_cartridge/image_formats.cc)
+target_link_libraries(megadrive_image_core PRIVATE megadrive)
+add_test(NAME megadrive.image_formats COMMAND megadrive_image_core)
 
 # Mega Drive console end to end: a hand-assembled 68000 program drives the VDP,
 # DMA, PSG, Z80 and pad on the whole machine; picture, audio, save states and
