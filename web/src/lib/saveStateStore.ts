@@ -1,0 +1,92 @@
+import { SAVE_STATE_STORE, openEmulatorDatabase } from './emulatorDatabase';
+
+export interface SaveStateRecord {
+  gameId: string;
+  slotId: string;
+  name: string;
+  data: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+async function withSaveStateStore<T>(
+  mode: IDBTransactionMode,
+  run: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
+  const database = await openEmulatorDatabase();
+
+  return new Promise<T>((resolve, reject) => {
+    let result: T;
+    try {
+      const transaction = database.transaction(SAVE_STATE_STORE, mode);
+      const request = run(transaction.objectStore(SAVE_STATE_STORE));
+      request.onsuccess = () => {
+        result = request.result;
+      };
+      transaction.oncomplete = () => resolve(result);
+      transaction.onerror = () =>
+        reject(transaction.error ?? new Error('Save-state storage transaction failed.'));
+      transaction.onabort = () =>
+        reject(transaction.error ?? new Error('Save-state storage transaction aborted.'));
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
+/** Lists the local save-state slots belonging to one game, newest first. */
+export async function listSaveStates(gameId: string): Promise<SaveStateRecord[]> {
+  if (!gameId.trim()) throw new Error('A game identifier is required.');
+  const records = await withSaveStateStore<SaveStateRecord[]>('readonly', (store) =>
+    store.index('byGame').getAll(gameId),
+  );
+  return records.sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+/** Loads one named local save-state slot. */
+export function getSaveState(
+  gameId: string,
+  slotId: string,
+): Promise<SaveStateRecord | undefined> {
+  if (!gameId.trim() || !slotId.trim()) {
+    throw new Error('A game identifier and slot identifier are required.');
+  }
+  return withSaveStateStore<SaveStateRecord | undefined>('readonly', (store) =>
+    store.get([gameId, slotId]),
+  );
+}
+
+/** Creates or replaces a local save-state slot without affecting battery RAM. */
+export async function putSaveState(
+  gameId: string,
+  slotId: string,
+  name: string,
+  data: string,
+): Promise<void> {
+  if (!gameId.trim() || !slotId.trim()) {
+    throw new Error('A game identifier and slot identifier are required.');
+  }
+  if (!name.trim() || !data.trim()) {
+    throw new Error('A save-state name and payload are required.');
+  }
+
+  const previous = await getSaveState(gameId, slotId);
+  const now = Date.now();
+  const record: SaveStateRecord = {
+    gameId,
+    slotId,
+    name: name.trim().slice(0, 80),
+    data,
+    createdAt: previous?.createdAt ?? now,
+    updatedAt: now,
+  };
+  await withSaveStateStore('readwrite', (store) => store.put(record));
+}
+
+/** Deletes a local save-state slot. */
+export async function deleteSaveState(gameId: string, slotId: string): Promise<void> {
+  if (!gameId.trim() || !slotId.trim()) {
+    throw new Error('A game identifier and slot identifier are required.');
+  }
+  await withSaveStateStore('readwrite', (store) => store.delete([gameId, slotId]));
+}
