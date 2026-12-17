@@ -109,6 +109,7 @@ void LR35902::reset() {
   PC = 0x100;
   SP = 0xFFFE;     // Stack pointer initialized to top of stack
   IME = false;     // Interrupt Master Enable flag initialized to false
+  imeDelay = 0;    // Cancel a pending EI delay when the CPU is reset.
   halted = false;  // CPU is not halted initially
   haltBug = false;
 }

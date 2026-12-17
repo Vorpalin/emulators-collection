@@ -69,10 +69,26 @@ void testHaltWakesWhenEnabledInterruptBecomesPending() {
   expect("Pending interrupt wakes HALT with IME=0", state.halted, 0);
   expect("Woken CPU executes next opcode", state.PC, 0x102);
 }
+
+void testResetClearsDelayedImeEnable() {
+  GameBoy gb;
+  loadProgram(gb, {0xFB, 0x00, 0x00});  // EI; NOP; NOP
+  auto& bus = gb.getBus();
+
+  bus.step();  // EI schedules IME for after the following instruction.
+  auto state = bus.getState().cpu;
+  expect("EI schedules delayed IME", state.imeDelay, 1);
+
+  gb.reset();
+  state = bus.getState().cpu;
+  expect("Reset clears delayed IME", state.imeDelay, 0);
+  expect("Reset leaves IME disabled", state.IME, 0);
+}
 }  // namespace
 
 int main() {
   testHaltBugSuppressesOneOpcodeFetchIncrement();
   testHaltWakesWhenEnabledInterruptBecomesPending();
+  testResetClearsDelayedImeEnable();
   return failures == 0 ? 0 : 1;
 }
