@@ -74,7 +74,7 @@ export default function AddGameForm({ onSubmit, onCancel }: Props) {
       await onSubmit({ file, title: title.trim(), system });
       onCancel();
     } catch (err) {
-      setError(toErrorMessage(err, t('importFailed')));
+      setError(toErrorMessage(err, 'Unable to import this ROM. Please try again.'));
     } finally {
       setBusy(false);
     }
