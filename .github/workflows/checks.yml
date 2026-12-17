@@ -41,6 +41,10 @@ jobs:
       - name: Type-check frontend
         working-directory: web
         run: npm run typecheck
+
+      - name: Run frontend tests with coverage
+        working-directory: web
+        run: npm run test:coverage
   commit-messages:
     name: Commit messages
     if: github.event_name == 'pull_request'
