@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { integerScaleSize } from '../lib/integerScale';
 
-/** Keep the emulator canvas at an integer pixel scale when the screen allows it. */
+/**
+ * Keep the emulator canvas at an integer pixel scale when the screen allows it.
+ */
 export function useIntegerScaleCanvas(
   canvas: HTMLCanvasElement | null,
   enabled: boolean,
@@ -19,12 +21,7 @@ export function useIntegerScaleCanvas(
       }
 
       const bounds = screen.getBoundingClientRect();
-      const size = integerScaleSize(
-        bounds.width,
-        bounds.height,
-        canvas.width,
-        canvas.height,
-      );
+      const size = integerScaleSize(bounds.width, bounds.height, canvas.width, canvas.height);
       canvas.style.width = size?.width ?? '100%';
       canvas.style.height = size?.height ?? '100%';
     };
