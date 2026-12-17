@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Download,
   FolderOpen,
+  FastForward,
   Gamepad2,
   Maximize2,
   Minimize2,
@@ -66,6 +67,7 @@ export default function PlayerPage() {
   const gbPalette = isColorGameBoy ? 'native' : undefined;
 
   const [paused, setPaused] = useState(false);
+  const [fastForward, setFastForward] = useState(false);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState<number | null>(null);
   const [stateLoading, setStateLoading] = useState(false);
@@ -277,6 +279,7 @@ export default function PlayerPage() {
       await session.start(rom, battery);
       sessionRef.current = session;
       setPaused(false);
+      setFastForward(false);
       setStatus('playing');
     } catch (e) {
       session.destroy();
@@ -373,6 +376,12 @@ export default function PlayerPage() {
     }
 
     setPaused(s.isPaused);
+  };
+
+  const toggleFastForward = () => {
+    const next = !fastForward;
+    setFastForward(next);
+    sessionRef.current?.setFastForward(next);
   };
 
   const toggleMute = () => {
@@ -932,6 +941,19 @@ export default function PlayerPage() {
               aria-label={paused ? t('resume') : t('pause')}
             >
               {paused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+            </button>
+
+            {/* Fast-forward (2x, audio muted while active) */}
+            <button
+              type="button"
+              onClick={toggleFastForward}
+              disabled={!playing || paused}
+              className={`${bar} ${fastForward ? 'bg-amber-500/20 text-amber-300 border-amber-400/40' : ''}`}
+              title={fastForward ? t('disableFastForward') : t('enableFastForward')}
+              aria-label={fastForward ? t('disableFastForward') : t('enableFastForward')}
+              aria-pressed={fastForward}
+            >
+              <FastForward className="w-4 h-4" />
             </button>
 
             {/* Reset */}
