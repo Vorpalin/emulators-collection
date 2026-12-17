@@ -252,7 +252,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Pull requests build WASM and the frontend directly on the runner. This
+      # Pull requests build WASM and the frontend directly on the runner (MMC3 regression validation). This
       # avoids consuming Docker Hub pulls for every open PR.
       - name: Set up Node.js (pull requests)
         if: github.event_name == 'pull_request'
