@@ -560,7 +560,13 @@ export default function TouchControls({
 
   return (
     <div
-      className={touch ? (compact ? 'bg-black h-full w-full min-w-0 overflow-hidden px-2 pb-1' : 'bg-black w-full min-w-0 overflow-hidden px-2 pb-4') : undefined}
+      className={
+        touch
+          ? compact
+            ? 'bg-black h-full w-full min-w-0 overflow-hidden px-2 pb-1'
+            : 'bg-black w-full min-w-0 overflow-hidden px-2 pb-4'
+          : undefined
+      }
       style={wrapper}
     >
       <div style={{ gridArea: 'screen', minWidth: 0, minHeight: 0 }}>{children}</div>
