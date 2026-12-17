@@ -1,4 +1,3 @@
-#include <cassert>
 #include <memory>
 
 #include "console_factory.hh"
@@ -16,10 +15,10 @@ int main() {
 
   for (const auto* system : systems) {
     std::unique_ptr<Console> console = createWasmConsole(system);
-    assert(console != nullptr);
+    if (!console) return 1;
   }
 
-  assert(createWasmConsole("") == nullptr);
-  assert(createWasmConsole("unknown") == nullptr);
+  if (createWasmConsole("") != nullptr) return 1;
+  if (createWasmConsole("unknown") != nullptr) return 1;
   return 0;
 }
