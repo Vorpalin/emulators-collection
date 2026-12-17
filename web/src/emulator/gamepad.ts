@@ -105,7 +105,9 @@ export const GAMEPAD_MAPPINGS: Record<SystemId, PadMapping> = {
  */
 export function readGamepadActions(mapping: PadMapping): Set<string> {
   const pressed = new Set<string>();
-  if (typeof navigator.getGamepads !== 'function') return pressed;
+  if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') {
+    return pressed;
+  }
 
   for (const pad of navigator.getGamepads()) {
     if (!pad || !pad.connected) continue;
@@ -136,7 +138,10 @@ export function useGamepadName(): string | null {
 
   useEffect(() => {
     const refresh = () => {
-      const pads = typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
+      const pads =
+        typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function'
+          ? navigator.getGamepads()
+          : [];
       const pad = Array.from(pads).find((p) => p?.connected);
       setName(pad ? pad.id : null);
     };
