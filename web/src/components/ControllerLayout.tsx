@@ -152,7 +152,7 @@ export default function ControllerLayout({
 
   const rightControls =
     system.id === 'chip8' ? (
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid w-full min-w-0 grid-cols-4 gap-1">
         {'789EA0BF'.split('').map((id) => control(id))}
       </div>
     ) : system.id === 'atari2600' ? (
