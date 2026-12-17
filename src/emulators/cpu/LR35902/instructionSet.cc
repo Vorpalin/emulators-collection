@@ -1876,12 +1876,12 @@ void LR35902::ret_c(uint32_t &cycles) {
 }
 
 void LR35902::reti(uint32_t &cycles) {
-  // Return from interrupt and enable interrupts
-  uint16_t address = popStack(cycles);  // Pop the return address from the stack
-  PC = address;  // Set the program counter to the return address
-  ++cycles;      // Internal delay: RETI is 4 M-cycles in total (fetch + 2 pops
-                 // + 1 internal)
-  IME = true;    // Enable interrupts
+  // Return from interrupt and enable interrupts immediately after the return.
+  uint16_t address = popStack(cycles);
+  PC = address;
+  ++cycles;  // Internal delay: RETI is 4 M-cycles in total.
+  IME = true;
+  imeDelay = 0;  // RETI supersedes any pending delayed EI transition.
 }
 
 void LR35902::jp_c_a16(uint32_t &cycles) {
@@ -2133,8 +2133,9 @@ void LR35902::ld_a_a16_ptr(uint32_t &cycles) {
 }
 
 void LR35902::ei() {
-  // Enable interrupts
-  imeDelay = 2;
+  // EI enables IME after the following instruction. A second EI must not
+  // restart the delay: EI; EI enables IME after the second EI has completed.
+  if (!IME && imeDelay == 0) imeDelay = 2;
 }
 
 void LR35902::cp_a_d8(uint32_t &cycles) {
