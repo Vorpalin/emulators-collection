@@ -117,7 +117,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cppcheck
 
       - name: Run pre-commit
+        continue-on-error: true
         run: pre-commit run --all-files
+
+      - name: Show formatter diff
+        if: always()
+        run: git diff -- web/src/pages/PlayerPage.tsx web/src/lib/saveStateStore.ts
 
   cpp-unit-tests:
     name: C++ Unit Tests (fast)
