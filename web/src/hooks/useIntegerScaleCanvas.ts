@@ -4,10 +4,7 @@ import { integerScaleSize } from '../lib/integerScale';
 /**
  * Keep the emulator canvas at an integer pixel scale when the screen allows it.
  */
-export function useIntegerScaleCanvas(
-  canvas: HTMLCanvasElement | null,
-  enabled: boolean,
-): void {
+export function useIntegerScaleCanvas(canvas: HTMLCanvasElement | null, enabled: boolean): void {
   useEffect(() => {
     if (!canvas) return;
     const screen = canvas.parentElement;
