@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useI18n } from '../i18n/I18nProvider';
 
@@ -21,6 +22,16 @@ function isInstalledPWA(): boolean {
  */
 export default function UpdatePrompt() {
   const { t } = useI18n();
+  const updateInterval = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (updateInterval.current !== null) {
+        window.clearInterval(updateInterval.current);
+        updateInterval.current = null;
+      }
+    };
+  }, []);
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     offlineReady: [offlineReady, setOfflineReady],
@@ -28,7 +39,13 @@ export default function UpdatePrompt() {
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
       if (registration) {
-        setInterval(() => void registration.update(), CHECK_EVERY_MS);
+        if (updateInterval.current !== null) {
+          window.clearInterval(updateInterval.current);
+        }
+        updateInterval.current = window.setInterval(
+          () => void registration.update(),
+          CHECK_EVERY_MS,
+        );
       }
     },
   });
