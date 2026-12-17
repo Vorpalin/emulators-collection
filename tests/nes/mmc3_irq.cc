@@ -58,6 +58,8 @@ int main() {
   cartridge.onScanline();
   assert(!cartridge.irqPending());
   cartridge.onScanline();
+  assert(!cartridge.irqPending());
+  cartridge.onScanline();
   assert(cartridge.irqPending());
   return 0;
 }
