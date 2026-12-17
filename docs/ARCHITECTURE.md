@@ -22,6 +22,7 @@ The C++ cores do not depend on React, the DOM, IndexedDB or Supabase. The web fr
 | `src/emulators/bus/`, `ppu/`, `audio/`, `timer/`, `interrupt_controller/` | Hardware subsystems and their timing/state. |
 | `src/emulators/cartridge/` | ROM parsing, mapper/banking behavior and cartridge RAM. |
 | `src/wasm/bindings.cc` | Embind boundary exposed to JavaScript. |
+| `src/wasm/console_factory.cc` | Single registry that constructs supported C++ console implementations for the WASM host. |
 | `web/src/emulator/` | TypeScript declarations, system registry, input mapping and emulator session. |
 | `web/src/pages/`, `web/src/components/` | User-facing routes and reusable UI. |
 | `web/src/hooks/` | React integration for games, settings, display and lifecycle-related behavior. |
@@ -50,7 +51,7 @@ Large systems are composed from focused hardware units connected through a bus. 
 
 ## WebAssembly boundary
 
-`src/wasm/bindings.cc` exports the C++ emulator through Embind. The frontend's matching contract is `EmulatorInstance` in `web/src/emulator/wasm.ts`.
+`src/wasm/bindings.cc` exports the C++ emulator through Embind. The frontend's matching contract is `EmulatorInstance` in `web/src/emulator/wasm.ts`. System construction is centralized in `src/wasm/console_factory.cc`; add new C++ systems there rather than extending `EmulatorWrapper` with another console-specific branch.
 
 The main operations are:
 
