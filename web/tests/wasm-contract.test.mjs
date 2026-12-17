@@ -29,6 +29,9 @@ test('every frontend system has a matching C++ WebAssembly factory branch', asyn
     read('web/src/emulator/systems.ts'),
     read('src/wasm/bindings.cc'),
   ]);
+  // The factory is extracted in the follow-up registration refactor. Keep this
+  // check compatible with either merge order so the two PRs remain independent.
+  const factory = await read('src/wasm/console_factory.cc').catch(() => bindings);
 
   const typeBody = systems.match(/export type SystemId =([\s\S]*?);/)?.[1];
   assert.ok(typeBody, 'SystemId union must exist');
@@ -36,7 +39,7 @@ test('every frontend system has a matching C++ WebAssembly factory branch', asyn
   const frontendIds = [...typeBody.matchAll(/'([a-z0-9]+)'/g)]
     .map((match) => match[1])
     .sort();
-  const wasmIds = [...bindings.matchAll(/type == "([a-z0-9]+)"/g)]
+  const wasmIds = [...factory.matchAll(/(?:type|system) == "([a-z0-9]+)"/g)]
     .map((match) => match[1])
     .sort();
 
