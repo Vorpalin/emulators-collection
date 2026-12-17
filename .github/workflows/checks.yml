@@ -64,6 +64,10 @@ jobs:
         working-directory: web
         run: npm test
 
+      - name: Report frontend test coverage
+        working-directory: web
+        run: npm run test:coverage
+
       - name: Install pre-commit
         run: pip install pre-commit
 
