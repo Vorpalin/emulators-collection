@@ -280,6 +280,7 @@ export class EmulatorSession {
 
     this.paused = false;
     this.lastFastForwardTime = 0;
+    this.fastForwardDebt = 0;
     void this.audioCtx?.resume();
   }
 
