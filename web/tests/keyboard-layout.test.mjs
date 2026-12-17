@@ -16,7 +16,11 @@ test('letter and digit codes have readable fallback labels', () => {
 });
 
 test('browser layout map takes precedence for printed characters', () => {
-  const azerty = new Map([['KeyQ', 'a'], ['KeyA', 'q'], ['Digit1', '&']]);
+  const azerty = new Map([
+    ['KeyQ', 'a'],
+    ['KeyA', 'q'],
+    ['Digit1', '&'],
+  ]);
   assert.equal(keyLabelFor('KeyQ', azerty), 'A');
   assert.equal(keyLabelFor('KeyA', azerty), 'Q');
   assert.equal(keyLabelFor('Digit1', azerty), '&');
