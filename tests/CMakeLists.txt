@@ -15,6 +15,11 @@ add_executable(atari2600_core atari2600/atari2600_core.cc)
 target_link_libraries(atari2600_core PRIVATE atari2600)
 add_test(NAME atari2600.core COMMAND atari2600_core)
 
+# Atari 2600 cartridge mirroring, F8 bank switching and state restoration.
+add_executable(atari2600_cartridge_core atari2600/cartridge_core.cc)
+target_link_libraries(atari2600_cartridge_core PRIVATE atari2600)
+add_test(NAME atari2600.cartridge COMMAND atari2600_cartridge_core)
+
 add_executable(nes_rom_runner nes/nes_rom_runner.cc)
 target_link_libraries(nes_rom_runner PRIVATE nes)
 
@@ -105,6 +110,11 @@ add_test(NAME sega_psg.core COMMAND sega_psg_core)
 add_executable(master_system_bus_core master_system/bus_core.cc)
 target_link_libraries(master_system_bus_core PRIVATE mastersystem)
 add_test(NAME master_system.bus COMMAND master_system_bus_core)
+
+# Sega cartridge mapper, RAM and copier-header handling.
+add_executable(sega_cartridge_core master_system/cartridge_core.cc)
+target_link_libraries(sega_cartridge_core PRIVATE mastersystem)
+add_test(NAME sega.cartridge COMMAND sega_cartridge_core)
 
 # MasterSystem / GameGear consoles through the generic Console interface:
 # picture size, RGBA output, audio, key mapping, battery RAM and save states.
