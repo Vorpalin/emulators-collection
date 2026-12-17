@@ -44,6 +44,9 @@
   "overrides": {
     "rimraf": "^6.1.5",
     "glob": "^15.0.5",
-    "minimatch": "^11.0.13"
+    "minimatch": "^11.0.13",
+    "typedoc": {
+      "minimatch": "^10.2.5"
+    }
   }
 }
