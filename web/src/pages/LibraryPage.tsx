@@ -7,6 +7,7 @@ import { ACCEPTED_EXTENSIONS, SYSTEM_LIST, type SystemId } from '../emulator/sys
 import type { Game } from '../types';
 import { filterAndSortGames, type LibrarySortMode } from '../lib/gameLibrary';
 import { useI18n } from '../i18n/I18nProvider';
+import { toErrorMessage } from '../lib/errorMessage';
 
 export default function LibraryPage() {
   const { games, loading, error, add, rename, remove } = useGames();
@@ -34,7 +35,7 @@ export default function LibraryPage() {
     setActionError(null);
     setDeleteMessage(null);
     rename(game, nextTitle).catch((err) =>
-      setActionError(err instanceof Error ? err.message : String(err)),
+      setActionError(toErrorMessage(err, 'The library action could not be completed.')),
     );
   };
 
