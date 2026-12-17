@@ -74,12 +74,13 @@ test(
     const upgraded = await openEmulatorDatabase();
     assert.equal(upgraded.version, 5);
     const read = upgraded.transaction(['roms', 'games', 'saveStates'], 'readonly');
+    const hasSaveStateIndex = read.objectStore('saveStates').indexNames.contains('byGame');
     const gameRequest = requestResult(read.objectStore('games').get('game-a'));
     const romRequest = requestResult(read.objectStore('roms').get('game-a'));
     const [game, rom] = await Promise.all([gameRequest, romRequest]);
     assert.equal(game.title, 'Legacy game');
     assert.equal(rom.size, 8);
-    assert.equal(read.objectStore('saveStates').indexNames.contains('byGame'), true);
+    assert.equal(hasSaveStateIndex, true);
     upgraded.close();
   },
 );
