@@ -79,6 +79,11 @@ add_executable(megadrive_bus_core megadrive_bus/bus_core.cc)
 target_link_libraries(megadrive_bus_core PRIVATE megadrive)
 add_test(NAME megadrive.bus COMMAND megadrive_bus_core)
 
+# Mega Drive SMD interleaving and raw copier-header image formats.
+add_executable(megadrive_image_core megadrive_cartridge/image_formats.cc)
+target_link_libraries(megadrive_image_core PRIVATE megadrive)
+add_test(NAME megadrive.image_formats COMMAND megadrive_image_core)
+
 # Mega Drive console end to end: a hand-assembled 68000 program drives the VDP,
 # DMA, PSG, Z80 and pad on the whole machine; picture, audio, save states and
 # battery RAM are checked (no downloaded files needed).
