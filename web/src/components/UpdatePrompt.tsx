@@ -24,11 +24,13 @@ export default function UpdatePrompt() {
   const { t } = useI18n();
   const updateInterval = useRef<number | null>(null);
 
-  useEffect(() => () => {
-    if (updateInterval.current !== null) {
-      window.clearInterval(updateInterval.current);
-      updateInterval.current = null;
-    }
+  useEffect(() => {
+    return () => {
+      if (updateInterval.current !== null) {
+        window.clearInterval(updateInterval.current);
+        updateInterval.current = null;
+      }
+    };
   }, []);
   const {
     needRefresh: [needRefresh, setNeedRefresh],
@@ -37,7 +39,9 @@ export default function UpdatePrompt() {
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
       if (registration) {
-        if (updateInterval.current !== null) window.clearInterval(updateInterval.current);
+        if (updateInterval.current !== null) {
+          window.clearInterval(updateInterval.current);
+        }
         updateInterval.current = window.setInterval(
           () => void registration.update(),
           CHECK_EVERY_MS,
