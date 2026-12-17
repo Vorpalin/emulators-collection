@@ -63,11 +63,9 @@ jobs:
           VITE_SUPABASE_ANON_KEY: placeholder
         run: npm run build
 
-      - name: Install Playwright and Chromium
+      - name: Install Chromium
         working-directory: web
-        run: |
-          npm install --no-save --package-lock=false playwright@1.58.2
-          npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium
 
       - name: Run browser smoke test
         working-directory: web
