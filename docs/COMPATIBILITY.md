@@ -22,6 +22,19 @@ This document describes the emulator systems currently registered by the web app
 - NES support is mapper-dependent. The mapper list above reflects the implementations present in the source tree, not universal iNES compatibility.
 - Game Boy cartridge compatibility depends on the mapper and hardware features implemented in the cartridge core; the extension alone does not identify those capabilities.
 
+## Automated hardware coverage
+
+The following native test targets provide deterministic coverage without shipping commercial ROMs:
+
+| System | CTest targets | Covered behavior | Remaining gaps |
+| --- | --- | --- | --- |
+| Atari 2600 | `atari2600.core`, `atari2600.cartridge` | RIOT RAM/I/O/timer, TIA frame output and WSYNC, cartridge mirroring, F8 bank switching and state restoration. | Broader mapper coverage, cycle-level TIA/RIOT interactions and a curated homebrew compatibility suite. |
+| Master System / Game Gear | `master_system.bus`, `sega.cartridge`, `sega_vdp.core`, `sega_psg.core` | CPU-visible memory map, Sega/Codemasters banking, ports, controller input, VDP rendering/interrupts, PSG tone/noise/stereo and save states. | PAL/NTSC timing, Game Gear LCD crop/palette/stereo edge cases and BIOS boot compatibility. |
+| Mega Drive / Genesis | `megadrive.bus`, `megadrive.image_formats`, `megadrive.console`, `megadrive_vdp.core`, `ym2612.core`, `sega_psg.core` | 68000-driven console execution, cartridge formats and SSF2 banking, bus arbitration, VDP ports/rendering/DMA/interrupts, YM2612 and PSG register/audio behavior. | More 68000 timing ROMs, VDP edge cases, regional timing, Z80/FM synchronization and broader homebrew compatibility. |
+
+A green synthetic test is evidence for the behavior listed in its row only. It is not a blanket compatibility claim for every title, mapper revision or regional hardware variant. When adding a new test, prefer a minimal synthetic fixture for a single hardware invariant; use freely redistributable homebrew ROMs for end-to-end behavior and record the exact revision and expected result.
+
+
 ## Local data and privacy
 
 ROM files and battery-backed saves are stored in the browser's local IndexedDB. They are not uploaded to the account service. Clearing browser site data or moving to another browser/device can remove access to locally stored ROMs and saves, so users should keep their own legally obtained source files and save backups.
