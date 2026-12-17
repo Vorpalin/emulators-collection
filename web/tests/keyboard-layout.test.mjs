@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { keyLabelFor } from '../src/emulator/keyboardLayout.ts';
+import { keyLabelFor } from '../src/emulator/keyboardLabels.ts';
 
 test('special keys use stable readable labels', () => {
   assert.equal(keyLabelFor('ArrowUp', null), '↑');

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-
-export type LayoutMap = ReadonlyMap<string, string>;
+import { keyLabelFor } from './keyboardLabels';
+export { keyLabelFor } from './keyboardLabels';
+export type { LayoutMap } from './keyboardLabels';
+import type { LayoutMap } from './keyboardLabels';
 
 /**
  * Represents a keyboard with a layout map.
@@ -15,23 +17,6 @@ interface KeyboardWithLayout extends Partial<EventTarget> {
    */
   getLayoutMap(): Promise<LayoutMap>;
 }
-
-const SPECIAL_NAMES: Record<string, string> = {
-  ArrowUp: '↑',
-  ArrowDown: '↓',
-  ArrowLeft: '←',
-  ArrowRight: '→',
-  Space: 'Space',
-  Enter: 'Enter',
-  Backspace: 'Backspace',
-  Tab: 'Tab',
-  ShiftLeft: 'Shift left',
-  ShiftRight: 'Shift right',
-  ControlLeft: 'Ctrl left',
-  ControlRight: 'Ctrl right',
-  AltLeft: 'Alt left',
-  AltRight: 'Alt right',
-};
 
 /**
  * Returns the keyboard object with layout information if available.
@@ -75,24 +60,6 @@ export function useLayoutMap(): LayoutMap | null {
   }, []);
 
   return layout;
-}
-
-/**
- * Returns a human-readable label for a given keyboard code, using the provided layout map if available.
- * @param code The keyboard code to get the label for.
- * @param layout The layout map to use for localization, or null if not available.
- * @returns The human-readable label for the given keyboard code.
- */
-export function keyLabelFor(code: string, layout: LayoutMap | null): string {
-  if (SPECIAL_NAMES[code]) return SPECIAL_NAMES[code];
-
-  const printed = layout?.get(code);
-  if (printed) return printed.length === 1 ? printed.toUpperCase() : printed;
-
-  if (code.startsWith('Key')) return code.slice(3);
-  if (code.startsWith('Digit')) return code.slice(5);
-  if (code.startsWith('Numpad')) return `Num ${code.slice(6)}`;
-  return code;
 }
 
 /**
