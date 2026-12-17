@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { ACCEPTED_EXTENSIONS, SYSTEMS, SYSTEM_LIST, detectSystem } from '../src/emulator/systems.ts';
+import {
+  ACCEPTED_EXTENSIONS,
+  SYSTEMS,
+  SYSTEM_LIST,
+  detectSystem,
+} from '../src/emulator/systems.ts';
 
 test('detectSystem is case-insensitive and recognizes every registered extension', () => {
   for (const system of SYSTEM_LIST) {
