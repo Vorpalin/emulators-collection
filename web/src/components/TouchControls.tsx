@@ -498,6 +498,8 @@ export default function TouchControls({
     };
   }, [releaseAll]);
 
+  useEffect(() => () => releaseAll(), [releaseAll]);
+
   const touch = enabled && system !== null;
   const compact = touch && shortLandscape;
 
