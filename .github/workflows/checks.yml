@@ -248,17 +248,17 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: emscripten-core/emsdk
-          path: emsdk
+          path: emsdk-src
           persist-credentials: false
 
       - name: Install Emscripten SDK (pull requests)
         if: github.event_name == 'pull_request'
-        run: ./emsdk install 7.0.5 && ./emsdk activate 7.0.5
+        run: ./emsdk-src/emsdk install 7.0.5 && ./emsdk-src/emsdk activate 7.0.5
 
       - name: Build WebAssembly (pull requests)
         if: github.event_name == 'pull_request'
         run: |
-          source ./emsdk/emsdk_env.sh
+          source ./emsdk-src/emsdk_env.sh
           emcmake cmake \
             -S . \
             -B build-wasm \
