@@ -6,6 +6,7 @@ import { deleteBattery } from '../lib/batteryStore';
 import { deleteGame, getGame, listGames, saveGame } from '../lib/gameStore';
 import { LocalizedError } from '../lib/errors';
 import { validateRomFile } from '../lib/romValidation';
+import { normalizeGameTitle } from '../lib/gameMetadata';
 import type { SystemId } from '../emulator/systems';
 import type { Game } from '../types';
 
@@ -78,6 +79,7 @@ export function useGames() {
   }, [refresh]);
 
   const add = useCallback(async ({ title, system, file }: NewGame): Promise<void> => {
+    const normalizedTitle = normalizeGameTitle(title);
     const fileError = validateRomFile(file, system);
     if (fileError) throw new Error(fileError);
 
@@ -93,7 +95,7 @@ export function useGames() {
     const game: Game = {
       id: crypto.randomUUID(),
       owner_id: ownerId,
-      title,
+      title: normalizedTitle,
       system,
       size_bytes: file.size,
       created_at: new Date().toISOString(),
