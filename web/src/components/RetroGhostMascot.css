@@ -276,3 +276,9 @@
     opacity: 0 !important;
   }
 }
+
+/* Logo and explicitly static instances must never inherit scene choreography. */
+.arcade-mascot--logo .arcade-mascot-stage *,
+.arcade-mascot--static .arcade-mascot-stage * {
+  animation: none !important;
+}
