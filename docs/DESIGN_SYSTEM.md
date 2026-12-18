@@ -81,4 +81,7 @@ Each emulator may use a restrained system-specific accent for hardware identity,
 - Use `public/brand/symbol.svg` for compact application placements.
 - Use the monochrome symbol only when color reproduction is constrained.
 - Do not stretch, rotate, add effects to, or recolor the supplied marks.
-- Keep the mascot as a separate character for first-run onboarding, the empty-library state, and occasional reactions; it is not a replacement for the CRT logo. Use the compact `companion` variant in the empty-library state and keep it visible on narrow screens.
+- Keep the mascot as a separate character for first-run onboarding, the empty-library state, and occasional reactions; it is not a replacement for the CRT logo.
+- The approved mascot is the Digital Spirit defined in [Brand Guidelines v1](./BRAND.md#approved-character-direction--digital-spirit). Its master SVG is `public/brand/mascot/mascot-master.svg`.
+- Preserve its monobloc rounded body, balanced pixel-stepped silhouette, minimal face, Cream base, and restrained Amber/Teal accents in every variant.
+- Use the compact `companion` variant in the empty-library state and keep it visible on narrow screens.
