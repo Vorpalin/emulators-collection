@@ -6,8 +6,14 @@ function createSession({ paused = false, result = true, throws = false } = {}) {
   const calls = [];
   const session = {
     isPaused: paused,
-    pause() { calls.push('pause'); this.isPaused = true; },
-    resume() { calls.push('resume'); this.isPaused = false; },
+    pause() {
+      calls.push('pause');
+      this.isPaused = true;
+    },
+    resume() {
+      calls.push('resume');
+      this.isPaused = false;
+    },
     loadState(data) {
       calls.push(['loadState', data]);
       if (throws) throw new Error('invalid state');

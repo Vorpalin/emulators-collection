@@ -300,7 +300,8 @@ export default function PlayerPage() {
         .filter(([, keys]) => keys.some((code) => pressedKeys.has(code)))
         .map(([actionId]) => actionId);
       setDesktopKeyboardActions((current) =>
-        current.length === active.length && current.every((action, index) => action === active[index])
+        current.length === active.length &&
+        current.every((action, index) => action === active[index])
           ? current
           : active,
       );
@@ -1008,7 +1009,7 @@ export default function PlayerPage() {
                   ))}
                 </select>
               </label>
-                            <button
+              <button
                 type="button"
                 onClick={() => void saveToSlot()}
                 disabled={!playing || stateLoading}
@@ -1017,7 +1018,7 @@ export default function PlayerPage() {
                 <Save className="h-4 w-4" />
                 {t('saveSlot')}
               </button>
-                            <button
+              <button
                 type="button"
                 onClick={() => {
                   setNewSlotName(`Slot ${saveSlots.length + 1}`);
@@ -1029,7 +1030,7 @@ export default function PlayerPage() {
                 <Plus className="h-4 w-4" />
                 {t('newSaveSlot')}
               </button>
-                            <button
+              <button
                 type="button"
                 onClick={loadFromSlot}
                 disabled={!playing || !selectedSaveSlot || stateLoading}
@@ -1038,7 +1039,7 @@ export default function PlayerPage() {
                 <FolderOpen className="h-4 w-4" />
                 {t('loadSlot')}
               </button>
-                            <button
+              <button
                 type="button"
                 onClick={() => setSaveDialog('delete')}
                 disabled={!playing || !selectedSaveSlot || stateLoading}
@@ -1120,7 +1121,6 @@ export default function PlayerPage() {
           </div>
         </div>
       </div>
-
 
       <dialog
         ref={saveDialogRef}

@@ -36,10 +36,7 @@ export function useSettings() {
     let cancelled = false;
     void import('../lib/supabase')
       .then(({ supabase }) =>
-        supabase
-          .from('user_settings')
-          .select('key_bindings, crt_filter, volume')
-          .maybeSingle(),
+        supabase.from('user_settings').select('key_bindings, crt_filter, volume').maybeSingle(),
       )
       .then(({ data }) => {
         if (cancelled) return;

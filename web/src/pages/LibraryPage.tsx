@@ -20,9 +20,10 @@ export default function LibraryPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [deletingGameId, setDeletingGameId] = useState<string | null>(null);
   const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
-  const [dialogAction, setDialogAction] = useState<
-    { kind: 'rename' | 'delete'; game: Game } | null
-  >(null);
+  const [dialogAction, setDialogAction] = useState<{
+    kind: 'rename' | 'delete';
+    game: Game;
+  } | null>(null);
   const [renameTitle, setRenameTitle] = useState('');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
@@ -76,7 +77,9 @@ export default function LibraryPage() {
     setDeletingGameId(game.id);
     remove(game)
       .then(() => setDeleteMessage(t('gameRemoved', { title: game.title })))
-      .catch((err) => setActionError(toErrorMessage(err, 'The library action could not be completed.')))
+      .catch((err) =>
+        setActionError(toErrorMessage(err, 'The library action could not be completed.')),
+      )
       .finally(() => setDeletingGameId(null));
   };
 
@@ -143,7 +146,9 @@ export default function LibraryPage() {
           <form onSubmit={submitDialogAction} className="space-y-5">
             <div>
               <h2 id="library-action-title" className="text-lg font-semibold text-white">
-                {dialogAction.kind === 'rename' ? t('renameGame') : t('deleteGame', { title: dialogAction.game.title })}
+                {dialogAction.kind === 'rename'
+                  ? t('renameGame')
+                  : t('deleteGame', { title: dialogAction.game.title })}
               </h2>
               {dialogAction.kind === 'rename' ? (
                 <>
@@ -183,7 +188,9 @@ export default function LibraryPage() {
                     : 'bg-cyan-400 text-slate-950 hover:bg-cyan-300'
                 }`}
               >
-                {dialogAction.kind === 'delete' ? t('deleteGame', { title: dialogAction.game.title }) : t('renameGame')}
+                {dialogAction.kind === 'delete'
+                  ? t('deleteGame', { title: dialogAction.game.title })
+                  : t('renameGame')}
               </button>
             </div>
           </form>

@@ -24,7 +24,9 @@ const BATTERY_QUIET_FRAMES = 60;
 function isInteractiveTarget(target: EventTarget | null): boolean {
   return (
     target instanceof Element &&
-    target.closest('input, select, textarea, button, [contenteditable="true"], [role="slider"], [role="button"]') !== null
+    target.closest(
+      'input, select, textarea, button, [contenteditable="true"], [role="slider"], [role="button"]',
+    ) !== null
   );
 }
 
@@ -464,7 +466,7 @@ export class EmulatorSession {
       if (this.fastForward) {
         // Advance at twice the system's nominal frame rate, independent of
         // monitor refresh rate. Audio is muted while accelerated frames run.
-        const frameMs = 1000 / (this.opts.system.frameRate);
+        const frameMs = 1000 / this.opts.system.frameRate;
         if (this.lastFastForwardTime === 0) this.lastFastForwardTime = now;
         this.fastForwardDebt += Math.min(now - this.lastFastForwardTime, MAX_WALL_DELTA_MS) * 2;
         this.lastFastForwardTime = now;
@@ -532,7 +534,7 @@ export class EmulatorSession {
    * @returns The number of frames emulated.
    */
   private stepWithWallClock(now: number): number {
-    const frameMs = 1000 / (this.opts.system.frameRate);
+    const frameMs = 1000 / this.opts.system.frameRate;
 
     if (this.lastWallTime === 0) this.lastWallTime = now;
     this.wallDebt += Math.min(now - this.lastWallTime, MAX_WALL_DELTA_MS);
