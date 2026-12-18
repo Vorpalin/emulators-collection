@@ -12,10 +12,10 @@ test('detectSystem is case-insensitive for unambiguous extensions', () => {
   const owners = new Map();
   for (const system of SYSTEM_LIST) {
     for (const extension of system.extensions) {
-      owners.set(
-        extension.toLowerCase(),
-        [...(owners.get(extension.toLowerCase()) ?? []), system.id],
-      );
+      owners.set(extension.toLowerCase(), [
+        ...(owners.get(extension.toLowerCase()) ?? []),
+        system.id,
+      ]);
     }
   }
 
