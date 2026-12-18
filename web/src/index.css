@@ -513,9 +513,9 @@ html[data-theme='light'] .arcade-player {
   border: 1px solid rgba(255, 255, 255, 0.32);
   border-radius: 13px !important;
   box-shadow:
-    0 0 0 3px rgba(56, 232, 224, 0.06),
+    0 0 0 3px rgba(240, 164, 75, 0.06),
     0 8px 26px rgba(0, 0, 0, 0.35),
-    0 0 28px rgba(56, 232, 224, 0.16) !important;
+    0 0 28px rgba(77, 155, 145, 0.16) !important;
 }
 .arcade-brand-mark::after {
   content: '';
@@ -541,12 +541,12 @@ html[data-theme='light'] .arcade-player {
   position: absolute;
   width: 184px;
   height: 184px;
-  border: 1px solid rgba(56, 232, 224, 0.16);
+  border: 1px solid rgba(77, 155, 145, 0.16);
   border-radius: 50%;
   transform: rotateX(68deg) rotateZ(-24deg);
 }
 .arcade-specimen-orbit-one {
-  box-shadow: 0 0 30px rgba(56, 232, 224, 0.06);
+  box-shadow: 0 0 30px rgba(240, 164, 75, 0.06);
 }
 .arcade-specimen-orbit-two {
   width: 148px;
@@ -627,7 +627,7 @@ html[data-theme='light'] .arcade-player {
   letter-spacing: 0.16em;
 }
 .arcade-specimen-caption strong {
-  color: rgba(56, 232, 224, 0.72);
+  color: rgba(240, 164, 75, 0.82);
   font-size: 9px;
   font-weight: 700;
 }
@@ -862,7 +862,7 @@ html[data-theme='light'] .arcade-specimen-caption strong {
   position: absolute;
   width: 190px;
   height: 190px;
-  border: 1px solid rgba(56, 232, 224, 0.2);
+  border: 1px solid rgba(77, 155, 145, 0.2);
   border-radius: 50%;
   transform: rotateX(68deg) rotateZ(-24deg);
 }
@@ -1002,10 +1002,10 @@ html[data-theme='light'] .arcade-mascot-orbit-two {
   inset: 12% 8%;
   opacity: 1;
   background:
-    radial-gradient(circle at 18% 28%, #65f0a8 0 2px, transparent 3px),
+    radial-gradient(circle at 18% 28%, #f0a44b 0 2px, transparent 3px),
     radial-gradient(circle at 82% 32%, #a78bfa 0 3px, transparent 4px),
-    radial-gradient(circle at 22% 76%, #38e8e0 0 3px, transparent 4px),
-    radial-gradient(circle at 78% 78%, #65f0a8 0 2px, transparent 3px);
+    radial-gradient(circle at 22% 76%, #4d9b91 0 3px, transparent 4px),
+    radial-gradient(circle at 78% 78%, #f0a44b 0 2px, transparent 3px);
   animation: arcade-mascot-spark-burst 1.4s ease-out both;
 }
 .arcade-mascot--heart .arcade-mascot-effect {
@@ -1054,14 +1054,14 @@ html[data-theme='light'] .arcade-mascot-orbit-two {
   }
   15% {
     transform: translate(-5px, 1px) skewX(-4deg);
-    filter: drop-shadow(5px 0 #fb7185) drop-shadow(-5px 0 #38e8e0);
+    filter: drop-shadow(5px 0 #fb7185) drop-shadow(-5px 0 #4d9b91);
   }
   30% {
     transform: translate(4px, -2px) skewX(4deg);
   }
   45% {
     transform: translate(-3px, 0);
-    filter: drop-shadow(-4px 0 #a78bfa) drop-shadow(4px 0 #65f0a8);
+    filter: drop-shadow(-4px 0 #a78bfa) drop-shadow(4px 0 #f0a44b);
   }
   60% {
     transform: translate(2px, 1px);
@@ -1070,7 +1070,7 @@ html[data-theme='light'] .arcade-mascot-orbit-two {
 @keyframes arcade-mascot-antenna-flash {
   0%,
   100% {
-    fill: #38e8e0;
+    fill: #4d9b91;
   }
   25%,
   65% {
@@ -1199,7 +1199,7 @@ html[data-theme='light'] .arcade-mascot-orbit-two {
   15% {
     translate: -5px 1px;
     rotate: -2deg;
-    filter: drop-shadow(5px 0 #fb7185) drop-shadow(-5px 0 #38e8e0);
+    filter: drop-shadow(5px 0 #fb7185) drop-shadow(-5px 0 #4d9b91);
   }
   30% {
     translate: 4px -2px;
@@ -1208,7 +1208,7 @@ html[data-theme='light'] .arcade-mascot-orbit-two {
   45% {
     translate: -3px 0;
     rotate: -1deg;
-    filter: drop-shadow(-4px 0 #a78bfa) drop-shadow(4px 0 #65f0a8);
+    filter: drop-shadow(-4px 0 #a78bfa) drop-shadow(4px 0 #f0a44b);
   }
   60% {
     translate: 2px 1px;
@@ -1224,12 +1224,12 @@ html[data-theme='light'] .arcade-mascot-orbit-two {
   flex: 0 0 46px;
   place-items: center;
   overflow: visible;
-  border: 1px solid rgba(56, 232, 224, 0.35);
+  border: 1px solid rgba(77, 155, 145, 0.35);
   border-radius: 14px;
   background: linear-gradient(145deg, rgba(56, 232, 224, 0.13), rgba(101, 240, 168, 0.08));
   box-shadow:
-    0 0 0 3px rgba(56, 232, 224, 0.05),
-    0 5px 18px rgba(56, 232, 224, 0.12);
+    0 0 0 3px rgba(77, 155, 145, 0.05),
+    0 5px 18px rgba(77, 155, 145, 0.12);
   transition:
     border-color 180ms ease,
     box-shadow 180ms ease,
@@ -1243,10 +1243,10 @@ html[data-theme='light'] .arcade-mascot-orbit-two {
   pointer-events: none;
 }
 .group:hover .arcade-brand-mascot {
-  border-color: rgba(56, 232, 224, 0.7);
+  border-color: rgba(77, 155, 145, 0.7);
   box-shadow:
-    0 0 0 4px rgba(56, 232, 224, 0.08),
-    0 6px 24px rgba(56, 232, 224, 0.2);
+    0 0 0 4px rgba(77, 155, 145, 0.08),
+    0 6px 24px rgba(77, 155, 145, 0.2);
 }
 .arcade-mascot--logo {
   display: flex !important;
