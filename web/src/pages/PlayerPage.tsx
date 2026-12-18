@@ -96,6 +96,9 @@ export default function PlayerPage() {
   const [stateMessage, setStateMessage] = useState<string | null>(null);
   const [saveSlots, setSaveSlots] = useState<SaveStateRecord[]>([]);
   const [selectedSaveSlot, setSelectedSaveSlot] = useState('');
+  const [saveDialog, setSaveDialog] = useState<'create' | 'delete' | null>(null);
+  const [newSlotName, setNewSlotName] = useState('');
+  const saveDialogRef = useRef<HTMLDialogElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [desktopControllerOpen, setDesktopControllerOpen] = useState(false);
   const [desktopPressedActions, setDesktopPressedActions] = useState<string[]>([]);
@@ -276,6 +279,13 @@ export default function PlayerPage() {
       cancelled = true;
     };
   }, [game?.id]);
+
+  useEffect(() => {
+    const dialog = saveDialogRef.current;
+    if (!dialog) return;
+    if (saveDialog && !dialog.open) dialog.showModal();
+    if (!saveDialog && dialog.open) dialog.close();
+  }, [saveDialog]);
 
   useWakeLock(status === 'playing' && !paused);
 
@@ -493,6 +503,8 @@ export default function PlayerPage() {
       setSaveSlots(slots);
       setSelectedSaveSlot(slotId);
       setStateMessage(t('saveSlotSaved'));
+      setSaveDialog(null);
+      setNewSlotName('');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -503,8 +515,8 @@ export default function PlayerPage() {
   const createSaveSlot = async () => {
     const session = sessionRef.current;
     if (!session || !game) return;
-    const name = window.prompt(t('newSaveSlotPrompt'), `Slot ${saveSlots.length + 1}`);
-    if (!name?.trim()) return;
+    const name = newSlotName.trim();
+    if (!name) return;
     setStateLoading(true);
     setError(null);
     try {
@@ -542,13 +554,14 @@ export default function PlayerPage() {
   const removeSaveSlot = async () => {
     if (!game || !selectedSaveSlot) return;
     const slot = saveSlots.find((item) => item.slotId === selectedSaveSlot);
-    if (!slot || !window.confirm(t('deleteSlotConfirm'))) return;
+    if (!slot) return;
     try {
       await deleteSaveState(game.id, selectedSaveSlot);
       const slots = await listSaveStates(game.id);
       setSaveSlots(slots);
       setSelectedSaveSlot(slots[0]?.slotId ?? '');
       setStateMessage(t('deleteSlotDone'));
+      setSaveDialog(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -1099,7 +1112,10 @@ export default function PlayerPage() {
             </button>
             <button
               type="button"
-              onClick={() => void createSaveSlot()}
+              onClick={() => {
+                setNewSlotName(`Slot ${saveSlots.length + 1}`);
+                setSaveDialog('create');
+              }}
               disabled={!playing || stateLoading}
               className={bar}
               title={t('newSaveSlot')}
@@ -1119,7 +1135,7 @@ export default function PlayerPage() {
             </button>
             <button
               type="button"
-              onClick={() => void removeSaveSlot()}
+              onClick={() => setSaveDialog('delete')}
               disabled={!playing || !selectedSaveSlot || stateLoading}
               className={bar}
               title={t('deleteSlot')}
@@ -1200,6 +1216,52 @@ export default function PlayerPage() {
           </div>
         </div>
       </div>
+
+
+      <dialog
+        ref={saveDialogRef}
+        aria-labelledby="save-slot-dialog-title"
+        onCancel={() => setSaveDialog(null)}
+        onClose={() => setSaveDialog(null)}
+        className="w-[min(92vw,28rem)] rounded-2xl border border-slate-700 bg-slate-900 p-0 text-slate-100 shadow-2xl backdrop:bg-slate-950/70"
+      >
+        {saveDialog === 'create' ? (
+          <form
+            className="space-y-4 p-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void createSaveSlot();
+            }}
+          >
+            <h2 id="save-slot-dialog-title" className="text-lg font-semibold">{t('newSaveSlot')}</h2>
+            <label className="block space-y-2 text-sm" htmlFor="new-save-slot-name">
+              <span>{t('newSaveSlotPrompt')}</span>
+              <input
+                id="new-save-slot-name"
+                autoFocus
+                required
+                maxLength={60}
+                value={newSlotName}
+                onChange={(event) => setNewSlotName(event.target.value)}
+                className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-slate-100"
+              />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" className="rounded-lg border border-slate-600 px-3 py-2 text-sm" onClick={() => setSaveDialog(null)}>{t('cancel')}</button>
+              <button type="submit" disabled={stateLoading || !newSlotName.trim()} className="rounded-lg bg-cyan-600 px-3 py-2 text-sm font-medium disabled:opacity-50">{t('saveSlot')}</button>
+            </div>
+          </form>
+        ) : saveDialog === 'delete' ? (
+          <div className="space-y-4 p-5">
+            <h2 id="save-slot-dialog-title" className="text-lg font-semibold">{t('deleteSlot')}</h2>
+            <p className="text-sm text-slate-300">{t('deleteSlotConfirm')}</p>
+            <div className="flex justify-end gap-2">
+              <button type="button" className="rounded-lg border border-slate-600 px-3 py-2 text-sm" onClick={() => setSaveDialog(null)}>{t('cancel')}</button>
+              <button type="button" disabled={stateLoading} className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-medium disabled:opacity-50" onClick={() => void removeSaveSlot()}>{t('deleteSlot')}</button>
+            </div>
+          </div>
+        ) : null}
+      </dialog>
 
       {!immersive && (
         <p className="text-xs text-slate-400">{isTouch ? t('touchHelp') : t('keyboardHelp')}</p>
