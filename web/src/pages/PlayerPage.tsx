@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { loadLocalGame, loadRom } from '../hooks/useGames';
 import { loadBattery, saveBattery } from '../lib/batteryStore';
+import { restoreSaveState } from '../lib/restoreSaveState';
 import {
   deleteSaveState,
   listSaveStates,
@@ -457,23 +458,13 @@ export default function PlayerPage() {
     setError(null);
     setStateMessage(null);
 
-    let wasPaused = session.isPaused;
-
     try {
       const data = await file.text();
 
-      if (!wasPaused) {
-        session.pause();
-      }
-
-      const success = session.loadState(data);
+      const success = restoreSaveState(session, data);
 
       if (!success) {
         throw new Error(t('saveStateLoadFailed'));
-      }
-
-      if (!wasPaused) {
-        session.resume();
       }
 
       setPaused(session.isPaused);
@@ -481,10 +472,7 @@ export default function PlayerPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
-      if (!wasPaused && session.isPaused) {
-        session.resume();
-        setPaused(false);
-      }
+      setPaused(session.isPaused);
       setStateLoading(false);
     }
   };
@@ -537,15 +525,11 @@ export default function PlayerPage() {
     const session = sessionRef.current;
     const slot = saveSlots.find((item) => item.slotId === selectedSaveSlot);
     if (!session || !slot) return;
-    const wasPaused = session.isPaused;
     try {
-      if (!wasPaused) session.pause();
-      if (!session.loadState(slot.data)) throw new Error(t('saveStateLoadFailed'));
-      if (!wasPaused) session.resume();
+      if (!restoreSaveState(session, slot.data)) throw new Error(t('saveStateLoadFailed'));
       setPaused(session.isPaused);
       setStateMessage(t('loadSlotLoaded'));
     } catch (e) {
-      if (!wasPaused && session.isPaused) session.resume();
       setPaused(session.isPaused);
       setError(e instanceof Error ? e.message : String(e));
     }
