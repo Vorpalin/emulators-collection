@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, Link } from 'react-router-dom';
 import { FolderOpen, Gamepad2, LogOut, Menu, X, ChevronRight } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { useProfile } from '../hooks/useProfile';
@@ -25,7 +25,6 @@ export default function Layout() {
   const { theme, setTheme } = useTheme();
   const { language, setLanguage, t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const location = useLocation();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
