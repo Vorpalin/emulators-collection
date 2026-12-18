@@ -118,7 +118,6 @@ export default function LibraryPage() {
               </span>
             </div>
           </div>
-          <RetroGhostMascot />
           <button
             type="button"
             onClick={() => setAdding((value) => !value)}
@@ -345,10 +344,16 @@ export default function LibraryPage() {
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/30 px-6 py-16 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-slate-400">
-              <Search className="h-6 w-6" />
-            </div>
+          <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/30 px-6 py-12 text-center sm:py-16">
+            {games.length === 0 ? (
+              <div className="mx-auto mb-5 flex justify-center">
+                <RetroGhostMascot variant="companion" animated={false} />
+              </div>
+            ) : (
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-slate-400">
+                <Search className="h-6 w-6" />
+              </div>
+            )}
             <h3 className="font-semibold text-slate-200">
               {games.length === 0 ? t('libraryWaiting') : t('noGamesFound')}
             </h3>
