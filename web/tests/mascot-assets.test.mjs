@@ -47,3 +47,13 @@ test('mascot reduced-motion styles explicitly disable every animated reaction', 
   assert.match(reducedMotion, /arcade-mascot--happy/);
   assert.match(reducedMotion, /arcade-mascot--teleport/);
 });
+
+test('all four mascot poses are exposed and have dedicated artwork treatments', async () => {
+  const component = await readFile(resolve(root, 'src/components/RetroGhostMascot.tsx'), 'utf8');
+  const css = await readFile(resolve(root, 'src/components/RetroGhostMascot.css'), 'utf8');
+  for (const pose of ['neutral', 'exploring', 'celebrating', 'resting']) {
+    assert.match(component, new RegExp(`'${pose}'`), `${pose} pose is part of the component API`);
+    assert.ok(css.includes(`.arcade-mascot--pose-${pose} .arcade-mascot-art`), `${pose} has a visual treatment`);
+  }
+  assert.match(component, /pose = 'neutral'/, 'neutral is the default pose');
+});
