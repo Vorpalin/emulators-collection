@@ -452,8 +452,8 @@
 /* Headset is deliberately smaller than the face frame, with clear ear cups. */
 .arcade-mascot-scene--gaming .arcade-mascot-headset { animation: mascot-headset-fitted 16s ease-in-out both; }
 @keyframes mascot-headset-fitted {
-  0%, 19%, 76%, 100% { opacity: 0; transform: translateY(-30px) scale(.72); }
-  27%, 68% { opacity: 1; transform: translateY(0) scale(.78); }
+  0%, 19%, 76%, 100% { opacity: 0; transform: translateY(-30px) scale(.92); }
+  27%, 68% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 /* Promenade becomes a chase: both runner and firefly cross the viewport. */
