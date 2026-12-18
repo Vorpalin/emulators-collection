@@ -204,7 +204,7 @@
   12% { translate: -24px 2px; rotate: -9deg; }
   18% { translate: -28px 15px; rotate: 72deg; scale: .92; }
   24% { translate: -22px -2px; rotate: -8deg; scale: 1.08; }
-  29% { translate: 18px 4px; rotate: 12deg; scaleX(1); }
+  29% { translate: 18px 4px; rotate: 12deg; scale: 1; }
   34% { translate: -15px -5px; rotate: -12deg; scale: 1.2; }
   40% { translate: 22px 0; rotate: 8deg; scale: .78; }
   47% { translate: -27px 8px; rotate: -16deg; scale: 1.12; }
