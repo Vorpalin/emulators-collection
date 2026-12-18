@@ -322,8 +322,8 @@ body {
   ) !important;
 }
 article[data-arcade-system] {
-  --arcade-accent: #38e8e0;
-  --arcade-accent-rgb: 56, 232, 224;
+  --arcade-accent: #f0a44b;
+  --arcade-accent-rgb: 240, 164, 75;
   border-color: rgba(var(--arcade-accent-rgb), 0.22) !important;
   background: linear-gradient(
     160deg,
@@ -800,22 +800,22 @@ html[data-theme='light'] .controller-side-panel h3 {
   color: #172033 !important;
 }
 html[data-theme='light'] [data-arcade-system] button[aria-pressed='true'] {
-  color: #083344 !important;
-  background: #a5e5ee !important;
-  border-color: #0e7490 !important;
+  color: #171a2b !important;
+  background: #f0a44b !important;
+  border-color: #9a5a13 !important;
 }
-html[data-theme='light'] .arcade-hero .text-cyan-300,
-html[data-theme='light'] .arcade-hero [class~='text-cyan-300'] {
-  color: #0e7490 !important;
+html[data-theme='light'] .arcade-hero .text-amber-300,
+html[data-theme='light'] .arcade-hero [class~='text-amber-300'] {
+  color: #8a4c0f !important;
 }
 html[data-theme='light'] .arcade-hero button,
-html[data-theme='light'] button.bg-cyan-400 {
-  color: #082f49 !important;
-  background: #67d5e5 !important;
+html[data-theme='light'] button.bg-amber-400 {
+  color: #171a2b !important;
+  background: #f0a44b !important;
 }
 html[data-theme='light'] .arcade-hero button:hover,
-html[data-theme='light'] button.bg-cyan-400:hover {
-  background: #38bfd4 !important;
+html[data-theme='light'] button.bg-amber-400:hover {
+  background: #e69535 !important;
 }
 html[data-theme='light'] select,
 html[data-theme='light'] option {
