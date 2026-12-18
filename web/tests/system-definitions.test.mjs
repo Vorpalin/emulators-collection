@@ -8,6 +8,17 @@ test('all supported systems define a positive frame rate', () => {
   }
 });
 
+test('display options are declared by the systems that support them', () => {
+  assert.deepEqual(SYSTEMS.nes.aspectRatios?.map((option) => option.value), ['8:7', '4:3']);
+  assert.deepEqual(SYSTEMS.gameboy.palettes?.map((palette) => palette.value), [
+    'gb-green',
+    'gb-gray',
+    'gb-blue',
+  ]);
+  assert.equal(SYSTEMS.chip8.aspectRatios, undefined);
+  assert.equal(SYSTEMS.chip8.palettes, undefined);
+});
+
 test('unambiguous ROM extensions are detected', () => {
   assert.equal(detectSystem('game.gb'), 'gameboy');
   assert.equal(detectSystem('game.a26'), 'atari2600');
