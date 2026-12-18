@@ -26,7 +26,19 @@ export default function RetroGhostMascot({
   animated?: boolean;
 }) {
   const [scene, setScene] = useState<MascotScene>('gaming');
-  const sceneAnimated = animated && variant !== 'logo';
+  const [reducedMotion, setReducedMotion] = useState(() =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  const motionEnabled = animated && !reducedMotion;
+  const sceneAnimated = motionEnabled && variant !== 'logo';
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
+    setReducedMotion(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     if (!sceneAnimated) {
@@ -43,7 +55,7 @@ export default function RetroGhostMascot({
   return (
     <div
       className={`arcade-mascot arcade-mascot--${variant}${
-        animated ? '' : ' arcade-mascot--static'
+        motionEnabled ? '' : ' arcade-mascot--static'
       } arcade-mascot-scene--${scene}`}
       aria-hidden="true"
     >
