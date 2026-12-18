@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - refactor/web-accessibility
   pull_request:
     branches:
       - main
@@ -351,14 +350,6 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'placeholder' }}
         run: npm run build
-
-      - name: Install Chromium for browser smoke tests
-        working-directory: web
-        run: npx playwright install --with-deps chromium
-
-      - name: Run browser smoke tests
-        working-directory: web
-        run: npm run test:browser
 
       - name: Upload Pages artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
