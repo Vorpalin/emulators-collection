@@ -194,7 +194,7 @@ export default function ControlsPage() {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [listening, bindings, system.actions]);
+  }, [listening, bindings, system.actions, keyLabel, save, t]);
 
   const systemButton = (active: boolean) =>
     `rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
@@ -336,6 +336,7 @@ export default function ControlsPage() {
             <input
               ref={importInput}
               type="file"
+              aria-label={t('importBindings')}
               accept="application/json,.json"
               onChange={(event) => void importBindings(event)}
               className="hidden"
