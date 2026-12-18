@@ -487,49 +487,31 @@
 }
 
 
+
 /*
- * Drive scene changes from the same CSS timeline as the choreography.
- * A JS timeout can drift when a tab is throttled, switching scenes halfway
- * through a loop and making the mascot visibly jump between poses.
+ * Fade the mascot briefly between complete scene loops. This masks the
+ * unavoidable pose reset between different choreographies without hiding
+ * any of the five scenes themselves.
  */
-.arcade-mascot-scene-clock {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
+.arcade-mascot-stage {
+  opacity: 1;
+  transition:
+    opacity 180ms ease-in-out,
+    filter 180ms ease-in-out;
+}
+
+.arcade-mascot--transitioning .arcade-mascot-stage {
   opacity: 0;
-  pointer-events: none;
-  animation: arcade-mascot-scene-clock 11s linear infinite;
-}
-
-.arcade-mascot-scene--play .arcade-mascot-scene-clock {
-  animation-duration: 12.5s;
-}
-
-.arcade-mascot-scene--explore .arcade-mascot-scene-clock {
-  animation-duration: 10.5s;
-}
-
-.arcade-mascot-scene--dance .arcade-mascot-scene-clock {
-  animation-duration: 9s;
-}
-
-.arcade-mascot-scene--rest .arcade-mascot-scene-clock {
-  animation-duration: 10s;
-}
-
-@keyframes arcade-mascot-scene-clock {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 0;
-  }
+  filter: blur(2px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .arcade-mascot-scene-clock {
-    animation: none !important;
+  .arcade-mascot-stage {
+    transition: none;
+  }
+
+  .arcade-mascot--transitioning .arcade-mascot-stage {
+    opacity: 1;
+    filter: none;
   }
 }
