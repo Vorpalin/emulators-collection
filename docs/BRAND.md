@@ -1,25 +1,264 @@
-# Emulators Collection — Brand assets
+# Emulators Collection — Brand Guidelines v1
 
-The visual identity combines a compact CRT monitor, a pixel-built amber portal and small teal pixel accents.
+This document is the source of truth for the Emulators Collection brand. It defines the positioning, visual identity, logo rules, mascot direction, and practical usage constraints for product, documentation, and promotional work.
 
-## Assets
-- `web/public/brand/logo-horizontal.svg` — primary horizontal logo with tagline
-- `web/public/brand/logo-stacked.svg` — stacked lockup
-- `web/public/brand/symbol.svg` — standalone symbol
-- `web/public/brand/symbol-monochrome.svg` — monochrome symbol
-- `web/public/icons/favicon.svg` — square app/favicon icon
-- `web/public/icons/apple-touch-icon.svg` — square touch icon (SVG)
+The identity should feel like a welcoming portal into classic gaming: recognisably retro, but designed with the clarity and restraint of a modern software product.
 
-## Palette
-| Name | Hex |
+## 1. Brand foundations
+
+### Positioning
+
+Emulators Collection is a modern, browser-based home for discovering and playing classic gaming systems. It brings the character of retro hardware into an accessible, carefully engineered web experience.
+
+### Audience
+
+- Players who feel nostalgic about classic consoles and games.
+- Curious newcomers discovering older gaming systems.
+- Developers and emulator enthusiasts who value technical quality.
+
+### Brand promise
+
+Make classic gaming systems easy to explore and enjoyable to revisit, without sacrificing usability or technical credibility.
+
+### Signature
+
+**Play the classics. Relive the experience.**
+
+Use the signature with the full wordmark on brand and promotional surfaces when space allows. It is optional in compact application contexts; never force it into small placements where it becomes illegible.
+
+### Personality
+
+| Trait | What it means in practice |
 |---|---|
-| Midnight | `#171A2B` |
-| Arcade Amber | `#F0A44B` |
-| Vintage Cream | `#E9E0CC` |
-| Pixel Teal | `#4D9B91` |
+| Nostalgic | References to CRT displays, pixels, cartridges, and arcade culture. |
+| Immersive | Dark, atmospheric moments that make the player feel like a portal into another era. |
+| Welcoming | Clear language, friendly guidance, and low-friction interactions. |
+| Precise | Consistent spacing, sharp hierarchy, reliable controls, and technically credible details. |
+| Playful | Small surprises and character moments, without making the interface childish. |
 
-## Typography
-The wordmark requests Space Grotesk; supporting text requests Inter. Keep text editable in the SVG source. Convert text to paths only for final print/vendor delivery.
+The brand is **modern retro**, not a literal recreation of an old operating system or a single console manufacturer.
 
-## Usage
-Use the standalone symbol for compact UI placements and the horizontal logo for documentation and promotional surfaces. Keep clear space around the mark and do not recolor the core palette.
+## 2. Visual concept
+
+### CRT Pixel Portal
+
+The identity combines three ideas:
+
+1. **CRT monitor:** the frame represents the gateway to classic systems and the familiar shape of retro displays.
+2. **Pixel portal:** the amber stepped form inside the screen suggests entering a game world or rediscovering a classic.
+3. **Pixel accents:** small teal and amber squares create movement and evoke pixel graphics without turning the entire interface into pixel art.
+
+The symbol should remain legible at small sizes. Preserve its geometry and do not add extra pixel decorations around it.
+
+### Visual balance
+
+- Use modern layout, typography, spacing, and controls as the foundation.
+- Apply retro references selectively through the logo, pixel details, subtle scanlines, and restrained CRT effects.
+- Prefer a few deliberate visual accents over a screen full of glow, noise, or decoration.
+- Keep gameplay content and emulator screens visually dominant when the user is playing.
+
+## 3. Logo system
+
+### Supplied assets
+
+| Asset | File | Intended use |
+|---|---|---|
+| Primary horizontal lockup | `web/public/brand/logo-horizontal.svg` | Wide brand placements, documentation headers, promotional banners. |
+| Stacked lockup | `web/public/brand/logo-stacked.svg` | Square or vertically constrained promotional placements. |
+| Primary symbol | `web/public/brand/symbol.svg` | Compact brand placements where the name is already clear. |
+| Monochrome symbol | `web/public/brand/symbol-monochrome.svg` | Restricted one-colour reproduction. |
+| Favicon | `web/public/icons/favicon.svg` | Browser and application icon. |
+| Apple touch icon | `web/public/icons/apple-touch-icon.svg` | iOS home-screen icon. |
+
+The supplied lockups and symbols include a Midnight background as part of the SVG artwork. Treat them as self-contained assets; do not assume they are transparent marks that can be placed over arbitrary surfaces. If a transparent variant is needed, create and review a dedicated asset rather than editing the logo ad hoc at the point of use.
+
+### Selection rules
+
+- Prefer the horizontal lockup when both the name and signature should be visible.
+- Use the stacked lockup when the available area is close to square.
+- Use the symbol when the product context already identifies Emulators Collection (for example, a compact application icon or an established navigation area).
+- Use the monochrome symbol only when colour reproduction is unavailable or explicitly restricted.
+- Use the favicon and touch icon for their platform-specific purposes; do not substitute them for larger logo placements.
+
+### Clear space and sizing
+
+- Keep clear space around the complete asset. As a practical minimum, leave at least the width of one of the small pixel accent squares on every side; increase it for prominent placements.
+- Preserve the original aspect ratio. Never stretch, squash, crop, rotate, or skew a logo.
+- Do not place text, controls, borders, or other graphics inside the clear-space area.
+- At small sizes, prefer the symbol over a compressed wordmark. The full name and signature must remain comfortably readable.
+- Check every placement at its actual rendered size, not only in the source SVG.
+
+### Do not
+
+- Recolour individual logo elements or replace the core palette.
+- Add drop shadows, bevels, outlines, gradients, or glow effects to the supplied mark.
+- Rebuild the symbol from text, emoji, or approximate shapes.
+- Put the dark-background artwork on a dark surface where its boundary disappears; use a clear surrounding surface or a separately prepared transparent asset.
+- Use the mascot as a substitute for the primary logo.
+
+## 4. Colour system
+
+### Core palette
+
+| Name | Hex | Role |
+|---|---|---|
+| Midnight | `#171A2B` | Primary dark foundation, dark-theme background, brand backdrop. |
+| Arcade Amber | `#F0A44B` | Primary action, active state, key emphasis, portal highlight. |
+| Vintage Cream | `#E9E0CC` | Warm light surface, high-emphasis text and logo foreground on Midnight. |
+| Pixel Teal | `#4D9B91` | Secondary accent, supporting details, decorative pixels, selected status accents. |
+
+### Colour hierarchy
+
+1. Midnight establishes the main dark brand environment.
+2. Arcade Amber is the primary interaction and emphasis colour.
+3. Vintage Cream provides warmth and readable contrast on dark surfaces.
+4. Pixel Teal supports the composition; it must not compete with Amber for primary actions.
+
+Use the palette consistently across shared UI, documentation, and brand assets. Emulator-specific colours may appear in emulator-specific contexts, but remain subordinate to the shared identity.
+
+### Theme guidance
+
+**Dark theme**
+- Use Midnight as the main background.
+- Use slightly lighter dark surfaces to separate cards and panels.
+- Use Vintage Cream for prominent text.
+- Reserve Amber for primary actions and important emphasis; use Teal sparingly.
+
+**Light theme**
+- Use warm, pale neutral surfaces rather than pure white everywhere.
+- Use Midnight or another sufficiently dark text colour for body copy.
+- Use Amber for accents and primary actions only where text and control contrast remain accessible.
+- Do not use Vintage Cream as text on a pale background.
+- Do not assume that a colour combination accessible on dark surfaces is also accessible on light surfaces.
+
+Always verify text, icons, focus indicators, borders, and interactive states against their actual backgrounds. Colour must not be the only way to communicate status or selection.
+
+## 5. Typography
+
+| Typeface | Role | Usage |
+|---|---|---|
+| Space Grotesk | Display and brand | Page headings, prominent section titles, and wordmark styling. |
+| Inter | Interface | Body copy, navigation, labels, buttons, forms, and explanatory text. |
+| IBM Plex Mono | Technical | Emulator metadata, diagnostics, keyboard shortcuts, code-oriented details, and compact technical values. |
+
+### Typographic hierarchy
+
+- Use Space Grotesk selectively for clear, confident headings; do not use it for every paragraph.
+- Use Inter for the majority of the product interface to preserve readability.
+- Use IBM Plex Mono to signal technical information, not as a decorative replacement for body text.
+- Keep hierarchy consistent through size, weight, and spacing rather than excessive uppercase text.
+- Provide robust system fallbacks. Layout and comprehension must not depend on a web font loading successfully.
+
+The SVG wordmarks declare Space Grotesk and include fallback fonts. Keep text editable in SVG source where practical; convert to paths only for final print or vendor delivery where font availability must be guaranteed.
+
+## 6. Graphic language and effects
+
+### Recommended elements
+
+- Pixel blocks and stepped geometry, primarily in brand artwork and small supporting accents.
+- Subtle CRT scanlines or screen texture in selected hero or player contexts.
+- Soft, low-intensity glow around a focal element when it reinforces the portal concept.
+- Deep layered surfaces and restrained gradients to create depth.
+- Console-specific visual details inside the relevant emulator experience.
+
+### Restraint rules
+
+- Effects must never reduce text legibility, control clarity, or perceived performance.
+- Avoid full-screen scanlines, persistent heavy glow, excessive blur, and noisy backgrounds.
+- Avoid rapid glitching, flashing, and high-frequency visual changes.
+- Do not apply a CRT treatment to every card or every section; the effect is an accent, not the default surface.
+- Prefer CSS tokens and reusable styles over one-off colour values and decorative overrides.
+
+## 7. Mascot universe
+
+### Role
+
+The mascot is a supporting character and friendly guide within Emulators Collection. It adds warmth and personality to moments where the interface can feel empty or technical. It is not the logo, the product's main navigation symbol, or a permanent decoration on every page.
+
+### Current character direction
+
+The existing character is a small, ghost-shaped retro robot. Its visual language includes:
+- A light, rounded robot shell and a dark digital face.
+- Warm amber facial highlights, with teal used for supporting hardware details.
+- A simple, expressive face with eyes, brows, and mouth states.
+- Small retro-gaming props and accessories used to tell short visual stories.
+
+Preserve the recognisable silhouette and friendly expression when creating new poses. Do not redesign the character independently of this guide.
+
+### Personality
+
+- Curious: enjoys discovering games, systems, and forgotten details.
+- Helpful: encourages the user without interrupting or judging.
+- Playful: reacts with small moments of humour and celebration.
+- Calm: can remain quietly present without demanding attention.
+- Enthusiastic about retro gaming: communicates the joy of exploring and playing classics.
+
+The mascot should feel like a companion, not a loud cartoon host. Avoid sarcastic, aggressive, frightening, or overly childish expressions.
+
+### Usage contexts
+
+Good placements include:
+- First-use or empty-library onboarding.
+- Helpful empty states where a visual companion adds context.
+- Loading or progress moments when a short, nonessential reaction is useful.
+- Success or discovery moments, used sparingly.
+
+Avoid:
+- Repeating the mascot in every card or every page section.
+- Covering gameplay, controls, error details, or important content.
+- Using animation to communicate information that is not also available in text.
+- Showing a celebratory pose for a failure or a confusing state.
+
+### Existing scenes and future extensions
+
+The current implementation contains gaming, promenade, glitch, sleep, archaeologist, and dance scenes. These are animation scenes, not yet a complete documented expression-and-pose library.
+
+Future expressions and poses should remain consistent with the character's silhouette and personality. Each new state should have a clear product purpose, a static fallback, and a reduced-motion behaviour.
+
+## 8. Motion principles
+
+- Motion should explain state, provide feedback, or add a brief moment of character—not exist only to attract attention.
+- Prefer short, gentle transitions and occasional ambient movement.
+- Avoid continuous movement on primary controls and dense interface regions.
+- Never rely on animation alone to communicate loading, success, failure, or progress.
+- Respect `prefers-reduced-motion`: disable or simplify nonessential animation, looping scenes, parallax, and decorative movement.
+- Provide a useful static presentation when animation is disabled or unavailable.
+- Do not use flashing or rapid glitch effects.
+
+The mascot's timed scene rotation must remain disabled when reduced motion is requested.
+
+## 9. Accessibility and implementation
+
+- Maintain readable contrast for text, icons, borders, and controls in both themes.
+- Do not use colour as the only signal for active, disabled, success, or error states.
+- Provide visible keyboard focus and preserve logical focus order.
+- Give meaningful images accessible names; mark purely decorative artwork as decorative.
+- Keep the interface usable at narrow viewport widths and with browser zoom.
+- Preserve native and accessible interaction patterns for dialogs, forms, navigation, and player controls.
+- Keep reduced-motion behaviour functional as components evolve.
+- Use shared design tokens for brand colours and common surfaces instead of introducing near-duplicate values.
+
+The brand must support the product's accessibility requirements rather than override them.
+
+## 10. Governance and change control
+
+- Treat this document and the supplied SVG assets as the baseline for new visual work.
+- New colours, fonts, logo variants, mascot accessories, and visual effects should have a clear use case and be documented before they become shared patterns.
+- Keep emulator-specific identity local to the emulator experience.
+- Update this guide when a brand decision changes; do not let implementation drift silently.
+- When a visual choice conflicts with readability, accessibility, or usability, prioritise the user experience.
+
+## 11. Asset checklist
+
+Before considering a new brand asset complete, verify:
+- It uses the approved palette and typography.
+- Its intended background and placement are documented.
+- It preserves the logo or mascot's recognisable geometry.
+- It remains legible at its intended size.
+- It has an appropriate accessible treatment.
+- It has a static or reduced-motion alternative where relevant.
+- It is exported in the formats and dimensions required by its actual use.
+
+---
+
+**Brand in one sentence:** Emulators Collection is a welcoming, technically precise portal to classic gaming, expressed through a restrained CRT-and-pixel identity, Midnight foundations, Arcade Amber emphasis, and a friendly retro-robot companion.
