@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">Emulators Collection digital spirit mascot</title>
+  <desc id="desc">A friendly floating cream-colored pixel spirit with a minimal smiling face and amber and teal digital particles.</desc>
+  <defs>
+    <linearGradient id="body" x1="58" y1="35" x2="198" y2="224" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF1C9"/><stop offset=".58" stop-color="#E9E0CC"/><stop offset="1" stop-color="#D6D0C2"/>
+    </linearGradient>
+    <linearGradient id="warm" x1="28" y1="84" x2="105" y2="190" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F0A44B" stop-opacity=".72"/><stop offset="1" stop-color="#F0A44B" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="cool" x1="172" y1="126" x2="232" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4D9B91" stop-opacity=".58"/><stop offset="1" stop-color="#4D9B91" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
+  </defs>
+  <ellipse cx="128" cy="231" rx="54" ry="7" fill="#4D9B91" opacity=".16" filter="url(#softGlow)"/>
+  <g class="mascot-particles">
+    <rect x="28" y="71" width="13" height="13" rx="2" fill="#F0A44B"/>
+    <rect x="48" y="34" width="9" height="9" rx="1" fill="#F0A44B" opacity=".85"/>
+    <rect x="20" y="157" width="8" height="8" rx="1" fill="#F0A44B"/>
+    <rect x="222" y="68" width="12" height="12" rx="2" fill="#4D9B91"/>
+    <rect x="235" y="139" width="8" height="8" rx="1" fill="#4D9B91"/>
+    <rect x="204" y="205" width="11" height="11" rx="2" fill="#4D9B91"/>
+    <rect x="55" y="218" width="8" height="8" rx="1" fill="#F0A44B" opacity=".8"/>
+  </g>
+  <path d="M128 27h17v15h15v15h18v16h16v18h13v20h13v18h-7v21h-9v19h-15v18h-19v15h-21v12h-42v-9H88v-12H68v-15H51v-17H37v-19H27v-24h10v-20h12V98h15V80h17V64h18V49h18V27Z" fill="#E9E0CC" opacity=".22" filter="url(#softGlow)"/>
+  <path d="M128 28h17v15h15v15h18v16h16v18h13v20h13v18h-7v21h-9v19h-15v18h-19v15h-21v12h-42v-9H88v-12H68v-15H51v-17H37v-19H27v-24h10v-20h12V98h15V80h17V64h18V49h18V28Z" fill="url(#body)" stroke="#FFF4D9" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M128 28h17v15h15v15h18v16h16v18h13v20h13v18h-7v21h-9v19h-15v18h-19v15h-21v12h-42v-9H88v-12H68v-15H51v-17H37v-19H27v-24h10v-20h12V98h15V80h17V64h18V49h18V28Z" fill="url(#warm)"/>
+  <path d="M213 111h7v20h-7v21h-9v19h-15v18h-19v15h-21v12h-42v-9H88v-12H68v-15H51v-17H37v-19H27v-24h10v-20h12V98h15V80h17V64h18V49h18V28h17v15h15v15h18v16h16v18h13v20Z" fill="url(#cool)" opacity=".72"/>
+  <g class="mascot-face" fill="#171A2B">
+    <ellipse cx="96" cy="127" rx="9" ry="19"/>
+    <ellipse cx="160" cy="127" rx="9" ry="19"/>
+    <path d="M112 154q16-7 32 0v8q0 17-16 17t-16-17v-8Z"/>
+  </g>
+  <path d="M119 164q9 8 18 0" fill="none" stroke="#F28C79" stroke-width="4" stroke-linecap="round"/>
+  <path d="M85 105q7-6 14 0M153 105q7-6 14 0" fill="none" stroke="#FFF8E8" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
+</svg>
