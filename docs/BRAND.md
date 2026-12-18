@@ -220,7 +220,7 @@ Avoid:
 
 ### Existing scenes and future extensions
 
-The current component provides ambient floating, a brief happy bounce, and a pixel-style teleport transition. These are motion reactions and remain separate from the six static facial expressions. The pose library is the next extension; do not conflate an animation with a distinct character pose.
+The current component provides ambient floating, a brief happy bounce, and a pixel-style teleport transition. These are motion reactions and remain separate from the six static facial expressions and four foundational poses; do not conflate an animation with a distinct character pose.
 
 Future expressions and poses should remain consistent with the character's silhouette and personality. Each new state should have a clear product purpose, a static fallback, and a reduced-motion behaviour.
 
