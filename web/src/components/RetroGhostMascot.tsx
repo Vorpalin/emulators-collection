@@ -26,14 +26,15 @@ export default function RetroGhostMascot({
   animated?: boolean;
 }) {
   const [scene, setScene] = useState<MascotScene>('gaming');
-  const [reducedMotion, setReducedMotion] = useState(() =>
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  const [reducedMotion, setReducedMotion] = useState(
+    () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
   );
   const motionEnabled = animated && !reducedMotion;
   const sceneAnimated = motionEnabled && variant !== 'logo';
 
   useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!media) return;
     const update = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
     setReducedMotion(media.matches);
     media.addEventListener('change', update);
