@@ -6,9 +6,9 @@ import { useI18n } from '../i18n/I18nProvider';
 
 const ACCENTS: Record<SystemId, { gradient: string; glow: string; label: string }> = {
   chip8: {
-    gradient: 'from-emerald-500/20 via-emerald-950/50 to-slate-950',
-    glow: 'group-hover:border-emerald-400/40',
-    label: 'text-emerald-300',
+    gradient: 'from-teal-500/20 via-teal-950/50 to-slate-950',
+    glow: 'group-hover:border-teal-400/40',
+    label: 'text-teal-300',
   },
   atari2600: {
     gradient: 'from-amber-500/20 via-amber-950/50 to-slate-950',
@@ -16,9 +16,9 @@ const ACCENTS: Record<SystemId, { gradient: string; glow: string; label: string 
     label: 'text-amber-300',
   },
   gameboy: {
-    gradient: 'from-violet-500/20 via-violet-950/50 to-slate-950',
-    glow: 'group-hover:border-violet-400/40',
-    label: 'text-violet-300',
+    gradient: 'from-teal-500/20 via-teal-950/50 to-slate-950',
+    glow: 'group-hover:border-teal-400/40',
+    label: 'text-teal-300',
   },
   nes: {
     gradient: 'from-rose-500/20 via-rose-950/50 to-slate-950',
@@ -85,7 +85,7 @@ export default function GameCard({
         <Link
           to={`/play/${game.id}`}
           aria-label={`${t('playGame')} ${game.title}`}
-          className="arcade-cartridge-wrap relative rounded-xl transition duration-300 motion-safe:group-hover:-translate-y-2 motion-safe:group-hover:rotate-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+          className="arcade-cartridge-wrap relative rounded-xl transition duration-300 motion-safe:group-hover:-translate-y-2 motion-safe:group-hover:rotate-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
         >
           <div className="arcade-cartridge">
             <div className="arcade-cartridge-ridge" />
@@ -117,7 +117,7 @@ export default function GameCard({
             <Link
               to={`/play/${game.id}`}
               aria-label={`${t('playGame')} ${game.title}`}
-              className="pointer-events-auto inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition motion-safe:hover:scale-105 hover:bg-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="pointer-events-auto inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/20 transition motion-safe:hover:scale-105 hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
               {t('playGame')}
@@ -149,7 +149,7 @@ export default function GameCard({
             onClick={() => onRename(game)}
             title={t('renameGame')}
             aria-label={t('renameGame')}
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-cyan-500/10 hover:text-cyan-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+            className="rounded-lg p-2 text-slate-400 transition hover:bg-amber-500/10 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
           >
             <Pencil className="h-4 w-4" />
           </button>
