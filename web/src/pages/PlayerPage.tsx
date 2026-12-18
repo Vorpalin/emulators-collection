@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useScreenGlow } from '../hooks/useScreenGlow';
-import { useDisplaySettings } from '../hooks/useDisplaySettings';
+import { DEFAULT_DISPLAY, useDisplaySettings } from '../hooks/useDisplaySettings';
 import { useIntegerScaleCanvas } from '../hooks/useIntegerScaleCanvas';
 import { Link, useParams } from 'react-router-dom';
 import {
