@@ -3,6 +3,16 @@ import './RetroGhostMascot.css';
 
 type MascotVariant = 'hero' | 'logo' | 'companion';
 type MascotReaction = 'idle' | 'happy' | 'teleport';
+type MascotExpression = 'happy' | 'curious' | 'mischievous' | 'sad' | 'sleepy' | 'focused';
+
+const expressionAssets: Record<MascotExpression, string> = {
+  happy: 'mascot-master.svg',
+  curious: 'expressions/mascot-curious.svg',
+  mischievous: 'expressions/mascot-mischievous.svg',
+  sad: 'expressions/mascot-sad.svg',
+  sleepy: 'expressions/mascot-sleepy.svg',
+  focused: 'expressions/mascot-focused.svg',
+};
 
 /**
  * Digital Spirit mascot.
@@ -14,9 +24,11 @@ type MascotReaction = 'idle' | 'happy' | 'teleport';
 export default function RetroGhostMascot({
   variant = 'hero',
   animated = variant === 'hero',
+  expression = 'happy',
 }: {
   variant?: MascotVariant;
   animated?: boolean;
+  expression?: MascotExpression;
 }) {
   const [reducedMotion, setReducedMotion] = useState(
     () =>
@@ -81,11 +93,10 @@ export default function RetroGhostMascot({
       <div className="arcade-mascot-stage">
         <img
           className="arcade-mascot-art"
-          src={`${import.meta.env.BASE_URL}brand/mascot/mascot-master.svg`}
+          src={`${import.meta.env.BASE_URL}brand/mascot/${expressionAssets[expression]}`}
           alt=""
           draggable={false}
         />
-        <span className="arcade-mascot-blink" />
       </div>
     </div>
   );
