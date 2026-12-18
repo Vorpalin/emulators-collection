@@ -65,7 +65,7 @@ function Control({
         }
       }}
       className={
-        'controller-control flex shrink-0 flex-col items-center justify-center gap-1 rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ' +
+        'controller-control flex shrink-0 flex-col items-center justify-center gap-1 rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ' +
         (isDirectional
           ? 'h-16 w-full min-w-0 px-1 py-1 '
           : compact
@@ -88,7 +88,7 @@ function Control({
                 'controller-keycap rounded-md border px-1 py-0.5 text-[10px] leading-4 font-mono font-bold whitespace-nowrap transition-all duration-100 ' +
                 (active
                   ? 'scale-105 border-emerald-200 bg-emerald-400 text-slate-950 shadow-[0_0_12px_rgba(52,211,153,0.85)] ring-2 ring-emerald-300/60'
-                  : 'border-slate-600 bg-slate-950 text-cyan-300')
+                  : 'border-slate-600 bg-slate-950 text-amber-300')
               }
             >
               {keyLabel(code)}
