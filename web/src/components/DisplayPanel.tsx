@@ -44,7 +44,7 @@ export default function DisplayPanel({
           type="button"
           onClick={onClose}
           aria-label={t('dismiss')}
-          className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
         >
           <span aria-hidden="true">×</span>
         </button>
@@ -163,7 +163,7 @@ export default function DisplayPanel({
 
       <button
         type="button"
-        className="self-end rounded border border-slate-700 px-3 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+        className="self-end rounded border border-slate-700 px-3 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
         onClick={() => setDisplay(DEFAULT_DISPLAY)}
       >
         {t('resetDisplay')}
