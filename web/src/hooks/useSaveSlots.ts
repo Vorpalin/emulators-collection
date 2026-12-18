@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { deleteSaveState, listSaveStates, putSaveState, type SaveStateRecord } from '../lib/saveStateStore';
+import {
+  deleteSaveState,
+  listSaveStates,
+  putSaveState,
+  type SaveStateRecord,
+} from '../lib/saveStateStore';
 
 interface SaveSlotMessages {
   saveSlotSaved: string;
@@ -90,7 +95,17 @@ export function useSaveSlots({
     } finally {
       setBusy(false);
     }
-  }, [gameId, getState, messages.saveSlotSaved, refreshSlots, saveSlots, selectedSaveSlot, setBusy, setError, setMessage]);
+  }, [
+    gameId,
+    getState,
+    messages.saveSlotSaved,
+    refreshSlots,
+    saveSlots,
+    selectedSaveSlot,
+    setBusy,
+    setError,
+    setMessage,
+  ]);
 
   const createSaveSlot = useCallback(async () => {
     const data = getState();
@@ -111,7 +126,16 @@ export function useSaveSlots({
     } finally {
       setBusy(false);
     }
-  }, [gameId, getState, messages.saveSlotSaved, newSlotName, refreshSlots, setBusy, setError, setMessage]);
+  }, [
+    gameId,
+    getState,
+    messages.saveSlotSaved,
+    newSlotName,
+    refreshSlots,
+    setBusy,
+    setError,
+    setMessage,
+  ]);
 
   const loadFromSlot = useCallback(() => {
     const slot = saveSlots.find((item) => item.slotId === selectedSaveSlot);
@@ -124,10 +148,25 @@ export function useSaveSlots({
       onStateRestored();
       setError(error instanceof Error ? error.message : String(error));
     }
-  }, [messages.loadSlotLoaded, messages.saveStateLoadFailed, onStateRestored, restoreState, saveSlots, selectedSaveSlot, setError, setMessage]);
+  }, [
+    messages.loadSlotLoaded,
+    messages.saveStateLoadFailed,
+    onStateRestored,
+    restoreState,
+    saveSlots,
+    selectedSaveSlot,
+    setError,
+    setMessage,
+  ]);
 
   const removeSaveSlot = useCallback(async () => {
-    if (!gameId || !selectedSaveSlot || !saveSlots.some((slot) => slot.slotId === selectedSaveSlot)) return;
+    if (
+      !gameId ||
+      !selectedSaveSlot ||
+      !saveSlots.some((slot) => slot.slotId === selectedSaveSlot)
+    ) {
+      return;
+    }
     try {
       await deleteSaveState(gameId, selectedSaveSlot);
       const slots = await listSaveStates(gameId);
