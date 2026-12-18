@@ -41,7 +41,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // Keep the browser UI (address bar, status bar) in step with the chosen theme.
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', resolved === 'light' ? '#f1f5f9' : '#020617');
+      ?.setAttribute('content', resolved === 'light' ? '#E9E0CC' : '#171A2B');
     try {
       localStorage.setItem('emulators-theme', theme);
     } catch {
