@@ -347,7 +347,7 @@ export default function LibraryPage() {
           <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/30 px-6 py-12 text-center sm:py-16">
             {games.length === 0 ? (
               <div className="mx-auto mb-5 flex justify-center">
-                <RetroGhostMascot variant="companion" animated={false} />
+                <RetroGhostMascot variant="companion" animated={false} expression="curious" pose="exploring" />
               </div>
             ) : (
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-slate-400">
