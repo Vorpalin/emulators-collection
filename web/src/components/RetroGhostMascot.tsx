@@ -32,7 +32,7 @@ export default function RetroGhostMascot({
   variant?: MascotVariant;
   animated?: boolean;
 }) {
-  const [scene, setScene] = useState<MascotScene>('wander');
+  const [scene, setScene] = useState<MascotScene>('gaming');
   const sceneAnimated = animated && variant !== 'logo';
 
   useEffect(() => {
