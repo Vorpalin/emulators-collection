@@ -1103,15 +1103,59 @@ export default function PlayerPage() {
             <div className="absolute bottom-full right-0 z-50 mb-2 flex min-w-48 flex-col gap-2 rounded-xl border border-slate-700 bg-slate-900 p-3 shadow-xl">
               <label className="space-y-1 text-xs text-slate-300">
                 <span>{t('saveStateSlot')}</span>
-                <select value={selectedSaveSlot} onChange={(event) => setSelectedSaveSlot(event.target.value)} disabled={!playing || saveSlots.length === 0 || stateLoading} className="w-full rounded-lg border border-slate-600 bg-slate-950 px-2 py-2 text-slate-200 disabled:opacity-40">
+                <select
+                  value={selectedSaveSlot}
+                  onChange={(event) => setSelectedSaveSlot(event.target.value)}
+                  disabled={!playing || saveSlots.length === 0 || stateLoading}
+                  className="w-full rounded-lg border border-slate-600 bg-slate-950 px-2 py-2 text-slate-200 disabled:opacity-40"
+                >
                   <option value="">{t('saveStateSlot')}</option>
-                  {saveSlots.map((slot) => <option key={slot.slotId} value={slot.slotId}>{slot.name}</option>)}
+                  {saveSlots.map((slot) => (
+                    <option key={slot.slotId} value={slot.slotId}>
+                      {slot.name}
+                    </option>
+                  ))}
                 </select>
               </label>
-              <button type="button" onClick={() => void saveToSlot()} disabled={!playing || stateLoading} className={`${bar} flex items-center gap-2`}><Save className="h-4 w-4" />{t('saveSlot')}</button>
-              <button type="button" onClick={() => { setNewSlotName(`Slot ${saveSlots.length + 1}`); setSaveDialog('create'); }} disabled={!playing || stateLoading} className={`${bar} flex items-center gap-2`}><Plus className="h-4 w-4" />{t('newSaveSlot')}</button>
-              <button type="button" onClick={loadFromSlot} disabled={!playing || !selectedSaveSlot || stateLoading} className={`${bar} flex items-center gap-2`}><FolderOpen className="h-4 w-4" />{t('loadSlot')}</button>
-              <button type="button" onClick={() => setSaveDialog('delete')} disabled={!playing || !selectedSaveSlot || stateLoading} className={`${bar} flex items-center gap-2`}><Trash2 className="h-4 w-4" />{t('deleteSlot')}</button>
+                            <button
+                type="button"
+                onClick={() => void saveToSlot()}
+                disabled={!playing || stateLoading}
+                className={`${bar} flex items-center gap-2`}
+              >
+                <Save className="h-4 w-4" />
+                {t('saveSlot')}
+              </button>
+                            <button
+                type="button"
+                onClick={() => {
+                  setNewSlotName(`Slot ${saveSlots.length + 1}`);
+                  setSaveDialog('create');
+                }}
+                disabled={!playing || stateLoading}
+                className={`${bar} flex items-center gap-2`}
+              >
+                <Plus className="h-4 w-4" />
+                {t('newSaveSlot')}
+              </button>
+                            <button
+                type="button"
+                onClick={loadFromSlot}
+                disabled={!playing || !selectedSaveSlot || stateLoading}
+                className={`${bar} flex items-center gap-2`}
+              >
+                <FolderOpen className="h-4 w-4" />
+                {t('loadSlot')}
+              </button>
+                            <button
+                type="button"
+                onClick={() => setSaveDialog('delete')}
+                disabled={!playing || !selectedSaveSlot || stateLoading}
+                className={`${bar} flex items-center gap-2`}
+              >
+                <Trash2 className="h-4 w-4" />
+                {t('deleteSlot')}
+              </button>
             </div>
           </details>
           <div className="flex items-center gap-3">
