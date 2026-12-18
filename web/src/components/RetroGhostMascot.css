@@ -12,7 +12,9 @@
   place-items: center;
   transform-origin: 50% 80%;
 }
-.arcade-mascot-stage .arcade-mascot-art { overflow: visible; }
+.arcade-mascot-stage .arcade-mascot-art {
+  overflow: visible;
+}
 .arcade-mascot-left-arm,
 .arcade-mascot-right-arm,
 .arcade-mascot-leg,
@@ -38,7 +40,9 @@
 }
 .arcade-mascot-left-arm,
 .arcade-mascot-right-arm,
-.arcade-mascot-leg { transform-origin: 50% 15%; }
+.arcade-mascot-leg {
+  transform-origin: 50% 15%;
+}
 .arcade-mascot-console,
 .arcade-mascot-discovery,
 .arcade-mascot-tv,
@@ -52,324 +56,1112 @@
 .arcade-mascot-pan,
 .arcade-mascot-magic-hat,
 .arcade-mascot-wand,
-.arcade-mascot-rabbit { opacity: 0; pointer-events: none; }
+.arcade-mascot-rabbit {
+  opacity: 0;
+  pointer-events: none;
+}
 
 /* GAMING — TV, headset, controller, intense match, victory and teardown. */
-.arcade-mascot-scene--gaming .arcade-mascot-stage { animation: mascot-gaming 16s ease-in-out both; }
-.arcade-mascot-scene--gaming .arcade-mascot-tv { animation: mascot-tv 16s ease-in-out both; }
-.arcade-mascot-scene--gaming .arcade-mascot-headset { animation: mascot-headset 16s ease-in-out both; }
-.arcade-mascot-scene--gaming .arcade-mascot-console { opacity: 1; animation: mascot-controller 16s ease-in-out both; }
-.arcade-mascot-scene--gaming .arcade-mascot-left-arm { animation: mascot-game-left 16s ease-in-out both; }
-.arcade-mascot-scene--gaming .arcade-mascot-right-arm { animation: mascot-game-right 16s ease-in-out both; }
-.arcade-mascot-scene--gaming .arcade-mascot-eyes-open { animation: mascot-game-eyes 16s ease-in-out both; }
-.arcade-mascot-scene--gaming .arcade-mascot-brows { animation: mascot-game-brows 16s ease-in-out both; }
-.arcade-mascot-scene--gaming .arcade-mascot-mouth-smile { animation: mascot-game-mouth 16s ease-in-out both; }
-.arcade-mascot-scene--gaming .arcade-mascot-mouth-focus { animation: mascot-game-focus-mouth 16s ease-in-out both; }
+.arcade-mascot-scene--gaming .arcade-mascot-stage {
+  animation: mascot-gaming 16s ease-in-out both;
+}
+.arcade-mascot-scene--gaming .arcade-mascot-tv {
+  animation: mascot-tv 16s ease-in-out both;
+}
+.arcade-mascot-scene--gaming .arcade-mascot-headset {
+  animation: mascot-headset 16s ease-in-out both;
+}
+.arcade-mascot-scene--gaming .arcade-mascot-console {
+  opacity: 1;
+  animation: mascot-controller 16s ease-in-out both;
+}
+.arcade-mascot-scene--gaming .arcade-mascot-left-arm {
+  animation: mascot-game-left 16s ease-in-out both;
+}
+.arcade-mascot-scene--gaming .arcade-mascot-right-arm {
+  animation: mascot-game-right 16s ease-in-out both;
+}
+.arcade-mascot-scene--gaming .arcade-mascot-eyes-open {
+  animation: mascot-game-eyes 16s ease-in-out both;
+}
+.arcade-mascot-scene--gaming .arcade-mascot-brows {
+  animation: mascot-game-brows 16s ease-in-out both;
+}
+.arcade-mascot-scene--gaming .arcade-mascot-mouth-smile {
+  animation: mascot-game-mouth 16s ease-in-out both;
+}
+.arcade-mascot-scene--gaming .arcade-mascot-mouth-focus {
+  animation: mascot-game-focus-mouth 16s ease-in-out both;
+}
 
 /* PROMENADE — a firefly leads a zig-zag chase around the viewport. */
-.arcade-mascot-scene--promenade .arcade-mascot-stage { animation: mascot-promenade 16s ease-in-out both; }
-.arcade-mascot-scene--promenade .arcade-mascot-firefly { opacity: 1; animation: mascot-firefly 16s ease-in-out both; }
-.arcade-mascot-scene--promenade .arcade-mascot-left-arm { animation: mascot-promenade-arm 16s ease-in-out both; }
-.arcade-mascot-scene--promenade .arcade-mascot-right-arm { animation: mascot-promenade-arm 16s ease-in-out both reverse; }
-.arcade-mascot-scene--promenade .arcade-mascot-leg-left { animation: mascot-promenade-leg 16s ease-in-out both; }
-.arcade-mascot-scene--promenade .arcade-mascot-leg-right { animation: mascot-promenade-leg 16s ease-in-out both reverse; }
-.arcade-mascot-scene--promenade .arcade-mascot-eyes-open { animation: mascot-follow-eyes 16s ease-in-out both; }
+.arcade-mascot-scene--promenade .arcade-mascot-stage {
+  animation: mascot-promenade 16s ease-in-out both;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-firefly {
+  opacity: 1;
+  animation: mascot-firefly 16s ease-in-out both;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-left-arm {
+  animation: mascot-promenade-arm 16s ease-in-out both;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-right-arm {
+  animation: mascot-promenade-arm 16s ease-in-out both reverse;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-leg-left {
+  animation: mascot-promenade-leg 16s ease-in-out both;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-leg-right {
+  animation: mascot-promenade-leg 16s ease-in-out both reverse;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-eyes-open {
+  animation: mascot-follow-eyes 16s ease-in-out both;
+}
 
 /* GLITCH — controlled distortion; the last section restores the exact shell. */
-.arcade-mascot-scene--glitch .arcade-mascot-stage { animation: mascot-glitch-stage 14s steps(1, end) both; }
-.arcade-mascot-scene--glitch .arcade-mascot-art { animation: mascot-glitch-filter 14s steps(1, end) both; }
-.arcade-mascot-scene--glitch .arcade-mascot-left-arm { animation: mascot-glitch-arm 14s steps(1, end) both; }
-.arcade-mascot-scene--glitch .arcade-mascot-right-arm { animation: mascot-glitch-arm 14s steps(1, end) both reverse; }
-.arcade-mascot-scene--glitch .arcade-mascot-eyes-open { animation: mascot-glitch-eyes 14s steps(1, end) both; }
-.arcade-mascot-scene--glitch .arcade-mascot-effect { opacity: 1; animation: mascot-glitch-noise 14s steps(1, end) both; }
+.arcade-mascot-scene--glitch .arcade-mascot-stage {
+  animation: mascot-glitch-stage 14s steps(1, end) both;
+}
+.arcade-mascot-scene--glitch .arcade-mascot-art {
+  animation: mascot-glitch-filter 14s steps(1, end) both;
+}
+.arcade-mascot-scene--glitch .arcade-mascot-left-arm {
+  animation: mascot-glitch-arm 14s steps(1, end) both;
+}
+.arcade-mascot-scene--glitch .arcade-mascot-right-arm {
+  animation: mascot-glitch-arm 14s steps(1, end) both reverse;
+}
+.arcade-mascot-scene--glitch .arcade-mascot-eyes-open {
+  animation: mascot-glitch-eyes 14s steps(1, end) both;
+}
+.arcade-mascot-scene--glitch .arcade-mascot-effect {
+  opacity: 1;
+  animation: mascot-glitch-noise 14s steps(1, end) both;
+}
 
 /* SLEEP — pajamas, bed, dream, tumble, wake-up and dressing. */
-.arcade-mascot-scene--sleep .arcade-mascot-stage { animation: mascot-sleep 18s ease-in-out both; }
-.arcade-mascot-scene--sleep .arcade-mascot-pajamas { animation: mascot-pajamas 18s ease-in-out both; }
-.arcade-mascot-scene--sleep .arcade-mascot-bed { animation: mascot-bed 18s ease-in-out both; }
-.arcade-mascot-scene--sleep .arcade-mascot-eyes-open { animation: mascot-sleep-eyes 18s ease-in-out both; }
-.arcade-mascot-scene--sleep .arcade-mascot-aura { animation: mascot-dream-glow 2.4s ease-in-out infinite; }
+.arcade-mascot-scene--sleep .arcade-mascot-stage {
+  animation: mascot-sleep 18s ease-in-out both;
+}
+.arcade-mascot-scene--sleep .arcade-mascot-pajamas {
+  animation: mascot-pajamas 18s ease-in-out both;
+}
+.arcade-mascot-scene--sleep .arcade-mascot-bed {
+  animation: mascot-bed 18s ease-in-out both;
+}
+.arcade-mascot-scene--sleep .arcade-mascot-eyes-open {
+  animation: mascot-sleep-eyes 18s ease-in-out both;
+}
+.arcade-mascot-scene--sleep .arcade-mascot-aura {
+  animation: mascot-dream-glow 2.4s ease-in-out infinite;
+}
 
 /* ARCHAEOLOGIST — map, search, dig up a cartridge and return. */
-.arcade-mascot-scene--archaeologist .arcade-mascot-stage { animation: mascot-archaeologist 16s ease-in-out both; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-relic { opacity: 1; animation: mascot-relic 16s ease-in-out both; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-left-arm { animation: mascot-dig-arm 16s ease-in-out both; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-right-arm { animation: mascot-dig-arm 16s ease-in-out both reverse; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-eyes-open { animation: mascot-discover-eyes 16s ease-in-out both; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-discovery { animation: mascot-discovery 16s ease-in-out both; }
+.arcade-mascot-scene--archaeologist .arcade-mascot-stage {
+  animation: mascot-archaeologist 16s ease-in-out both;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-relic {
+  opacity: 1;
+  animation: mascot-relic 16s ease-in-out both;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-left-arm {
+  animation: mascot-dig-arm 16s ease-in-out both;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-right-arm {
+  animation: mascot-dig-arm 16s ease-in-out both reverse;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-eyes-open {
+  animation: mascot-discover-eyes 16s ease-in-out both;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-discovery {
+  animation: mascot-discovery 16s ease-in-out both;
+}
 
 /* DANCE — rhythm, increasingly bold moves, recovery and a final bow. */
-.arcade-mascot-scene--dance .arcade-mascot-stage { animation: mascot-dance 14s ease-in-out both; }
-.arcade-mascot-scene--dance .arcade-mascot-left-arm { animation: mascot-dance-arm-left 14s ease-in-out both; }
-.arcade-mascot-scene--dance .arcade-mascot-right-arm { animation: mascot-dance-arm-right 14s ease-in-out both; }
-.arcade-mascot-scene--dance .arcade-mascot-leg-left { animation: mascot-dance-leg 14s ease-in-out both; }
-.arcade-mascot-scene--dance .arcade-mascot-leg-right { animation: mascot-dance-leg 14s ease-in-out both reverse; }
-.arcade-mascot-scene--dance .arcade-mascot-disco { opacity: 1; animation: mascot-disco 14s ease-in-out both; }
-.arcade-mascot-scene--dance .arcade-mascot-cheeks { opacity: 1; animation: mascot-blush 14s ease-in-out both; }
-.arcade-mascot-scene--dance .arcade-mascot-eyes-open { animation: mascot-dance-eyes 14s ease-in-out both; }
+.arcade-mascot-scene--dance .arcade-mascot-stage {
+  animation: mascot-dance 14s ease-in-out both;
+}
+.arcade-mascot-scene--dance .arcade-mascot-left-arm {
+  animation: mascot-dance-arm-left 14s ease-in-out both;
+}
+.arcade-mascot-scene--dance .arcade-mascot-right-arm {
+  animation: mascot-dance-arm-right 14s ease-in-out both;
+}
+.arcade-mascot-scene--dance .arcade-mascot-leg-left {
+  animation: mascot-dance-leg 14s ease-in-out both;
+}
+.arcade-mascot-scene--dance .arcade-mascot-leg-right {
+  animation: mascot-dance-leg 14s ease-in-out both reverse;
+}
+.arcade-mascot-scene--dance .arcade-mascot-disco {
+  opacity: 1;
+  animation: mascot-disco 14s ease-in-out both;
+}
+.arcade-mascot-scene--dance .arcade-mascot-cheeks {
+  opacity: 1;
+  animation: mascot-blush 14s ease-in-out both;
+}
+.arcade-mascot-scene--dance .arcade-mascot-eyes-open {
+  animation: mascot-dance-eyes 14s ease-in-out both;
+}
 
 /* Shared facial defaults and scene-specific acting. */
-.arcade-mascot-brows { fill: none; stroke: #a5f3fc; stroke-width: 2.8; stroke-linecap: round; opacity: .9; }
-.arcade-mascot-cheeks { fill: #fb7185; opacity: 0; filter: drop-shadow(0 0 4px #fb7185); }
-.arcade-mascot-mouth { fill: none; stroke: #38e8e0; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.arcade-mascot-mouth-open { fill: #38e8e0; fill-opacity: .2; opacity: 0; }
+.arcade-mascot-brows {
+  fill: none;
+  stroke: #a5f3fc;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+.arcade-mascot-cheeks {
+  fill: #fb7185;
+  opacity: 0;
+  filter: drop-shadow(0 0 4px #fb7185);
+}
+.arcade-mascot-mouth {
+  fill: none;
+  stroke: #38e8e0;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.arcade-mascot-mouth-open {
+  fill: #38e8e0;
+  fill-opacity: 0.2;
+  opacity: 0;
+}
 .arcade-mascot-eyes-happy,
 .arcade-mascot-eyes-sleep,
 .arcade-mascot-eyes-surprised,
 .arcade-mascot-mouth-focus,
-.arcade-mascot-mouth-sleep { opacity: 0; }
-.arcade-mascot-mouth-smile { opacity: 1; }
+.arcade-mascot-mouth-sleep {
+  opacity: 0;
+}
+.arcade-mascot-mouth-smile {
+  opacity: 1;
+}
 .arcade-mascot-eyes-happy,
 .arcade-mascot-eyes-sleep,
-.arcade-mascot-eyes-surprised { fill: none; stroke: #65f0a8; stroke-width: 4; stroke-linecap: round; }
+.arcade-mascot-eyes-surprised {
+  fill: none;
+  stroke: #65f0a8;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
 .arcade-mascot-scene--gaming .arcade-mascot-mouth-smile,
-.arcade-mascot-scene--gaming .arcade-mascot-mouth-focus { opacity: 0; }
+.arcade-mascot-scene--gaming .arcade-mascot-mouth-focus {
+  opacity: 0;
+}
 .arcade-mascot-scene--gaming .arcade-mascot-eyes-surprised,
-.arcade-mascot-scene--gaming .arcade-mascot-mouth-open { animation: mascot-game-surprise 16s ease-in-out both; }
-.arcade-mascot-scene--promenade .arcade-mascot-eyes-open { animation: mascot-follow-eyes 16s ease-in-out both; }
-.arcade-mascot-scene--glitch .arcade-mascot-eyes-surprised { animation: mascot-glitch-eyes 14s steps(1, end) both; }
+.arcade-mascot-scene--gaming .arcade-mascot-mouth-open {
+  animation: mascot-game-surprise 16s ease-in-out both;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-eyes-open {
+  animation: mascot-follow-eyes 16s ease-in-out both;
+}
+.arcade-mascot-scene--glitch .arcade-mascot-eyes-surprised {
+  animation: mascot-glitch-eyes 14s steps(1, end) both;
+}
 .arcade-mascot-scene--sleep .arcade-mascot-eyes-sleep,
-.arcade-mascot-scene--sleep .arcade-mascot-mouth-sleep { animation: mascot-sleep-face 18s ease-in-out both; }
-.arcade-mascot-scene--sleep .arcade-mascot-mouth-smile { animation: mascot-sleep-smile 18s ease-in-out both; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-eyes-surprised { animation: mascot-discover-eyes 16s ease-in-out both; }
-.arcade-mascot-scene--dance .arcade-mascot-eyes-happy { animation: mascot-dance-face 14s ease-in-out both; }
+.arcade-mascot-scene--sleep .arcade-mascot-mouth-sleep {
+  animation: mascot-sleep-face 18s ease-in-out both;
+}
+.arcade-mascot-scene--sleep .arcade-mascot-mouth-smile {
+  animation: mascot-sleep-smile 18s ease-in-out both;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-eyes-surprised {
+  animation: mascot-discover-eyes 16s ease-in-out both;
+}
+.arcade-mascot-scene--dance .arcade-mascot-eyes-happy {
+  animation: mascot-dance-face 14s ease-in-out both;
+}
 
 @keyframes mascot-gaming {
-  0%, 8%, 100% { translate: 0 0; rotate: 0deg; scale: 1; }
-  16% { translate: 8px 0; rotate: 0deg; scale: 1; }
-  25%, 72% { translate: 0 6px; rotate: 0deg; scale: .985; }
-  34%, 46%, 58% { translate: -3px 2px; rotate: -3deg; scale: 1; }
-  40%, 52%, 65% { translate: 4px 1px; rotate: 3deg; scale: .99; }
-  82% { translate: 0 -7px; rotate: 0deg; scale: 1.03; }
-  90% { translate: 0 0; rotate: 0deg; scale: 1; }
+  0%,
+  8%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  16% {
+    translate: 8px 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  25%,
+  72% {
+    translate: 0 6px;
+    rotate: 0deg;
+    scale: 0.985;
+  }
+  34%,
+  46%,
+  58% {
+    translate: -3px 2px;
+    rotate: -3deg;
+    scale: 1;
+  }
+  40%,
+  52%,
+  65% {
+    translate: 4px 1px;
+    rotate: 3deg;
+    scale: 0.99;
+  }
+  82% {
+    translate: 0 -7px;
+    rotate: 0deg;
+    scale: 1.03;
+  }
+  90% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
 }
 @keyframes mascot-tv {
-  0%, 7%, 88%, 100% { opacity: 0; transform: translateX(-45px) scale(.7); }
-  16%, 80% { opacity: 1; transform: translateX(0) scale(1); }
+  0%,
+  7%,
+  88%,
+  100% {
+    opacity: 0;
+    transform: translateX(-45px) scale(0.7);
+  }
+  16%,
+  80% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
 }
 @keyframes mascot-headset {
-  0%, 19%, 76%, 100% { opacity: 0; transform: translateY(-45px) scale(.7); }
-  27%, 68% { opacity: 1; transform: translateY(0) scale(1); }
+  0%,
+  19%,
+  76%,
+  100% {
+    opacity: 0;
+    transform: translateY(-45px) scale(0.7);
+  }
+  27%,
+  68% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 @keyframes mascot-controller {
-  0%, 13%, 86%, 100% { opacity: 0; transform: translateY(18px) scale(.65); }
-  22%, 78% { opacity: 1; transform: translateY(0) scale(1); }
+  0%,
+  13%,
+  86%,
+  100% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.65);
+  }
+  22%,
+  78% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 @keyframes mascot-game-left {
-  0%, 18%, 82%, 100% { rotate: 0deg; }
-  28%, 42%, 56%, 70% { rotate: -28deg; }
-  35%, 49%, 63%, 76% { rotate: 24deg; }
+  0%,
+  18%,
+  82%,
+  100% {
+    rotate: 0deg;
+  }
+  28%,
+  42%,
+  56%,
+  70% {
+    rotate: -28deg;
+  }
+  35%,
+  49%,
+  63%,
+  76% {
+    rotate: 24deg;
+  }
 }
 @keyframes mascot-game-right {
-  0%, 18%, 82%, 100% { rotate: 0deg; }
-  28%, 42%, 56%, 70% { rotate: 30deg; }
-  35%, 49%, 63%, 76% { rotate: -25deg; }
+  0%,
+  18%,
+  82%,
+  100% {
+    rotate: 0deg;
+  }
+  28%,
+  42%,
+  56%,
+  70% {
+    rotate: 30deg;
+  }
+  35%,
+  49%,
+  63%,
+  76% {
+    rotate: -25deg;
+  }
 }
 @keyframes mascot-game-eyes {
-  0%, 18%, 84%, 100% { transform: scaleY(1); }
-  28%, 44%, 59%, 72% { transform: translateY(3px) scaleY(.65); }
-  36%, 52%, 66% { transform: translateY(-1px) scaleY(1.15); }
+  0%,
+  18%,
+  84%,
+  100% {
+    transform: scaleY(1);
+  }
+  28%,
+  44%,
+  59%,
+  72% {
+    transform: translateY(3px) scaleY(0.65);
+  }
+  36%,
+  52%,
+  66% {
+    transform: translateY(-1px) scaleY(1.15);
+  }
 }
 @keyframes mascot-game-brows {
-  0%, 18%, 84%, 100% { transform: translateY(0); }
-  28%, 70% { transform: translateY(4px); }
-  36%, 52%, 66% { transform: translateY(-4px); }
+  0%,
+  18%,
+  84%,
+  100% {
+    transform: translateY(0);
+  }
+  28%,
+  70% {
+    transform: translateY(4px);
+  }
+  36%,
+  52%,
+  66% {
+    transform: translateY(-4px);
+  }
 }
-@keyframes mascot-game-mouth { 0%, 18%, 84%, 100% { opacity: 1; } 28%, 78% { opacity: 0; } }
-@keyframes mascot-game-focus-mouth { 0%, 18%, 84%, 100% { opacity: 0; } 28%, 78% { opacity: 1; } }
-@keyframes mascot-game-surprise { 0%, 46%, 56%, 100% { opacity: 0; } 50%, 53% { opacity: 1; } }
+@keyframes mascot-game-mouth {
+  0%,
+  18%,
+  84%,
+  100% {
+    opacity: 1;
+  }
+  28%,
+  78% {
+    opacity: 0;
+  }
+}
+@keyframes mascot-game-focus-mouth {
+  0%,
+  18%,
+  84%,
+  100% {
+    opacity: 0;
+  }
+  28%,
+  78% {
+    opacity: 1;
+  }
+}
+@keyframes mascot-game-surprise {
+  0%,
+  46%,
+  56%,
+  100% {
+    opacity: 0;
+  }
+  50%,
+  53% {
+    opacity: 1;
+  }
+}
 
 @keyframes mascot-promenade {
-  0%, 100% { translate: 0 0; rotate: 0deg; scale: 1; }
-  8% { translate: -5px 0; rotate: -5deg; }
-  22% { translate: -38px -5px; rotate: -8deg; }
-  34% { translate: -45px 0; rotate: 7deg; }
-  48% { translate: 36px -12px; rotate: 9deg; }
-  62% { translate: 52px 0; rotate: -8deg; }
-  74% { translate: 16px -5px; rotate: 5deg; }
-  84% { translate: 5px 8px; rotate: 0deg; scale: .96; }
-  92% { translate: 0 0; rotate: 0deg; scale: 1; }
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  8% {
+    translate: -5px 0;
+    rotate: -5deg;
+  }
+  22% {
+    translate: -38px -5px;
+    rotate: -8deg;
+  }
+  34% {
+    translate: -45px 0;
+    rotate: 7deg;
+  }
+  48% {
+    translate: 36px -12px;
+    rotate: 9deg;
+  }
+  62% {
+    translate: 52px 0;
+    rotate: -8deg;
+  }
+  74% {
+    translate: 16px -5px;
+    rotate: 5deg;
+  }
+  84% {
+    translate: 5px 8px;
+    rotate: 0deg;
+    scale: 0.96;
+  }
+  92% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
 }
 @keyframes mascot-firefly {
-  0%, 100% { opacity: 0; transform: translate(0, 0) scale(.4); }
-  8% { opacity: 1; transform: translate(18px, -20px) scale(1); }
-  23% { transform: translate(-45px, -28px) scale(1.1); }
-  38% { transform: translate(22px, -65px) scale(.85); }
-  52% { transform: translate(82px, -25px) scale(1.2); }
-  68% { transform: translate(-35px, -55px) scale(.9); }
-  82% { opacity: 1; transform: translate(0, -10px) scale(.8); }
-  92% { opacity: 0; transform: translate(0, 0) scale(.3); }
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  8% {
+    opacity: 1;
+    transform: translate(18px, -20px) scale(1);
+  }
+  23% {
+    transform: translate(-45px, -28px) scale(1.1);
+  }
+  38% {
+    transform: translate(22px, -65px) scale(0.85);
+  }
+  52% {
+    transform: translate(82px, -25px) scale(1.2);
+  }
+  68% {
+    transform: translate(-35px, -55px) scale(0.9);
+  }
+  82% {
+    opacity: 1;
+    transform: translate(0, -10px) scale(0.8);
+  }
+  92% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
 }
 @keyframes mascot-promenade-arm {
-  0%, 8%, 84%, 92%, 100% { rotate: 0deg; }
-  20%, 48%, 68% { rotate: -28deg; }
-  34%, 60%, 76% { rotate: 28deg; }
+  0%,
+  8%,
+  84%,
+  92%,
+  100% {
+    rotate: 0deg;
+  }
+  20%,
+  48%,
+  68% {
+    rotate: -28deg;
+  }
+  34%,
+  60%,
+  76% {
+    rotate: 28deg;
+  }
 }
 @keyframes mascot-promenade-leg {
-  0%, 8%, 84%, 92%, 100% { rotate: 0deg; }
-  20%, 48%, 68% { rotate: -16deg; }
-  34%, 60%, 76% { rotate: 16deg; }
+  0%,
+  8%,
+  84%,
+  92%,
+  100% {
+    rotate: 0deg;
+  }
+  20%,
+  48%,
+  68% {
+    rotate: -16deg;
+  }
+  34%,
+  60%,
+  76% {
+    rotate: 16deg;
+  }
 }
 @keyframes mascot-follow-eyes {
-  0%, 100% { transform: translateX(0); }
-  20%, 30% { transform: translateX(-4px); }
-  45%, 60% { transform: translateX(5px); }
-  75% { transform: translateY(-2px); }
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  30% {
+    transform: translateX(-4px);
+  }
+  45%,
+  60% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateY(-2px);
+  }
 }
 
 @keyframes mascot-glitch-stage {
-  0%, 8%, 100% { translate: 0 0; rotate: 0deg; scale: 1; }
-  12% { translate: -24px 2px; rotate: -9deg; }
-  18% { translate: -28px 15px; rotate: 72deg; scale: .92; }
-  24% { translate: -22px -2px; rotate: -8deg; scale: 1.08; }
-  29% { translate: 18px 4px; rotate: 12deg; scale: 1; }
-  34% { translate: -15px -5px; rotate: -12deg; scale: 1.2; }
-  40% { translate: 22px 0; rotate: 8deg; scale: .78; }
-  47% { translate: -27px 8px; rotate: -16deg; scale: 1.12; }
-  54% { translate: 38px -2px; rotate: 10deg; scale: .9; }
-  62% { translate: 52px 0; rotate: 5deg; scale: 1; }
-  70% { translate: 54px 15px; rotate: 82deg; }
-  76% { translate: 20px -4px; rotate: -7deg; scale: .94; }
-  84% { translate: 5px -2px; rotate: 3deg; scale: 1.02; }
-  92% { translate: 0 0; rotate: 0deg; scale: 1; }
+  0%,
+  8%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  12% {
+    translate: -24px 2px;
+    rotate: -9deg;
+  }
+  18% {
+    translate: -28px 15px;
+    rotate: 72deg;
+    scale: 0.92;
+  }
+  24% {
+    translate: -22px -2px;
+    rotate: -8deg;
+    scale: 1.08;
+  }
+  29% {
+    translate: 18px 4px;
+    rotate: 12deg;
+    scale: 1;
+  }
+  34% {
+    translate: -15px -5px;
+    rotate: -12deg;
+    scale: 1.2;
+  }
+  40% {
+    translate: 22px 0;
+    rotate: 8deg;
+    scale: 0.78;
+  }
+  47% {
+    translate: -27px 8px;
+    rotate: -16deg;
+    scale: 1.12;
+  }
+  54% {
+    translate: 38px -2px;
+    rotate: 10deg;
+    scale: 0.9;
+  }
+  62% {
+    translate: 52px 0;
+    rotate: 5deg;
+    scale: 1;
+  }
+  70% {
+    translate: 54px 15px;
+    rotate: 82deg;
+  }
+  76% {
+    translate: 20px -4px;
+    rotate: -7deg;
+    scale: 0.94;
+  }
+  84% {
+    translate: 5px -2px;
+    rotate: 3deg;
+    scale: 1.02;
+  }
+  92% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
 }
 @keyframes mascot-glitch-filter {
-  0%, 9%, 100% { filter: none; }
-  12%, 20%, 34%, 47%, 54%, 62% { filter: hue-rotate(110deg) saturate(2.4) drop-shadow(4px 0 #fb7185) drop-shadow(-4px 0 #38e8e0); }
-  16%, 25%, 40%, 58% { filter: invert(.8) hue-rotate(220deg) contrast(1.8); }
-  70%, 76% { filter: hue-rotate(80deg) saturate(2); }
-  84%, 92% { filter: none; }
+  0%,
+  9%,
+  100% {
+    filter: none;
+  }
+  12%,
+  20%,
+  34%,
+  47%,
+  54%,
+  62% {
+    filter: hue-rotate(110deg) saturate(2.4) drop-shadow(4px 0 #fb7185) drop-shadow(-4px 0 #38e8e0);
+  }
+  16%,
+  25%,
+  40%,
+  58% {
+    filter: invert(0.8) hue-rotate(220deg) contrast(1.8);
+  }
+  70%,
+  76% {
+    filter: hue-rotate(80deg) saturate(2);
+  }
+  84%,
+  92% {
+    filter: none;
+  }
 }
 @keyframes mascot-glitch-arm {
-  0%, 8%, 100% { rotate: 0deg; }
-  18%, 40%, 62% { rotate: 85deg; }
-  24%, 47%, 70% { rotate: -70deg; }
-  84%, 92% { rotate: 0deg; }
+  0%,
+  8%,
+  100% {
+    rotate: 0deg;
+  }
+  18%,
+  40%,
+  62% {
+    rotate: 85deg;
+  }
+  24%,
+  47%,
+  70% {
+    rotate: -70deg;
+  }
+  84%,
+  92% {
+    rotate: 0deg;
+  }
 }
 @keyframes mascot-glitch-eyes {
-  0%, 100% { transform: scaleY(1); }
-  18%, 40%, 62% { transform: scaleY(.15); }
-  24%, 47%, 70% { transform: scaleY(1.6); }
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  18%,
+  40%,
+  62% {
+    transform: scaleY(0.15);
+  }
+  24%,
+  47%,
+  70% {
+    transform: scaleY(1.6);
+  }
 }
 @keyframes mascot-glitch-noise {
-  0%, 9%, 84%, 100% { opacity: 0; }
-  12%, 76% { opacity: .9; }
+  0%,
+  9%,
+  84%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  76% {
+    opacity: 0.9;
+  }
 }
 
 @keyframes mascot-sleep {
-  0%, 100% { translate: 0 0; rotate: 0deg; scale: 1; }
-  8%, 16% { translate: 0 4px; rotate: 2deg; }
-  24% { translate: 0 0; rotate: 0deg; }
-  34%, 57% { translate: 0 12px; rotate: 0deg; scale: .96; }
-  64% { translate: 0 20px; rotate: 28deg; scale: .94; }
-  69% { translate: 10px 24px; rotate: 88deg; scale: .9; }
-  75% { translate: 0 5px; rotate: -7deg; scale: 1; }
-  84% { translate: 0 0; rotate: 0deg; scale: 1; }
-  91% { translate: 0 3px; rotate: 0deg; }
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  8%,
+  16% {
+    translate: 0 4px;
+    rotate: 2deg;
+  }
+  24% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  34%,
+  57% {
+    translate: 0 12px;
+    rotate: 0deg;
+    scale: 0.96;
+  }
+  64% {
+    translate: 0 20px;
+    rotate: 28deg;
+    scale: 0.94;
+  }
+  69% {
+    translate: 10px 24px;
+    rotate: 88deg;
+    scale: 0.9;
+  }
+  75% {
+    translate: 0 5px;
+    rotate: -7deg;
+    scale: 1;
+  }
+  84% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  91% {
+    translate: 0 3px;
+    rotate: 0deg;
+  }
 }
 @keyframes mascot-pajamas {
-  0%, 19%, 77%, 100% { opacity: 0; transform: scale(.7); }
-  27%, 70% { opacity: 1; transform: scale(1); }
+  0%,
+  19%,
+  77%,
+  100% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  27%,
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 @keyframes mascot-bed {
-  0%, 25%, 72%, 100% { opacity: 0; transform: translateX(65px) scale(.8); }
-  34%, 67% { opacity: 1; transform: translateX(0) scale(1); }
+  0%,
+  25%,
+  72%,
+  100% {
+    opacity: 0;
+    transform: translateX(65px) scale(0.8);
+  }
+  34%,
+  67% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
 }
 @keyframes mascot-sleep-eyes {
-  0%, 22%, 70%, 100% { transform: scaleY(1); }
-  30%, 60% { transform: scaleY(.08); }
-  66% { transform: scaleY(1.8); }
+  0%,
+  22%,
+  70%,
+  100% {
+    transform: scaleY(1);
+  }
+  30%,
+  60% {
+    transform: scaleY(0.08);
+  }
+  66% {
+    transform: scaleY(1.8);
+  }
 }
 @keyframes mascot-sleep-face {
-  0%, 100% { opacity: 0; }
-  32%, 60% { opacity: 1; }
+  0%,
+  100% {
+    opacity: 0;
+  }
+  32%,
+  60% {
+    opacity: 1;
+  }
 }
-@keyframes mascot-sleep-smile { 0%, 28%, 68%, 100% { opacity: 1; } 34%, 64% { opacity: 0; } }
+@keyframes mascot-sleep-smile {
+  0%,
+  28%,
+  68%,
+  100% {
+    opacity: 1;
+  }
+  34%,
+  64% {
+    opacity: 0;
+  }
+}
 @keyframes mascot-dream-glow {
-  0%, 100% { opacity: .35; transform: scale(.94); }
-  50% { opacity: .85; transform: scale(1.08); }
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
 }
 
 @keyframes mascot-archaeologist {
-  0%, 100% { translate: 0 0; rotate: 0deg; scale: 1; }
-  10% { translate: -4px 0; rotate: -5deg; }
-  20%, 30% { translate: -18px 3px; rotate: -10deg; }
-  42% { translate: -22px 0; rotate: 0deg; }
-  54% { translate: -12px 8px; rotate: 10deg; scale: .96; }
-  64% { translate: -12px 0; rotate: 0deg; scale: 1; }
-  72% { translate: 0 -12px; rotate: 0deg; scale: 1.04; }
-  82% { translate: 0 0; rotate: 0deg; scale: 1; }
-  92% { translate: 0 0; rotate: 0deg; scale: 1; }
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  10% {
+    translate: -4px 0;
+    rotate: -5deg;
+  }
+  20%,
+  30% {
+    translate: -18px 3px;
+    rotate: -10deg;
+  }
+  42% {
+    translate: -22px 0;
+    rotate: 0deg;
+  }
+  54% {
+    translate: -12px 8px;
+    rotate: 10deg;
+    scale: 0.96;
+  }
+  64% {
+    translate: -12px 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  72% {
+    translate: 0 -12px;
+    rotate: 0deg;
+    scale: 1.04;
+  }
+  82% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  92% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
 }
 @keyframes mascot-relic {
-  0%, 48%, 100% { opacity: 0; transform: translateY(15px) scale(.4); }
-  58% { opacity: 1; transform: translateY(0) scale(1); }
-  72%, 84% { opacity: 1; transform: translateY(-15px) scale(1.15); }
-  92% { opacity: 0; transform: translateY(0) scale(.5); }
+  0%,
+  48%,
+  100% {
+    opacity: 0;
+    transform: translateY(15px) scale(0.4);
+  }
+  58% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  72%,
+  84% {
+    opacity: 1;
+    transform: translateY(-15px) scale(1.15);
+  }
+  92% {
+    opacity: 0;
+    transform: translateY(0) scale(0.5);
+  }
 }
 @keyframes mascot-dig-arm {
-  0%, 48%, 100% { rotate: 0deg; }
-  54%, 60%, 66% { rotate: -48deg; }
-  57%, 63%, 69% { rotate: 38deg; }
-  76% { rotate: 0deg; }
+  0%,
+  48%,
+  100% {
+    rotate: 0deg;
+  }
+  54%,
+  60%,
+  66% {
+    rotate: -48deg;
+  }
+  57%,
+  63%,
+  69% {
+    rotate: 38deg;
+  }
+  76% {
+    rotate: 0deg;
+  }
 }
 @keyframes mascot-discover-eyes {
-  0%, 50%, 100% { transform: scaleY(1); }
-  58%, 76% { transform: scaleY(1.55); }
+  0%,
+  50%,
+  100% {
+    transform: scaleY(1);
+  }
+  58%,
+  76% {
+    transform: scaleY(1.55);
+  }
 }
 @keyframes mascot-discovery {
-  0%, 48%, 100% { opacity: 0; transform: scale(.4); }
-  58%, 76% { opacity: 1; transform: scale(1.2); }
+  0%,
+  48%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  58%,
+  76% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
 }
 
 @keyframes mascot-dance {
-  0%, 100% { translate: 0 0; rotate: 0deg; scale: 1; }
-  8%, 16% { translate: 0 0; rotate: -4deg; }
-  24% { translate: -12px -8px; rotate: -12deg; scale: 1.02; }
-  32% { translate: 12px 0; rotate: 12deg; }
-  40% { translate: 0 -14px; rotate: 0deg; scale: 1.05; }
-  48% { translate: -15px 0; rotate: -16deg; }
-  56% { translate: 15px 0; rotate: 16deg; }
-  64% { translate: 0 -18px; rotate: 360deg; scale: 1.08; }
-  72% { translate: 0 0; rotate: 0deg; scale: 1; }
-  80% { translate: 0 8px; rotate: 8deg; scale: .97; }
-  90% { translate: 0 0; rotate: 0deg; scale: 1; }
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  8%,
+  16% {
+    translate: 0 0;
+    rotate: -4deg;
+  }
+  24% {
+    translate: -12px -8px;
+    rotate: -12deg;
+    scale: 1.02;
+  }
+  32% {
+    translate: 12px 0;
+    rotate: 12deg;
+  }
+  40% {
+    translate: 0 -14px;
+    rotate: 0deg;
+    scale: 1.05;
+  }
+  48% {
+    translate: -15px 0;
+    rotate: -16deg;
+  }
+  56% {
+    translate: 15px 0;
+    rotate: 16deg;
+  }
+  64% {
+    translate: 0 -18px;
+    rotate: 360deg;
+    scale: 1.08;
+  }
+  72% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  80% {
+    translate: 0 8px;
+    rotate: 8deg;
+    scale: 0.97;
+  }
+  90% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
 }
 @keyframes mascot-dance-arm-left {
-  0%, 100% { rotate: 0deg; }
-  20%, 40%, 60% { rotate: -65deg; }
-  30%, 50%, 70% { rotate: 55deg; }
-  82% { rotate: 0deg; }
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  20%,
+  40%,
+  60% {
+    rotate: -65deg;
+  }
+  30%,
+  50%,
+  70% {
+    rotate: 55deg;
+  }
+  82% {
+    rotate: 0deg;
+  }
 }
 @keyframes mascot-dance-arm-right {
-  0%, 100% { rotate: 0deg; }
-  20%, 40%, 60% { rotate: 65deg; }
-  30%, 50%, 70% { rotate: -55deg; }
-  82% { rotate: 0deg; }
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  20%,
+  40%,
+  60% {
+    rotate: 65deg;
+  }
+  30%,
+  50%,
+  70% {
+    rotate: -55deg;
+  }
+  82% {
+    rotate: 0deg;
+  }
 }
 @keyframes mascot-dance-leg {
-  0%, 100% { rotate: 0deg; }
-  24%, 48%, 64% { rotate: -24deg; }
-  36%, 56%, 72% { rotate: 24deg; }
-  84% { rotate: 0deg; }
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  24%,
+  48%,
+  64% {
+    rotate: -24deg;
+  }
+  36%,
+  56%,
+  72% {
+    rotate: 24deg;
+  }
+  84% {
+    rotate: 0deg;
+  }
 }
 @keyframes mascot-disco {
-  0%, 100% { opacity: 0; transform: translateY(-10px) scale(.4); }
-  18%, 72% { opacity: 1; transform: translateY(0) scale(1); }
-  88% { opacity: 0; transform: translateY(-10px) scale(.4); }
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.4);
+  }
+  18%,
+  72% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  88% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.4);
+  }
 }
-@keyframes mascot-blush { 0%, 100% { opacity: 0; } 30%, 70% { opacity: .85; } }
-@keyframes mascot-dance-eyes { 0%, 100% { transform: scaleY(1); } 25%, 70% { transform: scaleY(.2); } }
-@keyframes mascot-dance-face { 0%, 100% { opacity: 0; } 20%, 78% { opacity: 1; } }
+@keyframes mascot-blush {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  30%,
+  70% {
+    opacity: 0.85;
+  }
+}
+@keyframes mascot-dance-eyes {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  25%,
+  70% {
+    transform: scaleY(0.2);
+  }
+}
+@keyframes mascot-dance-face {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  20%,
+  78% {
+    opacity: 1;
+  }
+}
 
 /* Static/logo variants retain their original restrained appearance. */
 .arcade-mascot--logo .arcade-mascot-stage,
 .arcade-mascot--static .arcade-mascot-stage,
 .arcade-mascot--static .arcade-mascot-left-arm,
 .arcade-mascot--static .arcade-mascot-right-arm,
-.arcade-mascot--static .arcade-mascot-leg { animation: none !important; }
+.arcade-mascot--static .arcade-mascot-leg {
+  animation: none !important;
+}
 .arcade-mascot--logo .arcade-mascot-stage *,
-.arcade-mascot--static .arcade-mascot-stage * { animation: none !important; }
+.arcade-mascot--static .arcade-mascot-stage * {
+  animation: none !important;
+}
 .arcade-mascot--logo .arcade-mascot-console,
 .arcade-mascot--logo .arcade-mascot-discovery,
 .arcade-mascot--static .arcade-mascot-console,
@@ -386,7 +1178,9 @@
 .arcade-mascot--static .arcade-mascot-magic-hat,
 .arcade-mascot--static .arcade-mascot-wand,
 .arcade-mascot--static .arcade-mascot-rabbit,
-.arcade-mascot--static .arcade-mascot-effect { display: none; }
+.arcade-mascot--static .arcade-mascot-effect {
+  display: none;
+}
 .arcade-mascot--logo .arcade-mascot-brows,
 .arcade-mascot--logo .arcade-mascot-eyes-happy,
 .arcade-mascot--logo .arcade-mascot-eyes-sleep,
@@ -394,9 +1188,13 @@
 .arcade-mascot--logo .arcade-mascot-mouth-open,
 .arcade-mascot--logo .arcade-mascot-mouth-focus,
 .arcade-mascot--logo .arcade-mascot-mouth-sleep,
-.arcade-mascot--logo .arcade-mascot-cheeks { animation: none !important; }
+.arcade-mascot--logo .arcade-mascot-cheeks {
+  animation: none !important;
+}
 .arcade-mascot--logo .arcade-mascot-eyes-open,
-.arcade-mascot--logo .arcade-mascot-mouth-smile { opacity: 1; }
+.arcade-mascot--logo .arcade-mascot-mouth-smile {
+  opacity: 1;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .arcade-mascot-stage,
@@ -424,119 +1222,815 @@
   .arcade-mascot-pan,
   .arcade-mascot-magic-hat,
   .arcade-mascot-wand,
-  .arcade-mascot-rabbit { opacity: 0 !important; }
+  .arcade-mascot-rabbit {
+    opacity: 0 !important;
+  }
 }
 
 /* REWORKED STORIES — cooking disaster and clumsy magician. */
-.arcade-mascot-scene--sleep .arcade-mascot-stage { animation: mascot-chef-body 18s ease-in-out both; }
-.arcade-mascot-scene--sleep .arcade-mascot-chef-hat { animation: mascot-chef-hat 18s ease-in-out both; }
-.arcade-mascot-scene--sleep .arcade-mascot-pan { animation: mascot-chef-pan 18s ease-in-out both; }
-.arcade-mascot-scene--sleep .arcade-mascot-left-arm { animation: mascot-chef-arm-left 18s ease-in-out both; }
-.arcade-mascot-scene--sleep .arcade-mascot-right-arm { animation: mascot-chef-arm-right 18s ease-in-out both; }
-.arcade-mascot-scene--sleep .arcade-mascot-eyes-open { animation: mascot-chef-eyes 18s ease-in-out both; }
-.arcade-mascot-scene--sleep .arcade-mascot-eyes-surprised { animation: mascot-chef-surprise 18s ease-in-out both; }
-.arcade-mascot-scene--sleep .arcade-mascot-mouth-open { animation: mascot-chef-mouth 18s ease-in-out both; }
-.arcade-mascot-scene--sleep .arcade-mascot-brows { animation: mascot-chef-brows 18s ease-in-out both; }
-.arcade-mascot-scene--sleep .arcade-mascot-aura { animation: none; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-stage { animation: mascot-magician-body 18s ease-in-out both; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-magic-hat { animation: mascot-magic-hat 18s ease-in-out both; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-wand { animation: mascot-wand 18s ease-in-out both; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-rabbit { animation: mascot-rabbit 18s ease-in-out both; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-left-arm { animation: mascot-magic-arm-left 18s ease-in-out both; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-right-arm { animation: mascot-magic-arm-right 18s ease-in-out both; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-eyes-open { animation: mascot-magic-eyes 18s ease-in-out both; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-eyes-surprised { animation: mascot-magic-surprise 18s ease-in-out both; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-mouth-open { animation: mascot-magic-mouth 18s ease-in-out both; }
-.arcade-mascot-scene--archaeologist .arcade-mascot-brows { animation: mascot-magic-brows 18s ease-in-out both; }
+.arcade-mascot-scene--sleep .arcade-mascot-stage {
+  animation: mascot-chef-body 18s ease-in-out both;
+}
+.arcade-mascot-scene--sleep .arcade-mascot-chef-hat {
+  animation: mascot-chef-hat 18s ease-in-out both;
+}
+.arcade-mascot-scene--sleep .arcade-mascot-pan {
+  animation: mascot-chef-pan 18s ease-in-out both;
+}
+.arcade-mascot-scene--sleep .arcade-mascot-left-arm {
+  animation: mascot-chef-arm-left 18s ease-in-out both;
+}
+.arcade-mascot-scene--sleep .arcade-mascot-right-arm {
+  animation: mascot-chef-arm-right 18s ease-in-out both;
+}
+.arcade-mascot-scene--sleep .arcade-mascot-eyes-open {
+  animation: mascot-chef-eyes 18s ease-in-out both;
+}
+.arcade-mascot-scene--sleep .arcade-mascot-eyes-surprised {
+  animation: mascot-chef-surprise 18s ease-in-out both;
+}
+.arcade-mascot-scene--sleep .arcade-mascot-mouth-open {
+  animation: mascot-chef-mouth 18s ease-in-out both;
+}
+.arcade-mascot-scene--sleep .arcade-mascot-brows {
+  animation: mascot-chef-brows 18s ease-in-out both;
+}
+.arcade-mascot-scene--sleep .arcade-mascot-aura {
+  animation: none;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-stage {
+  animation: mascot-magician-body 18s ease-in-out both;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-magic-hat {
+  animation: mascot-magic-hat 18s ease-in-out both;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-wand {
+  animation: mascot-wand 18s ease-in-out both;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-rabbit {
+  animation: mascot-rabbit 18s ease-in-out both;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-left-arm {
+  animation: mascot-magic-arm-left 18s ease-in-out both;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-right-arm {
+  animation: mascot-magic-arm-right 18s ease-in-out both;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-eyes-open {
+  animation: mascot-magic-eyes 18s ease-in-out both;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-eyes-surprised {
+  animation: mascot-magic-surprise 18s ease-in-out both;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-mouth-open {
+  animation: mascot-magic-mouth 18s ease-in-out both;
+}
+.arcade-mascot-scene--archaeologist .arcade-mascot-brows {
+  animation: mascot-magic-brows 18s ease-in-out both;
+}
 
 /* Headset is deliberately smaller than the face frame, with clear ear cups. */
-.arcade-mascot-scene--gaming .arcade-mascot-headset { animation: mascot-headset-fitted 16s ease-in-out both; }
+.arcade-mascot-scene--gaming .arcade-mascot-headset {
+  animation: mascot-headset-fitted 16s ease-in-out both;
+}
 @keyframes mascot-headset-fitted {
-  0%, 19%, 76%, 100% { opacity: 0; transform: translateY(-30px) scale(.92); }
-  27%, 68% { opacity: 1; transform: translateY(0) scale(1); }
+  0%,
+  19%,
+  76%,
+  100% {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.92);
+  }
+  27%,
+  68% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* Promenade becomes a chase: both runner and firefly cross the viewport. */
-.arcade-mascot-scene--promenade .arcade-mascot-stage { animation: mascot-chase-stage 16s cubic-bezier(.45,0,.2,1) both; }
-.arcade-mascot-scene--promenade .arcade-mascot-firefly { animation: mascot-chase-firefly 16s ease-in-out both; }
-.arcade-mascot-scene--promenade .arcade-mascot-left-arm { animation: mascot-chase-arms 16s ease-in-out both; }
-.arcade-mascot-scene--promenade .arcade-mascot-right-arm { animation: mascot-chase-arms 16s ease-in-out both reverse; }
-.arcade-mascot-scene--promenade .arcade-mascot-leg-left { animation: mascot-chase-legs 16s ease-in-out both; }
-.arcade-mascot-scene--promenade .arcade-mascot-leg-right { animation: mascot-chase-legs 16s ease-in-out both reverse; }
-.arcade-mascot-scene--promenade .arcade-mascot-eyes-open { animation: mascot-chase-eyes 16s ease-in-out both; }
-.arcade-mascot-scene--promenade .arcade-mascot-eyes-surprised { animation: mascot-chase-surprise 16s ease-in-out both; }
-.arcade-mascot-scene--promenade .arcade-mascot-mouth-open { animation: mascot-chase-mouth 16s ease-in-out both; }
-.arcade-mascot-scene--promenade .arcade-mascot-brows { animation: mascot-chase-brows 16s ease-in-out both; }
+.arcade-mascot-scene--promenade .arcade-mascot-stage {
+  animation: mascot-chase-stage 16s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-firefly {
+  animation: mascot-chase-firefly 16s ease-in-out both;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-left-arm {
+  animation: mascot-chase-arms 16s ease-in-out both;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-right-arm {
+  animation: mascot-chase-arms 16s ease-in-out both reverse;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-leg-left {
+  animation: mascot-chase-legs 16s ease-in-out both;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-leg-right {
+  animation: mascot-chase-legs 16s ease-in-out both reverse;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-eyes-open {
+  animation: mascot-chase-eyes 16s ease-in-out both;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-eyes-surprised {
+  animation: mascot-chase-surprise 16s ease-in-out both;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-mouth-open {
+  animation: mascot-chase-mouth 16s ease-in-out both;
+}
+.arcade-mascot-scene--promenade .arcade-mascot-brows {
+  animation: mascot-chase-brows 16s ease-in-out both;
+}
 
 /* Glitch now plays a readable sequence of panic, confusion and reboot. */
-.arcade-mascot-scene--glitch .arcade-mascot-eyes-open { animation: mascot-glitch-eyes-open 14s steps(1,end) both; }
-.arcade-mascot-scene--glitch .arcade-mascot-eyes-happy { animation: mascot-glitch-happy 14s steps(1,end) both; }
-.arcade-mascot-scene--glitch .arcade-mascot-eyes-surprised { animation: mascot-glitch-face-surprise 14s steps(1,end) both; }
-.arcade-mascot-scene--glitch .arcade-mascot-mouth-smile { animation: mascot-glitch-smile 14s steps(1,end) both; }
-.arcade-mascot-scene--glitch .arcade-mascot-mouth-open { animation: mascot-glitch-mouth 14s steps(1,end) both; }
-.arcade-mascot-scene--glitch .arcade-mascot-brows { animation: mascot-glitch-brows 14s steps(1,end) both; }
-.arcade-mascot-scene--glitch .arcade-mascot-cheeks { animation: mascot-glitch-cheeks 14s steps(1,end) both; }
+.arcade-mascot-scene--glitch .arcade-mascot-eyes-open {
+  animation: mascot-glitch-eyes-open 14s steps(1, end) both;
+}
+.arcade-mascot-scene--glitch .arcade-mascot-eyes-happy {
+  animation: mascot-glitch-happy 14s steps(1, end) both;
+}
+.arcade-mascot-scene--glitch .arcade-mascot-eyes-surprised {
+  animation: mascot-glitch-face-surprise 14s steps(1, end) both;
+}
+.arcade-mascot-scene--glitch .arcade-mascot-mouth-smile {
+  animation: mascot-glitch-smile 14s steps(1, end) both;
+}
+.arcade-mascot-scene--glitch .arcade-mascot-mouth-open {
+  animation: mascot-glitch-mouth 14s steps(1, end) both;
+}
+.arcade-mascot-scene--glitch .arcade-mascot-brows {
+  animation: mascot-glitch-brows 14s steps(1, end) both;
+}
+.arcade-mascot-scene--glitch .arcade-mascot-cheeks {
+  animation: mascot-glitch-cheeks 14s steps(1, end) both;
+}
 
 @keyframes mascot-chase-stage {
-  0%, 100% { translate: 0 0; rotate: 0deg; scale: 1; }
-  7% { translate: -12vw 3vh; rotate: -12deg; scale: .94; }
-  16% { translate: -34vw -18vh; rotate: -18deg; scale: .86; }
-  25% { translate: 30vw -28vh; rotate: 14deg; scale: .82; }
-  34% { translate: 39vw 15vh; rotate: 22deg; scale: .9; }
-  43% { translate: -38vw 27vh; rotate: -20deg; scale: .82; }
-  52% { translate: -18vw -30vh; rotate: -12deg; scale: .88; }
-  61% { translate: 36vw -12vh; rotate: 18deg; scale: .84; }
-  70% { translate: 22vw 28vh; rotate: 14deg; scale: .9; }
-  79% { translate: -30vw 17vh; rotate: -18deg; scale: .88; }
-  88% { translate: 8vw -8vh; rotate: 9deg; scale: .95; }
-  94% { translate: 0 0; rotate: 0deg; scale: 1; }
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  7% {
+    translate: -12vw 3vh;
+    rotate: -12deg;
+    scale: 0.94;
+  }
+  16% {
+    translate: -34vw -18vh;
+    rotate: -18deg;
+    scale: 0.86;
+  }
+  25% {
+    translate: 30vw -28vh;
+    rotate: 14deg;
+    scale: 0.82;
+  }
+  34% {
+    translate: 39vw 15vh;
+    rotate: 22deg;
+    scale: 0.9;
+  }
+  43% {
+    translate: -38vw 27vh;
+    rotate: -20deg;
+    scale: 0.82;
+  }
+  52% {
+    translate: -18vw -30vh;
+    rotate: -12deg;
+    scale: 0.88;
+  }
+  61% {
+    translate: 36vw -12vh;
+    rotate: 18deg;
+    scale: 0.84;
+  }
+  70% {
+    translate: 22vw 28vh;
+    rotate: 14deg;
+    scale: 0.9;
+  }
+  79% {
+    translate: -30vw 17vh;
+    rotate: -18deg;
+    scale: 0.88;
+  }
+  88% {
+    translate: 8vw -8vh;
+    rotate: 9deg;
+    scale: 0.95;
+  }
+  94% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
 }
 @keyframes mascot-chase-firefly {
-  0%, 100% { opacity: 0; transform: translate(0,0) scale(.3); }
-  5%, 10% { opacity: 1; transform: translate(-18vw,-10vh) scale(1.2); }
-  18% { transform: translate(-42vw,-25vh) scale(1); }
-  27% { transform: translate(42vw,-32vh) scale(1.15); }
-  36% { transform: translate(45vw,18vh) scale(.9); }
-  45% { transform: translate(-42vw,30vh) scale(1.2); }
-  54% { transform: translate(-20vw,-36vh) scale(.9); }
-  63% { transform: translate(42vw,-16vh) scale(1.1); }
-  72% { transform: translate(30vw,32vh) scale(1); }
-  81% { transform: translate(-36vw,20vh) scale(1.1); }
-  90% { opacity: 1; transform: translate(0,-12vh) scale(.8); }
-  95% { opacity: 0; transform: translate(0,0) scale(.3); }
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  5%,
+  10% {
+    opacity: 1;
+    transform: translate(-18vw, -10vh) scale(1.2);
+  }
+  18% {
+    transform: translate(-42vw, -25vh) scale(1);
+  }
+  27% {
+    transform: translate(42vw, -32vh) scale(1.15);
+  }
+  36% {
+    transform: translate(45vw, 18vh) scale(0.9);
+  }
+  45% {
+    transform: translate(-42vw, 30vh) scale(1.2);
+  }
+  54% {
+    transform: translate(-20vw, -36vh) scale(0.9);
+  }
+  63% {
+    transform: translate(42vw, -16vh) scale(1.1);
+  }
+  72% {
+    transform: translate(30vw, 32vh) scale(1);
+  }
+  81% {
+    transform: translate(-36vw, 20vh) scale(1.1);
+  }
+  90% {
+    opacity: 1;
+    transform: translate(0, -12vh) scale(0.8);
+  }
+  95% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
 }
-@keyframes mascot-chase-arms { 0%,100% { rotate: 0deg; } 10%,30%,50%,70% { rotate: -58deg; } 20%,40%,60%,80% { rotate: 48deg; } 92% { rotate: 0deg; } }
-@keyframes mascot-chase-legs { 0%,100% { rotate: 0deg; } 10%,30%,50%,70% { rotate: -32deg; } 20%,40%,60%,80% { rotate: 32deg; } 92% { rotate: 0deg; } }
-@keyframes mascot-chase-eyes { 0%,100% { transform: translateX(0) scaleY(1); } 12%,25%,45%,64%,80% { transform: translateX(4px) scaleY(.8); } 20%,35%,55%,74% { transform: translateX(-4px) scaleY(1.1); } }
-@keyframes mascot-chase-surprise { 0%,100% { opacity: 0; } 16%,17%,42%,43%,68%,69% { opacity: 1; } }
-@keyframes mascot-chase-mouth { 0%,100% { opacity: 0; } 10%,88% { opacity: 1; } }
-@keyframes mascot-chase-brows { 0%,100% { transform: translateY(0); } 14%,42%,70% { transform: translateY(-5px) rotate(-8deg); } 25%,55%,82% { transform: translateY(3px); } }
+@keyframes mascot-chase-arms {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  10%,
+  30%,
+  50%,
+  70% {
+    rotate: -58deg;
+  }
+  20%,
+  40%,
+  60%,
+  80% {
+    rotate: 48deg;
+  }
+  92% {
+    rotate: 0deg;
+  }
+}
+@keyframes mascot-chase-legs {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  10%,
+  30%,
+  50%,
+  70% {
+    rotate: -32deg;
+  }
+  20%,
+  40%,
+  60%,
+  80% {
+    rotate: 32deg;
+  }
+  92% {
+    rotate: 0deg;
+  }
+}
+@keyframes mascot-chase-eyes {
+  0%,
+  100% {
+    transform: translateX(0) scaleY(1);
+  }
+  12%,
+  25%,
+  45%,
+  64%,
+  80% {
+    transform: translateX(4px) scaleY(0.8);
+  }
+  20%,
+  35%,
+  55%,
+  74% {
+    transform: translateX(-4px) scaleY(1.1);
+  }
+}
+@keyframes mascot-chase-surprise {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  16%,
+  17%,
+  42%,
+  43%,
+  68%,
+  69% {
+    opacity: 1;
+  }
+}
+@keyframes mascot-chase-mouth {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  88% {
+    opacity: 1;
+  }
+}
+@keyframes mascot-chase-brows {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  14%,
+  42%,
+  70% {
+    transform: translateY(-5px) rotate(-8deg);
+  }
+  25%,
+  55%,
+  82% {
+    transform: translateY(3px);
+  }
+}
 
-@keyframes mascot-glitch-eyes-open { 0%,100% { opacity: 1; transform: scaleY(1); } 12%,18%,34%,52%,68% { opacity: .15; transform: scaleY(.15); } 24%,42%,60%,76% { opacity: 1; transform: translateY(-2px) scaleY(1.5); } 86% { opacity: 1; transform: scaleY(1); } }
-@keyframes mascot-glitch-happy { 0%,100% { opacity: 0; } 24%,25%,58% { opacity: 1; } }
-@keyframes mascot-glitch-face-surprise { 0%,100% { opacity: 0; } 18%,19%,42%,43%,70%,71% { opacity: 1; } }
-@keyframes mascot-glitch-smile { 0%,100% { opacity: 1; } 18%,19%,42%,43%,70%,71% { opacity: 0; } }
-@keyframes mascot-glitch-mouth { 0%,100% { opacity: 0; } 18%,19%,42%,43%,70%,71% { opacity: 1; } }
-@keyframes mascot-glitch-brows { 0%,100% { transform: translateY(0) rotate(0); } 12%,34%,60% { transform: translateY(5px) rotate(12deg); } 24%,48%,76% { transform: translateY(-6px) rotate(-12deg); } }
-@keyframes mascot-glitch-cheeks { 0%,100% { opacity: 0; } 24%,58%,76% { opacity: .9; } }
+@keyframes mascot-glitch-eyes-open {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  12%,
+  18%,
+  34%,
+  52%,
+  68% {
+    opacity: 0.15;
+    transform: scaleY(0.15);
+  }
+  24%,
+  42%,
+  60%,
+  76% {
+    opacity: 1;
+    transform: translateY(-2px) scaleY(1.5);
+  }
+  86% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+@keyframes mascot-glitch-happy {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  24%,
+  25%,
+  58% {
+    opacity: 1;
+  }
+}
+@keyframes mascot-glitch-face-surprise {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  18%,
+  19%,
+  42%,
+  43%,
+  70%,
+  71% {
+    opacity: 1;
+  }
+}
+@keyframes mascot-glitch-smile {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  18%,
+  19%,
+  42%,
+  43%,
+  70%,
+  71% {
+    opacity: 0;
+  }
+}
+@keyframes mascot-glitch-mouth {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  18%,
+  19%,
+  42%,
+  43%,
+  70%,
+  71% {
+    opacity: 1;
+  }
+}
+@keyframes mascot-glitch-brows {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  12%,
+  34%,
+  60% {
+    transform: translateY(5px) rotate(12deg);
+  }
+  24%,
+  48%,
+  76% {
+    transform: translateY(-6px) rotate(-12deg);
+  }
+}
+@keyframes mascot-glitch-cheeks {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  24%,
+  58%,
+  76% {
+    opacity: 0.9;
+  }
+}
 
-@keyframes mascot-chef-body { 0%,100% { translate:0 0; rotate:0deg; scale:1; } 8% { rotate:-8deg; } 18% { translate:-5px 2px; rotate:0deg; } 28% { translate:0 -8px; rotate:8deg; } 38% { translate:0 5px; rotate:-12deg; } 48% { translate:8px -12px; rotate:14deg; } 58% { translate:-8px 8px; rotate:-10deg; } 68% { translate:0 -4px; rotate:8deg; } 76% { translate:0 9px; rotate:-5deg; } 88% { translate:0 0; rotate:0deg; } }
-@keyframes mascot-chef-hat { 0%,12%,88%,100% { opacity:0; transform:translateY(-28px) scale(.5); } 20%,80% { opacity:1; transform:translateY(0) scale(1); } 84% { opacity:0; transform:translateY(-12px) scale(.8); } }
-@keyframes mascot-chef-pan { 0%,22%,82%,100% { opacity:0; transform:translateY(25px) rotate(-25deg) scale(.6); } 30%,74% { opacity:1; transform:translateY(0) rotate(0) scale(1); } 42%,55%,66% { transform:translateY(-12px) rotate(20deg) scale(1.04); } 78% { opacity:0; transform:translateY(18px) scale(.6); } }
-@keyframes mascot-chef-arm-left { 0%,100% { rotate:0deg; } 24%,40%,56% { rotate:-55deg; } 32%,48%,64% { rotate:35deg; } 78%,90% { rotate:0deg; } }
-@keyframes mascot-chef-arm-right { 0%,100% { rotate:0deg; } 24%,40%,56% { rotate:55deg; } 32%,48%,64% { rotate:-35deg; } 78%,90% { rotate:0deg; } }
-@keyframes mascot-chef-eyes { 0%,100% { transform:scaleY(1); } 32%,42%,58% { transform:translateY(2px) scaleY(.7); } 48%,68% { transform:scaleY(1.35); } }
-@keyframes mascot-chef-surprise { 0%,100% { opacity:0; } 48%,50%,58%,60% { opacity:1; } }
-@keyframes mascot-chef-mouth { 0%,100% { opacity:0; } 38%,48%,58%,66% { opacity:1; } }
-@keyframes mascot-chef-brows { 0%,100% { transform:translateY(0); } 42%,58% { transform:translateY(-6px); } 50%,64% { transform:translateY(4px); } }
+@keyframes mascot-chef-body {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  8% {
+    rotate: -8deg;
+  }
+  18% {
+    translate: -5px 2px;
+    rotate: 0deg;
+  }
+  28% {
+    translate: 0 -8px;
+    rotate: 8deg;
+  }
+  38% {
+    translate: 0 5px;
+    rotate: -12deg;
+  }
+  48% {
+    translate: 8px -12px;
+    rotate: 14deg;
+  }
+  58% {
+    translate: -8px 8px;
+    rotate: -10deg;
+  }
+  68% {
+    translate: 0 -4px;
+    rotate: 8deg;
+  }
+  76% {
+    translate: 0 9px;
+    rotate: -5deg;
+  }
+  88% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+@keyframes mascot-chef-hat {
+  0%,
+  12%,
+  88%,
+  100% {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.5);
+  }
+  20%,
+  80% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  84% {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.8);
+  }
+}
+@keyframes mascot-chef-pan {
+  0%,
+  22%,
+  82%,
+  100% {
+    opacity: 0;
+    transform: translateY(25px) rotate(-25deg) scale(0.6);
+  }
+  30%,
+  74% {
+    opacity: 1;
+    transform: translateY(0) rotate(0) scale(1);
+  }
+  42%,
+  55%,
+  66% {
+    transform: translateY(-12px) rotate(20deg) scale(1.04);
+  }
+  78% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.6);
+  }
+}
+@keyframes mascot-chef-arm-left {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  24%,
+  40%,
+  56% {
+    rotate: -55deg;
+  }
+  32%,
+  48%,
+  64% {
+    rotate: 35deg;
+  }
+  78%,
+  90% {
+    rotate: 0deg;
+  }
+}
+@keyframes mascot-chef-arm-right {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  24%,
+  40%,
+  56% {
+    rotate: 55deg;
+  }
+  32%,
+  48%,
+  64% {
+    rotate: -35deg;
+  }
+  78%,
+  90% {
+    rotate: 0deg;
+  }
+}
+@keyframes mascot-chef-eyes {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  32%,
+  42%,
+  58% {
+    transform: translateY(2px) scaleY(0.7);
+  }
+  48%,
+  68% {
+    transform: scaleY(1.35);
+  }
+}
+@keyframes mascot-chef-surprise {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  48%,
+  50%,
+  58%,
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes mascot-chef-mouth {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  38%,
+  48%,
+  58%,
+  66% {
+    opacity: 1;
+  }
+}
+@keyframes mascot-chef-brows {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  42%,
+  58% {
+    transform: translateY(-6px);
+  }
+  50%,
+  64% {
+    transform: translateY(4px);
+  }
+}
 
-@keyframes mascot-magician-body { 0%,100% { translate:0 0; rotate:0deg; scale:1; } 12% { rotate:-6deg; } 24% { translate:-8px 0; rotate:8deg; } 36% { translate:0 -5px; rotate:0deg; } 48% { translate:8px 4px; rotate:12deg; } 60% { translate:-8px 0; rotate:-12deg; } 72% { translate:0 -10px; rotate:6deg; } 84% { translate:0 0; rotate:0deg; } }
-@keyframes mascot-magic-hat { 0%,8%,84%,100% { opacity:0; transform:translateY(-35px) scale(.5); } 16%,78% { opacity:1; transform:translateY(0) scale(1); } }
-@keyframes mascot-wand { 0%,14%,82%,100% { opacity:0; transform:translate(-35px,25px) rotate(-35deg) scale(.5); } 22%,76% { opacity:1; transform:translate(0,0) rotate(0) scale(1); } 36%,50%,64% { transform:translate(12px,-8px) rotate(35deg) scale(1.1); } }
-@keyframes mascot-rabbit { 0%,38%,100% { opacity:0; transform:translate(0,0) scale(.3); } 44%,58% { opacity:1; transform:translate(0,0) scale(1); } 50% { transform:translate(35px,-18px) scale(1); } 62% { opacity:1; transform:translate(-42px,-10px) scale(1.1); } 70% { opacity:0; transform:translate(0,0) scale(.3); } }
-@keyframes mascot-magic-arm-left { 0%,100% { rotate:0deg; } 20%,44%,60% { rotate:-60deg; } 32%,52%,68% { rotate:35deg; } 82% { rotate:0deg; } }
-@keyframes mascot-magic-arm-right { 0%,100% { rotate:0deg; } 20%,44%,60% { rotate:55deg; } 32%,52%,68% { rotate:-35deg; } 82% { rotate:0deg; } }
-@keyframes mascot-magic-eyes { 0%,100% { transform:scaleY(1); } 42%,56%,68% { transform:scaleY(1.4); } }
-@keyframes mascot-magic-surprise { 0%,100% { opacity:0; } 42%,43%,58%,59%,68%,69% { opacity:1; } }
-@keyframes mascot-magic-mouth { 0%,100% { opacity:0; } 42%,58%,68% { opacity:1; } }
-@keyframes mascot-magic-brows { 0%,100% { transform:translateY(0); } 42%,58%,68% { transform:translateY(-5px); } }
+@keyframes mascot-magician-body {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  12% {
+    rotate: -6deg;
+  }
+  24% {
+    translate: -8px 0;
+    rotate: 8deg;
+  }
+  36% {
+    translate: 0 -5px;
+    rotate: 0deg;
+  }
+  48% {
+    translate: 8px 4px;
+    rotate: 12deg;
+  }
+  60% {
+    translate: -8px 0;
+    rotate: -12deg;
+  }
+  72% {
+    translate: 0 -10px;
+    rotate: 6deg;
+  }
+  84% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+@keyframes mascot-magic-hat {
+  0%,
+  8%,
+  84%,
+  100% {
+    opacity: 0;
+    transform: translateY(-35px) scale(0.5);
+  }
+  16%,
+  78% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes mascot-wand {
+  0%,
+  14%,
+  82%,
+  100% {
+    opacity: 0;
+    transform: translate(-35px, 25px) rotate(-35deg) scale(0.5);
+  }
+  22%,
+  76% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0) scale(1);
+  }
+  36%,
+  50%,
+  64% {
+    transform: translate(12px, -8px) rotate(35deg) scale(1.1);
+  }
+}
+@keyframes mascot-rabbit {
+  0%,
+  38%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  44%,
+  58% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(35px, -18px) scale(1);
+  }
+  62% {
+    opacity: 1;
+    transform: translate(-42px, -10px) scale(1.1);
+  }
+  70% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+}
+@keyframes mascot-magic-arm-left {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  20%,
+  44%,
+  60% {
+    rotate: -60deg;
+  }
+  32%,
+  52%,
+  68% {
+    rotate: 35deg;
+  }
+  82% {
+    rotate: 0deg;
+  }
+}
+@keyframes mascot-magic-arm-right {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  20%,
+  44%,
+  60% {
+    rotate: 55deg;
+  }
+  32%,
+  52%,
+  68% {
+    rotate: -35deg;
+  }
+  82% {
+    rotate: 0deg;
+  }
+}
+@keyframes mascot-magic-eyes {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  42%,
+  56%,
+  68% {
+    transform: scaleY(1.4);
+  }
+}
+@keyframes mascot-magic-surprise {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  42%,
+  43%,
+  58%,
+  59%,
+  68%,
+  69% {
+    opacity: 1;
+  }
+}
+@keyframes mascot-magic-mouth {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  42%,
+  58%,
+  68% {
+    opacity: 1;
+  }
+}
+@keyframes mascot-magic-brows {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  42%,
+  58%,
+  68% {
+    transform: translateY(-5px);
+  }
+}
