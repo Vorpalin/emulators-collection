@@ -38,7 +38,7 @@ module.exports = [
       'jsx-a11y/aria-proptypes': 'error',
       'jsx-a11y/aria-unsupported-elements': 'error',
       'jsx-a11y/anchor-has-content': 'error',
-      'jsx-a11y/button-has-type': 'error',
+      'react/button-has-type': 'error',
       'jsx-a11y/control-has-associated-label': 'warn',
     },
   },
