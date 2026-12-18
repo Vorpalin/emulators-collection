@@ -51,6 +51,10 @@ export interface SystemDef {
    */
   displayAspect: number;
   /**
+   * Nominal frame rate (Hz), used when audio cannot pace emulation.
+   */
+  frameRate: number;
+  /**
    * The list of available actions for the system, defining the inputs that can be triggered.
    */
   actions: ActionDef[];
@@ -68,6 +72,7 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     label: 'CHIP-8',
     extensions: ['.ch8'],
     displayAspect: 2,
+    frameRate: 60,
     actions: HEX.map((h) => ({ id: h, label: h, key: parseInt(h, 16) })),
     defaultBindings: Object.fromEntries(
       HEX.map((h) => [
@@ -88,6 +93,7 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     label: 'Atari 2600',
     extensions: ['.a26'],
     displayAspect: 320 / 312,
+    frameRate: 59.92,
     actions: [
       { id: 'RIGHT', label: 'Right', key: 0 },
       { id: 'LEFT', label: 'Left', key: 1 },
@@ -112,6 +118,7 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     label: 'Game Boy',
     extensions: ['.gb', '.gbc'],
     displayAspect: 160 / 144,
+    frameRate: 59.7275,
     actions: [
       { id: 'RIGHT', label: 'Right', key: 0 },
       { id: 'LEFT', label: 'Left', key: 1 },
@@ -139,6 +146,7 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     extensions: ['.nes'],
     // 256x240 pixels shown with the 8:7 pixel aspect ratio of the NES.
     displayAspect: (256 / 240) * (8 / 7),
+    frameRate: 60.0988,
     actions: [
       { id: 'RIGHT', label: 'Right', key: 0 },
       { id: 'LEFT', label: 'Left', key: 1 },
@@ -166,6 +174,7 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     extensions: ['.sms'],
     // 256x192 pixels, displayed at 4:3.
     displayAspect: 4 / 3,
+    frameRate: 59.92,
     actions: [
       { id: 'RIGHT', label: 'Right', key: 0 },
       { id: 'LEFT', label: 'Left', key: 1 },
@@ -192,6 +201,7 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     extensions: ['.md', '.gen', '.bin', '.smd'],
     // The Mega Drive's active display is 4:3 in both 256- and 320-pixel modes.
     displayAspect: 4 / 3,
+    frameRate: 59.92,
     actions: [
       { id: 'RIGHT', label: 'Right', key: 0 },
       { id: 'LEFT', label: 'Left', key: 1 },
@@ -227,6 +237,7 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     extensions: ['.gg'],
     // 160x144 pixels (10:9).
     displayAspect: 160 / 144,
+    frameRate: 59.92,
     actions: [
       { id: 'RIGHT', label: 'Right', key: 0 },
       { id: 'LEFT', label: 'Left', key: 1 },
