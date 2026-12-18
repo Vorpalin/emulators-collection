@@ -200,7 +200,9 @@ The mascot should feel like a companion for players and developers, not a loud o
 
 ### Expression and pose library
 
-The first asset pack is planned around six expressions: happy, curious, mischievous, sad, sleepy, and focused. Its four foundational poses are neutral floating, exploring, celebrating, and resting. Keep the same master body across all variants; facial features and pose details should carry the change rather than redesigning the silhouette.
+The first expression pack is implemented as six variants: happy, curious, mischievous, sad, sleepy, and focused. The happy face is the master SVG; the other expressions live in `web/public/brand/mascot/expressions/`. Each SVG reuses the master's exact body, palette, and particle composition, changing only facial features. The component exposes these through its optional `expression` prop (default: `happy`).
+
+The four foundational poses remain planned: neutral floating, exploring, celebrating, and resting. Keep the same master body across all variants; pose details should carry the change rather than redesigning the silhouette.
 
 ### Usage contexts
 
@@ -218,7 +220,7 @@ Avoid:
 
 ### Existing scenes and future extensions
 
-The current implementation contains gaming, promenade, glitch, sleep, archaeologist, and dance scenes. These are animation scenes, not yet a complete documented expression-and-pose library.
+The current component provides ambient floating, a brief happy bounce, and a pixel-style teleport transition. These are motion reactions and remain separate from the six static facial expressions. The pose library is the next extension; do not conflate an animation with a distinct character pose.
 
 Future expressions and poses should remain consistent with the character's silhouette and personality. Each new state should have a clear product purpose, a static fallback, and a reduced-motion behaviour.
 
@@ -268,4 +270,4 @@ Before considering a new brand asset complete, verify:
 
 ---
 
-**Brand in one sentence:** Emulators Collection is a welcoming, technically precise portal to classic gaming, expressed through a restrained CRT-and-pixel identity, Midnight foundations, Arcade Amber emphasis, and a friendly retro-robot companion.
+**Brand in one sentence:** Emulators Collection is a welcoming, technically precise portal to classic gaming, expressed through a restrained CRT-and-pixel identity, Midnight foundations, Arcade Amber emphasis, and a friendly Digital Spirit companion.
