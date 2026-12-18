@@ -4,13 +4,13 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapacitorApp } from '@capacitor/app';
 import ProtectedRoute from './auth/ProtectedRoute';
 import Layout from './components/Layout';
-import LoginPage from './pages/LoginPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
 import UpdatePrompt from './components/UpdatePrompt';
 import { GUEST_MODE } from './lib/config';
 
 // The player (emulator session, audio, touch controls) is by far the heaviest screen:
 // load the routes on demand so the login page does not pay for it.
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 const LibraryPage = lazy(() => import('./pages/LibraryPage'));
 const PlayerPage = lazy(() => import('./pages/PlayerPage'));
 const ControlsPage = lazy(() => import('./pages/ControlsPage'));

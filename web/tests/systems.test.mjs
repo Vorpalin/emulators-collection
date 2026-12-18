@@ -8,12 +8,25 @@ import {
   detectSystem,
 } from '../src/emulator/systems.ts';
 
-test('detectSystem is case-insensitive and recognizes every registered extension', () => {
+test('detectSystem is case-insensitive for unambiguous extensions', () => {
+  const owners = new Map();
   for (const system of SYSTEM_LIST) {
     for (const extension of system.extensions) {
-      assert.equal(detectSystem(`game${extension.toUpperCase()}`), system.id);
+      owners.set(extension.toLowerCase(), [
+        ...(owners.get(extension.toLowerCase()) ?? []),
+        system.id,
+      ]);
     }
   }
+
+  for (const [extension, systems] of owners) {
+    const expected = systems.length === 1 ? systems[0] : null;
+    assert.equal(detectSystem(`game${extension.toUpperCase()}`), expected);
+  }
+});
+
+test('ambiguous .bin files require the user to select a system', () => {
+  assert.equal(detectSystem('game.bin'), null);
 });
 
 test('unsupported extensions are rejected', () => {

@@ -42,6 +42,10 @@ jobs:
         working-directory: web
         run: npm run typecheck
 
+      - name: Run ESLint with React and accessibility rules
+        working-directory: web
+        run: npm run lint
+
       - name: Run frontend tests with coverage
         working-directory: web
         run: npm run test:coverage
@@ -314,6 +318,13 @@ jobs:
           mkdir -p web/src/wasm
           cp build-wasm/emulators.js build-wasm/emulators.wasm web/src/wasm/
 
+      - name: Report WebAssembly artifact size
+        run: |
+          wasm_bytes=$(stat -c%s build-wasm/emulators.wasm)
+          wasm_human=$(numfmt --to=iec-i --suffix=B "$wasm_bytes")
+          echo "### WebAssembly artifact size" >> "$GITHUB_STEP_SUMMARY"
+          echo "- \`emulators.wasm\`: $wasm_human ($wasm_bytes bytes)" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Install WebUI dependencies
         working-directory: web
         run: npm ci --prefer-offline
@@ -335,7 +346,7 @@ jobs:
         working-directory: web
         env:
           VITE_BASE: ${{ github.event_name == 'push' && (vars.PAGES_BASE || format('/{0}/', github.event.repository.name)) || '/' }}
-          VITE_GUEST_MODE: ${{ vars.VITE_GUEST_MODE }}
+          VITE_GUEST_MODE: ${{ github.ref == 'refs/heads/main' && vars.VITE_GUEST_MODE || 'true' }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'placeholder' }}
         run: npm run build

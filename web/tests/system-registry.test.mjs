@@ -26,15 +26,19 @@ test('default bindings only target declared actions and contain valid key codes'
   }
 });
 
-test('every supported extension resolves to exactly its owning system', () => {
+test('extensions resolve only when they identify a single owning system', () => {
   const owners = new Map();
   for (const system of SYSTEM_LIST) {
     for (const extension of system.extensions) {
       assert.ok(extension.startsWith('.'));
-      assert.equal(owners.has(extension.toLowerCase()), false, extension);
-      owners.set(extension.toLowerCase(), system.id);
-      assert.equal(detectSystem(`fixture${extension.toUpperCase()}`), system.id);
+      const key = extension.toLowerCase();
+      owners.set(key, [...(owners.get(key) ?? []), system.id]);
     }
+  }
+
+  for (const [extension, systems] of owners) {
+    const expected = systems.length === 1 ? systems[0] : null;
+    assert.equal(detectSystem(`fixture${extension.toUpperCase()}`), expected, extension);
   }
   assert.deepEqual(Object.keys(SYSTEMS).sort(), SYSTEM_LIST.map((s) => s.id).sort());
 });

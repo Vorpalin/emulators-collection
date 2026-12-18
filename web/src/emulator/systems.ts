@@ -51,6 +51,14 @@ export interface SystemDef {
    */
   displayAspect: number;
   /**
+   * Nominal frame rate (Hz), used when audio cannot pace emulation.
+   */
+  frameRate: number;
+  /** Optional aspect-ratio overrides offered by the display settings panel. */
+  aspectRatios?: { value: string; aspect: number; label: string }[];
+  /** Optional color palettes offered by the display settings panel. */
+  palettes?: { value: string; label: string }[];
+  /**
    * The list of available actions for the system, defining the inputs that can be triggered.
    */
   actions: ActionDef[];
@@ -68,6 +76,7 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     label: 'CHIP-8',
     extensions: ['.ch8'],
     displayAspect: 2,
+    frameRate: 60,
     actions: HEX.map((h) => ({ id: h, label: h, key: parseInt(h, 16) })),
     defaultBindings: Object.fromEntries(
       HEX.map((h) => [
@@ -86,8 +95,9 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
   atari2600: {
     id: 'atari2600',
     label: 'Atari 2600',
-    extensions: ['.a26'],
+    extensions: ['.a26', '.bin'],
     displayAspect: 320 / 312,
+    frameRate: 59.92,
     actions: [
       { id: 'RIGHT', label: 'Right', key: 0 },
       { id: 'LEFT', label: 'Left', key: 1 },
@@ -112,6 +122,12 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     label: 'Game Boy',
     extensions: ['.gb', '.gbc'],
     displayAspect: 160 / 144,
+    frameRate: 59.7275,
+    palettes: [
+      { value: 'gb-green', label: 'classicGreen' },
+      { value: 'gb-gray', label: 'grayscale' },
+      { value: 'gb-blue', label: 'bluePalette' },
+    ],
     actions: [
       { id: 'RIGHT', label: 'Right', key: 0 },
       { id: 'LEFT', label: 'Left', key: 1 },
@@ -139,6 +155,11 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     extensions: ['.nes'],
     // 256x240 pixels shown with the 8:7 pixel aspect ratio of the NES.
     displayAspect: (256 / 240) * (8 / 7),
+    frameRate: 60.0988,
+    aspectRatios: [
+      { value: '8:7', aspect: 8 / 7, label: 'nesRatio' },
+      { value: '4:3', aspect: 4 / 3, label: 'fourThreeRatio' },
+    ],
     actions: [
       { id: 'RIGHT', label: 'Right', key: 0 },
       { id: 'LEFT', label: 'Left', key: 1 },
@@ -166,6 +187,7 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     extensions: ['.sms'],
     // 256x192 pixels, displayed at 4:3.
     displayAspect: 4 / 3,
+    frameRate: 59.92,
     actions: [
       { id: 'RIGHT', label: 'Right', key: 0 },
       { id: 'LEFT', label: 'Left', key: 1 },
@@ -192,6 +214,7 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     extensions: ['.md', '.gen', '.bin', '.smd'],
     // The Mega Drive's active display is 4:3 in both 256- and 320-pixel modes.
     displayAspect: 4 / 3,
+    frameRate: 59.92,
     actions: [
       { id: 'RIGHT', label: 'Right', key: 0 },
       { id: 'LEFT', label: 'Left', key: 1 },
@@ -227,6 +250,7 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     extensions: ['.gg'],
     // 160x144 pixels (10:9).
     displayAspect: 160 / 144,
+    frameRate: 59.92,
     actions: [
       { id: 'RIGHT', label: 'Right', key: 0 },
       { id: 'LEFT', label: 'Left', key: 1 },
@@ -258,8 +282,12 @@ export const SYSTEM_LIST: SystemDef[] = Object.values(SYSTEMS);
  */
 export function detectSystem(filename: string): SystemId | null {
   const lower = filename.toLowerCase();
-  const found = SYSTEM_LIST.find((s) => s.extensions.some((ext) => lower.endsWith(ext)));
-  return found ? found.id : null;
+  const matches = SYSTEM_LIST.filter((system) =>
+    system.extensions.some((extension) => lower.endsWith(extension)),
+  );
+
+  // Ambiguous extensions (notably .bin) must be selected by the user.
+  return matches.length === 1 ? matches[0].id : null;
 }
 
 export const ACCEPTED_EXTENSIONS = SYSTEM_LIST.flatMap((s) => s.extensions).join(',');

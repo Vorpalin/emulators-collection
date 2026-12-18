@@ -8,18 +8,6 @@ const TARGET_BUFFER_SECONDS = 0.08;
 const MAX_STEPS_PER_TICK = 4;
 
 /**
- * Nominal frame rate (Hz) of each system. Only used to pace the emulation when the audio
- * output cannot act as the clock (suspended or blocked audio context).
- */
-const FRAME_RATES: Record<string, number> = {
-  chip8: 60,
-  atari2600: 59.92,
-  gameboy: 59.7275,
-  nes: 60.0988,
-};
-const DEFAULT_FRAME_RATE = 60;
-
-/**
  * Longest wall-clock gap (ms) converted into emulated frames when pacing without audio,
  * so that a stalled or backgrounded tab does not fast-forward the game when it wakes up.
  */
@@ -31,6 +19,16 @@ const MAX_WALL_DELTA_MS = 100;
  * emulated frames (about one second).
  */
 const BATTERY_QUIET_FRAMES = 60;
+
+/** Returns whether keyboard events should be left to an interactive control. */
+function isInteractiveTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest(
+      'input, select, textarea, button, [contenteditable="true"], [role="slider"], [role="button"]',
+    ) !== null
+  );
+}
 
 /**
  * Compares two byte arrays.
@@ -468,7 +466,7 @@ export class EmulatorSession {
       if (this.fastForward) {
         // Advance at twice the system's nominal frame rate, independent of
         // monitor refresh rate. Audio is muted while accelerated frames run.
-        const frameMs = 1000 / (FRAME_RATES[this.opts.system.id] ?? DEFAULT_FRAME_RATE);
+        const frameMs = 1000 / this.opts.system.frameRate;
         if (this.lastFastForwardTime === 0) this.lastFastForwardTime = now;
         this.fastForwardDebt += Math.min(now - this.lastFastForwardTime, MAX_WALL_DELTA_MS) * 2;
         this.lastFastForwardTime = now;
@@ -536,7 +534,7 @@ export class EmulatorSession {
    * @returns The number of frames emulated.
    */
   private stepWithWallClock(now: number): number {
-    const frameMs = 1000 / (FRAME_RATES[this.opts.system.id] ?? DEFAULT_FRAME_RATE);
+    const frameMs = 1000 / this.opts.system.frameRate;
 
     if (this.lastWallTime === 0) this.lastWallTime = now;
     this.wallDebt += Math.min(now - this.lastWallTime, MAX_WALL_DELTA_MS);
@@ -722,6 +720,8 @@ export class EmulatorSession {
    * @param e The keyboard event triggered by the keydown action.
    */
   private onKeyDown = (e: KeyboardEvent): void => {
+    if (isInteractiveTarget(e.target)) return;
+
     const key = this.keyMap.get(e.code);
 
     if (key === undefined) return;
@@ -746,9 +746,9 @@ export class EmulatorSession {
   private onKeyUp = (e: KeyboardEvent): void => {
     const key = this.keyMap.get(e.code);
 
-    if (key === undefined) return;
+    if (key === undefined || !this.pressed.has(e.code)) return;
 
-    e.preventDefault();
+    if (!isInteractiveTarget(e.target)) e.preventDefault();
 
     this.pressed.delete(e.code);
     const actionStillPressed = [...this.pressed].some((code) => this.keyMap.get(code) === key);

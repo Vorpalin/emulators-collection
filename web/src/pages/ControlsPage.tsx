@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -122,19 +123,22 @@ export default function ControlsPage() {
   const system = SYSTEMS[systemId];
   const bindings = bindingsFor(systemId);
 
-  const save = async (next: Record<string, string[]>) => {
-    setSaveError(null);
-    setSaved(false);
-    setSaving(true);
-    try {
-      await update({ key_bindings: { ...settings.key_bindings, [systemId]: next } });
-      setSaved(true);
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSaving(false);
-    }
-  };
+  const save = useCallback(
+    async (next: Record<string, string[]>) => {
+      setSaveError(null);
+      setSaved(false);
+      setSaving(true);
+      try {
+        await update({ key_bindings: { ...settings.key_bindings, [systemId]: next } });
+        setSaved(true);
+      } catch (err) {
+        setSaveError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setSaving(false);
+      }
+    },
+    [settings.key_bindings, systemId, update],
+  );
 
   useEffect(() => {
     if (!listening) return;
@@ -194,7 +198,7 @@ export default function ControlsPage() {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [listening, bindings, system.actions]);
+  }, [listening, bindings, system.actions, keyLabel, save, t]);
 
   const systemButton = (active: boolean) =>
     `rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
@@ -336,6 +340,7 @@ export default function ControlsPage() {
             <input
               ref={importInput}
               type="file"
+              aria-label={t('importBindings')}
               accept="application/json,.json"
               onChange={(event) => void importBindings(event)}
               className="hidden"

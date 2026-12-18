@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
 import { GUEST_MODE, GUEST_USER_ID } from '../lib/config';
 
 /**
@@ -44,28 +43,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (GUEST_MODE) return;
     let active = true;
+    let unsubscribe: (() => void) | undefined;
 
-    supabase.auth
-      .getSession()
-      .then(({ data }) => {
-        if (active) setSession(data.session);
+    void import('../lib/supabase')
+      .then(({ supabase }) => {
+        if (!active) return;
+
+        void supabase.auth
+          .getSession()
+          .then(({ data }) => {
+            if (active) setSession(data.session);
+          })
+          .catch((err) => {
+            console.error('Could not read the session:', err);
+            if (active) setSession(null);
+          })
+          .finally(() => {
+            if (active) setLoading(false);
+          });
+
+        const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+          if (!active) return;
+          setSession(next);
+          setLoading(false);
+        });
+        unsubscribe = () => data.subscription.unsubscribe();
       })
       .catch((err) => {
-        console.error('Could not read the session:', err);
-        if (active) setSession(null);
-      })
-      .finally(() => {
+        console.error('Could not initialize authentication:', err);
         if (active) setLoading(false);
       });
 
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
-      setLoading(false);
-    });
-
     return () => {
       active = false;
-      data.subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, []);
 
@@ -75,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     guest: GUEST_MODE,
     signOut: async () => {
       if (GUEST_MODE) return;
+      const { supabase } = await import('../lib/supabase');
       await supabase.auth.signOut();
     },
   };

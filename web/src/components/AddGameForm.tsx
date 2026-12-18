@@ -115,6 +115,7 @@ export default function AddGameForm({ onSubmit, onCancel }: Props) {
           ref={fileInputRef}
           id="rom-file"
           type="file"
+          aria-label={t('chooseRom')}
           required
           disabled={busy}
           aria-describedby="rom-file-help"

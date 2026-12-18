@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useScreenGlow } from '../hooks/useScreenGlow';
+import { useDisplaySettings } from '../hooks/useDisplaySettings';
 import { useIntegerScaleCanvas } from '../hooks/useIntegerScaleCanvas';
+import { useSaveSlots } from '../hooks/useSaveSlots';
 import { Link, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -21,19 +23,14 @@ import {
   Upload,
   Volume2,
   VolumeX,
-  X,
 } from 'lucide-react';
 import { loadLocalGame, loadRom } from '../hooks/useGames';
 import { loadBattery, saveBattery } from '../lib/batteryStore';
-import {
-  deleteSaveState,
-  listSaveStates,
-  putSaveState,
-  type SaveStateRecord,
-} from '../lib/saveStateStore';
+import { restoreSaveState } from '../lib/restoreSaveState';
 import { useSettings } from '../hooks/useSettings';
 import { useWakeLock } from '../hooks/useWakeLock';
 import ControllerLayout from '../components/ControllerLayout';
+import DisplayPanel from '../components/DisplayPanel';
 import { useKeyLabel } from '../emulator/keyboardLayout';
 import TouchControls, {
   COMPACT_LANDSCAPE_QUERY,
@@ -83,8 +80,7 @@ export default function PlayerPage() {
   const [volume, setVolume] = useState<number | null>(null);
   const [stateLoading, setStateLoading] = useState(false);
   const [stateMessage, setStateMessage] = useState<string | null>(null);
-  const [saveSlots, setSaveSlots] = useState<SaveStateRecord[]>([]);
-  const [selectedSaveSlot, setSelectedSaveSlot] = useState('');
+  const saveDialogRef = useRef<HTMLDialogElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [desktopControllerOpen, setDesktopControllerOpen] = useState(false);
   const [desktopPressedActions, setDesktopPressedActions] = useState<string[]>([]);
@@ -92,49 +88,21 @@ export default function PlayerPage() {
   const desktopPhysicalKeysRef = useRef<Set<string>>(new Set());
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+  const setCanvasRef = useCallback((node: HTMLCanvasElement | null) => {
+    canvasRef.current = node;
+    setCanvas(node);
+  }, []);
   const frameRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<EmulatorSession | null>(null);
   const startRequestRef = useRef(0);
   const stateInputRef = useRef<HTMLInputElement>(null);
 
-  const DEFAULT_DISPLAY = {
-    scanlines: true,
-    curvature: false,
-    blur: false,
-    integerScale: true,
-    ratio: 'native',
-    palette: 'native',
-    deviceFrame: 'none',
-    glow: true,
-  };
-  const [display, setDisplay] = useState(DEFAULT_DISPLAY);
+  const { display, setDisplay } = useDisplaySettings(game?.system);
   const [displayOptionsOpen, setDisplayOptionsOpen] = useState(false);
-  const [displayLoadedFor, setDisplayLoadedFor] = useState<string | null>(null);
-  const glowColor = useScreenGlow(canvasRef.current, display.glow, status === 'playing');
-  const displayStorageKey = game ? `emulators-display-settings:${game.system}` : null;
+  const glowColor = useScreenGlow(canvas, display.glow, status === 'playing');
 
-  useEffect(() => {
-    if (!displayStorageKey) return;
-    setDisplayLoadedFor(null);
-    try {
-      const saved = localStorage.getItem(displayStorageKey);
-      setDisplay({ ...DEFAULT_DISPLAY, ...(saved ? JSON.parse(saved) : {}) });
-    } catch {
-      setDisplay(DEFAULT_DISPLAY);
-    }
-    setDisplayLoadedFor(displayStorageKey);
-  }, [displayStorageKey]);
-
-  useEffect(() => {
-    if (!displayStorageKey || displayLoadedFor !== displayStorageKey) return;
-    try {
-      localStorage.setItem(displayStorageKey, JSON.stringify(display));
-    } catch {
-      /* Keep settings active for this session. */
-    }
-  }, [display, displayStorageKey, displayLoadedFor]);
-
-  useIntegerScaleCanvas(canvasRef.current, display.integerScale);
+  useIntegerScaleCanvas(canvas, display.integerScale);
 
   const effectiveVolume = volume ?? settings.volume;
 
@@ -248,28 +216,46 @@ export default function PlayerPage() {
     }
   };
 
+  const saveSlotActions = useSaveSlots({
+    gameId: game?.id,
+    getState: () => sessionRef.current?.saveState() ?? null,
+    restoreState: (data) => {
+      const session = sessionRef.current;
+      return !!session && restoreSaveState(session, data);
+    },
+    onStateRestored: () => {
+      if (sessionRef.current) setPaused(sessionRef.current.isPaused);
+    },
+    setBusy: setStateLoading,
+    setError,
+    setMessage: setStateMessage,
+    messages: {
+      saveSlotSaved: t('saveSlotSaved'),
+      loadSlotLoaded: t('loadSlotLoaded'),
+      deleteSlotDone: t('deleteSlotDone'),
+      saveStateLoadFailed: t('saveStateLoadFailed'),
+    },
+  });
+  const {
+    saveSlots,
+    selectedSaveSlot,
+    setSelectedSaveSlot,
+    saveDialog,
+    setSaveDialog,
+    newSlotName,
+    setNewSlotName,
+    saveToSlot,
+    createSaveSlot,
+    loadFromSlot,
+    removeSaveSlot,
+  } = saveSlotActions;
+
   useEffect(() => {
-    if (!game?.id) {
-      setSaveSlots([]);
-      setSelectedSaveSlot('');
-      return;
-    }
-    let cancelled = false;
-    listSaveStates(game.id)
-      .then((slots) => {
-        if (cancelled) return;
-        setSaveSlots(slots);
-        setSelectedSaveSlot((current) =>
-          slots.some((slot) => slot.slotId === current) ? current : (slots[0]?.slotId ?? ''),
-        );
-      })
-      .catch((e) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [game?.id]);
+    const dialog = saveDialogRef.current;
+    if (!dialog) return;
+    if (saveDialog && !dialog.open) dialog.showModal();
+    if (!saveDialog && dialog.open) dialog.close();
+  }, [saveDialog]);
 
   useWakeLock(status === 'playing' && !paused);
 
@@ -303,23 +289,35 @@ export default function PlayerPage() {
   // Mirror physical keyboard input in the on-screen controller. The emulator
   // session handles the actual game input; this effect only drives the UI.
   useEffect(() => {
-    if (status !== 'playing' || paused || !game) {
+    if (!desktopControllerOpen || isTouch || status !== 'playing' || paused || !game) {
       desktopPhysicalKeysRef.current.clear();
       setDesktopKeyboardActions([]);
       return;
     }
 
-    const bindings = bindingsFor(game.system);
+    const systemId = game.system;
+    const bindings = bindingsFor(systemId);
     const updateActiveActions = () => {
       const pressedKeys = desktopPhysicalKeysRef.current;
       const active = Object.entries(bindings)
         .filter(([, keys]) => keys.some((code) => pressedKeys.has(code)))
         .map(([actionId]) => actionId);
-      setDesktopKeyboardActions(active);
+      setDesktopKeyboardActions((current) =>
+        current.length === active.length &&
+        current.every((action, index) => action === active[index])
+          ? current
+          : active,
+      );
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code === '' || event.repeat) return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest('input, select, textarea, button, [contenteditable="true"]')
+      ) {
+        return;
+      }
       desktopPhysicalKeysRef.current.add(event.code);
       updateActiveActions();
     };
@@ -346,7 +344,7 @@ export default function PlayerPage() {
       document.removeEventListener('visibilitychange', releasePhysicalKeys);
       releasePhysicalKeys();
     };
-  }, [status, paused, game?.system]);
+  }, [status, paused, game?.system, game, desktopControllerOpen, isTouch, bindingsFor]);
 
   const togglePause = () => {
     const s = sessionRef.current;
@@ -437,24 +435,13 @@ export default function PlayerPage() {
     setError(null);
     setStateMessage(null);
 
-    let wasPaused = session.isPaused;
-
     try {
       const data = await file.text();
 
-      if (!wasPaused) {
-        session.pause();
-        wasPaused = false;
-      }
-
-      const success = session.loadState(data);
+      const success = restoreSaveState(session, data);
 
       if (!success) {
         throw new Error(t('saveStateLoadFailed'));
-      }
-
-      if (!wasPaused) {
-        session.resume();
       }
 
       setPaused(session.isPaused);
@@ -462,86 +449,8 @@ export default function PlayerPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
-      if (!wasPaused && session.isPaused) {
-        session.resume();
-        setPaused(false);
-      }
-      setStateLoading(false);
-    }
-  };
-
-  const saveToSlot = async () => {
-    const session = sessionRef.current;
-    if (!session || !game) return;
-    setStateLoading(true);
-    setError(null);
-    try {
-      const existing = saveSlots.find((slot) => slot.slotId === selectedSaveSlot);
-      const slotId = existing?.slotId ?? crypto.randomUUID();
-      const name = existing?.name ?? `Slot ${saveSlots.length + 1}`;
-      await putSaveState(game.id, slotId, name, session.saveState());
-      const slots = await listSaveStates(game.id);
-      setSaveSlots(slots);
-      setSelectedSaveSlot(slotId);
-      setStateMessage(t('saveSlotSaved'));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setStateLoading(false);
-    }
-  };
-
-  const createSaveSlot = async () => {
-    const session = sessionRef.current;
-    if (!session || !game) return;
-    const name = window.prompt(t('newSaveSlotPrompt'), `Slot ${saveSlots.length + 1}`);
-    if (!name?.trim()) return;
-    setStateLoading(true);
-    setError(null);
-    try {
-      const slotId = crypto.randomUUID();
-      await putSaveState(game.id, slotId, name, session.saveState());
-      const slots = await listSaveStates(game.id);
-      setSaveSlots(slots);
-      setSelectedSaveSlot(slotId);
-      setStateMessage(t('saveSlotSaved'));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setStateLoading(false);
-    }
-  };
-
-  const loadFromSlot = () => {
-    const session = sessionRef.current;
-    const slot = saveSlots.find((item) => item.slotId === selectedSaveSlot);
-    if (!session || !slot) return;
-    const wasPaused = session.isPaused;
-    try {
-      if (!wasPaused) session.pause();
-      if (!session.loadState(slot.data)) throw new Error(t('saveStateLoadFailed'));
-      if (!wasPaused) session.resume();
       setPaused(session.isPaused);
-      setStateMessage(t('loadSlotLoaded'));
-    } catch (e) {
-      if (!wasPaused && session.isPaused) session.resume();
-      setPaused(session.isPaused);
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  };
-
-  const removeSaveSlot = async () => {
-    if (!game || !selectedSaveSlot) return;
-    const slot = saveSlots.find((item) => item.slotId === selectedSaveSlot);
-    if (!slot || !window.confirm(t('deleteSlotConfirm'))) return;
-    try {
-      await deleteSaveState(game.id, selectedSaveSlot);
-      const slots = await listSaveStates(game.id);
-      setSaveSlots(slots);
-      setSelectedSaveSlot(slots[0]?.slotId ?? '');
-      setStateMessage(t('deleteSlotDone'));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setStateLoading(false);
     }
   };
 
@@ -577,7 +486,8 @@ export default function PlayerPage() {
 
   const system = game ? SYSTEMS[game.system] : null;
   const nativeAspect = system?.displayAspect ?? 1;
-  const aspect = display.ratio === '8:7' ? 8 / 7 : display.ratio === '4:3' ? 4 / 3 : nativeAspect;
+  const aspect =
+    system?.aspectRatios?.find((option) => option.value === display.ratio)?.aspect ?? nativeAspect;
   const playing = status === 'playing';
 
   // Width of the game screen. It is bounded by the available *height* so the
@@ -594,118 +504,16 @@ export default function PlayerPage() {
   // On touch devices the display options open as an overlay on top of the
   // screen area (scrollable, never taller than that area) so they do not push
   // the controls out of the viewport. On desktop they stay in the page flow.
-  const displayPanel = displayOptionsOpen && (
-    <section
-      aria-label={t('displaySettings')}
-      className={
-        'grid grid-cols-2 gap-x-3 gap-y-2 p-3 text-sm sm:grid-cols-3 sm:p-4 lg:grid-cols-4 ' +
-        (isTouch
-          ? 'absolute inset-x-0 bottom-0 z-40 max-h-full overflow-y-auto overscroll-contain border-t border-slate-700 bg-slate-950/85 shadow-2xl backdrop-blur-md'
-          : 'border-t border-slate-800 bg-slate-950')
-      }
-    >
-      <div className="col-span-full flex items-start justify-between gap-2">
-        <p className="text-xs text-slate-400">
-          {t('displayPerConsole', { console: system?.label ?? '' })}
-        </p>
-        <button
-          type="button"
-          onClick={() => setDisplayOptionsOpen(false)}
-          aria-label={t('dismiss')}
-          className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-      <label className="flex min-h-8 items-center gap-2">
-        <input
-          type="checkbox"
-          checked={display.scanlines}
-          onChange={(e) => setDisplay((d) => ({ ...d, scanlines: e.target.checked }))}
-        />{' '}
-        {t('scanlines')}
-      </label>
-      <label className="flex min-h-8 items-center gap-2">
-        <input
-          type="checkbox"
-          checked={display.curvature}
-          onChange={(e) => setDisplay((d) => ({ ...d, curvature: e.target.checked }))}
-        />{' '}
-        {t('crtCurvature')}
-      </label>
-      <label className="flex min-h-8 items-center gap-2">
-        <input
-          type="checkbox"
-          checked={display.blur}
-          onChange={(e) => setDisplay((d) => ({ ...d, blur: e.target.checked }))}
-        />{' '}
-        {t('softBlur')}
-      </label>
-      <label className="flex min-h-8 items-center gap-2">
-        <input
-          type="checkbox"
-          checked={display.integerScale}
-          onChange={(e) => setDisplay((d) => ({ ...d, integerScale: e.target.checked }))}
-        />{' '}
-        {t('integerScaling')}
-      </label>
-      <label className="flex min-h-8 items-center gap-2">
-        <input
-          type="checkbox"
-          checked={display.glow}
-          onChange={(e) => setDisplay((d) => ({ ...d, glow: e.target.checked }))}
-        />{' '}
-        {t('screenGlow')}
-      </label>
-      {game?.system === 'nes' && (
-        <label className="flex flex-col gap-1">
-          {t('aspectRatio')}
-          <select
-            className="w-full rounded bg-slate-800 p-1.5"
-            value={display.ratio}
-            onChange={(e) => setDisplay((d) => ({ ...d, ratio: e.target.value }))}
-          >
-            <option value="native">{t('nativeRatio')}</option>
-            <option value="8:7">8:7 (NES)</option>
-            <option value="4:3">4:3</option>
-          </select>
-        </label>
-      )}
-      {game?.system === 'gameboy' && !isColorGameBoy && (
-        <label className="flex flex-col gap-1">
-          {t('gameBoyPalette')}
-          <select
-            className="w-full rounded bg-slate-800 p-1.5"
-            value={display.palette}
-            onChange={(e) => setDisplay((d) => ({ ...d, palette: e.target.value }))}
-          >
-            <option value="native">{t('originalPalette')}</option>
-            <option value="gb-green">{t('classicGreen')}</option>
-            <option value="gb-gray">{t('grayscale')}</option>
-            <option value="gb-blue">{t('bluePalette')}</option>
-          </select>
-        </label>
-      )}
-      <label className="flex flex-col gap-1">
-        {t('deviceFrame')}
-        <select
-          className="w-full rounded bg-slate-800 p-1.5"
-          value={display.deviceFrame}
-          onChange={(e) => setDisplay((d) => ({ ...d, deviceFrame: e.target.value }))}
-        >
-          <option value="none">{t('noFrame')}</option>
-          <option value="gameboy">Game Boy</option>
-          <option value="arcade">{t('arcadeFrame')}</option>
-        </select>
-      </label>
-      <button
-        type="button"
-        className="self-end rounded border border-slate-700 px-3 py-1.5"
-        onClick={() => setDisplay(DEFAULT_DISPLAY)}
-      >
-        {t('resetDisplay')}
-      </button>
-    </section>
+  const displayPanel = (
+    <DisplayPanel
+      open={displayOptionsOpen}
+      display={display}
+      setDisplay={setDisplay}
+      system={system}
+      isTouch={isTouch}
+      isColorGameBoy={isColorGameBoy}
+      onClose={() => setDisplayOptionsOpen(false)}
+    />
   );
 
   return (
@@ -836,7 +644,7 @@ export default function PlayerPage() {
                   }}
                 >
                   <canvas
-                    ref={canvasRef}
+                    ref={setCanvasRef}
                     role="img"
                     aria-label={t('gameScreen', { title: game?.title ?? t('game') })}
                     className={
@@ -900,54 +708,40 @@ export default function PlayerPage() {
           </div>
 
           {!isTouch && desktopControllerOpen && playing && !paused && system && (
-            <div className="min-w-0 xl:order-1">
-              <ControllerLayout
-                system={system}
-                bindings={bindingsFor(game!.system)}
-                keyLabel={keyLabel}
-                title={t('onScreenController')}
-                hint={t('controllerPlayHint')}
-                pressedLabel={t('controllerPressed')}
-                layoutLabel={t('controllerKeyboardLayout')}
-                activeActions={[...new Set([...desktopPressedActions, ...desktopKeyboardActions])]}
-                side="left"
-                onActionPress={(actionId) => {
-                  setDesktopPressedActions((current) =>
-                    current.includes(actionId) ? current : [...current, actionId],
-                  );
-                  pressAction(actionId, true);
-                }}
-                onActionRelease={(actionId) => {
-                  setDesktopPressedActions((current) => current.filter((id) => id !== actionId));
-                  pressAction(actionId, false);
-                }}
-              />
-            </div>
-          )}
-          {!isTouch && desktopControllerOpen && playing && !paused && system && (
-            <div className="min-w-0 xl:order-3">
-              <ControllerLayout
-                system={system}
-                bindings={bindingsFor(game!.system)}
-                keyLabel={keyLabel}
-                title={t('onScreenController')}
-                hint={t('controllerPlayHint')}
-                pressedLabel={t('controllerPressed')}
-                layoutLabel={t('controllerKeyboardLayout')}
-                activeActions={[...new Set([...desktopPressedActions, ...desktopKeyboardActions])]}
-                side="right"
-                onActionPress={(actionId) => {
-                  setDesktopPressedActions((current) =>
-                    current.includes(actionId) ? current : [...current, actionId],
-                  );
-                  pressAction(actionId, true);
-                }}
-                onActionRelease={(actionId) => {
-                  setDesktopPressedActions((current) => current.filter((id) => id !== actionId));
-                  pressAction(actionId, false);
-                }}
-              />
-            </div>
+            <>
+              {(['left', 'right'] as const).map((side) => (
+                <div
+                  key={side}
+                  className={`min-w-0 ${side === 'left' ? 'xl:order-1' : 'xl:order-3'}`}
+                >
+                  <ControllerLayout
+                    system={system}
+                    bindings={bindingsFor(game!.system)}
+                    keyLabel={keyLabel}
+                    title={t('onScreenController')}
+                    hint={t('controllerPlayHint')}
+                    pressedLabel={t('controllerPressed')}
+                    layoutLabel={t('controllerKeyboardLayout')}
+                    activeActions={[
+                      ...new Set([...desktopPressedActions, ...desktopKeyboardActions]),
+                    ]}
+                    side={side}
+                    onActionPress={(actionId) => {
+                      setDesktopPressedActions((current) =>
+                        current.includes(actionId) ? current : [...current, actionId],
+                      );
+                      pressAction(actionId, true);
+                    }}
+                    onActionRelease={(actionId) => {
+                      setDesktopPressedActions((current) =>
+                        current.filter((id) => id !== actionId),
+                      );
+                      pressAction(actionId, false);
+                    }}
+                  />
+                </div>
+              ))}
+            </>
           )}
           {isTouch && displayPanel}
         </div>
@@ -1057,13 +851,14 @@ export default function PlayerPage() {
             <input
               ref={stateInputRef}
               type="file"
+              aria-label={t('loadState')}
               accept=".json,application/json"
               onChange={(event) => void loadState(event)}
               className="hidden"
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-2 sm:flex">
             <select
               value={selectedSaveSlot}
               onChange={(event) => setSelectedSaveSlot(event.target.value)}
@@ -1090,7 +885,10 @@ export default function PlayerPage() {
             </button>
             <button
               type="button"
-              onClick={() => void createSaveSlot()}
+              onClick={() => {
+                setNewSlotName(`Slot ${saveSlots.length + 1}`);
+                setSaveDialog('create');
+              }}
               disabled={!playing || stateLoading}
               className={bar}
               title={t('newSaveSlot')}
@@ -1110,7 +908,7 @@ export default function PlayerPage() {
             </button>
             <button
               type="button"
-              onClick={() => void removeSaveSlot()}
+              onClick={() => setSaveDialog('delete')}
               disabled={!playing || !selectedSaveSlot || stateLoading}
               className={bar}
               title={t('deleteSlot')}
@@ -1120,6 +918,68 @@ export default function PlayerPage() {
             </button>
           </div>
 
+          <details className="relative sm:hidden">
+            <summary className="cursor-pointer list-none rounded-lg border border-slate-600 bg-slate-900 px-2.5 py-2 text-xs text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+              {t('saveStates')}
+            </summary>
+            <div className="absolute bottom-full right-0 z-50 mb-2 flex min-w-48 flex-col gap-2 rounded-xl border border-slate-700 bg-slate-900 p-3 shadow-xl">
+              <label className="space-y-1 text-xs text-slate-300">
+                <span>{t('saveStateSlot')}</span>
+                <select
+                  value={selectedSaveSlot}
+                  onChange={(event) => setSelectedSaveSlot(event.target.value)}
+                  disabled={!playing || saveSlots.length === 0 || stateLoading}
+                  className="w-full rounded-lg border border-slate-600 bg-slate-950 px-2 py-2 text-slate-200 disabled:opacity-40"
+                >
+                  <option value="">{t('saveStateSlot')}</option>
+                  {saveSlots.map((slot) => (
+                    <option key={slot.slotId} value={slot.slotId}>
+                      {slot.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={() => void saveToSlot()}
+                disabled={!playing || stateLoading}
+                className={`${bar} flex items-center gap-2`}
+              >
+                <Save className="h-4 w-4" />
+                {t('saveSlot')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewSlotName(`Slot ${saveSlots.length + 1}`);
+                  setSaveDialog('create');
+                }}
+                disabled={!playing || stateLoading}
+                className={`${bar} flex items-center gap-2`}
+              >
+                <Plus className="h-4 w-4" />
+                {t('newSaveSlot')}
+              </button>
+              <button
+                type="button"
+                onClick={loadFromSlot}
+                disabled={!playing || !selectedSaveSlot || stateLoading}
+                className={`${bar} flex items-center gap-2`}
+              >
+                <FolderOpen className="h-4 w-4" />
+                {t('loadSlot')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSaveDialog('delete')}
+                disabled={!playing || !selectedSaveSlot || stateLoading}
+                className={`${bar} flex items-center gap-2`}
+              >
+                <Trash2 className="h-4 w-4" />
+                {t('deleteSlot')}
+              </button>
+            </div>
+          </details>
           <div className="flex items-center gap-3">
             {!isTouch && (
               <button
@@ -1191,6 +1051,81 @@ export default function PlayerPage() {
           </div>
         </div>
       </div>
+
+      <dialog
+        ref={saveDialogRef}
+        aria-labelledby="save-slot-dialog-title"
+        onCancel={() => setSaveDialog(null)}
+        onClose={() => setSaveDialog(null)}
+        className="w-[min(92vw,28rem)] rounded-2xl border border-slate-700 bg-slate-900 p-0 text-slate-100 shadow-2xl backdrop:bg-slate-950/70"
+      >
+        {saveDialog === 'create' ? (
+          <form
+            className="space-y-4 p-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void createSaveSlot();
+            }}
+          >
+            <h2 id="save-slot-dialog-title" className="text-lg font-semibold">
+              {t('newSaveSlot')}
+            </h2>
+            <label className="block space-y-2 text-sm" htmlFor="new-save-slot-name">
+              <span>{t('newSaveSlotPrompt')}</span>
+              <input
+                id="new-save-slot-name"
+                aria-label={t('newSaveSlotPrompt')}
+                autoFocus
+                required
+                maxLength={60}
+                value={newSlotName}
+                onChange={(event) => setNewSlotName(event.target.value)}
+                className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-slate-100"
+              />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className="rounded-lg border border-slate-600 px-3 py-2 text-sm"
+                onClick={() => setSaveDialog(null)}
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="submit"
+                disabled={stateLoading || !newSlotName.trim()}
+                className="rounded-lg bg-cyan-600 px-3 py-2 text-sm font-medium disabled:opacity-50"
+              >
+                {t('saveSlot')}
+              </button>
+            </div>
+          </form>
+        ) : saveDialog === 'delete' ? (
+          <div className="space-y-4 p-5">
+            <h2 id="save-slot-dialog-title" className="text-lg font-semibold">
+              {t('deleteSlot')}
+            </h2>
+            <p className="text-sm text-slate-300">{t('deleteSlotConfirm')}</p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className="rounded-lg border border-slate-600 px-3 py-2 text-sm"
+                onClick={() => setSaveDialog(null)}
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={stateLoading}
+                className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-medium disabled:opacity-50"
+                onClick={() => void removeSaveSlot()}
+              >
+                {t('deleteSlot')}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </dialog>
 
       {!immersive && (
         <p className="text-xs text-slate-400">{isTouch ? t('touchHelp') : t('keyboardHelp')}</p>

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
 import { GUEST_MODE, GUEST_USER_ID } from '../lib/config';
 import { deleteRom, getRom, listRomIds, saveRom } from '../lib/romStore';
 import { deleteBattery } from '../lib/batteryStore';
@@ -17,21 +16,31 @@ export interface NewGame {
   file: File;
 }
 
+let metadataMigrationCompleted = false;
+
 /**
  * Imports metadata for legacy ROMs already present in this browser.
  * Metadata belonging to ROMs stored by another browser is never imported.
  * Skipped in guest mode, where Supabase is not available.
  */
 async function migrateLocalGameMetadata(): Promise<void> {
-  if (GUEST_MODE) return;
+  if (GUEST_MODE || metadataMigrationCompleted) return;
 
   const romIds = await listRomIds();
-  if (romIds.length === 0) return;
+  if (romIds.length === 0) {
+    metadataMigrationCompleted = true;
+    return;
+  }
 
   const localGames = await listGames();
   const knownIds = new Set(localGames.map((game) => game.id));
   const missingIds = romIds.filter((id) => !knownIds.has(id));
-  if (missingIds.length === 0) return;
+  if (missingIds.length === 0) {
+    metadataMigrationCompleted = true;
+    return;
+  }
+
+  const { supabase } = await import('../lib/supabase');
 
   // Keep requests bounded for accounts with large libraries.
   for (let offset = 0; offset < missingIds.length; offset += 100) {
@@ -43,6 +52,8 @@ async function migrateLocalGameMetadata(): Promise<void> {
       await saveGame(game);
     }
   }
+
+  metadataMigrationCompleted = true;
 }
 
 /**
@@ -85,6 +96,7 @@ export function useGames() {
 
     let ownerId = GUEST_USER_ID;
     if (!GUEST_MODE) {
+      const { supabase } = await import('../lib/supabase');
       const { data: auth, error: authErr } = await supabase.auth.getUser();
       if (authErr || !auth.user) {
         throw new LocalizedError('sessionExpired', 'Your session has expired. Sign in again.');
