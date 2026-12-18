@@ -5,7 +5,6 @@ import { useAuth } from '../auth/AuthProvider';
 import { useProfile } from '../hooks/useProfile';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nProvider';
-import RetroGhostMascot from './RetroGhostMascot';
 
 const GithubMark = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
@@ -16,7 +15,7 @@ const GithubMark = ({ className }: { className?: string }) => (
 const tabClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
     isActive
-      ? 'bg-cyan-400/10 text-cyan-300 ring-1 ring-cyan-400/20'
+      ? 'bg-cyan-400/10 text-amber-400 ring-1 ring-cyan-400/20'
       : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100'
   }`;
 
@@ -83,9 +82,14 @@ export default function Layout() {
             className="group flex min-w-0 items-center gap-3"
             aria-label="Emulators Collection home"
           >
-            <div className="arcade-brand-mascot" aria-hidden="true">
-              <RetroGhostMascot variant="logo" animated={!heroMascotVisible} />
-            </div>
+            <img
+              src={`${import.meta.env.BASE_URL}brand/symbol.svg`}
+              alt=""
+              aria-hidden="true"
+              width="48"
+              height="40"
+              className="h-10 w-12 shrink-0 object-contain"
+            />
             <div className="min-w-0">
               <span className="block truncate text-sm font-extrabold tracking-[0.12em] text-white sm:text-base">
                 EMULATORS <span className="text-cyan-300">COLLECTION</span>
