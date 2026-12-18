@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useScreenGlow } from '../hooks/useScreenGlow';
 import { useDisplaySettings } from '../hooks/useDisplaySettings';
 import { useIntegerScaleCanvas } from '../hooks/useIntegerScaleCanvas';
+import { useSaveSlots } from '../hooks/useSaveSlots';
 import { Link, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -26,12 +27,6 @@ import {
 import { loadLocalGame, loadRom } from '../hooks/useGames';
 import { loadBattery, saveBattery } from '../lib/batteryStore';
 import { restoreSaveState } from '../lib/restoreSaveState';
-import {
-  deleteSaveState,
-  listSaveStates,
-  putSaveState,
-  type SaveStateRecord,
-} from '../lib/saveStateStore';
 import { useSettings } from '../hooks/useSettings';
 import { useWakeLock } from '../hooks/useWakeLock';
 import ControllerLayout from '../components/ControllerLayout';
@@ -85,10 +80,6 @@ export default function PlayerPage() {
   const [volume, setVolume] = useState<number | null>(null);
   const [stateLoading, setStateLoading] = useState(false);
   const [stateMessage, setStateMessage] = useState<string | null>(null);
-  const [saveSlots, setSaveSlots] = useState<SaveStateRecord[]>([]);
-  const [selectedSaveSlot, setSelectedSaveSlot] = useState('');
-  const [saveDialog, setSaveDialog] = useState<'create' | 'delete' | null>(null);
-  const [newSlotName, setNewSlotName] = useState('');
   const saveDialogRef = useRef<HTMLDialogElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [desktopControllerOpen, setDesktopControllerOpen] = useState(false);
@@ -225,28 +216,39 @@ export default function PlayerPage() {
     }
   };
 
-  useEffect(() => {
-    if (!game?.id) {
-      setSaveSlots([]);
-      setSelectedSaveSlot('');
-      return;
-    }
-    let cancelled = false;
-    listSaveStates(game.id)
-      .then((slots) => {
-        if (cancelled) return;
-        setSaveSlots(slots);
-        setSelectedSaveSlot((current) =>
-          slots.some((slot) => slot.slotId === current) ? current : (slots[0]?.slotId ?? ''),
-        );
-      })
-      .catch((e) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [game?.id]);
+  const saveSlotActions = useSaveSlots({
+    gameId: game?.id,
+    getState: () => sessionRef.current?.saveState() ?? null,
+    restoreState: (data) => {
+      const session = sessionRef.current;
+      return !!session && restoreSaveState(session, data);
+    },
+    onStateRestored: () => {
+      if (sessionRef.current) setPaused(sessionRef.current.isPaused);
+    },
+    setBusy: setStateLoading,
+    setError,
+    setMessage: setStateMessage,
+    messages: {
+      saveSlotSaved: t('saveSlotSaved'),
+      loadSlotLoaded: t('loadSlotLoaded'),
+      deleteSlotDone: t('deleteSlotDone'),
+      saveStateLoadFailed: t('saveStateLoadFailed'),
+    },
+  });
+  const {
+    saveSlots,
+    selectedSaveSlot,
+    setSelectedSaveSlot,
+    saveDialog,
+    setSaveDialog,
+    newSlotName,
+    setNewSlotName,
+    saveToSlot,
+    createSaveSlot,
+    loadFromSlot,
+    removeSaveSlot,
+  } = saveSlotActions;
 
   useEffect(() => {
     const dialog = saveDialogRef.current;
@@ -448,80 +450,6 @@ export default function PlayerPage() {
     } finally {
       setPaused(session.isPaused);
       setStateLoading(false);
-    }
-  };
-
-  const saveToSlot = async () => {
-    const session = sessionRef.current;
-    if (!session || !game) return;
-    setStateLoading(true);
-    setError(null);
-    try {
-      const existing = saveSlots.find((slot) => slot.slotId === selectedSaveSlot);
-      const slotId = existing?.slotId ?? crypto.randomUUID();
-      const name = existing?.name ?? `Slot ${saveSlots.length + 1}`;
-      await putSaveState(game.id, slotId, name, session.saveState());
-      const slots = await listSaveStates(game.id);
-      setSaveSlots(slots);
-      setSelectedSaveSlot(slotId);
-      setStateMessage(t('saveSlotSaved'));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setStateLoading(false);
-    }
-  };
-
-  const createSaveSlot = async () => {
-    const session = sessionRef.current;
-    if (!session || !game) return;
-    const name = newSlotName.trim();
-    if (!name) return;
-    setStateLoading(true);
-    setError(null);
-    try {
-      const slotId = crypto.randomUUID();
-      await putSaveState(game.id, slotId, name, session.saveState());
-      const slots = await listSaveStates(game.id);
-      setSaveSlots(slots);
-      setSelectedSaveSlot(slotId);
-      setStateMessage(t('saveSlotSaved'));
-      setSaveDialog(null);
-      setNewSlotName('');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setStateLoading(false);
-    }
-  };
-
-  const loadFromSlot = () => {
-    const session = sessionRef.current;
-    const slot = saveSlots.find((item) => item.slotId === selectedSaveSlot);
-    if (!session || !slot) return;
-    try {
-      if (!restoreSaveState(session, slot.data)) throw new Error(t('saveStateLoadFailed'));
-      setPaused(session.isPaused);
-      setStateMessage(t('loadSlotLoaded'));
-    } catch (e) {
-      setPaused(session.isPaused);
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  };
-
-  const removeSaveSlot = async () => {
-    if (!game || !selectedSaveSlot) return;
-    const slot = saveSlots.find((item) => item.slotId === selectedSaveSlot);
-    if (!slot) return;
-    try {
-      await deleteSaveState(game.id, selectedSaveSlot);
-      const slots = await listSaveStates(game.id);
-      setSaveSlots(slots);
-      setSelectedSaveSlot(slots[0]?.slotId ?? '');
-      setStateMessage(t('deleteSlotDone'));
-      setSaveDialog(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
     }
   };
 
