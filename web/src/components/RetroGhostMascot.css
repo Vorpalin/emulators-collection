@@ -23,7 +23,6 @@
 .arcade-mascot-brows,
 .arcade-mascot-console,
 .arcade-mascot-discovery,
-.arcade-mascot-tv,
 .arcade-mascot-headset,
 .arcade-mascot-firefly,
 .arcade-mascot-pajamas,
@@ -45,7 +44,6 @@
 }
 .arcade-mascot-console,
 .arcade-mascot-discovery,
-.arcade-mascot-tv,
 .arcade-mascot-headset,
 .arcade-mascot-firefly,
 .arcade-mascot-pajamas,
@@ -64,9 +62,6 @@
 /* GAMING — TV, headset, controller, intense match, victory and teardown. */
 .arcade-mascot-scene--gaming .arcade-mascot-stage {
   animation: mascot-gaming 16s ease-in-out both;
-}
-.arcade-mascot-scene--gaming .arcade-mascot-tv {
-  animation: mascot-tv 16s ease-in-out both;
 }
 .arcade-mascot-scene--gaming .arcade-mascot-headset {
   animation: mascot-headset 16s ease-in-out both;
@@ -318,20 +313,6 @@
     translate: 0 0;
     rotate: 0deg;
     scale: 1;
-  }
-}
-@keyframes mascot-tv {
-  0%,
-  7%,
-  88%,
-  100% {
-    opacity: 0;
-    transform: translateX(-45px) scale(0.7);
-  }
-  16%,
-  80% {
-    opacity: 1;
-    transform: translateX(0) scale(1);
   }
 }
 @keyframes mascot-headset {
@@ -1166,7 +1147,6 @@
 .arcade-mascot--logo .arcade-mascot-discovery,
 .arcade-mascot--static .arcade-mascot-console,
 .arcade-mascot--static .arcade-mascot-discovery,
-.arcade-mascot--static .arcade-mascot-tv,
 .arcade-mascot--static .arcade-mascot-headset,
 .arcade-mascot--static .arcade-mascot-firefly,
 .arcade-mascot--static .arcade-mascot-pajamas,
@@ -1211,7 +1191,6 @@
   }
   .arcade-mascot-console,
   .arcade-mascot-discovery,
-  .arcade-mascot-tv,
   .arcade-mascot-headset,
   .arcade-mascot-firefly,
   .arcade-mascot-pajamas,
