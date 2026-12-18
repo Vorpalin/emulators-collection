@@ -81,4 +81,8 @@
 .arcade-mascot--logo .arcade-mascot-aura { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .arcade-mascot-stage,
+  .arcade-mascot--happy .arcade-mascot-stage,
+  .arcade-mascot--teleport .arcade-mascot-stage {
+    animation: none !important;
+  }
 }
