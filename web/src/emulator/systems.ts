@@ -54,6 +54,10 @@ export interface SystemDef {
    * Nominal frame rate (Hz), used when audio cannot pace emulation.
    */
   frameRate: number;
+  /** Optional aspect-ratio overrides offered by the display settings panel. */
+  aspectRatios?: { value: string; aspect: number; label: string }[];
+  /** Optional color palettes offered by the display settings panel. */
+  palettes?: { value: string; label: string }[];
   /**
    * The list of available actions for the system, defining the inputs that can be triggered.
    */
@@ -119,6 +123,11 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     extensions: ['.gb', '.gbc'],
     displayAspect: 160 / 144,
     frameRate: 59.7275,
+    palettes: [
+      { value: 'gb-green', label: 'classicGreen' },
+      { value: 'gb-gray', label: 'grayscale' },
+      { value: 'gb-blue', label: 'bluePalette' },
+    ],
     actions: [
       { id: 'RIGHT', label: 'Right', key: 0 },
       { id: 'LEFT', label: 'Left', key: 1 },
@@ -147,6 +156,10 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     // 256x240 pixels shown with the 8:7 pixel aspect ratio of the NES.
     displayAspect: (256 / 240) * (8 / 7),
     frameRate: 60.0988,
+    aspectRatios: [
+      { value: '8:7', aspect: 8 / 7, label: 'nesRatio' },
+      { value: '4:3', aspect: 4 / 3, label: 'fourThreeRatio' },
+    ],
     actions: [
       { id: 'RIGHT', label: 'Right', key: 0 },
       { id: 'LEFT', label: 'Left', key: 1 },
