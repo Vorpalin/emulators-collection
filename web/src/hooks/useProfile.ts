@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
 import { GUEST_MODE } from '../lib/config';
 
@@ -20,13 +19,17 @@ export function useProfile() {
       return;
     }
     let cancelled = false;
-    supabase
-      .from('profiles')
-      .select('username')
-      .eq('id', user.id)
-      .maybeSingle()
+    void import('../lib/supabase')
+      .then(({ supabase }) =>
+        supabase.from('profiles').select('username').eq('id', user.id).maybeSingle(),
+      )
       .then(({ data }) => {
         if (!cancelled) setUsername(data?.username ?? null);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        console.error('Could not load the user profile:', error);
+        setUsername(null);
       });
     return () => {
       cancelled = true;
