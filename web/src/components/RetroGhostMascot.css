@@ -27,7 +27,12 @@
 .arcade-mascot-pajamas,
 .arcade-mascot-bed,
 .arcade-mascot-relic,
-.arcade-mascot-disco {
+.arcade-mascot-disco,
+.arcade-mascot-chef-hat,
+.arcade-mascot-pan,
+.arcade-mascot-magic-hat,
+.arcade-mascot-wand,
+.arcade-mascot-rabbit {
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -42,7 +47,12 @@
 .arcade-mascot-pajamas,
 .arcade-mascot-bed,
 .arcade-mascot-relic,
-.arcade-mascot-disco { opacity: 0; pointer-events: none; }
+.arcade-mascot-disco,
+.arcade-mascot-chef-hat,
+.arcade-mascot-pan,
+.arcade-mascot-magic-hat,
+.arcade-mascot-wand,
+.arcade-mascot-rabbit { opacity: 0; pointer-events: none; }
 
 /* GAMING — TV, headset, controller, intense match, victory and teardown. */
 .arcade-mascot-scene--gaming .arcade-mascot-stage { animation: mascot-gaming 16s ease-in-out both; }
@@ -371,6 +381,11 @@
 .arcade-mascot--static .arcade-mascot-bed,
 .arcade-mascot--static .arcade-mascot-relic,
 .arcade-mascot--static .arcade-mascot-disco,
+.arcade-mascot--static .arcade-mascot-chef-hat,
+.arcade-mascot--static .arcade-mascot-pan,
+.arcade-mascot--static .arcade-mascot-magic-hat,
+.arcade-mascot--static .arcade-mascot-wand,
+.arcade-mascot--static .arcade-mascot-rabbit,
 .arcade-mascot--static .arcade-mascot-effect { display: none; }
 .arcade-mascot--logo .arcade-mascot-brows,
 .arcade-mascot--logo .arcade-mascot-eyes-happy,
@@ -404,5 +419,124 @@
   .arcade-mascot-pajamas,
   .arcade-mascot-bed,
   .arcade-mascot-relic,
-  .arcade-mascot-disco { opacity: 0 !important; }
+  .arcade-mascot-disco,
+  .arcade-mascot-chef-hat,
+  .arcade-mascot-pan,
+  .arcade-mascot-magic-hat,
+  .arcade-mascot-wand,
+  .arcade-mascot-rabbit { opacity: 0 !important; }
 }
+
+/* REWORKED STORIES — cooking disaster and clumsy magician. */
+.arcade-mascot-scene--sleep .arcade-mascot-stage { animation: mascot-chef-body 18s ease-in-out both; }
+.arcade-mascot-scene--sleep .arcade-mascot-chef-hat { animation: mascot-chef-hat 18s ease-in-out both; }
+.arcade-mascot-scene--sleep .arcade-mascot-pan { animation: mascot-chef-pan 18s ease-in-out both; }
+.arcade-mascot-scene--sleep .arcade-mascot-left-arm { animation: mascot-chef-arm-left 18s ease-in-out both; }
+.arcade-mascot-scene--sleep .arcade-mascot-right-arm { animation: mascot-chef-arm-right 18s ease-in-out both; }
+.arcade-mascot-scene--sleep .arcade-mascot-eyes-open { animation: mascot-chef-eyes 18s ease-in-out both; }
+.arcade-mascot-scene--sleep .arcade-mascot-eyes-surprised { animation: mascot-chef-surprise 18s ease-in-out both; }
+.arcade-mascot-scene--sleep .arcade-mascot-mouth-open { animation: mascot-chef-mouth 18s ease-in-out both; }
+.arcade-mascot-scene--sleep .arcade-mascot-brows { animation: mascot-chef-brows 18s ease-in-out both; }
+.arcade-mascot-scene--sleep .arcade-mascot-aura { animation: none; }
+.arcade-mascot-scene--archaeologist .arcade-mascot-stage { animation: mascot-magician-body 18s ease-in-out both; }
+.arcade-mascot-scene--archaeologist .arcade-mascot-magic-hat { animation: mascot-magic-hat 18s ease-in-out both; }
+.arcade-mascot-scene--archaeologist .arcade-mascot-wand { animation: mascot-wand 18s ease-in-out both; }
+.arcade-mascot-scene--archaeologist .arcade-mascot-rabbit { animation: mascot-rabbit 18s ease-in-out both; }
+.arcade-mascot-scene--archaeologist .arcade-mascot-left-arm { animation: mascot-magic-arm-left 18s ease-in-out both; }
+.arcade-mascot-scene--archaeologist .arcade-mascot-right-arm { animation: mascot-magic-arm-right 18s ease-in-out both; }
+.arcade-mascot-scene--archaeologist .arcade-mascot-eyes-open { animation: mascot-magic-eyes 18s ease-in-out both; }
+.arcade-mascot-scene--archaeologist .arcade-mascot-eyes-surprised { animation: mascot-magic-surprise 18s ease-in-out both; }
+.arcade-mascot-scene--archaeologist .arcade-mascot-mouth-open { animation: mascot-magic-mouth 18s ease-in-out both; }
+.arcade-mascot-scene--archaeologist .arcade-mascot-brows { animation: mascot-magic-brows 18s ease-in-out both; }
+
+/* Headset is deliberately smaller than the face frame, with clear ear cups. */
+.arcade-mascot-scene--gaming .arcade-mascot-headset { animation: mascot-headset-fitted 16s ease-in-out both; }
+@keyframes mascot-headset-fitted {
+  0%, 19%, 76%, 100% { opacity: 0; transform: translateY(-30px) scale(.72); }
+  27%, 68% { opacity: 1; transform: translateY(0) scale(.78); }
+}
+
+/* Promenade becomes a chase: both runner and firefly cross the viewport. */
+.arcade-mascot-scene--promenade .arcade-mascot-stage { animation: mascot-chase-stage 16s cubic-bezier(.45,0,.2,1) both; }
+.arcade-mascot-scene--promenade .arcade-mascot-firefly { animation: mascot-chase-firefly 16s ease-in-out both; }
+.arcade-mascot-scene--promenade .arcade-mascot-left-arm { animation: mascot-chase-arms 16s ease-in-out both; }
+.arcade-mascot-scene--promenade .arcade-mascot-right-arm { animation: mascot-chase-arms 16s ease-in-out both reverse; }
+.arcade-mascot-scene--promenade .arcade-mascot-leg-left { animation: mascot-chase-legs 16s ease-in-out both; }
+.arcade-mascot-scene--promenade .arcade-mascot-leg-right { animation: mascot-chase-legs 16s ease-in-out both reverse; }
+.arcade-mascot-scene--promenade .arcade-mascot-eyes-open { animation: mascot-chase-eyes 16s ease-in-out both; }
+.arcade-mascot-scene--promenade .arcade-mascot-eyes-surprised { animation: mascot-chase-surprise 16s ease-in-out both; }
+.arcade-mascot-scene--promenade .arcade-mascot-mouth-open { animation: mascot-chase-mouth 16s ease-in-out both; }
+.arcade-mascot-scene--promenade .arcade-mascot-brows { animation: mascot-chase-brows 16s ease-in-out both; }
+
+/* Glitch now plays a readable sequence of panic, confusion and reboot. */
+.arcade-mascot-scene--glitch .arcade-mascot-eyes-open { animation: mascot-glitch-eyes-open 14s steps(1,end) both; }
+.arcade-mascot-scene--glitch .arcade-mascot-eyes-happy { animation: mascot-glitch-happy 14s steps(1,end) both; }
+.arcade-mascot-scene--glitch .arcade-mascot-eyes-surprised { animation: mascot-glitch-face-surprise 14s steps(1,end) both; }
+.arcade-mascot-scene--glitch .arcade-mascot-mouth-smile { animation: mascot-glitch-smile 14s steps(1,end) both; }
+.arcade-mascot-scene--glitch .arcade-mascot-mouth-open { animation: mascot-glitch-mouth 14s steps(1,end) both; }
+.arcade-mascot-scene--glitch .arcade-mascot-brows { animation: mascot-glitch-brows 14s steps(1,end) both; }
+.arcade-mascot-scene--glitch .arcade-mascot-cheeks { animation: mascot-glitch-cheeks 14s steps(1,end) both; }
+
+@keyframes mascot-chase-stage {
+  0%, 100% { translate: 0 0; rotate: 0deg; scale: 1; }
+  7% { translate: -12vw 3vh; rotate: -12deg; scale: .94; }
+  16% { translate: -34vw -18vh; rotate: -18deg; scale: .86; }
+  25% { translate: 30vw -28vh; rotate: 14deg; scale: .82; }
+  34% { translate: 39vw 15vh; rotate: 22deg; scale: .9; }
+  43% { translate: -38vw 27vh; rotate: -20deg; scale: .82; }
+  52% { translate: -18vw -30vh; rotate: -12deg; scale: .88; }
+  61% { translate: 36vw -12vh; rotate: 18deg; scale: .84; }
+  70% { translate: 22vw 28vh; rotate: 14deg; scale: .9; }
+  79% { translate: -30vw 17vh; rotate: -18deg; scale: .88; }
+  88% { translate: 8vw -8vh; rotate: 9deg; scale: .95; }
+  94% { translate: 0 0; rotate: 0deg; scale: 1; }
+}
+@keyframes mascot-chase-firefly {
+  0%, 100% { opacity: 0; transform: translate(0,0) scale(.3); }
+  5%, 10% { opacity: 1; transform: translate(-18vw,-10vh) scale(1.2); }
+  18% { transform: translate(-42vw,-25vh) scale(1); }
+  27% { transform: translate(42vw,-32vh) scale(1.15); }
+  36% { transform: translate(45vw,18vh) scale(.9); }
+  45% { transform: translate(-42vw,30vh) scale(1.2); }
+  54% { transform: translate(-20vw,-36vh) scale(.9); }
+  63% { transform: translate(42vw,-16vh) scale(1.1); }
+  72% { transform: translate(30vw,32vh) scale(1); }
+  81% { transform: translate(-36vw,20vh) scale(1.1); }
+  90% { opacity: 1; transform: translate(0,-12vh) scale(.8); }
+  95% { opacity: 0; transform: translate(0,0) scale(.3); }
+}
+@keyframes mascot-chase-arms { 0%,100% { rotate: 0deg; } 10%,30%,50%,70% { rotate: -58deg; } 20%,40%,60%,80% { rotate: 48deg; } 92% { rotate: 0deg; } }
+@keyframes mascot-chase-legs { 0%,100% { rotate: 0deg; } 10%,30%,50%,70% { rotate: -32deg; } 20%,40%,60%,80% { rotate: 32deg; } 92% { rotate: 0deg; } }
+@keyframes mascot-chase-eyes { 0%,100% { transform: translateX(0) scaleY(1); } 12%,25%,45%,64%,80% { transform: translateX(4px) scaleY(.8); } 20%,35%,55%,74% { transform: translateX(-4px) scaleY(1.1); } }
+@keyframes mascot-chase-surprise { 0%,100% { opacity: 0; } 16%,17%,42%,43%,68%,69% { opacity: 1; } }
+@keyframes mascot-chase-mouth { 0%,100% { opacity: 0; } 10%,88% { opacity: 1; } }
+@keyframes mascot-chase-brows { 0%,100% { transform: translateY(0); } 14%,42%,70% { transform: translateY(-5px) rotate(-8deg); } 25%,55%,82% { transform: translateY(3px); } }
+
+@keyframes mascot-glitch-eyes-open { 0%,100% { opacity: 1; transform: scaleY(1); } 12%,18%,34%,52%,68% { opacity: .15; transform: scaleY(.15); } 24%,42%,60%,76% { opacity: 1; transform: translateY(-2px) scaleY(1.5); } 86% { opacity: 1; transform: scaleY(1); } }
+@keyframes mascot-glitch-happy { 0%,100% { opacity: 0; } 24%,25%,58% { opacity: 1; } }
+@keyframes mascot-glitch-face-surprise { 0%,100% { opacity: 0; } 18%,19%,42%,43%,70%,71% { opacity: 1; } }
+@keyframes mascot-glitch-smile { 0%,100% { opacity: 1; } 18%,19%,42%,43%,70%,71% { opacity: 0; } }
+@keyframes mascot-glitch-mouth { 0%,100% { opacity: 0; } 18%,19%,42%,43%,70%,71% { opacity: 1; } }
+@keyframes mascot-glitch-brows { 0%,100% { transform: translateY(0) rotate(0); } 12%,34%,60% { transform: translateY(5px) rotate(12deg); } 24%,48%,76% { transform: translateY(-6px) rotate(-12deg); } }
+@keyframes mascot-glitch-cheeks { 0%,100% { opacity: 0; } 24%,58%,76% { opacity: .9; } }
+
+@keyframes mascot-chef-body { 0%,100% { translate:0 0; rotate:0deg; scale:1; } 8% { rotate:-8deg; } 18% { translate:-5px 2px; rotate:0deg; } 28% { translate:0 -8px; rotate:8deg; } 38% { translate:0 5px; rotate:-12deg; } 48% { translate:8px -12px; rotate:14deg; } 58% { translate:-8px 8px; rotate:-10deg; } 68% { translate:0 -4px; rotate:8deg; } 76% { translate:0 9px; rotate:-5deg; } 88% { translate:0 0; rotate:0deg; } }
+@keyframes mascot-chef-hat { 0%,12%,88%,100% { opacity:0; transform:translateY(-28px) scale(.5); } 20%,80% { opacity:1; transform:translateY(0) scale(1); } 84% { opacity:0; transform:translateY(-12px) scale(.8); } }
+@keyframes mascot-chef-pan { 0%,22%,82%,100% { opacity:0; transform:translateY(25px) rotate(-25deg) scale(.6); } 30%,74% { opacity:1; transform:translateY(0) rotate(0) scale(1); } 42%,55%,66% { transform:translateY(-12px) rotate(20deg) scale(1.04); } 78% { opacity:0; transform:translateY(18px) scale(.6); } }
+@keyframes mascot-chef-arm-left { 0%,100% { rotate:0deg; } 24%,40%,56% { rotate:-55deg; } 32%,48%,64% { rotate:35deg; } 78%,90% { rotate:0deg; } }
+@keyframes mascot-chef-arm-right { 0%,100% { rotate:0deg; } 24%,40%,56% { rotate:55deg; } 32%,48%,64% { rotate:-35deg; } 78%,90% { rotate:0deg; } }
+@keyframes mascot-chef-eyes { 0%,100% { transform:scaleY(1); } 32%,42%,58% { transform:translateY(2px) scaleY(.7); } 48%,68% { transform:scaleY(1.35); } }
+@keyframes mascot-chef-surprise { 0%,100% { opacity:0; } 48%,50%,58%,60% { opacity:1; } }
+@keyframes mascot-chef-mouth { 0%,100% { opacity:0; } 38%,48%,58%,66% { opacity:1; } }
+@keyframes mascot-chef-brows { 0%,100% { transform:translateY(0); } 42%,58% { transform:translateY(-6px); } 50%,64% { transform:translateY(4px); } }
+
+@keyframes mascot-magician-body { 0%,100% { translate:0 0; rotate:0deg; scale:1; } 12% { rotate:-6deg; } 24% { translate:-8px 0; rotate:8deg; } 36% { translate:0 -5px; rotate:0deg; } 48% { translate:8px 4px; rotate:12deg; } 60% { translate:-8px 0; rotate:-12deg; } 72% { translate:0 -10px; rotate:6deg; } 84% { translate:0 0; rotate:0deg; } }
+@keyframes mascot-magic-hat { 0%,8%,84%,100% { opacity:0; transform:translateY(-35px) scale(.5); } 16%,78% { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes mascot-wand { 0%,14%,82%,100% { opacity:0; transform:translate(-35px,25px) rotate(-35deg) scale(.5); } 22%,76% { opacity:1; transform:translate(0,0) rotate(0) scale(1); } 36%,50%,64% { transform:translate(12px,-8px) rotate(35deg) scale(1.1); } }
+@keyframes mascot-rabbit { 0%,38%,100% { opacity:0; transform:translate(0,0) scale(.3); } 44%,58% { opacity:1; transform:translate(0,0) scale(1); } 50% { transform:translate(35px,-18px) scale(1); } 62% { opacity:1; transform:translate(-42px,-10px) scale(1.1); } 70% { opacity:0; transform:translate(0,0) scale(.3); } }
+@keyframes mascot-magic-arm-left { 0%,100% { rotate:0deg; } 20%,44%,60% { rotate:-60deg; } 32%,52%,68% { rotate:35deg; } 82% { rotate:0deg; } }
+@keyframes mascot-magic-arm-right { 0%,100% { rotate:0deg; } 20%,44%,60% { rotate:55deg; } 32%,52%,68% { rotate:-35deg; } 82% { rotate:0deg; } }
+@keyframes mascot-magic-eyes { 0%,100% { transform:scaleY(1); } 42%,56%,68% { transform:scaleY(1.4); } }
+@keyframes mascot-magic-surprise { 0%,100% { opacity:0; } 42%,43%,58%,59%,68%,69% { opacity:1; } }
+@keyframes mascot-magic-mouth { 0%,100% { opacity:0; } 42%,58%,68% { opacity:1; } }
+@keyframes mascot-magic-brows { 0%,100% { transform:translateY(0); } 42%,58%,68% { transform:translateY(-5px); } }
