@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useScreenGlow } from '../hooks/useScreenGlow';
 import { useIntegerScaleCanvas } from '../hooks/useIntegerScaleCanvas';
 import { Link, useParams } from 'react-router-dom';
@@ -103,6 +103,11 @@ export default function PlayerPage() {
   const desktopPhysicalKeysRef = useRef<Set<string>>(new Set());
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+  const setCanvasRef = useCallback((node: HTMLCanvasElement | null) => {
+    canvasRef.current = node;
+    setCanvas(node);
+  }, []);
   const frameRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<EmulatorSession | null>(null);
   const startRequestRef = useRef(0);
@@ -111,7 +116,7 @@ export default function PlayerPage() {
   const [display, setDisplay] = useState(DEFAULT_DISPLAY);
   const [displayOptionsOpen, setDisplayOptionsOpen] = useState(false);
   const [displayLoadedFor, setDisplayLoadedFor] = useState<string | null>(null);
-  const glowColor = useScreenGlow(canvasRef.current, display.glow, status === 'playing');
+  const glowColor = useScreenGlow(canvas, display.glow, status === 'playing');
   const displayStorageKey = game ? `emulators-display-settings:${game.system}` : null;
 
   useEffect(() => {
@@ -135,7 +140,7 @@ export default function PlayerPage() {
     }
   }, [display, displayStorageKey, displayLoadedFor]);
 
-  useIntegerScaleCanvas(canvasRef.current, display.integerScale);
+  useIntegerScaleCanvas(canvas, display.integerScale);
 
   const effectiveVolume = volume ?? settings.volume;
 
@@ -840,7 +845,7 @@ export default function PlayerPage() {
                   }}
                 >
                   <canvas
-                    ref={canvasRef}
+                    ref={setCanvasRef}
                     role="img"
                     aria-label={t('gameScreen', { title: game?.title ?? t('game') })}
                     className={
