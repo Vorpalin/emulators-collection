@@ -43,6 +43,86 @@ try {
   const rootText = await page.locator('#root').innerText();
   assert.ok(rootText.trim().length > 0, 'React application should render visible content');
   assert.deepEqual(pageErrors, [], 'application should not throw uncaught browser errors');
+
+  // Render every expression at the smallest intended icon size and verify
+  // that the production SVG assets load without clipping or broken requests.
+  const mascotPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const mascotErrors = [];
+  mascotPage.on('pageerror', (error) => mascotErrors.push(error.message));
+  const stylesheets = await page.locator('link[rel="stylesheet"]').evaluateAll((links) =>
+    links.map((link) => link.href),
+  );
+  const expressionFiles = [
+    ['happy', 'mascot-master.svg'],
+    ['curious', 'expressions/mascot-curious.svg'],
+    ['mischievous', 'expressions/mascot-mischievous.svg'],
+    ['sad', 'expressions/mascot-sad.svg'],
+    ['sleepy', 'expressions/mascot-sleepy.svg'],
+    ['focused', 'expressions/mascot-focused.svg'],
+  ];
+  const expressionMarkup = expressionFiles
+    .map(
+      ([name, file]) => `
+        <figure data-expression="${name}">
+          <div class="arcade-mascot arcade-mascot--companion arcade-mascot--static"
+               style="width:32px;height:32px;min-height:32px;flex:0 0 32px">
+            <div class="arcade-mascot-stage" style="width:100%">
+              <img class="arcade-mascot-art" src="brand/mascot/${file}" alt="" />
+            </div>
+          </div>
+        </figure>`,
+    )
+    .join('');
+  const poseMarkup = ['neutral', 'exploring', 'celebrating', 'resting']
+    .map(
+      (pose) => `
+        <div data-pose="${pose}"
+             class="arcade-mascot arcade-mascot--companion arcade-mascot--static arcade-mascot--pose-${pose}"
+             style="width:64px;height:64px;min-height:64px;flex:0 0 64px">
+          <div class="arcade-mascot-stage" style="width:100%">
+            <img class="arcade-mascot-art" src="brand/mascot/mascot-master.svg" alt="" />
+          </div>
+        </div>`,
+    )
+    .join('');
+  await mascotPage.setContent(`
+    <!doctype html>
+    <html><head><base href="${origin}/">
+      ${stylesheets.map((href) => `<link rel="stylesheet" href="${href}">`).join('')}
+    </head><body>
+      <main>
+        <section aria-label="Mascot expressions at 32 pixels">${expressionMarkup}</section>
+        <section aria-label="Mascot pose variants">${poseMarkup}</section>
+      </main>
+    </body></html>
+  `);
+  const expressionImages = mascotPage.locator('[data-expression] img');
+  await expressionImages.evaluateAll((images) =>
+    Promise.all(images.map((image) => image.decode())),
+  );
+  assert.equal(await expressionImages.count(), 6, 'all six expression assets are rendered');
+  const expressionSizes = await expressionImages.evaluateAll((images) =>
+    images.map((image) => ({
+      loaded: image.complete && image.naturalWidth === 256 && image.naturalHeight === 256,
+      width: image.getBoundingClientRect().width,
+      height: image.getBoundingClientRect().height,
+    })),
+  );
+  for (const [index, size] of expressionSizes.entries()) {
+    assert.ok(size.loaded, `${expressionFiles[index][0]} SVG should load at its native 256px canvas`);
+    assert.equal(size.width, 32, 'expression should render at 32 CSS pixels wide');
+    assert.equal(size.height, 32, 'expression should render at 32 CSS pixels high');
+  }
+  const poseTransforms = await mascotPage.locator('[data-pose] img').evaluateAll((images) =>
+    images.map((image) => getComputedStyle(image).transform),
+  );
+  assert.equal(poseTransforms.length, 4, 'all four pose variants are rendered');
+  assert.equal(poseTransforms[0], 'none', 'neutral pose keeps the master artwork unchanged');
+  for (const transform of poseTransforms.slice(1)) {
+    assert.notEqual(transform, 'none', 'non-neutral poses apply their artwork treatment');
+  }
+  assert.deepEqual(mascotErrors, [], 'mascot preview should not throw browser errors');
+  await mascotPage.close();
 } finally {
   await browser?.close();
   server.kill('SIGTERM');
