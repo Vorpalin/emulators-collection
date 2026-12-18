@@ -16,6 +16,20 @@ on:
       - "tests/test_generate_wiki.py"
       - "Doxyfile"
       - ".github/workflows/documentation.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "include/**"
+      - "docs/**"
+      - "web/src/**"
+      - "web/typedoc.json"
+      - "web/tsconfig.json"
+      - "web/package.json"
+      - "web/package-lock.json"
+      - "scripts/generate_wiki.py"
+      - "tests/test_generate_wiki.py"
+      - "Doxyfile"
+      - ".github/workflows/documentation.yml"
   workflow_dispatch:
 
 permissions:
@@ -99,27 +113,32 @@ jobs:
           PY
 
       - name: Clone GitHub Wiki
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git clone "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki
 
       - name: Synchronize handwritten documentation
+        if: github.event_name != 'pull_request'
         run: find docs -maxdepth 1 -type f -name '*.md' -exec cp {} wiki/ \;
 
       - name: Synchronize C++ API documentation
+        if: github.event_name != 'pull_request'
         run: |
           rm -rf wiki/API
           mkdir -p wiki/API
           cp build/wiki/api/*.md wiki/API/
 
       - name: Synchronize Web documentation
+        if: github.event_name != 'pull_request'
         run: |
           rm -rf wiki/Web
           mkdir -p wiki/Web
           cp -r build/wiki/web/. wiki/Web/
 
       - name: Create API Reference page
+        if: github.event_name != 'pull_request'
         run: |
           cat > wiki/API-Reference.md << 'EOF'
           # API Reference
@@ -135,12 +154,14 @@ jobs:
           EOF
 
       - name: Validate final Wiki tree
+        if: github.event_name != 'pull_request'
         run: |
           test -s wiki/API/API.md
           test -s wiki/Web/Web-API.md
           test -s wiki/API-Reference.md
 
       - name: Commit and push Wiki changes
+        if: github.event_name != 'pull_request'
         working-directory: wiki
         run: |
           git config user.name "github-actions[bot]"
