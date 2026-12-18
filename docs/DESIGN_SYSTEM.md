@@ -1,0 +1,82 @@
+# Emulators Collection — Design system
+
+This document defines the shared visual language for the web application. The goal is a modern, accessible interface with a nostalgic computing character—not a recreation of a specific console UI.
+
+## Brand foundations
+
+**Positioning:** a modern home for exploring classic gaming systems and playing them in the browser.
+
+**Signature:** *Play the classics. Relive the experience.*
+
+**Personality:** immersive, nostalgic, precise, welcoming, and technically credible.
+
+## Core palette
+
+| Token | Hex | Intended use |
+|---|---|---|
+| Midnight | `#171A2B` | Primary dark background and brand foundation |
+| Arcade Amber | `#F0A44B` | Primary action, active navigation, key emphasis |
+| Vintage Cream | `#E9E0CC` | Logo foreground, high-emphasis text on dark surfaces |
+| Pixel Teal | `#4D9B91` | Secondary accents, status details, decorative pixels |
+| Deep Surface | `#202438` | Elevated dark surfaces |
+
+The core palette is expressed as CSS custom properties in `src/index.css`:
+
+- `--brand-midnight`
+- `--brand-amber`
+- `--brand-cream`
+- `--brand-teal`
+- `--brand-surface`
+- `--brand-border`
+- `--brand-focus`
+
+Use Amber as the main interaction accent. Teal is supporting color and should not compete with primary actions. Avoid bringing back the former cyan/green neon treatment as a global accent.
+
+## Typography
+
+- **Space Grotesk:** display headings and brand wordmark.
+- **Inter:** interface copy, labels, descriptions, and body text.
+- **IBM Plex Mono:** technical metadata, emulator diagnostics, keyboard labels, and code-oriented details.
+
+Use the system sans-serif stack as a resilient fallback. Do not rely on a remote font being available for layout correctness.
+
+## Surfaces and visual language
+
+- Use Midnight for the global dark foundation.
+- Separate cards and panels with subtle surface shifts and borders rather than heavy gradients.
+- Reserve glow, scanlines, pixel grids, and CRT effects for selected hero or emulator contexts.
+- Keep text and controls visually calm; decoration must never reduce legibility.
+- Use consistent rounded geometry. Pixel-inspired shapes belong primarily in brand artwork and small accents.
+
+## Interaction states
+
+- Primary actions and selected navigation use Arcade Amber.
+- Secondary and informational accents may use Pixel Teal.
+- Every interactive element must have a clearly visible keyboard focus state using `--brand-focus`.
+- Hover must not be the only indication of interactivity or selection.
+- Disabled states must remain distinguishable without relying on color alone.
+
+## Light theme
+
+The light theme must preserve the same hierarchy: warm amber for primary emphasis, dark Midnight text, pale neutral surfaces, and teal only for secondary accents. Never use Vintage Cream as body text on a white surface.
+
+## Motion and accessibility
+
+- Respect `prefers-reduced-motion`; nonessential movement and looping effects must be disabled or simplified.
+- Avoid flashing, rapid glitch effects, and strong persistent glow.
+- Maintain readable contrast for text and controls in both themes.
+- Provide accessible names for meaningful images; decorative logo marks must use empty alternative text.
+- Keep dialogs, keyboard navigation, focus restoration, and skip navigation behavior intact.
+
+## Emulator-specific identity
+
+Each emulator may use a restrained system-specific accent for hardware identity, cartridge labels, or screen decoration. These accents are subordinate to the shared brand palette and must not recolor global navigation, primary buttons, or shared controls.
+
+## Logo usage
+
+- Use `public/brand/logo-horizontal.svg` for wide brand placements.
+- Use `public/brand/logo-stacked.svg` for square promotional placements.
+- Use `public/brand/symbol.svg` for compact application placements.
+- Use the monochrome symbol only when color reproduction is constrained.
+- Do not stretch, rotate, add effects to, or recolor the supplied marks.
+- Keep the mascot as a separate character for onboarding, empty states, and occasional reactions; it is not a replacement for the CRT logo.
