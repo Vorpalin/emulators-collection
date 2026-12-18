@@ -1,3 +1,4 @@
+# Emulator platforms
 Atari 2600:
   - changed-files:
       - any-glob-to-any-file:
@@ -7,6 +8,19 @@ CHIP-8:
   - changed-files:
       - any-glob-to-any-file:
           - 'src/emulators/console/chip_8/**'
+
+Game Boy:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/emulators/console/GameBoy/**'
+          - 'src/emulators/console/game_boy/**'
+          - 'src/emulators/console/gameboy/**'
+
+# Shared emulator architecture
+Emulator Core:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/emulators/**'
 
 CPU:
   - changed-files:
@@ -28,15 +42,74 @@ Bus:
       - any-glob-to-any-file:
           - 'src/emulators/bus/**'
 
+# Application and interface
+Web UI:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/web/**'
+          - 'src/ui/**'
+          - 'src/components/**'
+          - 'src/pages/**'
+          - 'src/hooks/**'
+          - 'src/styles/**'
+          - 'web/**'
+          - 'public/**'
+          - 'index.html'
+          - 'vite.config.*'
+
+# Quality and project infrastructure
+Tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*test*'
+          - '**/*spec*'
+          - 'tests/**'
+          - 'test/**'
+
+Build System:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'CMakeLists.txt'
+          - '**/CMakeLists.txt'
+          - 'cmake/**'
+          - 'Dockerfile'
+          - 'docker-compose.yml'
+          - 'docker-compose.*.yml'
+          - 'emscripten/**'
+
+Dependencies:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'package.json'
+          - 'package-lock.json'
+          - 'npm-shrinkwrap.json'
+          - '**/package.json'
+          - '**/package-lock.json'
+          - '**/npm-shrinkwrap.json'
+          - 'vcpkg.json'
+          - 'conanfile.*'
+          - 'Cargo.toml'
+          - 'Cargo.lock'
+
 CI/CD:
   - changed-files:
       - any-glob-to-any-file:
           - '.github/**'
-          - 'Dockerfile'
-          - 'docker-compose.yml'
+          - '.gitlab-ci.yml'
+          - '.pre-commit-config.yaml'
+
+Security:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'SECURITY.md'
+          - '.github/dependabot.yml'
+          - '.github/codeql/**'
+          - '.github/workflows/security.yml'
+          - '**/SECURITY.md'
 
 Documentation:
   - changed-files:
       - any-glob-to-any-file:
           - '**/*.md'
           - 'docs/**'
+          - 'wiki/**'
