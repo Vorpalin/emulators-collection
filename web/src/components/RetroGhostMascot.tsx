@@ -2,17 +2,24 @@ import { useEffect, useState } from 'react';
 import './RetroGhostMascot.css';
 
 type MascotVariant = 'hero' | 'logo' | 'companion';
-type MascotScene = 'wander' | 'play' | 'explore' | 'dance' | 'rest';
+type MascotScene = 'gaming' | 'promenade' | 'glitch' | 'sleep' | 'archaeologist' | 'dance';
 
-const SCENES: MascotScene[] = ['wander', 'play', 'explore', 'dance', 'rest'];
+const SCENES: MascotScene[] = [
+  'gaming',
+  'promenade',
+  'glitch',
+  'sleep',
+  'archaeologist',
+  'dance',
+];
 const SCENE_DURATIONS: Record<MascotScene, number> = {
-  wander: 11000,
-  play: 12500,
-  explore: 10500,
-  dance: 9000,
-  rest: 10000,
+  gaming: 16000,
+  promenade: 16000,
+  glitch: 14000,
+  sleep: 18000,
+  archaeologist: 16000,
+  dance: 14000,
 };
-const SCENE_FADE_DURATION = 180;
 /**
  * A small ghost-shaped retro robot mascot.
  * The hero/companion variants play longer, story-like animation scenes;
@@ -26,35 +33,25 @@ export default function RetroGhostMascot({
   animated?: boolean;
 }) {
   const [scene, setScene] = useState<MascotScene>('wander');
-  const [isTransitioning, setIsTransitioning] = useState(false);
   const sceneAnimated = animated && variant !== 'logo';
 
   useEffect(() => {
     if (!sceneAnimated) {
-      setIsTransitioning(false);
       return;
     }
 
-    let sceneTimer: number | undefined;
-    const transitionTimer = window.setTimeout(() => {
-      setIsTransitioning(true);
-      sceneTimer = window.setTimeout(() => {
-        setScene((current) => SCENES[(SCENES.indexOf(current) + 1) % SCENES.length]);
-        setIsTransitioning(false);
-      }, SCENE_FADE_DURATION);
-    }, SCENE_DURATIONS[scene] - SCENE_FADE_DURATION);
+    const sceneTimer = window.setTimeout(() => {
+      setScene((current) => SCENES[(SCENES.indexOf(current) + 1) % SCENES.length]);
+    }, SCENE_DURATIONS[scene]);
 
-    return () => {
-      window.clearTimeout(transitionTimer);
-      if (sceneTimer !== undefined) window.clearTimeout(sceneTimer);
-    };
+    return () => window.clearTimeout(sceneTimer);
   }, [scene, sceneAnimated]);
 
   return (
     <div
       className={`arcade-mascot arcade-mascot--${variant}${
         animated ? '' : ' arcade-mascot--static'
-      } arcade-mascot-scene--${scene}${isTransitioning ? ' arcade-mascot--transitioning' : ''}`}
+      } arcade-mascot-scene--${scene}`}
       aria-hidden="true"
     >
       <div className="arcade-mascot-aura" />
@@ -300,6 +297,45 @@ export default function RetroGhostMascot({
           <g className="arcade-mascot-discovery">
             <path d="M183 70L187 80L198 84L187 88L183 99L179 88L168 84L179 80Z" fill="#FACC15" />
             <circle cx="174" cy="58" r="3" fill="#65F0A8" />
+          </g>
+          <g className="arcade-mascot-tv" aria-hidden="true">
+            <rect x="3" y="75" width="57" height="48" rx="7" fill="#26384B" stroke="#A5F3FC" strokeWidth="3" />
+            <rect x="9" y="81" width="45" height="34" rx="3" fill="#07131F" />
+            <path d="M17 105L25 94L33 101L40 88L48 105" stroke="#65F0A8" strokeWidth="2.5" fill="none" />
+            <path d="M23 124L19 132M43 124L47 132" stroke="#94A3B8" strokeWidth="3" strokeLinecap="round" />
+          </g>
+          <g className="arcade-mascot-headset" aria-hidden="true">
+            <path d="M77 83V72C77 48 92 39 110 39C128 39 143 48 143 72V83" stroke="#38E8E0" strokeWidth="7" fill="none" strokeLinecap="round" />
+            <rect x="70" y="78" width="13" height="23" rx="5" fill="#334155" stroke="#A5F3FC" strokeWidth="2" />
+            <rect x="137" y="78" width="13" height="23" rx="5" fill="#334155" stroke="#A5F3FC" strokeWidth="2" />
+            <path d="M143 99Q151 106 145 113" stroke="#38E8E0" strokeWidth="2.5" fill="none" />
+          </g>
+          <g className="arcade-mascot-firefly" aria-hidden="true">
+            <circle cx="26" cy="76" r="8" fill="#FDE68A" opacity=".35" />
+            <circle cx="26" cy="76" r="3.5" fill="#FACC15" />
+            <path d="M26 65V59M15 76H9M37 76H43M18 68L14 64M34 68L38 64" stroke="#FDE68A" strokeWidth="2" strokeLinecap="round" />
+          </g>
+          <g className="arcade-mascot-pajamas" aria-hidden="true">
+            <path d="M66 145Q110 157 154 145L160 184Q110 199 60 184Z" fill="#6474B9" stroke="#C7D2FE" strokeWidth="3" />
+            <path d="M95 158L110 171L125 158" stroke="#E0E7FF" strokeWidth="3" fill="none" />
+            <circle cx="110" cy="179" r="3" fill="#FDE68A" />
+          </g>
+          <g className="arcade-mascot-bed" aria-hidden="true">
+            <rect x="19" y="160" width="182" height="37" rx="12" fill="#334155" stroke="#A5F3FC" strokeWidth="3" />
+            <rect x="29" y="151" width="57" height="24" rx="9" fill="#C7D2FE" />
+            <path d="M18 194V207M202 194V207" stroke="#94A3B8" strokeWidth="6" strokeLinecap="round" />
+            <path d="M83 171H189V193H83Z" fill="#6474B9" opacity=".95" />
+            <path d="M96 177Q112 166 130 177" stroke="#C7D2FE" strokeWidth="2" fill="none" />
+          </g>
+          <g className="arcade-mascot-relic" aria-hidden="true">
+            <path d="M18 153L29 132L40 153Z" fill="#FACC15" stroke="#FEF3C7" strokeWidth="2" />
+            <rect x="14" y="153" width="30" height="23" rx="4" fill="#8B5E34" stroke="#FDE68A" strokeWidth="2" />
+            <rect x="20" y="158" width="18" height="13" rx="2" fill="#25364A" />
+            <path d="M25 164H33M29 160V168" stroke="#65F0A8" strokeWidth="2" />
+          </g>
+          <g className="arcade-mascot-disco" aria-hidden="true">
+            <circle cx="110" cy="18" r="12" fill="#A78BFA" opacity=".8" />
+            <path d="M110 3V-3M95 18H89M125 18H131M99 7L94 2M121 7L126 2" stroke="#FDE68A" strokeWidth="3" strokeLinecap="round" />
           </g>
         </svg>
       </div>
