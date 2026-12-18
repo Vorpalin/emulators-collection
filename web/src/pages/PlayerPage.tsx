@@ -1001,7 +1001,7 @@ export default function PlayerPage() {
               aria-expanded={displayOptionsOpen}
               aria-label={t('displaySettings')}
               title={t('displaySettings')}
-              className={`inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 text-xs text-amber-400 ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 text-xs text-amber-400 ${
                 immersive ? 'p-1.5' : 'px-2.5 py-1.5'
               }`}
             >
