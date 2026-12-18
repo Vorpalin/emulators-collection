@@ -477,7 +477,7 @@ export default function PlayerPage() {
           <span>{error}</span>
         </div>
 
-        <Link to="/" className="text-sm text-cyan-400 hover:underline">
+        <Link to="/" className="text-sm text-amber-400 hover:underline">
           ← {t('returnLibrary')}
         </Link>
       </div>
@@ -521,7 +521,7 @@ export default function PlayerPage() {
       {!immersive && (
         <Link
           to="/"
-          className="inline-flex items-center space-x-1.5 text-sm text-slate-400 hover:text-cyan-400"
+          className="inline-flex items-center space-x-1.5 text-sm text-slate-400 hover:text-amber-400"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>{t('library')}</span>
@@ -560,7 +560,7 @@ export default function PlayerPage() {
                 to="/"
                 aria-label={t('returnLibrary')}
                 title={t('returnLibrary')}
-                className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:text-cyan-400"
+                className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:text-amber-400"
               >
                 <ArrowLeft className="w-4 h-4" />
               </Link>
@@ -691,7 +691,7 @@ export default function PlayerPage() {
                         type="button"
                         onClick={() => void start()}
                         disabled={status !== 'ready' || settingsLoading}
-                        className={`bg-cyan-500 hover:bg-cyan-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-bold rounded-xl shadow-lg flex items-center space-x-2 transition ${
+                        className={`bg-amber-400 hover:bg-amber-300 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-bold rounded-xl shadow-lg flex items-center space-x-2 transition ${
                           immersive ? 'px-4 py-2 text-sm' : 'px-6 py-3'
                         }`}
                       >
@@ -919,7 +919,7 @@ export default function PlayerPage() {
           </div>
 
           <details className="relative sm:hidden">
-            <summary className="cursor-pointer list-none rounded-lg border border-slate-600 bg-slate-900 px-2.5 py-2 text-xs text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400">
+            <summary className="cursor-pointer list-none rounded-lg border border-slate-600 bg-slate-900 px-2.5 py-2 text-xs text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
               {t('saveStates')}
             </summary>
             <div className="absolute bottom-full right-0 z-50 mb-2 flex min-w-48 flex-col gap-2 rounded-xl border border-slate-700 bg-slate-900 p-3 shadow-xl">
@@ -989,7 +989,7 @@ export default function PlayerPage() {
                 aria-label={t('toggleOnScreenController')}
                 title={t('toggleOnScreenController')}
                 disabled={!playing}
-                className={`inline-flex items-center gap-1.5 rounded-lg border border-violet-500/40 text-xs text-violet-300 disabled:opacity-40 ${immersive ? 'p-1.5' : 'px-2.5 py-1.5'}`}
+                className={`inline-flex items-center gap-1.5 rounded-lg border border-teal-500/40 text-xs text-teal-300 disabled:opacity-40 ${immersive ? 'p-1.5' : 'px-2.5 py-1.5'}`}
               >
                 <Gamepad2 className="w-4 h-4" />
                 <span className="hidden sm:inline">{t('onScreenController')}</span>
@@ -1001,7 +1001,7 @@ export default function PlayerPage() {
               aria-expanded={displayOptionsOpen}
               aria-label={t('displaySettings')}
               title={t('displaySettings')}
-              className={`inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 text-xs text-cyan-400 ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 text-xs text-amber-400 ${
                 immersive ? 'p-1.5' : 'px-2.5 py-1.5'
               }`}
             >
@@ -1032,7 +1032,7 @@ export default function PlayerPage() {
                 value={muted ? 0 : effectiveVolume}
                 onChange={(e) => onVolume(Number(e.target.value))}
                 onPointerUp={() => void update({ volume: effectiveVolume })}
-                className="w-16 sm:w-20 accent-cyan-500 h-1 bg-slate-800 rounded"
+                className="w-16 sm:w-20 accent-amber-500 h-1 bg-slate-800 rounded"
               />
             </div>
 
@@ -1094,7 +1094,7 @@ export default function PlayerPage() {
               <button
                 type="submit"
                 disabled={stateLoading || !newSlotName.trim()}
-                className="rounded-lg bg-cyan-600 px-3 py-2 text-sm font-medium disabled:opacity-50"
+                className="rounded-lg bg-amber-500 px-3 py-2 text-sm font-medium disabled:opacity-50"
               >
                 {t('saveSlot')}
               </button>
