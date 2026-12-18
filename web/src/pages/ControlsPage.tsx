@@ -201,22 +201,22 @@ export default function ControlsPage() {
   }, [listening, bindings, system.actions, keyLabel, save, t]);
 
   const systemButton = (active: boolean) =>
-    `rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+    `rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
       active
-        ? 'bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/15'
+        ? 'bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/15'
         : 'border border-slate-800 bg-slate-900 text-slate-400 hover:border-slate-700 hover:text-white'
     }`;
 
   return (
     <div className="mx-auto max-w-4xl space-y-7" data-arcade-system={systemId}>
       <header className="arcade-page-heading relative overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-violet-500/10 blur-3xl" />
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-teal-500/10 blur-3xl" />
         <div className="relative flex items-start gap-4">
-          <div className="rounded-2xl bg-violet-500/10 p-3 text-violet-300 ring-1 ring-violet-400/20">
+          <div className="rounded-2xl bg-teal-500/10 p-3 text-teal-300 ring-1 ring-teal-400/20">
             <Gamepad2 className="h-6 w-6" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-300">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-300">
               {t('personalSetup')}
             </p>
             <h1 className="mt-1 text-3xl font-bold tracking-tight text-white">{t('controls')}</h1>
@@ -272,7 +272,7 @@ export default function ControlsPage() {
         tabIndex={0}
         role="group"
         aria-label={t('testKeyboard')}
-        className="rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+        className="rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
         onPointerDownCapture={(event) => {
           if (event.button === 0) event.currentTarget.focus();
         }}
@@ -363,11 +363,11 @@ export default function ControlsPage() {
         {listening && (
           <div
             role="status"
-            className="mx-5 mt-5 flex items-center gap-3 rounded-xl border border-cyan-400/30 bg-cyan-400/10 p-3.5 text-sm text-cyan-200"
+            className="mx-5 mt-5 flex items-center gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3.5 text-sm text-amber-200"
           >
             <span className="relative flex h-2.5 w-2.5">
-              <span className="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-cyan-400 opacity-75" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-cyan-400" />
+              <span className="absolute inline-flex h-full w-full motion-safe:animate-ping rounded-full bg-amber-400 opacity-75" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-amber-400" />
             </span>
             {t('pressKeyFor')}{' '}
             <strong>
@@ -410,7 +410,7 @@ export default function ControlsPage() {
                             setSaved(false);
                             setSaveNotice(null);
                           }}
-                          className={`min-w-[34px] rounded-lg border px-2 py-2 font-mono text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:opacity-50 ${active ? 'border-cyan-300 bg-cyan-400 text-slate-950' : 'border-slate-700 bg-slate-800 text-cyan-300 hover:border-cyan-400/40 hover:bg-slate-700'}`}
+                          className={`min-w-[34px] rounded-lg border px-2 py-2 font-mono text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-50 ${active ? 'border-amber-300 bg-amber-400 text-slate-950' : 'border-slate-700 bg-slate-800 text-amber-300 hover:border-amber-400/40 hover:bg-slate-700'}`}
                         >
                           {keyLabel(code)}
                         </button>
@@ -446,7 +446,7 @@ export default function ControlsPage() {
                       setSaved(false);
                       setSaveNotice(null);
                     }}
-                    className="rounded-lg border border-dashed border-slate-700 p-2 text-slate-400 hover:border-cyan-400/50 hover:text-cyan-300 disabled:opacity-50"
+                    className="rounded-lg border border-dashed border-slate-700 p-2 text-slate-400 hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
