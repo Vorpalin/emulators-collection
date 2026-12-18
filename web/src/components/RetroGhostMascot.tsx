@@ -89,8 +89,8 @@ export default function RetroGhostMascot({
               y2="185"
               gradientUnits="userSpaceOnUse"
             >
-              <stop stopColor="#65F0A8" />
-              <stop offset="1" stopColor="#38E8E0" />
+              <stop stopColor="#F0A44B" />
+              <stop offset="1" stopColor="#4D9B91" />
             </linearGradient>
             <filter
               id="mascot-shadow"
@@ -115,14 +115,14 @@ export default function RetroGhostMascot({
             filter="url(#mascot-shadow)"
           />
           <g className="arcade-mascot-antenna-group">
-            <path d="M110 35V20" stroke="#A5F3FC" strokeWidth="5" strokeLinecap="round" />
+            <path d="M110 35V20" stroke="#E9E0CC" strokeWidth="5" strokeLinecap="round" />
             <circle
               className="arcade-mascot-antenna"
               cx="110"
               cy="16"
               r="8"
-              fill="#38E8E0"
-              stroke="#CFFAFE"
+              fill="#4D9B91"
+              stroke="#E9E0CC"
               strokeWidth="3"
             />
           </g>
@@ -189,7 +189,7 @@ export default function RetroGhostMascot({
           <rect x="75" y="82" width="70" height="55" rx="14" fill="url(#mascot-face)" />
           <path
             d="M86 96C90 91 98 91 102 96"
-            stroke="#A5F3FC"
+            stroke="#E9E0CC"
             strokeWidth="2"
             strokeLinecap="round"
             opacity=".45"
@@ -203,8 +203,8 @@ export default function RetroGhostMascot({
           </g>
           <g className="arcade-mascot-eyes">
             <g className="arcade-mascot-eyes-open">
-              <ellipse cx="94" cy="108" rx="6" ry="8" fill="#65F0A8" />
-              <ellipse cx="126" cy="108" rx="6" ry="8" fill="#65F0A8" />
+              <ellipse cx="94" cy="108" rx="6" ry="8" fill="#F0A44B" />
+              <ellipse cx="126" cy="108" rx="6" ry="8" fill="#F0A44B" />
               <circle cx="96" cy="105" r="2" fill="#ECFDF5" />
               <circle cx="128" cy="105" r="2" fill="#ECFDF5" />
             </g>
@@ -257,7 +257,7 @@ export default function RetroGhostMascot({
             strokeWidth="4"
             strokeLinecap="round"
           />
-          <circle cx="110" cy="184" r="4" fill="#38E8E0" />
+          <circle cx="110" cy="184" r="4" fill="#4D9B91" />
           <path
             d="M74 57L83 49"
             stroke="white"
@@ -274,27 +274,27 @@ export default function RetroGhostMascot({
               height="43"
               rx="7"
               fill="#25364A"
-              stroke="#A5F3FC"
+              stroke="#E9E0CC"
               strokeWidth="3"
             />
             <rect x="81" y="143" width="58" height="29" rx="3" fill="#07131F" />
             <path
               d="M91 153H103M97 147V159"
-              stroke="#65F0A8"
+              stroke="#F0A44B"
               strokeWidth="3"
               strokeLinecap="round"
             />
             <circle cx="122" cy="153" r="3" fill="#FB7185" />
-            <circle cx="130" cy="161" r="3" fill="#38E8E0" />
+            <circle cx="130" cy="161" r="3" fill="#4D9B91" />
           </g>
           <g className="arcade-mascot-discovery">
             <path d="M183 70L187 80L198 84L187 88L183 99L179 88L168 84L179 80Z" fill="#FACC15" />
-            <circle cx="174" cy="58" r="3" fill="#65F0A8" />
+            <circle cx="174" cy="58" r="3" fill="#F0A44B" />
           </g>
           <g className="arcade-mascot-headset" aria-hidden="true">
             <path
               d="M54 112C45 70 68 31 110 31C152 31 175 70 166 112"
-              stroke="#38E8E0"
+              stroke="#4D9B91"
               strokeWidth="8"
               fill="none"
               strokeLinecap="round"
@@ -306,7 +306,7 @@ export default function RetroGhostMascot({
               height="33"
               rx="8"
               fill="#1E293B"
-              stroke="#A5F3FC"
+              stroke="#E9E0CC"
               strokeWidth="3"
             />
             <rect
@@ -316,7 +316,7 @@ export default function RetroGhostMascot({
               height="23"
               rx="5"
               fill="#334155"
-              stroke="#38E8E0"
+              stroke="#4D9B91"
               strokeWidth="1.5"
             />
             <rect
@@ -326,7 +326,7 @@ export default function RetroGhostMascot({
               height="33"
               rx="8"
               fill="#1E293B"
-              stroke="#A5F3FC"
+              stroke="#E9E0CC"
               strokeWidth="3"
             />
             <rect
@@ -336,17 +336,17 @@ export default function RetroGhostMascot({
               height="23"
               rx="5"
               fill="#334155"
-              stroke="#38E8E0"
+              stroke="#4D9B91"
               strokeWidth="1.5"
             />
             <path
               d="M166 128C166 137 157 140 146 140"
-              stroke="#38E8E0"
+              stroke="#4D9B91"
               strokeWidth="3"
               fill="none"
               strokeLinecap="round"
             />
-            <circle cx="144" cy="140" r="3" fill="#A5F3FC" />
+            <circle cx="144" cy="140" r="3" fill="#E9E0CC" />
           </g>
           <g className="arcade-mascot-firefly" aria-hidden="true">
             <circle cx="26" cy="76" r="8" fill="#FDE68A" opacity=".35" />
@@ -376,7 +376,7 @@ export default function RetroGhostMascot({
               height="37"
               rx="12"
               fill="#334155"
-              stroke="#A5F3FC"
+              stroke="#E9E0CC"
               strokeWidth="3"
             />
             <rect x="29" y="151" width="57" height="24" rx="9" fill="#C7D2FE" />
@@ -402,7 +402,7 @@ export default function RetroGhostMascot({
               strokeWidth="2"
             />
             <rect x="20" y="158" width="18" height="13" rx="2" fill="#25364A" />
-            <path d="M25 164H33M29 160V168" stroke="#65F0A8" strokeWidth="2" />
+            <path d="M25 164H33M29 160V168" stroke="#F0A44B" strokeWidth="2" />
           </g>
           <g className="arcade-mascot-disco" aria-hidden="true">
             <circle cx="110" cy="18" r="12" fill="#A78BFA" opacity=".8" />
