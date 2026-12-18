@@ -282,3 +282,205 @@
 .arcade-mascot--static .arcade-mascot-stage * {
   animation: none !important;
 }
+
+
+/* Facial acting: each scene gets a readable emotion, not just body movement. */
+.arcade-mascot-brows {
+  fill: none;
+  stroke: #A5F3FC;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  opacity: 0.9;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.arcade-mascot-cheeks {
+  fill: #FB7185;
+  opacity: 0;
+  filter: drop-shadow(0 0 4px #FB7185);
+}
+
+.arcade-mascot-mouth {
+  fill: none;
+  stroke: #38E8E0;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.arcade-mascot-mouth-open {
+  fill: #38E8E0;
+  fill-opacity: 0.2;
+}
+
+.arcade-mascot-eyes-happy,
+.arcade-mascot-eyes-sleep,
+.arcade-mascot-eyes-surprised,
+.arcade-mascot-mouth-open,
+.arcade-mascot-mouth-focus,
+.arcade-mascot-mouth-sleep {
+  opacity: 0;
+}
+
+.arcade-mascot-eyes-happy,
+.arcade-mascot-eyes-sleep,
+.arcade-mascot-eyes-surprised {
+  fill: none;
+  stroke: #65F0A8;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.arcade-mascot-scene--wander .arcade-mascot-eyes-open {
+  animation: arcade-mascot-blink 5.2s ease-in-out infinite;
+}
+
+.arcade-mascot-scene--wander .arcade-mascot-brows {
+  animation: arcade-mascot-brow-idle 4.8s ease-in-out infinite;
+}
+
+.arcade-mascot-scene--play .arcade-mascot-eyes-open {
+  animation: arcade-mascot-focused-eyes 12.5s ease-in-out infinite;
+}
+
+.arcade-mascot-scene--play .arcade-mascot-brows {
+  animation: arcade-mascot-focused-brows 12.5s ease-in-out infinite;
+}
+
+.arcade-mascot-scene--play .arcade-mascot-mouth-smile {
+  opacity: 0;
+}
+
+.arcade-mascot-scene--play .arcade-mascot-mouth-focus {
+  opacity: 1;
+}
+
+.arcade-mascot-scene--explore .arcade-mascot-eyes-open {
+  opacity: 0;
+}
+
+.arcade-mascot-scene--explore .arcade-mascot-eyes-surprised,
+.arcade-mascot-scene--explore .arcade-mascot-mouth-open {
+  opacity: 1;
+  animation: arcade-mascot-surprise 10.5s ease-in-out infinite;
+}
+
+.arcade-mascot-scene--explore .arcade-mascot-brows {
+  animation: arcade-mascot-surprised-brows 10.5s ease-in-out infinite;
+}
+
+.arcade-mascot-scene--dance .arcade-mascot-eyes-open,
+.arcade-mascot-scene--dance .arcade-mascot-eyes-happy,
+.arcade-mascot-scene--dance .arcade-mascot-mouth-smile {
+  opacity: 1;
+}
+
+.arcade-mascot-scene--dance .arcade-mascot-eyes-open {
+  opacity: 0;
+}
+
+.arcade-mascot-scene--dance .arcade-mascot-cheeks {
+  opacity: 0.75;
+  animation: arcade-mascot-blush 1.8s ease-in-out infinite alternate;
+}
+
+.arcade-mascot-scene--dance .arcade-mascot-brows {
+  animation: arcade-mascot-happy-brows 900ms ease-in-out infinite alternate;
+}
+
+.arcade-mascot-scene--rest .arcade-mascot-eyes-open,
+.arcade-mascot-scene--rest .arcade-mascot-eyes-happy {
+  opacity: 0;
+}
+
+.arcade-mascot-scene--rest .arcade-mascot-eyes-sleep,
+.arcade-mascot-scene--rest .arcade-mascot-mouth-sleep {
+  opacity: 1;
+}
+
+.arcade-mascot-scene--rest .arcade-mascot-mouth-smile {
+  opacity: 0;
+}
+
+.arcade-mascot-scene--rest .arcade-mascot-brows {
+  opacity: 0.35;
+  transform: translateY(3px);
+}
+
+@keyframes arcade-mascot-blink {
+  0%, 43%, 47%, 83%, 87%, 100% { transform: scaleY(1); }
+  45%, 85% { transform: scaleY(0.08); }
+}
+
+@keyframes arcade-mascot-brow-idle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+
+@keyframes arcade-mascot-focused-eyes {
+  0%, 12%, 86%, 100% { transform: translateY(0) scaleY(1); }
+  25%, 38%, 54%, 68% { transform: translateY(2px) scaleY(0.72); }
+}
+
+@keyframes arcade-mascot-focused-brows {
+  0%, 12%, 86%, 100% { transform: translateY(0) scaleY(1); }
+  25%, 68% { transform: translateY(3px) scaleY(0.78); }
+}
+
+@keyframes arcade-mascot-surprise {
+  0%, 28%, 78%, 100% { opacity: 0; transform: scale(0.7); }
+  38%, 68% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes arcade-mascot-surprised-brows {
+  0%, 28%, 78%, 100% { transform: translateY(0) scaleY(1); }
+  38%, 68% { transform: translateY(-4px) scaleY(1.15); }
+}
+
+@keyframes arcade-mascot-happy-brows {
+  from { transform: translateY(1px) rotate(-4deg); }
+  to { transform: translateY(-2px) rotate(4deg); }
+}
+
+@keyframes arcade-mascot-blush {
+  from { opacity: 0.35; }
+  to { opacity: 0.9; }
+}
+
+.arcade-mascot--static .arcade-mascot-brows,
+.arcade-mascot--static .arcade-mascot-eyes-open,
+.arcade-mascot--static .arcade-mascot-eyes-happy,
+.arcade-mascot--static .arcade-mascot-eyes-sleep,
+.arcade-mascot--static .arcade-mascot-eyes-surprised,
+.arcade-mascot--static .arcade-mascot-mouth-open,
+.arcade-mascot--static .arcade-mascot-mouth-focus,
+.arcade-mascot--static .arcade-mascot-mouth-sleep,
+.arcade-mascot--static .arcade-mascot-cheeks {
+  animation: none !important;
+}
+
+.arcade-mascot--logo .arcade-mascot-brows,
+.arcade-mascot--logo .arcade-mascot-eyes-happy,
+.arcade-mascot--logo .arcade-mascot-eyes-sleep,
+.arcade-mascot--logo .arcade-mascot-eyes-surprised,
+.arcade-mascot--logo .arcade-mascot-mouth-open,
+.arcade-mascot--logo .arcade-mascot-mouth-focus,
+.arcade-mascot--logo .arcade-mascot-mouth-sleep,
+.arcade-mascot--logo .arcade-mascot-cheeks {
+  animation: none !important;
+}
+.arcade-mascot--logo .arcade-mascot-eyes-open,
+.arcade-mascot--logo .arcade-mascot-mouth-smile {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcade-mascot-brows,
+  .arcade-mascot-eyes,
+  .arcade-mascot-eyes-open,
+  .arcade-mascot-cheeks,
+  .arcade-mascot-mouths {
+    animation: none !important;
+  }
+}
