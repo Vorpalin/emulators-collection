@@ -53,6 +53,7 @@ export default function DisplayPanel({
       <label className="flex min-h-8 items-center gap-2">
         <input
           type="checkbox"
+          aria-label={t('scanlines')}
           checked={display.scanlines}
           onChange={(event) =>
             setDisplay((current) => ({ ...current, scanlines: event.target.checked }))
@@ -63,6 +64,7 @@ export default function DisplayPanel({
       <label className="flex min-h-8 items-center gap-2">
         <input
           type="checkbox"
+          aria-label={t('crtCurvature')}
           checked={display.curvature}
           onChange={(event) =>
             setDisplay((current) => ({ ...current, curvature: event.target.checked }))
@@ -73,6 +75,7 @@ export default function DisplayPanel({
       <label className="flex min-h-8 items-center gap-2">
         <input
           type="checkbox"
+          aria-label={t('softBlur')}
           checked={display.blur}
           onChange={(event) =>
             setDisplay((current) => ({ ...current, blur: event.target.checked }))
@@ -83,6 +86,7 @@ export default function DisplayPanel({
       <label className="flex min-h-8 items-center gap-2">
         <input
           type="checkbox"
+          aria-label={t('integerScaling')}
           checked={display.integerScale}
           onChange={(event) =>
             setDisplay((current) => ({ ...current, integerScale: event.target.checked }))
@@ -93,6 +97,7 @@ export default function DisplayPanel({
       <label className="flex min-h-8 items-center gap-2">
         <input
           type="checkbox"
+          aria-label={t('screenGlow')}
           checked={display.glow}
           onChange={(event) =>
             setDisplay((current) => ({ ...current, glow: event.target.checked }))
