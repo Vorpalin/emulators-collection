@@ -778,54 +778,40 @@ export default function PlayerPage() {
           </div>
 
           {!isTouch && desktopControllerOpen && playing && !paused && system && (
-            <div className="min-w-0 xl:order-1">
-              <ControllerLayout
-                system={system}
-                bindings={bindingsFor(game!.system)}
-                keyLabel={keyLabel}
-                title={t('onScreenController')}
-                hint={t('controllerPlayHint')}
-                pressedLabel={t('controllerPressed')}
-                layoutLabel={t('controllerKeyboardLayout')}
-                activeActions={[...new Set([...desktopPressedActions, ...desktopKeyboardActions])]}
-                side="left"
-                onActionPress={(actionId) => {
-                  setDesktopPressedActions((current) =>
-                    current.includes(actionId) ? current : [...current, actionId],
-                  );
-                  pressAction(actionId, true);
-                }}
-                onActionRelease={(actionId) => {
-                  setDesktopPressedActions((current) => current.filter((id) => id !== actionId));
-                  pressAction(actionId, false);
-                }}
-              />
-            </div>
-          )}
-          {!isTouch && desktopControllerOpen && playing && !paused && system && (
-            <div className="min-w-0 xl:order-3">
-              <ControllerLayout
-                system={system}
-                bindings={bindingsFor(game!.system)}
-                keyLabel={keyLabel}
-                title={t('onScreenController')}
-                hint={t('controllerPlayHint')}
-                pressedLabel={t('controllerPressed')}
-                layoutLabel={t('controllerKeyboardLayout')}
-                activeActions={[...new Set([...desktopPressedActions, ...desktopKeyboardActions])]}
-                side="right"
-                onActionPress={(actionId) => {
-                  setDesktopPressedActions((current) =>
-                    current.includes(actionId) ? current : [...current, actionId],
-                  );
-                  pressAction(actionId, true);
-                }}
-                onActionRelease={(actionId) => {
-                  setDesktopPressedActions((current) => current.filter((id) => id !== actionId));
-                  pressAction(actionId, false);
-                }}
-              />
-            </div>
+            <>
+              {(['left', 'right'] as const).map((side) => (
+                <div
+                  key={side}
+                  className={`min-w-0 ${side === 'left' ? 'xl:order-1' : 'xl:order-3'}`}
+                >
+                  <ControllerLayout
+                    system={system}
+                    bindings={bindingsFor(game!.system)}
+                    keyLabel={keyLabel}
+                    title={t('onScreenController')}
+                    hint={t('controllerPlayHint')}
+                    pressedLabel={t('controllerPressed')}
+                    layoutLabel={t('controllerKeyboardLayout')}
+                    activeActions={[
+                      ...new Set([...desktopPressedActions, ...desktopKeyboardActions]),
+                    ]}
+                    side={side}
+                    onActionPress={(actionId) => {
+                      setDesktopPressedActions((current) =>
+                        current.includes(actionId) ? current : [...current, actionId],
+                      );
+                      pressAction(actionId, true);
+                    }}
+                    onActionRelease={(actionId) => {
+                      setDesktopPressedActions((current) =>
+                        current.filter((id) => id !== actionId),
+                      );
+                      pressAction(actionId, false);
+                    }}
+                  />
+                </div>
+              ))}
+            </>
           )}
           {isTouch && displayPanel}
         </div>
