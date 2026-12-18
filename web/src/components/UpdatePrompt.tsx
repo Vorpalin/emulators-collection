@@ -76,7 +76,8 @@ export default function UpdatePrompt() {
 
         {needRefresh && (
           <button
-            onClick={() => void updateServiceWorker(true)}
+            type="button"
+            onClick={() => void updateServiceWorker(true)
             className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-3 py-1.5 rounded-lg transition"
           >
             {t('reload')}
@@ -84,7 +85,8 @@ export default function UpdatePrompt() {
         )}
 
         <button
-          onClick={close}
+          type="button"
+          onClick={close
           className="text-slate-400 hover:text-slate-200 px-2 py-1.5 rounded-lg transition"
           aria-label={t('dismissNotice')}
         >
