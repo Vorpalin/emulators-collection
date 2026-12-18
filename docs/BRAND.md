@@ -202,7 +202,7 @@ The mascot should feel like a companion for players and developers, not a loud o
 
 The first expression pack is implemented as six variants: happy, curious, mischievous, sad, sleepy, and focused. The happy face is the master SVG; the other expressions live in `web/public/brand/mascot/expressions/`. Each SVG preserves the master's exact body silhouette, palette, and particle composition while changing only facial features. The component exposes these through its optional `expression` prop (default: `happy`). Automated asset tests verify the shared canvas, accessible SVG metadata, silhouette consistency, distinct facial artwork, and reduced-motion safeguards.
 
-The four foundational poses remain planned: neutral floating, exploring, celebrating, and resting. Keep the same master body across all variants; pose details should carry the change rather than redesigning the silhouette.
+The four foundational poses are available through the component's optional `pose` prop: `neutral` (default), `exploring`, `celebrating`, and `resting`. They are restrained transforms on the artwork layer, preserving the master SVG silhouette rather than introducing separate body redraws. Keep pose changes subtle and avoid combining them with motion in ways that obscure the face or reduce legibility.
 
 ### Usage contexts
 
