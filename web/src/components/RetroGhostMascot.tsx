@@ -305,10 +305,19 @@ export default function RetroGhostMascot({
             <path d="M23 124L19 132M43 124L47 132" stroke="#94A3B8" strokeWidth="3" strokeLinecap="round" />
           </g>
           <g className="arcade-mascot-headset" aria-hidden="true">
-            <path d="M77 83V72C77 48 92 39 110 39C128 39 143 48 143 72V83" stroke="#38E8E0" strokeWidth="7" fill="none" strokeLinecap="round" />
-            <rect x="70" y="78" width="13" height="23" rx="5" fill="#334155" stroke="#A5F3FC" strokeWidth="2" />
-            <rect x="137" y="78" width="13" height="23" rx="5" fill="#334155" stroke="#A5F3FC" strokeWidth="2" />
-            <path d="M143 99Q151 106 145 113" stroke="#38E8E0" strokeWidth="2.5" fill="none" />
+            <path
+              d="M54 112C45 70 68 31 110 31C152 31 175 70 166 112"
+              stroke="#38E8E0"
+              strokeWidth="8"
+              fill="none"
+              strokeLinecap="round"
+            />
+            <rect x="43" y="96" width="22" height="33" rx="8" fill="#1E293B" stroke="#A5F3FC" strokeWidth="3" />
+            <rect x="47" y="101" width="14" height="23" rx="5" fill="#334155" stroke="#38E8E0" strokeWidth="1.5" />
+            <rect x="155" y="96" width="22" height="33" rx="8" fill="#1E293B" stroke="#A5F3FC" strokeWidth="3" />
+            <rect x="159" y="101" width="14" height="23" rx="5" fill="#334155" stroke="#38E8E0" strokeWidth="1.5" />
+            <path d="M166 128C166 137 157 140 146 140" stroke="#38E8E0" strokeWidth="3" fill="none" strokeLinecap="round" />
+            <circle cx="144" cy="140" r="3" fill="#A5F3FC" />
           </g>
           <g className="arcade-mascot-firefly" aria-hidden="true">
             <circle cx="26" cy="76" r="8" fill="#FDE68A" opacity=".35" />
