@@ -35,22 +35,18 @@ export default function RetroGhostMascot({
       return;
     }
 
-    const fadeOutTimer = window.setTimeout(
-      () => setIsTransitioning(true),
-      SCENE_DURATIONS[scene] - SCENE_FADE_DURATION * 2,
-    );
-    const sceneTimer = window.setTimeout(() => {
-      setScene((current) => SCENES[(SCENES.indexOf(current) + 1) % SCENES.length]);
+    let sceneTimer: number | undefined;
+    const transitionTimer = window.setTimeout(() => {
+      setIsTransitioning(true);
+      sceneTimer = window.setTimeout(() => {
+        setScene((current) => SCENES[(SCENES.indexOf(current) + 1) % SCENES.length]);
+        setIsTransitioning(false);
+      }, SCENE_FADE_DURATION);
     }, SCENE_DURATIONS[scene] - SCENE_FADE_DURATION);
-    const fadeInTimer = window.setTimeout(
-      () => setIsTransitioning(false),
-      SCENE_DURATIONS[scene],
-    );
 
     return () => {
-      window.clearTimeout(fadeOutTimer);
-      window.clearTimeout(sceneTimer);
-      window.clearTimeout(fadeInTimer);
+      window.clearTimeout(transitionTimer);
+      if (sceneTimer !== undefined) window.clearTimeout(sceneTimer);
     };
   }, [scene, sceneAnimated]);
 
