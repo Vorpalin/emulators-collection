@@ -1,10 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import './RetroGhostMascot.css';
 
 type MascotVariant = 'hero' | 'logo' | 'companion';
 type MascotScene = 'wander' | 'play' | 'explore' | 'dance' | 'rest';
 
 const SCENES: MascotScene[] = ['wander', 'play', 'explore', 'dance', 'rest'];
+const SCENE_DURATIONS: Record<MascotScene, number> = {
+  wander: 11000,
+  play: 12500,
+  explore: 10500,
+  dance: 9000,
+  rest: 10000,
+};
+const SCENE_FADE_DURATION = 180;
 /**
  * A small ghost-shaped retro robot mascot.
  * The hero/companion variants play longer, story-like animation scenes;
@@ -18,28 +26,44 @@ export default function RetroGhostMascot({
   animated?: boolean;
 }) {
   const [scene, setScene] = useState<MascotScene>('wander');
+  const [isTransitioning, setIsTransitioning] = useState(false);
   const sceneAnimated = animated && variant !== 'logo';
 
-  const advanceScene = () => {
-    setScene((current) => SCENES[(SCENES.indexOf(current) + 1) % SCENES.length]);
-  };
+  useEffect(() => {
+    if (!sceneAnimated) {
+      setIsTransitioning(false);
+      return;
+    }
+
+    const fadeOutTimer = window.setTimeout(
+      () => setIsTransitioning(true),
+      SCENE_DURATIONS[scene] - SCENE_FADE_DURATION * 2,
+    );
+    const sceneTimer = window.setTimeout(() => {
+      setScene((current) => SCENES[(SCENES.indexOf(current) + 1) % SCENES.length]);
+    }, SCENE_DURATIONS[scene] - SCENE_FADE_DURATION);
+    const fadeInTimer = window.setTimeout(
+      () => setIsTransitioning(false),
+      SCENE_DURATIONS[scene],
+    );
+
+    return () => {
+      window.clearTimeout(fadeOutTimer);
+      window.clearTimeout(sceneTimer);
+      window.clearTimeout(fadeInTimer);
+    };
+  }, [scene, sceneAnimated]);
 
   return (
     <div
       className={`arcade-mascot arcade-mascot--${variant}${
         animated ? '' : ' arcade-mascot--static'
-      } arcade-mascot-scene--${scene}`}
+      } arcade-mascot-scene--${scene}${isTransitioning ? ' arcade-mascot--transitioning' : ''}`}
       aria-hidden="true"
     >
       <div className="arcade-mascot-aura" />
       <div className="arcade-mascot-orbit arcade-mascot-orbit-one" />
       <div className="arcade-mascot-orbit arcade-mascot-orbit-two" />
-      {sceneAnimated && (
-        <span
-          className="arcade-mascot-scene-clock"
-          onAnimationIteration={advanceScene}
-        />
-      )}
       <div className="arcade-mascot-stage">
         <svg
           className="arcade-mascot-art"
