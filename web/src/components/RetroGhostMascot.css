@@ -78,10 +78,6 @@
 .arcade-mascot-scene--play .arcade-mascot-eyes {
   animation: arcade-mascot-game-focus 12.5s ease-in-out infinite;
 }
-.arcade-mascot-scene--play .arcade-mascot-mouth {
-  d: path('M102 122Q110 128 118 122');
-}
-
 .arcade-mascot-scene--explore .arcade-mascot-stage {
   animation: arcade-mascot-explore 10.5s ease-in-out infinite;
 }
@@ -323,6 +319,10 @@
   opacity: 0;
 }
 
+.arcade-mascot-mouth-smile {
+  opacity: 1;
+}
+
 .arcade-mascot-eyes-happy,
 .arcade-mascot-eyes-sleep,
 .arcade-mascot-eyes-surprised {
@@ -356,7 +356,8 @@
   opacity: 1;
 }
 
-.arcade-mascot-scene--explore .arcade-mascot-eyes-open {
+.arcade-mascot-scene--explore .arcade-mascot-eyes-open,
+.arcade-mascot-scene--explore .arcade-mascot-mouth-smile {
   opacity: 0;
 }
 
