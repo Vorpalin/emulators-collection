@@ -86,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     guest: GUEST_MODE,
     signOut: async () => {
       if (GUEST_MODE) return;
+      const { supabase } = await import('../lib/supabase');
       await supabase.auth.signOut();
     },
   };
