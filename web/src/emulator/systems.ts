@@ -91,7 +91,7 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
   atari2600: {
     id: 'atari2600',
     label: 'Atari 2600',
-    extensions: ['.a26'],
+    extensions: ['.a26', '.bin'],
     displayAspect: 320 / 312,
     frameRate: 59.92,
     actions: [
@@ -269,8 +269,12 @@ export const SYSTEM_LIST: SystemDef[] = Object.values(SYSTEMS);
  */
 export function detectSystem(filename: string): SystemId | null {
   const lower = filename.toLowerCase();
-  const found = SYSTEM_LIST.find((s) => s.extensions.some((ext) => lower.endsWith(ext)));
-  return found ? found.id : null;
+  const matches = SYSTEM_LIST.filter((system) =>
+    system.extensions.some((extension) => lower.endsWith(extension)),
+  );
+
+  // Ambiguous extensions (notably .bin) must be selected by the user.
+  return matches.length === 1 ? matches[0].id : null;
 }
 
 export const ACCEPTED_EXTENSIONS = SYSTEM_LIST.flatMap((s) => s.extensions).join(',');
