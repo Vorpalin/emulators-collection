@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useScreenGlow } from '../hooks/useScreenGlow';
+import { useDisplaySettings } from '../hooks/useDisplaySettings';
 import { useIntegerScaleCanvas } from '../hooks/useIntegerScaleCanvas';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -48,17 +49,6 @@ import type { Game } from '../types';
 import { useI18n } from '../i18n/I18nProvider';
 
 type Status = 'loading' | 'ready' | 'playing' | 'error';
-
-const DEFAULT_DISPLAY = {
-  scanlines: true,
-  curvature: false,
-  blur: false,
-  integerScale: true,
-  ratio: 'native',
-  palette: 'native',
-  deviceFrame: 'none',
-  glow: true,
-};
 
 /**
  * PlayerPage component is responsible for rendering the game player interface. It manages the state of the game, including loading the ROM, handling user input, and controlling the emulator session. The component provides controls for pausing, muting, saving/loading states, and adjusting volume.
@@ -117,32 +107,9 @@ export default function PlayerPage() {
   const startRequestRef = useRef(0);
   const stateInputRef = useRef<HTMLInputElement>(null);
 
-  const [display, setDisplay] = useState(DEFAULT_DISPLAY);
+  const { display, setDisplay } = useDisplaySettings(game?.system);
   const [displayOptionsOpen, setDisplayOptionsOpen] = useState(false);
-  const [displayLoadedFor, setDisplayLoadedFor] = useState<string | null>(null);
   const glowColor = useScreenGlow(canvas, display.glow, status === 'playing');
-  const displayStorageKey = game ? `emulators-display-settings:${game.system}` : null;
-
-  useEffect(() => {
-    if (!displayStorageKey) return;
-    setDisplayLoadedFor(null);
-    try {
-      const saved = localStorage.getItem(displayStorageKey);
-      setDisplay({ ...DEFAULT_DISPLAY, ...(saved ? JSON.parse(saved) : {}) });
-    } catch {
-      setDisplay(DEFAULT_DISPLAY);
-    }
-    setDisplayLoadedFor(displayStorageKey);
-  }, [displayStorageKey]);
-
-  useEffect(() => {
-    if (!displayStorageKey || displayLoadedFor !== displayStorageKey) return;
-    try {
-      localStorage.setItem(displayStorageKey, JSON.stringify(display));
-    } catch {
-      /* Keep settings active for this session. */
-    }
-  }, [display, displayStorageKey, displayLoadedFor]);
 
   useIntegerScaleCanvas(canvas, display.integerScale);
 
