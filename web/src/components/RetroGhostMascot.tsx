@@ -4,6 +4,7 @@ import './RetroGhostMascot.css';
 type MascotVariant = 'hero' | 'logo' | 'companion';
 type MascotReaction = 'idle' | 'happy' | 'teleport';
 type MascotExpression = 'happy' | 'curious' | 'mischievous' | 'sad' | 'sleepy' | 'focused';
+type MascotPose = 'neutral' | 'exploring' | 'celebrating' | 'resting';
 
 const expressionAssets: Record<MascotExpression, string> = {
   happy: 'mascot-master.svg',
@@ -25,10 +26,12 @@ export default function RetroGhostMascot({
   variant = 'hero',
   animated = variant === 'hero',
   expression = 'happy',
+  pose = 'neutral',
 }: {
   variant?: MascotVariant;
   animated?: boolean;
   expression?: MascotExpression;
+  pose?: MascotPose;
 }) {
   const [reducedMotion, setReducedMotion] = useState(
     () =>
@@ -86,7 +89,7 @@ export default function RetroGhostMascot({
 
   return (
     <div
-      className={`arcade-mascot arcade-mascot--${variant} arcade-mascot--${reaction}${motionEnabled ? '' : ' arcade-mascot--static'}`}
+      className={`arcade-mascot arcade-mascot--${variant} arcade-mascot--${reaction} arcade-mascot--pose-${pose}${motionEnabled ? '' : ' arcade-mascot--static'}`}
       aria-hidden="true"
     >
       <div className="arcade-mascot-aura" />
