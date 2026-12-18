@@ -746,7 +746,7 @@ export class EmulatorSession {
 
     if (key === undefined || !this.pressed.has(e.code)) return;
 
-    e.preventDefault();
+    if (!isInteractiveTarget(e.target)) e.preventDefault();
 
     this.pressed.delete(e.code);
     const actionStillPressed = [...this.pressed].some((code) => this.keyMap.get(code) === key);
