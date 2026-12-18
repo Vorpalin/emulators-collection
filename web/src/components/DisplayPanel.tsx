@@ -97,8 +97,45 @@ export default function DisplayPanel({
         />{' '}
         {t('screenGlow')}
       </label>
-      {system?.id === 'nes' && (
+      {system?.aspectRatios && system.aspectRatios.length > 0 && (
         <label className="flex flex-col gap-1">
+          {t('aspectRatio')}
+          <select
+            className="w-full rounded bg-slate-800 p-1.5"
+            value={display.ratio}
+            onChange={(event) =>
+              setDisplay((current) => ({ ...current, ratio: event.target.value }))
+            }
+          >
+            <option value="native">{t('nativeRatio')}</option>
+            {system.aspectRatios.map((option) => (
+              <option key={option.value} value={option.value}>
+                {t(option.label)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {system?.palettes && system.palettes.length > 0 && !isColorGameBoy && (
+        <label className="flex flex-col gap-1">
+          {t('gameBoyPalette')}
+          <select
+            className="w-full rounded bg-slate-800 p-1.5"
+            value={display.palette}
+            onChange={(event) =>
+              setDisplay((current) => ({ ...current, palette: event.target.value }))
+            }
+          >
+            <option value="native">{t('originalPalette')}</option>
+            {system.palettes.map((palette) => (
+              <option key={palette.value} value={palette.value}>
+                {t(palette.label)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label className="flex flex-col gap-1">
           {t('aspectRatio')}
           <select
             className="w-full rounded bg-slate-800 p-1.5"
