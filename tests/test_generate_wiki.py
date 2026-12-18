@@ -28,7 +28,7 @@ class WikiGeneratorTests(unittest.TestCase):
     def test_programlisting_preserves_code_lines_and_spaces(self):
         node = ET.fromstring("<programlisting><codeline><highlight class='normal'>int</highlight><sp/><highlight class='normal'>value;</highlight></codeline><codeline><highlight class='normal'>return</highlight><sp/><highlight class='normal'>0;</highlight></codeline></programlisting>")
         result = generate_wiki.clean_text(node)
-        self.assertIn("int value;\\nreturn 0;", result)
+        self.assertIn("int value;\nreturn 0;", result)
 
     def test_table_escape(self):
         self.assertEqual(generate_wiki._escape_table("a|b\nc"), "a\\|b<br>c")
