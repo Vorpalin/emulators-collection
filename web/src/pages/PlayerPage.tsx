@@ -22,7 +22,6 @@ import {
   Upload,
   Volume2,
   VolumeX,
-  X,
 } from 'lucide-react';
 import { loadLocalGame, loadRom } from '../hooks/useGames';
 import { loadBattery, saveBattery } from '../lib/batteryStore';
@@ -557,7 +556,8 @@ export default function PlayerPage() {
 
   const system = game ? SYSTEMS[game.system] : null;
   const nativeAspect = system?.displayAspect ?? 1;
-  const aspect = display.ratio === '8:7' ? 8 / 7 : display.ratio === '4:3' ? 4 / 3 : nativeAspect;
+  const aspect =
+    system?.aspectRatios?.find((option) => option.value === display.ratio)?.aspect ?? nativeAspect;
   const playing = status === 'playing';
 
   // Width of the game screen. It is bounded by the available *height* so the
