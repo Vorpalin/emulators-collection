@@ -9,7 +9,7 @@ export function pwaPlugin() {
   return VitePWA({
     registerType: 'prompt',
 
-    includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon.svg', 'og-image.svg'],
+    includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon.svg', 'og-image.svg'],
 
     manifest: {
       name: 'Emulators Collection',
@@ -21,15 +21,7 @@ export function pwaPlugin() {
       orientation: 'any',
       categories: ['games', 'entertainment'],
       icons: [
-        { src: 'icons/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-        { src: 'icons/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-        { src: 'icons/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
-        {
-          src: 'icons/pwa-maskable-512x512.png',
-          sizes: '512x512',
-          type: 'image/png',
-          purpose: 'maskable',
-        },
+        { src: 'icons/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
       ],
     },
 

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, Link } from 'react-router-dom';
+import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import { FolderOpen, Gamepad2, LogOut, Menu, X, ChevronRight } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { useProfile } from '../hooks/useProfile';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nProvider';
+import RetroGhostMascot from './RetroGhostMascot';
 
 const GithubMark = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
@@ -25,7 +26,22 @@ export default function Layout() {
   const { theme, setTheme } = useTheme();
   const { language, setLanguage, t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [heroMascotVisible, setHeroMascotVisible] = useState(false);
+  const location = useLocation();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    setHeroMascotVisible(false);
+    const heroMascot = document.querySelector('.arcade-mascot--hero');
+    if (!heroMascot) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setHeroMascotVisible(entry.isIntersecting),
+      { threshold: 0.1 },
+    );
+    observer.observe(heroMascot);
+    return () => observer.disconnect();
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -61,30 +77,8 @@ export default function Layout() {
             className="group flex min-w-0 items-center gap-3"
             aria-label="Emulators Collection home"
           >
-            <div
-              className="arcade-brand-mark flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-cyan-300/40 bg-gradient-to-br from-cyan-300 via-teal-300 to-emerald-400 shadow-lg shadow-cyan-500/15 motion-safe:transition motion-safe:group-hover:-rotate-3 motion-safe:group-hover:scale-105"
-              aria-hidden="true"
-            >
-              <svg viewBox="0 0 40 40" className="h-8 w-8" fill="none">
-                <path
-                  d="M9 5.5h22l2.5 4v22L29 35H11l-4.5-3.5v-22L9 5.5Z"
-                  stroke="#082f35"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M12 5.5v5h16v-5M12 15h16v10H12z"
-                  stroke="#082f35"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M16 19h3v3h-3zM21 19h3v3h-3zM16 27v3m8-3v3"
-                  stroke="#082f35"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
+            <div className="arcade-brand-mascot" aria-hidden="true">
+              <RetroGhostMascot variant="logo" animated={!heroMascotVisible} />
             </div>
             <div className="min-w-0">
               <span className="block truncate text-sm font-extrabold tracking-[0.12em] text-white sm:text-base">

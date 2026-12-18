@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, Plus, Search, Sparkles, X, SlidersHorizontal, Gamepad2 } from 'lucide-react';
+import { AlertCircle, Plus, Search, Sparkles, X, SlidersHorizontal } from 'lucide-react';
 import AddGameForm from '../components/AddGameForm';
 import GameCard from '../components/GameCard';
 import { useGames } from '../hooks/useGames';
@@ -8,6 +8,7 @@ import type { Game } from '../types';
 import { filterAndSortGames, type LibrarySortMode } from '../lib/gameLibrary';
 import { useI18n } from '../i18n/I18nProvider';
 import { toErrorMessage } from '../lib/errorMessage';
+import RetroGhostMascot from '../components/RetroGhostMascot';
 
 export default function LibraryPage() {
   const { games, loading, error, add, rename, remove } = useGames();
@@ -89,30 +90,7 @@ export default function LibraryPage() {
               </span>
             </div>
           </div>
-          <div className="arcade-hero-specimen hidden lg:flex" aria-hidden="true">
-            <div className="arcade-specimen-orbit arcade-specimen-orbit-one" />
-            <div className="arcade-specimen-orbit arcade-specimen-orbit-two" />
-            <div className="arcade-specimen-console">
-              <div className="arcade-specimen-console-top">
-                <span className="arcade-specimen-led" />
-                <span className="arcade-specimen-led" />
-                <span className="arcade-specimen-led" />
-              </div>
-              <div className="arcade-specimen-screen">
-                <Gamepad2 />
-              </div>
-              <div className="arcade-specimen-console-bottom">
-                <span />
-                <span />
-                <span />
-                <span />
-              </div>
-            </div>
-            <div className="arcade-specimen-caption">
-              <span>HARDWARE ARCHIVE</span>
-              <strong>EST. 1972 — NOW</strong>
-            </div>
-          </div>
+          <RetroGhostMascot />
           <button
             type="button"
             onClick={() => setAdding((value) => !value)}
