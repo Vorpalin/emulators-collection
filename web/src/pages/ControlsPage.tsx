@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -122,19 +123,22 @@ export default function ControlsPage() {
   const system = SYSTEMS[systemId];
   const bindings = bindingsFor(systemId);
 
-  const save = async (next: Record<string, string[]>) => {
-    setSaveError(null);
-    setSaved(false);
-    setSaving(true);
-    try {
-      await update({ key_bindings: { ...settings.key_bindings, [systemId]: next } });
-      setSaved(true);
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSaving(false);
-    }
-  };
+  const save = useCallback(
+    async (next: Record<string, string[]>) => {
+      setSaveError(null);
+      setSaved(false);
+      setSaving(true);
+      try {
+        await update({ key_bindings: { ...settings.key_bindings, [systemId]: next } });
+        setSaved(true);
+      } catch (err) {
+        setSaveError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setSaving(false);
+      }
+    },
+    [settings.key_bindings, systemId, update],
+  );
 
   useEffect(() => {
     if (!listening) return;
