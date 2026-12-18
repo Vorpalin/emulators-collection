@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Plus, Search, Sparkles, X, SlidersHorizontal } from 'lucide-react';
 import AddGameForm from '../components/AddGameForm';
 import GameCard from '../components/GameCard';
@@ -20,6 +20,23 @@ export default function LibraryPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [deletingGameId, setDeletingGameId] = useState<string | null>(null);
   const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
+  const [dialogAction, setDialogAction] = useState<
+    { kind: 'rename' | 'delete'; game: Game } | null
+  >(null);
+  const [renameTitle, setRenameTitle] = useState('');
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const renameInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (dialogAction && !dialog.open) {
+      dialog.showModal();
+      if (dialogAction.kind === 'rename') renameInputRef.current?.focus();
+    } else if (!dialogAction && dialog.open) {
+      dialog.close();
+    }
+  }, [dialogAction]);
 
   const filtered = useMemo(
     () => filterAndSortGames(games, filter, query, sort),
@@ -27,32 +44,40 @@ export default function LibraryPage() {
   );
 
   const onRename = (game: Game) => {
-    const nextTitle = window.prompt(t('renameGamePrompt'), game.title);
-    if (nextTitle === null || nextTitle.trim() === game.title) return;
-    if (!nextTitle.trim()) {
-      setActionError(t('renameGameEmpty'));
-      return;
-    }
-    setActionError(null);
-    setDeleteMessage(null);
-    rename(game, nextTitle).catch((err) =>
-      setActionError(toErrorMessage(err, 'The library action could not be completed.')),
-    );
+    setRenameTitle(game.title);
+    setDialogAction({ kind: 'rename', game });
   };
 
   const onDelete = (game: Game) => {
     if (deletingGameId) return;
+    setDialogAction({ kind: 'delete', game });
+  };
 
-    if (window.confirm(t('deleteConfirm', { title: game.title }))) {
-      setActionError(null);
-      setDeleteMessage(null);
-      setDeletingGameId(game.id);
+  const closeDialog = () => setDialogAction(null);
 
-      remove(game)
-        .then(() => setDeleteMessage(t('gameRemoved', { title: game.title })))
-        .catch((err) => setActionError(err instanceof Error ? err.message : String(err)))
-        .finally(() => setDeletingGameId(null));
+  const submitDialogAction = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!dialogAction) return;
+
+    const { kind, game } = dialogAction;
+    closeDialog();
+    setActionError(null);
+    setDeleteMessage(null);
+
+    if (kind === 'rename') {
+      const nextTitle = renameTitle.trim();
+      if (!nextTitle || nextTitle === game.title) return;
+      rename(game, nextTitle).catch((err) =>
+        setActionError(toErrorMessage(err, 'The library action could not be completed.')),
+      );
+      return;
     }
+
+    setDeletingGameId(game.id);
+    remove(game)
+      .then(() => setDeleteMessage(t('gameRemoved', { title: game.title })))
+      .catch((err) => setActionError(toErrorMessage(err, 'The library action could not be completed.')))
+      .finally(() => setDeletingGameId(null));
   };
 
   const countForSystem = (systemId: SystemId | 'all') =>
@@ -104,6 +129,66 @@ export default function LibraryPage() {
       </section>
 
       {adding && <AddGameForm onSubmit={add} onCancel={() => setAdding(false)} />}
+
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="library-action-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          closeDialog();
+        }}
+        className="w-[min(100%-2rem,28rem)] rounded-2xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl backdrop:bg-slate-950/70"
+      >
+        {dialogAction && (
+          <form onSubmit={submitDialogAction} className="space-y-5">
+            <div>
+              <h2 id="library-action-title" className="text-lg font-semibold text-white">
+                {dialogAction.kind === 'rename' ? t('renameGame') : t('deleteGame', { title: dialogAction.game.title })}
+              </h2>
+              {dialogAction.kind === 'rename' ? (
+                <>
+                  <label htmlFor="rename-game-title" className="mt-4 block text-sm text-slate-300">
+                    {t('renameGamePrompt')}
+                  </label>
+                  <input
+                    ref={renameInputRef}
+                    id="rename-game-title"
+                    value={renameTitle}
+                    onChange={(event) => setRenameTitle(event.target.value)}
+                    required
+                    maxLength={120}
+                    className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                  />
+                </>
+              ) : (
+                <p className="mt-3 text-sm text-slate-300">
+                  {t('deleteConfirm', { title: dialogAction.game.title })}
+                </p>
+              )}
+            </div>
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={closeDialog}
+                className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="submit"
+                disabled={dialogAction.kind === 'delete' && deletingGameId !== null}
+                className={`rounded-lg px-4 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                  dialogAction.kind === 'delete'
+                    ? 'bg-rose-500 text-white hover:bg-rose-400'
+                    : 'bg-cyan-400 text-slate-950 hover:bg-cyan-300'
+                }`}
+              >
+                {dialogAction.kind === 'delete' ? t('deleteGame', { title: dialogAction.game.title }) : t('renameGame')}
+              </button>
+            </div>
+          </form>
+        )}
+      </dialog>
 
       {(error || actionError) && (
         <div
