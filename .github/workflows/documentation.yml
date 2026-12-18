@@ -2,8 +2,7 @@ name: Documentation
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - "src/**"
       - "include/**"
@@ -14,9 +13,9 @@ on:
       - "web/package.json"
       - "web/package-lock.json"
       - "scripts/generate_wiki.py"
+      - "tests/test_generate_wiki.py"
       - "Doxyfile"
       - ".github/workflows/documentation.yml"
-
   workflow_dispatch:
 
 permissions:
@@ -30,11 +29,7 @@ jobs:
   documentation:
     name: Generate and publish Wiki
     runs-on: ubuntu-24.04
-
     steps:
-      # ------------------------------------------------------------------
-      # Setup
-      # ------------------------------------------------------------------
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -48,14 +43,19 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+
       - name: Install Doxygen
         run: |
           sudo apt-get update
           sudo apt-get install -y doxygen
 
-      # ------------------------------------------------------------------
-      # C++ documentation (Doxygen -> Markdown)
-      # ------------------------------------------------------------------
+      - name: Test Wiki generator
+        run: python3 -m unittest discover -s tests -p 'test_generate_wiki.py' -v
+
       - name: Generate Doxygen XML
         run: |
           mkdir -p build/doxygen
@@ -66,13 +66,17 @@ jobs:
 
       - name: Verify C++ documentation
         run: |
-          test -f build/wiki/api/API.md
-          echo "Generated C++ pages:"
-          find build/wiki/api -type f -name '*.md' -print
+          test -s build/wiki/api/API.md
+          test "$(find build/wiki/api -maxdepth 1 -type f -name '*.md' ! -name API.md | wc -l)" -gt 0
+          python3 - <<'PY'
+          from pathlib import Path
+          pages = sorted(Path("build/wiki/api").glob("*.md"))
+          for page in pages:
+              if not page.read_text(encoding="utf-8").strip():
+                  raise SystemExit(f"Empty C++ page: {page}")
+          print(f"Validated {len(pages)} C++ Markdown pages.")
+          PY
 
-      # ------------------------------------------------------------------
-      # Web documentation (TypeDoc -> Markdown)
-      # ------------------------------------------------------------------
       - name: Install web dependencies
         working-directory: web
         run: npm ci
@@ -83,29 +87,30 @@ jobs:
 
       - name: Verify Web documentation
         run: |
-          test -f build/wiki/web/Web-API.md
-          echo "Generated Web pages:"
-          find build/wiki/web -type f -name '*.md' | wc -l
+          test -s build/wiki/web/Web-API.md
+          test "$(find build/wiki/web -type f -name '*.md' | wc -l)" -gt 0
+          python3 - <<'PY'
+          from pathlib import Path
+          pages = sorted(Path("build/wiki/web").rglob("*.md"))
+          for page in pages:
+              if not page.read_text(encoding="utf-8").strip():
+                  raise SystemExit(f"Empty TypeDoc page: {page}")
+          print(f"Validated {len(pages)} TypeDoc Markdown pages.")
+          PY
 
-      # ------------------------------------------------------------------
-      # Wiki publication
-      # ------------------------------------------------------------------
       - name: Clone GitHub Wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git clone \
-            "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.wiki.git" \
-            wiki
+          git clone "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki
 
       - name: Synchronize handwritten documentation
-        run: |
-          if [ -d "docs" ]; then
-            find docs -maxdepth 1 -type f -name '*.md' -exec cp {} wiki/ \;
-          fi
+        run: find docs -maxdepth 1 -type f -name '*.md' -exec cp {} wiki/ \;
 
       - name: Synchronize C++ API documentation
         run: |
+          rm -rf wiki/API
           mkdir -p wiki/API
-          find wiki/API -type f -name '*.md' -delete
           cp build/wiki/api/*.md wiki/API/
 
       - name: Synchronize Web documentation
@@ -129,18 +134,21 @@ jobs:
           *This page is automatically generated. Do not edit it manually.*
           EOF
 
+      - name: Validate final Wiki tree
+        run: |
+          test -s wiki/API/API.md
+          test -s wiki/Web/Web-API.md
+          test -s wiki/API-Reference.md
+
       - name: Commit and push Wiki changes
         working-directory: wiki
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
           git add .
-
           if git diff --cached --quiet; then
             echo "Wiki is already up to date."
             exit 0
           fi
-
           git commit -m "docs: update Wiki documentation"
           git push
