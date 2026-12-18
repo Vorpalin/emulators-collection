@@ -72,4 +72,4 @@ jobs:
       - name: Publish release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npx --no-install semantic-release
+        run: .github/release-tooling/node_modules/.bin/semantic-release
