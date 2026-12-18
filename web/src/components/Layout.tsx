@@ -13,9 +13,9 @@ const GithubMark = ({ className }: { className?: string }) => (
 );
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+  `flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
     isActive
-      ? 'bg-cyan-400/10 text-amber-400 ring-1 ring-cyan-400/20'
+      ? 'bg-amber-400/10 text-amber-400 ring-1 ring-amber-400/20'
       : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-100'
   }`;
 
@@ -25,22 +25,8 @@ export default function Layout() {
   const { theme, setTheme } = useTheme();
   const { language, setLanguage, t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [heroMascotVisible, setHeroMascotVisible] = useState(false);
   const location = useLocation();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    setHeroMascotVisible(false);
-    const heroMascot = document.querySelector('.arcade-mascot--hero');
-    if (!heroMascot) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => setHeroMascotVisible(entry.isIntersecting),
-      { threshold: 0.1 },
-    );
-    observer.observe(heroMascot);
-    return () => observer.disconnect();
-  }, [location.pathname]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -68,10 +54,10 @@ export default function Layout() {
   );
 
   return (
-    <div className="arcade-shell flex min-h-screen flex-col bg-slate-950 font-sans text-slate-100 selection:bg-cyan-400 selection:text-slate-950">
+    <div className="arcade-shell flex min-h-screen flex-col bg-slate-950 font-sans text-slate-100 selection:bg-amber-400 selection:text-slate-950">
       <a
         href="#main-content"
-        className="sr-only z-[100] rounded-lg bg-cyan-300 px-4 py-2 font-semibold text-slate-950 focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        className="sr-only z-[100] rounded-lg bg-amber-400 px-4 py-2 font-semibold text-slate-950 focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
       >
         {t('skipToContent')}
       </a>
@@ -92,7 +78,7 @@ export default function Layout() {
             />
             <div className="min-w-0">
               <span className="block truncate text-sm font-extrabold tracking-[0.12em] text-white sm:text-base">
-                EMULATORS <span className="text-cyan-300">COLLECTION</span>
+                EMULATORS <span className="text-amber-400">COLLECTION</span>
               </span>
               <span className="hidden text-[10px] font-medium uppercase tracking-[0.22em] text-slate-400 sm:block">
                 {t('playClassics')}
@@ -115,7 +101,7 @@ export default function Layout() {
               id="theme-preference"
               value={theme}
               onChange={(event) => setTheme(event.target.value as typeof theme)}
-              className="rounded-lg border border-slate-800 bg-slate-900 px-2 py-2 text-xs font-medium text-slate-300 outline-none transition hover:border-slate-600 focus-visible:ring-2 focus-visible:ring-cyan-400"
+              className="rounded-lg border border-slate-800 bg-slate-900 px-2 py-2 text-xs font-medium text-slate-300 outline-none transition hover:border-slate-600 focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               <option value="system">{t('systemTheme')}</option>
               <option value="light">{t('lightTheme')}</option>
@@ -128,7 +114,7 @@ export default function Layout() {
               id="language-preference"
               value={language}
               onChange={(event) => setLanguage(event.target.value as typeof language)}
-              className="rounded-lg border border-slate-800 bg-slate-900 px-2 py-2 text-xs font-medium text-slate-300 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              className="rounded-lg border border-slate-800 bg-slate-900 px-2 py-2 text-xs font-medium text-slate-300 outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               <option value="en">{t('english')}</option>
               <option value="fr">{t('french')}</option>
@@ -154,7 +140,7 @@ export default function Layout() {
                 <button
                   type="button"
                   onClick={() => void signOut()}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:border-rose-500/30 hover:bg-rose-500/10 hover:text-rose-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                 >
                   <LogOut className="h-3.5 w-3.5" /> {t('signOut')}
                 </button>
@@ -165,7 +151,7 @@ export default function Layout() {
           <button
             ref={menuButtonRef}
             type="button"
-            className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 md:hidden"
+            className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 md:hidden"
             aria-label={mobileMenuOpen ? t('closeMenu') : t('openMenu')}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-navigation"
@@ -197,7 +183,7 @@ export default function Layout() {
                 id="mobile-theme-preference"
                 value={theme}
                 onChange={(event) => setTheme(event.target.value as typeof theme)}
-                className="rounded-lg border border-slate-800 bg-slate-900 px-2 py-2 text-xs font-medium text-slate-300 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                className="rounded-lg border border-slate-800 bg-slate-900 px-2 py-2 text-xs font-medium text-slate-300 outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               >
                 <option value="system">{t('systemTheme')}</option>
                 <option value="light">{t('lightTheme')}</option>
@@ -246,7 +232,7 @@ export default function Layout() {
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 text-xs text-slate-400 sm:flex-row">
           <span>© {new Date().getFullYear()} Emulators Collection</span>
           <span className="flex items-center gap-1.5">
-            {t('builtForRetro')} <ChevronRight className="h-3 w-3 text-cyan-500" /> React ·
+            {t('builtForRetro')} <ChevronRight className="h-3 w-3 text-teal-400" /> React ·
             WebAssembly
           </span>
         </div>
