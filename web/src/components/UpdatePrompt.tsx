@@ -78,7 +78,7 @@ export default function UpdatePrompt() {
           <button
             type="button"
             onClick={() => void updateServiceWorker(true)}
-            className="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold px-3 py-1.5 rounded-lg transition"
+            className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold px-3 py-1.5 rounded-lg transition"
           >
             {t('reload')}
           </button>
