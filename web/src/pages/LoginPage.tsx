@@ -102,7 +102,7 @@ export default function LoginPage() {
   };
 
   const input =
-    'w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400 transition';
+    'w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400 transition';
 
   const subtitle =
     mode === 'signin' ? t('signIn') : mode === 'signup' ? t('createAccount') : t('resetPassword');
@@ -127,7 +127,7 @@ export default function LoginPage() {
         className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-2xl"
       >
         <div className="flex items-center space-x-3">
-          <div className="bg-gradient-to-tr from-cyan-500 to-purple-600 p-2 rounded-xl">
+          <div className="bg-gradient-to-tr from-amber-400 to-teal-500 p-2 rounded-xl">
             <Cpu className="w-6 h-6 text-white" />
           </div>
           <div>
@@ -192,7 +192,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => setShowPassword((visible) => !visible)}
-              className="absolute right-1 top-1/2 -translate-y-1/2 rounded-lg p-2.5 text-slate-400 transition hover:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              className="absolute right-1 top-1/2 -translate-y-1/2 rounded-lg p-2.5 text-slate-400 transition hover:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               aria-label={showPassword ? t('hidePassword') : t('showPassword')}
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -205,7 +205,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => switchMode('forgot')}
-              className="rounded-md px-1 py-2.5 text-xs text-slate-400 transition hover:text-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              className="rounded-md px-1 py-2.5 text-xs text-slate-400 transition hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               {t('forgotPassword')}
             </button>
@@ -226,7 +226,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={busy || (mode === 'forgot' && cooldown > 0)}
-          className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-60 text-slate-950 font-semibold py-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+          className="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 disabled:opacity-60 text-slate-950 font-semibold py-2.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
         >
           {submitLabel}
         </button>
@@ -236,7 +236,7 @@ export default function LoginPage() {
           onClick={() =>
             switchMode(mode === 'signup' ? 'signin' : mode === 'signin' ? 'signup' : 'signin')
           }
-          className="w-full rounded-md py-2.5 text-xs text-slate-400 transition hover:text-cyan-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          className="w-full rounded-md py-2.5 text-xs text-slate-400 transition hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
         >
           {mode === 'signin'
             ? t('noAccount')
