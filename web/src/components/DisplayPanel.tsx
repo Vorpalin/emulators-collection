@@ -94,7 +94,9 @@ export default function DisplayPanel({
         <input
           type="checkbox"
           checked={display.glow}
-          onChange={(event) => setDisplay((current) => ({ ...current, glow: event.target.checked }))}
+          onChange={(event) =>
+            setDisplay((current) => ({ ...current, glow: event.target.checked }))
+          }
         />
         {t('screenGlow')}
       </label>
