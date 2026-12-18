@@ -1,0 +1,278 @@
+/*
+ * Longer mascot vignettes. Keep movement on the stage wrapper so the
+ * original shell artwork and its small idle effects remain independent.
+ */
+.arcade-mascot-stage {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  transform-origin: 50% 80%;
+}
+
+.arcade-mascot-stage .arcade-mascot-art {
+  overflow: visible;
+}
+
+.arcade-mascot-console,
+.arcade-mascot-discovery {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+}
+
+.arcade-mascot-console {
+  transform: translateY(12px) scale(.7);
+}
+
+.arcade-mascot-left-arm,
+.arcade-mascot-right-arm,
+.arcade-mascot-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 15%;
+}
+
+.arcade-mascot-ground-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.arcade-mascot--hero.arcade-mascot-scene--wander .arcade-mascot-stage,
+.arcade-mascot--companion.arcade-mascot-scene--wander .arcade-mascot-stage {
+  animation: arcade-mascot-wander 11s ease-in-out infinite;
+}
+
+.arcade-mascot-scene--wander .arcade-mascot-left-arm,
+.arcade-mascot-scene--wander .arcade-mascot-right-arm {
+  animation: arcade-mascot-walk-arm 650ms ease-in-out infinite alternate;
+}
+.arcade-mascot-scene--wander .arcade-mascot-right-arm {
+  animation-delay: -325ms;
+}
+.arcade-mascot-scene--wander .arcade-mascot-leg-left {
+  animation: arcade-mascot-walk-leg 650ms ease-in-out infinite alternate;
+}
+.arcade-mascot-scene--wander .arcade-mascot-leg-right {
+  animation: arcade-mascot-walk-leg 650ms ease-in-out infinite alternate-reverse;
+}
+.arcade-mascot-scene--wander .arcade-mascot-ground-shadow {
+  animation: arcade-mascot-shadow-walk 650ms ease-in-out infinite alternate;
+}
+
+.arcade-mascot-scene--play .arcade-mascot-stage {
+  animation: arcade-mascot-game-session 12.5s ease-in-out infinite;
+}
+.arcade-mascot-scene--play .arcade-mascot-console {
+  opacity: 1;
+  animation: arcade-mascot-console-appear 12.5s ease-in-out infinite;
+}
+.arcade-mascot-scene--play .arcade-mascot-left-arm {
+  animation: arcade-mascot-game-hand-left 420ms ease-in-out infinite alternate;
+}
+.arcade-mascot-scene--play .arcade-mascot-right-arm {
+  animation: arcade-mascot-game-hand-right 360ms ease-in-out infinite alternate;
+}
+.arcade-mascot-scene--play .arcade-mascot-eyes {
+  animation: arcade-mascot-game-focus 12.5s ease-in-out infinite;
+}
+.arcade-mascot-scene--play .arcade-mascot-mouth {
+  d: path('M102 122Q110 128 118 122');
+}
+
+.arcade-mascot-scene--explore .arcade-mascot-stage {
+  animation: arcade-mascot-explore 10.5s ease-in-out infinite;
+}
+.arcade-mascot-scene--explore .arcade-mascot-discovery {
+  animation: arcade-mascot-discovery 10.5s ease-in-out infinite;
+}
+.arcade-mascot-scene--explore .arcade-mascot-antenna-group {
+  animation: arcade-mascot-curious-antenna 2.2s ease-in-out infinite;
+}
+.arcade-mascot-scene--explore .arcade-mascot-eyes {
+  animation: arcade-mascot-curious-eyes 10.5s ease-in-out infinite;
+}
+
+.arcade-mascot-scene--dance .arcade-mascot-stage {
+  animation: arcade-mascot-dance 9s ease-in-out infinite;
+}
+.arcade-mascot-scene--dance .arcade-mascot-left-arm {
+  animation: arcade-mascot-dance-arm-left 900ms ease-in-out infinite alternate;
+}
+.arcade-mascot-scene--dance .arcade-mascot-right-arm {
+  animation: arcade-mascot-dance-arm-right 900ms ease-in-out infinite alternate;
+}
+.arcade-mascot-scene--dance .arcade-mascot-leg-left {
+  animation: arcade-mascot-dance-leg 450ms ease-in-out infinite alternate;
+}
+.arcade-mascot-scene--dance .arcade-mascot-leg-right {
+  animation: arcade-mascot-dance-leg 450ms ease-in-out infinite alternate-reverse;
+}
+.arcade-mascot-scene--dance .arcade-mascot-effect {
+  inset: 12% 8%;
+  opacity: 1;
+  background:
+    radial-gradient(circle at 18% 28%, #65f0a8 0 2px, transparent 3px),
+    radial-gradient(circle at 82% 32%, #a78bfa 0 3px, transparent 4px),
+    radial-gradient(circle at 22% 76%, #38e8e0 0 3px, transparent 4px),
+    radial-gradient(circle at 78% 78%, #facc15 0 2px, transparent 3px);
+  animation: arcade-mascot-dance-sparkles 1.8s ease-in-out infinite;
+}
+
+.arcade-mascot-scene--rest .arcade-mascot-stage {
+  animation: arcade-mascot-rest 10s ease-in-out infinite;
+}
+.arcade-mascot-scene--rest .arcade-mascot-eyes {
+  animation: arcade-mascot-sleep-eyes 10s ease-in-out infinite;
+}
+.arcade-mascot-scene--rest .arcade-mascot-antenna {
+  animation: arcade-mascot-sleep-antenna 2.8s ease-in-out infinite;
+}
+.arcade-mascot-scene--rest .arcade-mascot-aura {
+  animation: arcade-mascot-sleep-glow 3.2s ease-in-out infinite;
+}
+
+@keyframes arcade-mascot-wander {
+  0%, 8% { translate: 0 0; rotate: -3deg; }
+  20% { translate: -22px -5px; rotate: 0deg; }
+  36% { translate: -22px 0; rotate: 4deg; }
+  52% { translate: 18px -8px; rotate: 0deg; }
+  68% { translate: 27px 0; rotate: -4deg; }
+  84% { translate: 5px -5px; rotate: 2deg; }
+  100% { translate: 0 0; rotate: -3deg; }
+}
+@keyframes arcade-mascot-walk-arm {
+  from { rotate: -24deg; }
+  to { rotate: 28deg; }
+}
+@keyframes arcade-mascot-walk-leg {
+  from { rotate: -13deg; }
+  to { rotate: 13deg; }
+}
+@keyframes arcade-mascot-shadow-walk {
+  from { scale: .88 1; opacity: .22; }
+  to { scale: 1.08 1; opacity: .36; }
+}
+
+@keyframes arcade-mascot-game-session {
+  0%, 8% { translate: 0 0; rotate: 0deg; scale: 1; }
+  16%, 78% { translate: 0 7px; rotate: 0deg; scale: .98; }
+  24%, 39%, 55%, 69% { translate: 0 4px; rotate: -1deg; scale: .99; }
+  31%, 47%, 62%, 75% { translate: 0 7px; rotate: 1deg; scale: .98; }
+  88%, 100% { translate: 0 0; rotate: 0deg; scale: 1; }
+}
+@keyframes arcade-mascot-console-appear {
+  0%, 10%, 88%, 100% { opacity: 0; transform: translateY(12px) scale(.7); }
+  18%, 80% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes arcade-mascot-game-hand-left {
+  from { rotate: -12deg; }
+  to { rotate: 22deg; }
+}
+@keyframes arcade-mascot-game-hand-right {
+  from { rotate: 18deg; }
+  to { rotate: -18deg; }
+}
+@keyframes arcade-mascot-game-focus {
+  0%, 12%, 86%, 100% { transform: translateY(0); }
+  25%, 38%, 54%, 68% { transform: translateY(3px) scaleY(.86); }
+}
+
+@keyframes arcade-mascot-explore {
+  0%, 12%, 100% { translate: 0 0; rotate: 0deg; }
+  24% { translate: -10px -8px; rotate: -7deg; }
+  40% { translate: -14px 0; rotate: -9deg; }
+  58% { translate: 13px -13px; rotate: 8deg; }
+  74% { translate: 18px 0; rotate: 9deg; }
+  88% { translate: 0 -4px; rotate: 0deg; }
+}
+@keyframes arcade-mascot-discovery {
+  0%, 30%, 78%, 100% { opacity: 0; transform: translateY(8px) scale(.4); }
+  42%, 68% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes arcade-mascot-curious-antenna {
+  0%, 100% { rotate: 0deg; }
+  50% { rotate: 12deg; }
+}
+@keyframes arcade-mascot-curious-eyes {
+  0%, 18%, 100% { transform: translateX(0); }
+  34%, 46% { transform: translateX(5px); }
+  60%, 76% { transform: translateX(-5px); }
+}
+
+@keyframes arcade-mascot-dance {
+  0%, 100% { translate: 0 0; rotate: 0deg; scale: 1; }
+  15%, 45%, 75% { translate: 0 -14px; rotate: -8deg; scale: 1.04; }
+  30%, 60%, 90% { translate: 0 0; rotate: 8deg; scale: .98; }
+}
+@keyframes arcade-mascot-dance-arm-left {
+  from { rotate: -55deg; }
+  to { rotate: 48deg; }
+}
+@keyframes arcade-mascot-dance-arm-right {
+  from { rotate: 55deg; }
+  to { rotate: -48deg; }
+}
+@keyframes arcade-mascot-dance-leg {
+  from { rotate: -18deg; }
+  to { rotate: 18deg; }
+}
+@keyframes arcade-mascot-dance-sparkles {
+  0%, 100% { opacity: 0; transform: scale(.7) rotate(-8deg); }
+  50% { opacity: .9; transform: scale(1.1) rotate(8deg); }
+}
+
+@keyframes arcade-mascot-rest {
+  0%, 12%, 88%, 100% { translate: 0 0; rotate: 0deg; }
+  25%, 76% { translate: 0 10px; rotate: 3deg; }
+  40%, 64% { translate: 0 11px; rotate: -3deg; }
+}
+@keyframes arcade-mascot-sleep-eyes {
+  0%, 18%, 82%, 100% { transform: scaleY(1); }
+  30%, 70% { transform: scaleY(.08); }
+}
+@keyframes arcade-mascot-sleep-antenna {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .45; }
+}
+@keyframes arcade-mascot-sleep-glow {
+  0%, 100% { opacity: .55; transform: scale(.92); }
+  50% { opacity: .9; transform: scale(1.12); }
+}
+
+.arcade-mascot--logo .arcade-mascot-stage {
+  animation: none !important;
+}
+.arcade-mascot--logo .arcade-mascot-console,
+.arcade-mascot--logo .arcade-mascot-discovery {
+  display: none;
+}
+.arcade-mascot--static .arcade-mascot-stage,
+.arcade-mascot--static .arcade-mascot-left-arm,
+.arcade-mascot--static .arcade-mascot-right-arm,
+.arcade-mascot--static .arcade-mascot-leg,
+.arcade-mascot--static .arcade-mascot-console,
+.arcade-mascot--static .arcade-mascot-discovery,
+.arcade-mascot--static .arcade-mascot-effect {
+  animation: none !important;
+}
+.arcade-mascot--static .arcade-mascot-console,
+.arcade-mascot--static .arcade-mascot-discovery {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcade-mascot-stage,
+  .arcade-mascot-stage *,
+  .arcade-mascot-effect,
+  .arcade-mascot-aura {
+    animation: none !important;
+    transition: none !important;
+  }
+  .arcade-mascot-console,
+  .arcade-mascot-discovery {
+    opacity: 0 !important;
+  }
+}
