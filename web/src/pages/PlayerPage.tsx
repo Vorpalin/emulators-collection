@@ -1246,7 +1246,9 @@ export default function PlayerPage() {
               void createSaveSlot();
             }}
           >
-            <h2 id="save-slot-dialog-title" className="text-lg font-semibold">{t('newSaveSlot')}</h2>
+            <h2 id="save-slot-dialog-title" className="text-lg font-semibold">
+              {t('newSaveSlot')}
+            </h2>
             <label className="block space-y-2 text-sm" htmlFor="new-save-slot-name">
               <span>{t('newSaveSlotPrompt')}</span>
               <input
@@ -1260,17 +1262,44 @@ export default function PlayerPage() {
               />
             </label>
             <div className="flex justify-end gap-2">
-              <button type="button" className="rounded-lg border border-slate-600 px-3 py-2 text-sm" onClick={() => setSaveDialog(null)}>{t('cancel')}</button>
-              <button type="submit" disabled={stateLoading || !newSlotName.trim()} className="rounded-lg bg-cyan-600 px-3 py-2 text-sm font-medium disabled:opacity-50">{t('saveSlot')}</button>
+              <button
+                type="button"
+                className="rounded-lg border border-slate-600 px-3 py-2 text-sm"
+                onClick={() => setSaveDialog(null)}
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="submit"
+                disabled={stateLoading || !newSlotName.trim()}
+                className="rounded-lg bg-cyan-600 px-3 py-2 text-sm font-medium disabled:opacity-50"
+              >
+                {t('saveSlot')}
+              </button>
             </div>
           </form>
         ) : saveDialog === 'delete' ? (
           <div className="space-y-4 p-5">
-            <h2 id="save-slot-dialog-title" className="text-lg font-semibold">{t('deleteSlot')}</h2>
+            <h2 id="save-slot-dialog-title" className="text-lg font-semibold">
+              {t('deleteSlot')}
+            </h2>
             <p className="text-sm text-slate-300">{t('deleteSlotConfirm')}</p>
             <div className="flex justify-end gap-2">
-              <button type="button" className="rounded-lg border border-slate-600 px-3 py-2 text-sm" onClick={() => setSaveDialog(null)}>{t('cancel')}</button>
-              <button type="button" disabled={stateLoading} className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-medium disabled:opacity-50" onClick={() => void removeSaveSlot()}>{t('deleteSlot')}</button>
+              <button
+                type="button"
+                className="rounded-lg border border-slate-600 px-3 py-2 text-sm"
+                onClick={() => setSaveDialog(null)}
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="button"
+                disabled={stateLoading}
+                className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-medium disabled:opacity-50"
+                onClick={() => void removeSaveSlot()}
+              >
+                {t('deleteSlot')}
+              </button>
             </div>
           </div>
         ) : null}
