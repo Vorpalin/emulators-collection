@@ -2,6 +2,8 @@
 
 This document defines the shared visual language for the web application. The goal is a modern, accessible interface with a nostalgic computing character—not a recreation of a specific console UI.
 
+For brand positioning, identity rationale, logo rules, palette hierarchy, typography, and mascot direction, see [Brand Guidelines v1](./BRAND.md). This document focuses on translating those guidelines into reusable interface patterns.
+
 ## Brand foundations
 
 **Positioning:** a modern home for exploring classic gaming systems and playing them in the browser.
