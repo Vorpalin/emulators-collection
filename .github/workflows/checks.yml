@@ -45,6 +45,10 @@ jobs:
       - name: Run frontend tests with coverage
         working-directory: web
         run: npm run test:coverage
+
+      - name: Generate Web API documentation
+        working-directory: web
+        run: npm run docs
   commit-messages:
     name: Commit messages
     if: github.event_name == 'pull_request'
