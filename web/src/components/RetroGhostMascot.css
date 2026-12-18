@@ -34,31 +34,12 @@
   user-select: none;
   filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.2));
 }
-.arcade-mascot-blink {
-  position: absolute;
-  top: 48.5%;
-  left: 34.5%;
-  width: 31%;
-  height: 3.2%;
-  border-radius: 999px;
-  background: #e9e0cc;
-  opacity: 0;
-  transform: scaleY(0.2);
-  transform-origin: center;
-  animation: arcade-spirit-blink 5.6s ease-in-out infinite;
-  pointer-events: none;
-}
-.arcade-mascot--static .arcade-mascot-stage,
-.arcade-mascot--static .arcade-mascot-blink {
+.arcade-mascot--static .arcade-mascot-stage {
   animation: none !important;
 }
 @keyframes arcade-spirit-idle {
   0%, 100% { transform: translateY(2px); }
   50% { transform: translateY(-7px); }
-}
-@keyframes arcade-spirit-blink {
-  0%, 43%, 47%, 100% { opacity: 0; transform: scaleY(0.2); }
-  45% { opacity: 1; transform: scaleY(1); }
 }
 @keyframes arcade-spirit-happy {
   0%, 100% { transform: translateY(0) scale(1); }
@@ -97,11 +78,7 @@
 }
 .arcade-mascot--logo .arcade-mascot-stage { width: 100%; }
 .arcade-mascot--logo .arcade-mascot-art { filter: none; }
-.arcade-mascot--logo .arcade-mascot-aura,
-.arcade-mascot--logo .arcade-mascot-blink { display: none; }
+.arcade-mascot--logo .arcade-mascot-aura { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .arcade-mascot-stage,
-  .arcade-mascot-blink {
-    animation: none !important;
-  }
 }
