@@ -65,7 +65,7 @@ const noGestures: CSSProperties = {
 };
 
 const idle = 'bg-slate-700 text-slate-200';
-const active = 'bg-cyan-400 text-slate-950';
+const active = 'bg-amber-400 text-slate-950';
 
 /**
  * PadButton component renders a button for a gamepad control.
@@ -173,7 +173,7 @@ function DPad({
   const arm = (id: string, position: string) => (
     <div
       className={`absolute pointer-events-none transition-colors ${position} ${
-        held.has(id) ? 'bg-cyan-400' : 'bg-slate-700'
+        held.has(id) ? 'bg-amber-400' : 'bg-slate-700'
       }`}
     />
   );
