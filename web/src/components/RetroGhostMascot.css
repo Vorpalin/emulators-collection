@@ -203,7 +203,7 @@
 /* Shared facial defaults and scene-specific acting. */
 .arcade-mascot-brows {
   fill: none;
-  stroke: #a5f3fc;
+  stroke: #e9e0cc;
   stroke-width: 2.8;
   stroke-linecap: round;
   opacity: 0.9;
@@ -215,13 +215,13 @@
 }
 .arcade-mascot-mouth {
   fill: none;
-  stroke: #38e8e0;
+  stroke: #4d9b91;
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .arcade-mascot-mouth-open {
-  fill: #38e8e0;
+  fill: #4d9b91;
   fill-opacity: 0.2;
   opacity: 0;
 }
@@ -239,7 +239,7 @@
 .arcade-mascot-eyes-sleep,
 .arcade-mascot-eyes-surprised {
   fill: none;
-  stroke: #65f0a8;
+  stroke: #f0a44b;
   stroke-width: 4;
   stroke-linecap: round;
 }
@@ -669,7 +669,7 @@
   47%,
   54%,
   62% {
-    filter: hue-rotate(110deg) saturate(2.4) drop-shadow(4px 0 #fb7185) drop-shadow(-4px 0 #38e8e0);
+    filter: hue-rotate(110deg) saturate(2.4) drop-shadow(4px 0 #fb7185) drop-shadow(-4px 0 #4d9b91);
   }
   16%,
   25%,
