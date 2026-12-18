@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { AlertCircle, Plus, Search, Sparkles, X, SlidersHorizontal } from 'lucide-react';
 import AddGameForm from '../components/AddGameForm';
 import GameCard from '../components/GameCard';
@@ -55,7 +55,7 @@ export default function LibraryPage() {
 
   const closeDialog = () => setDialogAction(null);
 
-  const submitDialogAction = (event: React.FormEvent<HTMLFormElement>) => {
+  const submitDialogAction = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!dialogAction) return;
 
