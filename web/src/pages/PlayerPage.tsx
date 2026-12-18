@@ -308,6 +308,12 @@ export default function PlayerPage() {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code === '' || event.repeat) return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest('input, select, textarea, button, [contenteditable="true"]')
+      ) {
+        return;
+      }
       desktopPhysicalKeysRef.current.add(event.code);
       updateActiveActions();
     };
