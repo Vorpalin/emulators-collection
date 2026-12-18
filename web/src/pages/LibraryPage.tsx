@@ -87,30 +87,30 @@ export default function LibraryPage() {
     systemId === 'all' ? games.length : games.filter((game) => game.system === systemId).length;
 
   const pill = (active: boolean) =>
-    `inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
+    `inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
       active
-        ? 'border-cyan-300 bg-cyan-300 text-slate-950 shadow-md shadow-cyan-950/30'
+        ? 'border-amber-300 bg-amber-400 text-slate-950 shadow-md shadow-amber-950/30'
         : 'border-slate-600 bg-slate-800 text-slate-100 hover:border-slate-400 hover:bg-slate-700'
     }`;
 
   return (
     <div className="space-y-8">
-      <section className="arcade-hero relative overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-cyan-500/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-1/4 h-48 w-48 rounded-full bg-violet-500/10 blur-3xl" />
+      <section className="arcade-hero relative isolate overflow-hidden rounded-3xl border border-amber-400/15 bg-[var(--brand-midnight)] p-6 shadow-2xl shadow-black/10 sm:p-8 lg:p-10">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-amber-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 right-1/4 h-56 w-56 rounded-full bg-teal-500/15 blur-3xl" />
         <div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div className="max-w-2xl">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-cyan-300">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-amber-300">
               <Sparkles className="h-3.5 w-3.5" /> {t('Collection')}
             </div>
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            <h1 className="text-3xl font-bold tracking-tight text-[#E9E0CC] sm:text-4xl lg:text-5xl">
               {t('gameLibrary')}
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-400">
+            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
               {t('libraryDescription')}
             </p>
-            <div className="mt-5 flex flex-wrap gap-2 text-xs text-slate-400">
-              <span className="rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-1.5">
+            <div className="mt-6 flex flex-wrap gap-2 text-xs text-slate-300">
+              <span className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
                 {loading ? '…' : games.length} {games.length === 1 ? t('game') : t('games')}
               </span>
               <span className="rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-1.5">
@@ -124,7 +124,7 @@ export default function LibraryPage() {
             onClick={() => setAdding((value) => !value)}
             aria-expanded={adding}
             aria-controls="add-game-form"
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-cyan-400 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/15 transition motion-safe:hover:-translate-y-0.5 hover:bg-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"
+            className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/15 transition motion-safe:hover:-translate-y-0.5 hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
           >
             <Plus className="h-4 w-4" /> {adding ? t('closeUpload') : t('addGame')}
           </button>
@@ -163,7 +163,7 @@ export default function LibraryPage() {
                     onChange={(event) => setRenameTitle(event.target.value)}
                     required
                     maxLength={120}
-                    className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                    className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                   />
                 </>
               ) : (
@@ -176,17 +176,17 @@ export default function LibraryPage() {
               <button
                 type="button"
                 onClick={closeDialog}
-                className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               >
                 {t('cancel')}
               </button>
               <button
                 type="submit"
                 disabled={dialogAction.kind === 'delete' && deletingGameId !== null}
-                className={`rounded-lg px-4 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+                className={`rounded-lg px-4 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                   dialogAction.kind === 'delete'
                     ? 'bg-rose-500 text-white hover:bg-rose-400'
-                    : 'bg-cyan-400 text-slate-950 hover:bg-cyan-300'
+                    : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
                 }`}
               >
                 {dialogAction.kind === 'delete'
@@ -240,7 +240,7 @@ export default function LibraryPage() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 aria-label={t('searchGames')}
-                className="w-full rounded-xl border border-slate-800 bg-slate-900 py-2.5 pl-10 pr-10 text-sm text-slate-100 outline-none transition placeholder:text-slate-400 focus:border-cyan-500/60 focus:ring-2 focus:ring-cyan-500/10"
+                className="w-full rounded-xl border border-slate-800 bg-slate-900 py-2.5 pl-10 pr-10 text-sm text-slate-100 outline-none transition placeholder:text-slate-400 focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/10"
               />
               {query && (
                 <button
@@ -361,7 +361,7 @@ export default function LibraryPage() {
               <button
                 type="button"
                 onClick={() => setAdding(true)}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-cyan-300"
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-300"
               >
                 <Plus className="h-4 w-4" /> {t('addFirstGame')}
               </button>
@@ -373,7 +373,7 @@ export default function LibraryPage() {
                   setQuery('');
                   setFilter('all');
                 }}
-                className="mt-4 block mx-auto text-sm text-cyan-300 hover:text-cyan-200"
+                className="mt-4 block mx-auto text-sm text-amber-300 hover:text-amber-200"
               >
                 {t('resetFilters')}
               </button>
