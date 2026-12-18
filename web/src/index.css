@@ -2,6 +2,20 @@
 
 :root {
   color-scheme: dark;
+  --brand-midnight: #171a2b;
+  --brand-amber: #f0a44b;
+  --brand-cream: #e9e0cc;
+  --brand-teal: #4d9b91;
+  --brand-surface: #202438;
+  --brand-border: rgba(233, 224, 204, 0.14);
+  --brand-focus: #f0a44b;
+}
+
+html[data-theme='light'] {
+  --brand-midnight: #171a2b;
+  --brand-surface: #ffffff;
+  --brand-border: rgba(23, 26, 43, 0.16);
+  --brand-focus: #9a5a13;
 }
 
 html[data-theme='light'] {
