@@ -37,6 +37,20 @@
 .arcade-mascot--static .arcade-mascot-stage {
   animation: none !important;
 }
+
+/* Poses alter only the artwork layer; the master silhouette stays intact. */
+.arcade-mascot--pose-neutral .arcade-mascot-art {
+  transform: none;
+}
+.arcade-mascot--pose-exploring .arcade-mascot-art {
+  transform: translate(3px, -2px) rotate(-6deg) scale(0.98);
+}
+.arcade-mascot--pose-celebrating .arcade-mascot-art {
+  transform: translateY(-5px) rotate(4deg) scale(1.035);
+}
+.arcade-mascot--pose-resting .arcade-mascot-art {
+  transform: translateY(7px) rotate(-7deg) scale(0.94, 0.97);
+}
 @keyframes arcade-spirit-idle {
   0%, 100% { transform: translateY(2px); }
   50% { transform: translateY(-7px); }
