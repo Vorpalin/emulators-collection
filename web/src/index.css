@@ -14,17 +14,18 @@
 html[data-theme='light'] {
   --brand-midnight: #171a2b;
   --brand-surface: #ffffff;
+  --brand-cream: #e9e0cc;
   --brand-border: rgba(23, 26, 43, 0.16);
   --brand-focus: #9a5a13;
 }
 
 html[data-theme='light'] {
   color-scheme: light;
-  background: #f1f5f9;
+  background: #f5f2ea;
 }
 
 html[data-theme='light'] body {
-  background: #f1f5f9;
+  background: #f5f2ea;
   color: #0f172a;
 }
 
@@ -74,6 +75,14 @@ html[data-theme='light'] [class~='text-slate-500'] {
 
 html[data-theme='light'] [class~='text-slate-600'] {
   color: #64748b !important;
+}
+
+html[data-theme='light'] [class~='text-amber-300'] {
+  color: #8a4c0f !important;
+}
+
+html[data-theme='light'] [class~='text-amber-400'] {
+  color: #9a5a13 !important;
 }
 
 html[data-theme='light'] [class~='text-cyan-300'],
