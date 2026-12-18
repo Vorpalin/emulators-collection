@@ -295,7 +295,8 @@ export default function PlayerPage() {
       return;
     }
 
-    const bindings = bindingsFor(game.system);
+    const systemId = game.system;
+    const bindings = bindingsFor(systemId);
     const updateActiveActions = () => {
       const pressedKeys = desktopPhysicalKeysRef.current;
       const active = Object.entries(bindings)
@@ -343,7 +344,7 @@ export default function PlayerPage() {
       document.removeEventListener('visibilitychange', releasePhysicalKeys);
       releasePhysicalKeys();
     };
-  }, [status, paused, game?.system, desktopControllerOpen, isTouch, bindingsFor]);
+  }, [status, paused, game?.system, game, desktopControllerOpen, isTouch, bindingsFor]);
 
   const togglePause = () => {
     const s = sessionRef.current;
@@ -850,6 +851,7 @@ export default function PlayerPage() {
             <input
               ref={stateInputRef}
               type="file"
+              aria-label={t('loadState')}
               accept=".json,application/json"
               onChange={(event) => void loadState(event)}
               className="hidden"
@@ -1072,6 +1074,7 @@ export default function PlayerPage() {
               <span>{t('newSaveSlotPrompt')}</span>
               <input
                 id="new-save-slot-name"
+                aria-label={t('newSaveSlotPrompt')}
                 autoFocus
                 required
                 maxLength={60}
