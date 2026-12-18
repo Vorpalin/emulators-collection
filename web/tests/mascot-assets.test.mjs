@@ -10,9 +10,7 @@ const expressions = ['happy', 'curious', 'mischievous', 'sad', 'sleepy', 'focuse
 
 async function readExpression(expression) {
   const filename =
-    expression === 'happy'
-      ? 'mascot-master.svg'
-      : `expressions/mascot-${expression}.svg`;
+    expression === 'happy' ? 'mascot-master.svg' : `expressions/mascot-${expression}.svg`;
   return readFile(resolve(mascotDir, filename), 'utf8');
 }
 
@@ -35,12 +33,18 @@ test('expression variants preserve the master silhouette and each has distinct f
   for (const svg of assets.slice(1)) {
     assert.equal(silhouette(svg), silhouette(assets[0]), 'the body silhouette matches the master');
   }
-  assert.equal(new Set(assets.map(face)).size, expressions.length, 'all facial designs are distinct');
+  assert.equal(
+    new Set(assets.map(face)).size,
+    expressions.length,
+    'all facial designs are distinct',
+  );
 });
 
 test('mascot reduced-motion styles explicitly disable every animated reaction', async () => {
   const css = await readFile(resolve(root, 'src/components/RetroGhostMascot.css'), 'utf8');
-  const reducedMotion = css.match(/@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/)?.[1];
+  const reducedMotion = css.match(
+    /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/,
+  )?.[1];
 
   assert.ok(reducedMotion, 'reduced-motion media query exists');
   assert.match(reducedMotion, /animation:\s*none\s*!important/);
@@ -53,7 +57,10 @@ test('all four mascot poses are exposed and have dedicated artwork treatments', 
   const css = await readFile(resolve(root, 'src/components/RetroGhostMascot.css'), 'utf8');
   for (const pose of ['neutral', 'exploring', 'celebrating', 'resting']) {
     assert.match(component, new RegExp(`'${pose}'`), `${pose} pose is part of the component API`);
-    assert.ok(css.includes(`.arcade-mascot--pose-${pose} .arcade-mascot-art`), `${pose} has a visual treatment`);
+    assert.ok(
+      css.includes(`.arcade-mascot--pose-${pose} .arcade-mascot-art`),
+      `${pose} has a visual treatment`,
+    );
   }
   assert.match(component, /pose = 'neutral'/, 'neutral is the default pose');
 });
