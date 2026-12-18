@@ -1,18 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import './RetroGhostMascot.css';
 
 type MascotVariant = 'hero' | 'logo' | 'companion';
 type MascotScene = 'wander' | 'play' | 'explore' | 'dance' | 'rest';
 
 const SCENES: MascotScene[] = ['wander', 'play', 'explore', 'dance', 'rest'];
-const SCENE_DURATIONS: Record<MascotScene, number> = {
-  wander: 11000,
-  play: 12500,
-  explore: 10500,
-  dance: 9000,
-  rest: 10000,
-};
-
 /**
  * A small ghost-shaped retro robot mascot.
  * The hero/companion variants play longer, story-like animation scenes;
@@ -28,15 +20,9 @@ export default function RetroGhostMascot({
   const [scene, setScene] = useState<MascotScene>('wander');
   const sceneAnimated = animated && variant !== 'logo';
 
-  useEffect(() => {
-    if (!sceneAnimated) return;
-
-    const timer = window.setTimeout(() => {
-      setScene((current) => SCENES[(SCENES.indexOf(current) + 1) % SCENES.length]);
-    }, SCENE_DURATIONS[scene]);
-
-    return () => window.clearTimeout(timer);
-  }, [scene, sceneAnimated]);
+  const advanceScene = () => {
+    setScene((current) => SCENES[(SCENES.indexOf(current) + 1) % SCENES.length]);
+  };
 
   return (
     <div
@@ -48,6 +34,12 @@ export default function RetroGhostMascot({
       <div className="arcade-mascot-aura" />
       <div className="arcade-mascot-orbit arcade-mascot-orbit-one" />
       <div className="arcade-mascot-orbit arcade-mascot-orbit-two" />
+      {sceneAnimated && (
+        <span
+          className="arcade-mascot-scene-clock"
+          onAnimationIteration={advanceScene}
+        />
+      )}
       <div className="arcade-mascot-stage">
         <svg
           className="arcade-mascot-art"
