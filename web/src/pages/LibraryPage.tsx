@@ -157,6 +157,7 @@ export default function LibraryPage() {
                   </label>
                   <input
                     ref={renameInputRef}
+                    aria-label={t('renameGamePrompt')}
                     id="rename-game-title"
                     value={renameTitle}
                     onChange={(event) => setRenameTitle(event.target.value)}
@@ -206,6 +207,8 @@ export default function LibraryPage() {
           <span>{actionError ?? error}</span>
           {actionError && (
             <button
+              type="button"
+              aria-label={t('dismiss')}
               className="ml-auto text-rose-200 underline"
               onClick={() => setActionError(null)}
             >
