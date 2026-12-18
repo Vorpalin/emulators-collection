@@ -70,6 +70,12 @@ export default function Layout() {
 
   return (
     <div className="arcade-shell flex min-h-screen flex-col bg-slate-950 font-sans text-slate-100 selection:bg-cyan-400 selection:text-slate-950">
+      <a
+        href="#main-content"
+        className="sr-only z-[100] rounded-lg bg-cyan-300 px-4 py-2 font-semibold text-slate-950 focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+      >
+        {t('skipToContent')}
+      </a>
       <header className="arcade-topbar sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950 px-4 sm:px-6">
         <div className="mx-auto flex min-h-[72px] max-w-7xl items-center justify-between gap-4">
           <Link
@@ -155,7 +161,7 @@ export default function Layout() {
           <button
             ref={menuButtonRef}
             type="button"
-            className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 md:hidden"
+            className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 md:hidden"
             aria-label={mobileMenuOpen ? t('closeMenu') : t('openMenu')}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-navigation"
@@ -224,7 +230,7 @@ export default function Layout() {
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8">
         <Outlet />
       </main>
 
