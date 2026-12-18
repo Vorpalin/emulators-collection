@@ -62,7 +62,7 @@ The light theme must preserve the same hierarchy: warm amber for primary emphasi
 
 ## Motion and accessibility
 
-- Respect `prefers-reduced-motion`; nonessential movement and looping effects must be disabled or simplified.
+- Respect `prefers-reduced-motion`; nonessential movement and looping effects must be disabled or simplified. The mascot also stops its timed scene rotation when reduced motion is enabled.
 - Avoid flashing, rapid glitch effects, and strong persistent glow.
 - Maintain readable contrast for text and controls in both themes.
 - Provide accessible names for meaningful images; decorative logo marks must use empty alternative text.
@@ -79,4 +79,4 @@ Each emulator may use a restrained system-specific accent for hardware identity,
 - Use `public/brand/symbol.svg` for compact application placements.
 - Use the monochrome symbol only when color reproduction is constrained.
 - Do not stretch, rotate, add effects to, or recolor the supplied marks.
-- Keep the mascot as a separate character for onboarding, empty states, and occasional reactions; it is not a replacement for the CRT logo.
+- Keep the mascot as a separate character for first-run onboarding, the empty-library state, and occasional reactions; it is not a replacement for the CRT logo. Use the compact `companion` variant in the empty-library state and keep it visible on narrow screens.
