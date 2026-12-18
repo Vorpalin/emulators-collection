@@ -491,8 +491,6 @@ export default function PlayerPage() {
       setSaveSlots(slots);
       setSelectedSaveSlot(slotId);
       setStateMessage(t('saveSlotSaved'));
-      setSaveDialog(null);
-      setNewSlotName('');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -514,6 +512,8 @@ export default function PlayerPage() {
       setSaveSlots(slots);
       setSelectedSaveSlot(slotId);
       setStateMessage(t('saveSlotSaved'));
+      setSaveDialog(null);
+      setNewSlotName('');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
