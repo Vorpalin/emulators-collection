@@ -291,31 +291,6 @@ export default function RetroGhostMascot({
             <path d="M183 70L187 80L198 84L187 88L183 99L179 88L168 84L179 80Z" fill="#FACC15" />
             <circle cx="174" cy="58" r="3" fill="#65F0A8" />
           </g>
-          <g className="arcade-mascot-tv" aria-hidden="true">
-            <rect
-              x="3"
-              y="75"
-              width="57"
-              height="48"
-              rx="7"
-              fill="#26384B"
-              stroke="#A5F3FC"
-              strokeWidth="3"
-            />
-            <rect x="9" y="81" width="45" height="34" rx="3" fill="#07131F" />
-            <path
-              d="M17 105L25 94L33 101L40 88L48 105"
-              stroke="#65F0A8"
-              strokeWidth="2.5"
-              fill="none"
-            />
-            <path
-              d="M23 124L19 132M43 124L47 132"
-              stroke="#94A3B8"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-          </g>
           <g className="arcade-mascot-headset" aria-hidden="true">
             <path
               d="M54 112C45 70 68 31 110 31C152 31 175 70 166 112"
