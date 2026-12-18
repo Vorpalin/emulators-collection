@@ -177,7 +177,9 @@ export default function RetroGhostMascot({
 
           <path
             d="M54 91C54 56 79 34 110 34C141 34 166 56 166 91V151C166 163 174 169 178 179C181 187 174 194 165 190L151 184C143 198 130 203 119 195C113 202 103 202 97 195C85 203 71 197 68 184L54 190C45 194 38 187 42 179C46 169 54 163 54 151V91Z"
-            fill="url(#mascot-shell)" stroke="#F8FAFC" strokeWidth="3"
+            fill="url(#mascot-shell)"
+            stroke="#F8FAFC"
+            strokeWidth="3"
           />
           <path
             d="M61 91C61 62 82 43 110 43C138 43 159 62 159 91V145H61V91Z"
@@ -204,7 +206,10 @@ export default function RetroGhostMascot({
           />
           <g className="arcade-mascot-brows">
             <path className="arcade-mascot-brow arcade-mascot-brow-left" d="M85 96Q94 91 103 96" />
-            <path className="arcade-mascot-brow arcade-mascot-brow-right" d="M117 96Q126 91 135 96" />
+            <path
+              className="arcade-mascot-brow arcade-mascot-brow-right"
+              d="M117 96Q126 91 135 96"
+            />
           </g>
           <g className="arcade-mascot-eyes">
             <g className="arcade-mascot-eyes-open">
@@ -213,7 +218,10 @@ export default function RetroGhostMascot({
               <circle cx="96" cy="105" r="2" fill="#ECFDF5" />
               <circle cx="128" cy="105" r="2" fill="#ECFDF5" />
             </g>
-            <path className="arcade-mascot-eyes-happy" d="M86 109Q94 101 102 109M118 109Q126 101 134 109" />
+            <path
+              className="arcade-mascot-eyes-happy"
+              d="M86 109Q94 101 102 109M118 109Q126 101 134 109"
+            />
             <path className="arcade-mascot-eyes-sleep" d="M86 109H102M118 109H134" />
             <g className="arcade-mascot-eyes-surprised">
               <ellipse cx="94" cy="108" rx="7" ry="10" />
@@ -227,10 +235,19 @@ export default function RetroGhostMascot({
             <ellipse cx="139" cy="119" rx="6" ry="3" />
           </g>
           <g className="arcade-mascot-mouths">
-            <path className="arcade-mascot-mouth arcade-mascot-mouth-smile" d="M103 122Q110 130 117 122" />
-            <path className="arcade-mascot-mouth arcade-mascot-mouth-open" d="M104 121Q110 119 116 121Q116 132 110 132Q104 132 104 121Z" />
+            <path
+              className="arcade-mascot-mouth arcade-mascot-mouth-smile"
+              d="M103 122Q110 130 117 122"
+            />
+            <path
+              className="arcade-mascot-mouth arcade-mascot-mouth-open"
+              d="M104 121Q110 119 116 121Q116 132 110 132Q104 132 104 121Z"
+            />
             <path className="arcade-mascot-mouth arcade-mascot-mouth-focus" d="M104 124H116" />
-            <path className="arcade-mascot-mouth arcade-mascot-mouth-sleep" d="M105 124Q110 126 115 124" />
+            <path
+              className="arcade-mascot-mouth arcade-mascot-mouth-sleep"
+              d="M105 124Q110 126 115 124"
+            />
           </g>
           <circle cx="54" cy="112" r="9" fill="#64748B" stroke="#CBD5E1" strokeWidth="3" />
           <circle cx="166" cy="112" r="9" fill="#64748B" stroke="#CBD5E1" strokeWidth="3" />
@@ -251,7 +268,13 @@ export default function RetroGhostMascot({
             strokeLinecap="round"
           />
           <circle cx="110" cy="184" r="4" fill="#38E8E0" />
-          <path d="M74 57L83 49" stroke="white" strokeWidth="3" strokeLinecap="round" opacity=".8" />
+          <path
+            d="M74 57L83 49"
+            stroke="white"
+            strokeWidth="3"
+            strokeLinecap="round"
+            opacity=".8"
+          />
 
           <g className="arcade-mascot-console">
             <rect
@@ -275,10 +298,7 @@ export default function RetroGhostMascot({
             <circle cx="130" cy="161" r="3" fill="#38E8E0" />
           </g>
           <g className="arcade-mascot-discovery">
-            <path
-              d="M183 70L187 80L198 84L187 88L183 99L179 88L168 84L179 80Z"
-              fill="#FACC15"
-            />
+            <path d="M183 70L187 80L198 84L187 88L183 99L179 88L168 84L179 80Z" fill="#FACC15" />
             <circle cx="174" cy="58" r="3" fill="#65F0A8" />
           </g>
         </svg>

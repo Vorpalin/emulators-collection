@@ -25,7 +25,7 @@
 }
 
 .arcade-mascot-console {
-  transform: translateY(12px) scale(.7);
+  transform: translateY(12px) scale(0.7);
 }
 
 .arcade-mascot-left-arm,
@@ -131,111 +131,319 @@
 }
 
 @keyframes arcade-mascot-wander {
-  0%, 8% { translate: 0 0; rotate: -3deg; }
-  20% { translate: -22px -5px; rotate: 0deg; }
-  36% { translate: -22px 0; rotate: 4deg; }
-  52% { translate: 18px -8px; rotate: 0deg; }
-  68% { translate: 27px 0; rotate: -4deg; }
-  84% { translate: 5px -5px; rotate: 2deg; }
-  100% { translate: 0 0; rotate: -3deg; }
+  0%,
+  8% {
+    translate: 0 0;
+    rotate: -3deg;
+  }
+  20% {
+    translate: -22px -5px;
+    rotate: 0deg;
+  }
+  36% {
+    translate: -22px 0;
+    rotate: 4deg;
+  }
+  52% {
+    translate: 18px -8px;
+    rotate: 0deg;
+  }
+  68% {
+    translate: 27px 0;
+    rotate: -4deg;
+  }
+  84% {
+    translate: 5px -5px;
+    rotate: 2deg;
+  }
+  100% {
+    translate: 0 0;
+    rotate: -3deg;
+  }
 }
 @keyframes arcade-mascot-walk-arm {
-  from { rotate: -24deg; }
-  to { rotate: 28deg; }
+  from {
+    rotate: -24deg;
+  }
+  to {
+    rotate: 28deg;
+  }
 }
 @keyframes arcade-mascot-walk-leg {
-  from { rotate: -13deg; }
-  to { rotate: 13deg; }
+  from {
+    rotate: -13deg;
+  }
+  to {
+    rotate: 13deg;
+  }
 }
 @keyframes arcade-mascot-shadow-walk {
-  from { scale: .88 1; opacity: .22; }
-  to { scale: 1.08 1; opacity: .36; }
+  from {
+    scale: 0.88 1;
+    opacity: 0.22;
+  }
+  to {
+    scale: 1.08 1;
+    opacity: 0.36;
+  }
 }
 
 @keyframes arcade-mascot-game-session {
-  0%, 8% { translate: 0 0; rotate: 0deg; scale: 1; }
-  16%, 78% { translate: 0 7px; rotate: 0deg; scale: .98; }
-  24%, 39%, 55%, 69% { translate: 0 4px; rotate: -1deg; scale: .99; }
-  31%, 47%, 62%, 75% { translate: 0 7px; rotate: 1deg; scale: .98; }
-  88%, 100% { translate: 0 0; rotate: 0deg; scale: 1; }
+  0%,
+  8% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  16%,
+  78% {
+    translate: 0 7px;
+    rotate: 0deg;
+    scale: 0.98;
+  }
+  24%,
+  39%,
+  55%,
+  69% {
+    translate: 0 4px;
+    rotate: -1deg;
+    scale: 0.99;
+  }
+  31%,
+  47%,
+  62%,
+  75% {
+    translate: 0 7px;
+    rotate: 1deg;
+    scale: 0.98;
+  }
+  88%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
 }
 @keyframes arcade-mascot-console-appear {
-  0%, 10%, 88%, 100% { opacity: 0; transform: translateY(12px) scale(.7); }
-  18%, 80% { opacity: 1; transform: translateY(0) scale(1); }
+  0%,
+  10%,
+  88%,
+  100% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.7);
+  }
+  18%,
+  80% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 @keyframes arcade-mascot-game-hand-left {
-  from { rotate: -12deg; }
-  to { rotate: 22deg; }
+  from {
+    rotate: -12deg;
+  }
+  to {
+    rotate: 22deg;
+  }
 }
 @keyframes arcade-mascot-game-hand-right {
-  from { rotate: 18deg; }
-  to { rotate: -18deg; }
+  from {
+    rotate: 18deg;
+  }
+  to {
+    rotate: -18deg;
+  }
 }
 @keyframes arcade-mascot-game-focus {
-  0%, 12%, 86%, 100% { transform: translateY(0); }
-  25%, 38%, 54%, 68% { transform: translateY(3px) scaleY(.86); }
+  0%,
+  12%,
+  86%,
+  100% {
+    transform: translateY(0);
+  }
+  25%,
+  38%,
+  54%,
+  68% {
+    transform: translateY(3px) scaleY(0.86);
+  }
 }
 
 @keyframes arcade-mascot-explore {
-  0%, 12%, 100% { translate: 0 0; rotate: 0deg; }
-  24% { translate: -10px -8px; rotate: -7deg; }
-  40% { translate: -14px 0; rotate: -9deg; }
-  58% { translate: 13px -13px; rotate: 8deg; }
-  74% { translate: 18px 0; rotate: 9deg; }
-  88% { translate: 0 -4px; rotate: 0deg; }
+  0%,
+  12%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  24% {
+    translate: -10px -8px;
+    rotate: -7deg;
+  }
+  40% {
+    translate: -14px 0;
+    rotate: -9deg;
+  }
+  58% {
+    translate: 13px -13px;
+    rotate: 8deg;
+  }
+  74% {
+    translate: 18px 0;
+    rotate: 9deg;
+  }
+  88% {
+    translate: 0 -4px;
+    rotate: 0deg;
+  }
 }
 @keyframes arcade-mascot-discovery {
-  0%, 30%, 78%, 100% { opacity: 0; transform: translateY(8px) scale(.4); }
-  42%, 68% { opacity: 1; transform: translateY(0) scale(1); }
+  0%,
+  30%,
+  78%,
+  100% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.4);
+  }
+  42%,
+  68% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 @keyframes arcade-mascot-curious-antenna {
-  0%, 100% { rotate: 0deg; }
-  50% { rotate: 12deg; }
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  50% {
+    rotate: 12deg;
+  }
 }
 @keyframes arcade-mascot-curious-eyes {
-  0%, 18%, 100% { transform: translateX(0); }
-  34%, 46% { transform: translateX(5px); }
-  60%, 76% { transform: translateX(-5px); }
+  0%,
+  18%,
+  100% {
+    transform: translateX(0);
+  }
+  34%,
+  46% {
+    transform: translateX(5px);
+  }
+  60%,
+  76% {
+    transform: translateX(-5px);
+  }
 }
 
 @keyframes arcade-mascot-dance {
-  0%, 100% { translate: 0 0; rotate: 0deg; scale: 1; }
-  15%, 45%, 75% { translate: 0 -14px; rotate: -8deg; scale: 1.04; }
-  30%, 60%, 90% { translate: 0 0; rotate: 8deg; scale: .98; }
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    scale: 1;
+  }
+  15%,
+  45%,
+  75% {
+    translate: 0 -14px;
+    rotate: -8deg;
+    scale: 1.04;
+  }
+  30%,
+  60%,
+  90% {
+    translate: 0 0;
+    rotate: 8deg;
+    scale: 0.98;
+  }
 }
 @keyframes arcade-mascot-dance-arm-left {
-  from { rotate: -55deg; }
-  to { rotate: 48deg; }
+  from {
+    rotate: -55deg;
+  }
+  to {
+    rotate: 48deg;
+  }
 }
 @keyframes arcade-mascot-dance-arm-right {
-  from { rotate: 55deg; }
-  to { rotate: -48deg; }
+  from {
+    rotate: 55deg;
+  }
+  to {
+    rotate: -48deg;
+  }
 }
 @keyframes arcade-mascot-dance-leg {
-  from { rotate: -18deg; }
-  to { rotate: 18deg; }
+  from {
+    rotate: -18deg;
+  }
+  to {
+    rotate: 18deg;
+  }
 }
 @keyframes arcade-mascot-dance-sparkles {
-  0%, 100% { opacity: 0; transform: scale(.7) rotate(-8deg); }
-  50% { opacity: .9; transform: scale(1.1) rotate(8deg); }
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.7) rotate(-8deg);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.1) rotate(8deg);
+  }
 }
 
 @keyframes arcade-mascot-rest {
-  0%, 12%, 88%, 100% { translate: 0 0; rotate: 0deg; }
-  25%, 76% { translate: 0 10px; rotate: 3deg; }
-  40%, 64% { translate: 0 11px; rotate: -3deg; }
+  0%,
+  12%,
+  88%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  25%,
+  76% {
+    translate: 0 10px;
+    rotate: 3deg;
+  }
+  40%,
+  64% {
+    translate: 0 11px;
+    rotate: -3deg;
+  }
 }
 @keyframes arcade-mascot-sleep-eyes {
-  0%, 18%, 82%, 100% { transform: scaleY(1); }
-  30%, 70% { transform: scaleY(.08); }
+  0%,
+  18%,
+  82%,
+  100% {
+    transform: scaleY(1);
+  }
+  30%,
+  70% {
+    transform: scaleY(0.08);
+  }
 }
 @keyframes arcade-mascot-sleep-antenna {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .45; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
 }
 @keyframes arcade-mascot-sleep-glow {
-  0%, 100% { opacity: .55; transform: scale(.92); }
-  50% { opacity: .9; transform: scale(1.12); }
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.12);
+  }
 }
 
 .arcade-mascot--logo .arcade-mascot-stage {
@@ -279,11 +487,10 @@
   animation: none !important;
 }
 
-
 /* Facial acting: each scene gets a readable emotion, not just body movement. */
 .arcade-mascot-brows {
   fill: none;
-  stroke: #A5F3FC;
+  stroke: #a5f3fc;
   stroke-width: 2.8;
   stroke-linecap: round;
   opacity: 0.9;
@@ -292,21 +499,21 @@
 }
 
 .arcade-mascot-cheeks {
-  fill: #FB7185;
+  fill: #fb7185;
   opacity: 0;
-  filter: drop-shadow(0 0 4px #FB7185);
+  filter: drop-shadow(0 0 4px #fb7185);
 }
 
 .arcade-mascot-mouth {
   fill: none;
-  stroke: #38E8E0;
+  stroke: #38e8e0;
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .arcade-mascot-mouth-open {
-  fill: #38E8E0;
+  fill: #38e8e0;
   fill-opacity: 0.2;
 }
 
@@ -327,7 +534,7 @@
 .arcade-mascot-eyes-sleep,
 .arcade-mascot-eyes-surprised {
   fill: none;
-  stroke: #65F0A8;
+  stroke: #65f0a8;
   stroke-width: 4;
   stroke-linecap: round;
 }
@@ -410,43 +617,102 @@
 }
 
 @keyframes arcade-mascot-blink {
-  0%, 43%, 47%, 83%, 87%, 100% { transform: scaleY(1); }
-  45%, 85% { transform: scaleY(0.08); }
+  0%,
+  43%,
+  47%,
+  83%,
+  87%,
+  100% {
+    transform: scaleY(1);
+  }
+  45%,
+  85% {
+    transform: scaleY(0.08);
+  }
 }
 
 @keyframes arcade-mascot-brow-idle {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-1.5px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
 }
 
 @keyframes arcade-mascot-focused-eyes {
-  0%, 12%, 86%, 100% { transform: translateY(0) scaleY(1); }
-  25%, 38%, 54%, 68% { transform: translateY(2px) scaleY(0.72); }
+  0%,
+  12%,
+  86%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  25%,
+  38%,
+  54%,
+  68% {
+    transform: translateY(2px) scaleY(0.72);
+  }
 }
 
 @keyframes arcade-mascot-focused-brows {
-  0%, 12%, 86%, 100% { transform: translateY(0) scaleY(1); }
-  25%, 68% { transform: translateY(3px) scaleY(0.78); }
+  0%,
+  12%,
+  86%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  25%,
+  68% {
+    transform: translateY(3px) scaleY(0.78);
+  }
 }
 
 @keyframes arcade-mascot-surprise {
-  0%, 28%, 78%, 100% { opacity: 0; transform: scale(0.7); }
-  38%, 68% { opacity: 1; transform: scale(1); }
+  0%,
+  28%,
+  78%,
+  100% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  38%,
+  68% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes arcade-mascot-surprised-brows {
-  0%, 28%, 78%, 100% { transform: translateY(0) scaleY(1); }
-  38%, 68% { transform: translateY(-4px) scaleY(1.15); }
+  0%,
+  28%,
+  78%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  38%,
+  68% {
+    transform: translateY(-4px) scaleY(1.15);
+  }
 }
 
 @keyframes arcade-mascot-happy-brows {
-  from { transform: translateY(1px) rotate(-4deg); }
-  to { transform: translateY(-2px) rotate(4deg); }
+  from {
+    transform: translateY(1px) rotate(-4deg);
+  }
+  to {
+    transform: translateY(-2px) rotate(4deg);
+  }
 }
 
 @keyframes arcade-mascot-blush {
-  from { opacity: 0.35; }
-  to { opacity: 0.9; }
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0.9;
+  }
 }
 
 .arcade-mascot--static .arcade-mascot-brows,
@@ -485,8 +751,6 @@
     animation: none !important;
   }
 }
-
-
 
 /*
  * Fade the mascot briefly between complete scene loops. This masks the
