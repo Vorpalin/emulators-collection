@@ -102,13 +102,36 @@ export default function RetroGhostMascot({
           <rect x="69" y="76" width="82" height="67" rx="19" fill="#475569" stroke="#94A3B8" strokeWidth="3" />
           <rect x="75" y="82" width="70" height="55" rx="14" fill="url(#mascot-face)" />
           <path d="M86 96C90 91 98 91 102 96" stroke="#A5F3FC" strokeWidth="2" strokeLinecap="round" opacity=".45" />
-          <g className="arcade-mascot-eyes">
-            <ellipse cx="94" cy="108" rx="6" ry="8" fill="#65F0A8" />
-            <ellipse cx="126" cy="108" rx="6" ry="8" fill="#65F0A8" />
-            <circle cx="96" cy="105" r="2" fill="#ECFDF5" />
-            <circle cx="128" cy="105" r="2" fill="#ECFDF5" />
+          <g className="arcade-mascot-brows">
+            <path className="arcade-mascot-brow arcade-mascot-brow-left" d="M85 96Q94 91 103 96" />
+            <path className="arcade-mascot-brow arcade-mascot-brow-right" d="M117 96Q126 91 135 96" />
           </g>
-          <path className="arcade-mascot-mouth" d="M104 122C108 126 112 126 116 122" stroke="#38E8E0" strokeWidth="3" strokeLinecap="round" />
+          <g className="arcade-mascot-eyes">
+            <g className="arcade-mascot-eyes-open">
+              <ellipse cx="94" cy="108" rx="6" ry="8" fill="#65F0A8" />
+              <ellipse cx="126" cy="108" rx="6" ry="8" fill="#65F0A8" />
+              <circle cx="96" cy="105" r="2" fill="#ECFDF5" />
+              <circle cx="128" cy="105" r="2" fill="#ECFDF5" />
+            </g>
+            <path className="arcade-mascot-eyes-happy" d="M86 109Q94 101 102 109M118 109Q126 101 134 109" />
+            <path className="arcade-mascot-eyes-sleep" d="M86 109H102M118 109H134" />
+            <g className="arcade-mascot-eyes-surprised">
+              <ellipse cx="94" cy="108" rx="7" ry="10" />
+              <ellipse cx="126" cy="108" rx="7" ry="10" />
+              <circle cx="94" cy="108" r="2.5" />
+              <circle cx="126" cy="108" r="2.5" />
+            </g>
+          </g>
+          <g className="arcade-mascot-cheeks">
+            <ellipse cx="81" cy="119" rx="6" ry="3" />
+            <ellipse cx="139" cy="119" rx="6" ry="3" />
+          </g>
+          <g className="arcade-mascot-mouths">
+            <path className="arcade-mascot-mouth arcade-mascot-mouth-smile" d="M103 122Q110 130 117 122" />
+            <path className="arcade-mascot-mouth arcade-mascot-mouth-open" d="M104 121Q110 119 116 121Q116 132 110 132Q104 132 104 121Z" />
+            <path className="arcade-mascot-mouth arcade-mascot-mouth-focus" d="M104 124H116" />
+            <path className="arcade-mascot-mouth arcade-mascot-mouth-sleep" d="M105 124Q110 126 115 124" />
+          </g>
           <circle cx="54" cy="112" r="9" fill="#64748B" stroke="#CBD5E1" strokeWidth="3" />
           <circle cx="166" cy="112" r="9" fill="#64748B" stroke="#CBD5E1" strokeWidth="3" />
           <rect x="87" y="157" width="46" height="17" rx="8.5" fill="#334155" stroke="#94A3B8" strokeWidth="2" />
