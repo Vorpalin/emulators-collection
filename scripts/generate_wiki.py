@@ -252,9 +252,20 @@ def generate(xml_dir: Path = XML_DIR, output_dir: Path = OUTPUT_DIR) -> list[Pat
         index.extend(f"- [`{p.stem}`]({p.name})" for p in sorted(generated, key=lambda x: x.name.casefold()))
         index.append("")
         (temporary / "API.md").write_text("\n".join(index), encoding="utf-8")
+        backup = output_dir.with_name(output_dir.name + ".bak")
+        if backup.exists():
+            shutil.rmtree(backup)
         if output_dir.exists():
-            shutil.rmtree(output_dir)
-        temporary.replace(output_dir)
+            output_dir.replace(backup)
+        try:
+            temporary.replace(output_dir)
+        except Exception:
+            if backup.exists():
+                backup.replace(output_dir)
+            raise
+        else:
+            if backup.exists():
+                shutil.rmtree(backup)
     except Exception:
         if temporary.exists():
             shutil.rmtree(temporary)
