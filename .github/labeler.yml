@@ -42,7 +42,7 @@ Bus:
       - any-glob-to-any-file:
           - 'src/emulators/bus/**'
 
-# Application and interface
+# Web application: broad ownership label plus focused concern labels.
 Web UI:
   - changed-files:
       - any-glob-to-any-file:
@@ -57,7 +57,35 @@ Web UI:
           - 'index.html'
           - 'vite.config.*'
 
-# Quality and project infrastructure
+# Frontend language and runtime files.
+javascript:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'web/**/*.js'
+          - 'web/**/*.jsx'
+          - 'web/**/*.mjs'
+          - 'web/**/*.cjs'
+          - 'web/**/*.ts'
+          - 'web/**/*.tsx'
+          - 'web/**/*.mts'
+          - 'web/**/*.cts'
+          - 'src/web/**/*.js'
+          - 'src/web/**/*.jsx'
+          - 'src/web/**/*.ts'
+          - 'src/web/**/*.tsx'
+
+# UI accessibility work (explicitly named audits, helpers, and test suites).
+accessibility:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*a11y*'
+          - '**/*accessibility*'
+          - 'web/**/*axe*'
+          - 'web/**/*aria*'
+          - 'web/**/*keyboard*'
+          - 'web/**/*focus*'
+
+# Frontend tests are also marked with the shared Tests label.
 Tests:
   - changed-files:
       - any-glob-to-any-file:
@@ -65,7 +93,13 @@ Tests:
           - '**/*spec*'
           - 'tests/**'
           - 'test/**'
+          - 'web/src/**/__tests__/**'
+          - 'web/src/**/*.test.*'
+          - 'web/src/**/*.spec.*'
+          - 'web/tests/**'
+          - 'web/e2e/**'
 
+# Web build, package management, and delivery.
 Build System:
   - changed-files:
       - any-glob-to-any-file:
