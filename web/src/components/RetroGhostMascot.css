@@ -59,10 +59,10 @@
 /* PROMENADE — a firefly leads a zig-zag chase around the viewport. */
 .arcade-mascot-scene--promenade .arcade-mascot-stage { animation: mascot-promenade 16s ease-in-out both; }
 .arcade-mascot-scene--promenade .arcade-mascot-firefly { opacity: 1; animation: mascot-firefly 16s ease-in-out both; }
-.arcade-mascot-scene--promenade .arcade-mascot-left-arm { animation: mascot-walk-arm 520ms ease-in-out infinite alternate; }
-.arcade-mascot-scene--promenade .arcade-mascot-right-arm { animation: mascot-walk-arm 520ms ease-in-out infinite alternate-reverse; }
-.arcade-mascot-scene--promenade .arcade-mascot-leg-left { animation: mascot-walk-leg 520ms ease-in-out infinite alternate; }
-.arcade-mascot-scene--promenade .arcade-mascot-leg-right { animation: mascot-walk-leg 520ms ease-in-out infinite alternate-reverse; }
+.arcade-mascot-scene--promenade .arcade-mascot-left-arm { animation: mascot-promenade-arm 16s ease-in-out both; }
+.arcade-mascot-scene--promenade .arcade-mascot-right-arm { animation: mascot-promenade-arm 16s ease-in-out both reverse; }
+.arcade-mascot-scene--promenade .arcade-mascot-leg-left { animation: mascot-promenade-leg 16s ease-in-out both; }
+.arcade-mascot-scene--promenade .arcade-mascot-leg-right { animation: mascot-promenade-leg 16s ease-in-out both reverse; }
 .arcade-mascot-scene--promenade .arcade-mascot-eyes-open { animation: mascot-follow-eyes 16s ease-in-out both; }
 
 /* GLITCH — controlled distortion; the last section restores the exact shell. */
@@ -190,8 +190,16 @@
   82% { opacity: 1; transform: translate(0, -10px) scale(.8); }
   92% { opacity: 0; transform: translate(0, 0) scale(.3); }
 }
-@keyframes mascot-walk-arm { from { rotate: -28deg; } to { rotate: 28deg; } }
-@keyframes mascot-walk-leg { from { rotate: -16deg; } to { rotate: 16deg; } }
+@keyframes mascot-promenade-arm {
+  0%, 8%, 84%, 92%, 100% { rotate: 0deg; }
+  20%, 48%, 68% { rotate: -28deg; }
+  34%, 60%, 76% { rotate: 28deg; }
+}
+@keyframes mascot-promenade-leg {
+  0%, 8%, 84%, 92%, 100% { rotate: 0deg; }
+  20%, 48%, 68% { rotate: -16deg; }
+  34%, 60%, 76% { rotate: 16deg; }
+}
 @keyframes mascot-follow-eyes {
   0%, 100% { transform: translateX(0); }
   20%, 30% { transform: translateX(-4px); }
