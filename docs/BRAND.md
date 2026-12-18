@@ -175,25 +175,32 @@ The SVG wordmarks declare Space Grotesk and include fallback fonts. Keep text ed
 
 The mascot is a supporting character and friendly guide within Emulators Collection. It adds warmth and personality to moments where the interface can feel empty or technical. It is not the logo, the product's main navigation symbol, or a permanent decoration on every page.
 
-### Current character direction
+### Approved character direction — Digital Spirit
 
-The existing character is a small, ghost-shaped retro robot. Its visual language includes:
-- A light, rounded robot shell and a dark digital face.
-- Warm amber facial highlights, with teal used for supporting hardware details.
-- A simple, expressive face with eyes, brows, and mouth states.
-- Small retro-gaming props and accessories used to tell short visual stories.
+The mascot is a friendly digital spirit born from the Pixel Portal. It is an original companion character, not a robot, not a ghost wearing hardware, and never a replacement for the primary brand mark.
 
-Preserve the recognisable silhouette and friendly expression when creating new poses. Do not redesign the character independently of this guide.
+The approved master design is defined by:
+- A single, almost circular body, slightly wider than it is tall; there is no separate head or torso.
+- A soft, matte Vintage Cream body with restrained warm Amber shading and subtle Pixel Teal reflections.
+- A balanced pixelated silhouette: rounded overall, with clearly visible stepped edges and a few offset pixel fragments.
+- No permanent arms, legs, antenna, screen, headset, or mechanical accessories.
+- A minimal face centred on the body: two vertical dark eyes and a small mouth.
+- A small number of optional floating square particles in Amber and Teal.
+- A silhouette that remains recognisable at 32 × 32 px.
+
+The approved reference illustration is represented by `web/public/brand/mascot/mascot-master.svg`. Treat this SVG as the source asset for the master neutral/happy character. New expressions, poses, and animations must preserve its geometry, proportions, face placement, and restrained palette. Do not independently reinterpret the character.
 
 ### Personality
 
-- Curious: enjoys discovering games, systems, and forgotten details.
-- Helpful: encourages the user without interrupting or judging.
-- Playful: reacts with small moments of humour and celebration.
-- Calm: can remain quietly present without demanding attention.
-- Enthusiastic about retro gaming: communicates the joy of exploring and playing classics.
+- Curious: explores systems and discovers games and forgotten details.
+- Playful: expressive, enthusiastic, and gently mischievous.
+- Benevolent: offers calm, friendly assistance without being intrusive.
 
-The mascot should feel like a companion, not a loud cartoon host. Avoid sarcastic, aggressive, frightening, or overly childish expressions.
+The mascot should feel like a companion for players and developers, not a loud or childish cartoon host. Avoid sarcastic, aggressive, frightening, or overly juvenile expressions.
+
+### Expression and pose library
+
+The first asset pack is planned around six expressions: happy, curious, mischievous, sad, sleepy, and focused. Its four foundational poses are neutral floating, exploring, celebrating, and resting. Keep the same master body across all variants; facial features and pose details should carry the change rather than redesigning the silhouette.
 
 ### Usage contexts
 
