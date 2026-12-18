@@ -49,10 +49,14 @@ def render_node(node: ET.Element) -> str:
             rows[-1] += " " + _children(item).strip()
         return "\n".join(rows) + "\n\n"
     if tag == "programlisting":
-        code = "".join(node.itertext()).rstrip()
-        return f"\n\x60\x60\x60cpp\n{code}\n\x60\x60\x60\n\n"
+        # Doxygen represents source as codeline/highlight/sp nodes; itertext()
+        # drops semantic space nodes and does not separate code lines.
+        code = "".join(render_node(line) for line in node.findall("codeline")).rstrip()
+        if not code:
+            code = "".join(node.itertext()).rstrip()
+        return f"\\n\\x60\\x60\\x60cpp\\n{code}\\n\\x60\\x60\\x60\\n\\n"
     if tag == "codeline":
-        return body + "\n"
+        return body.rstrip() + "\\n"
     if tag == "highlight":
         return body
     if tag == "verbatim":
