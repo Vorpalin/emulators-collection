@@ -44,11 +44,12 @@ export default function DisplayPanel({
           type="button"
           onClick={onClose}
           aria-label={t('dismiss')}
-          className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
+          className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
         >
           <span aria-hidden="true">×</span>
         </button>
       </div>
+
       <label className="flex min-h-8 items-center gap-2">
         <input
           type="checkbox"
@@ -56,7 +57,7 @@ export default function DisplayPanel({
           onChange={(event) =>
             setDisplay((current) => ({ ...current, scanlines: event.target.checked }))
           }
-        />{' '}
+        />
         {t('scanlines')}
       </label>
       <label className="flex min-h-8 items-center gap-2">
@@ -66,7 +67,7 @@ export default function DisplayPanel({
           onChange={(event) =>
             setDisplay((current) => ({ ...current, curvature: event.target.checked }))
           }
-        />{' '}
+        />
         {t('crtCurvature')}
       </label>
       <label className="flex min-h-8 items-center gap-2">
@@ -76,7 +77,7 @@ export default function DisplayPanel({
           onChange={(event) =>
             setDisplay((current) => ({ ...current, blur: event.target.checked }))
           }
-        />{' '}
+        />
         {t('softBlur')}
       </label>
       <label className="flex min-h-8 items-center gap-2">
@@ -86,7 +87,7 @@ export default function DisplayPanel({
           onChange={(event) =>
             setDisplay((current) => ({ ...current, integerScale: event.target.checked }))
           }
-        />{' '}
+        />
         {t('integerScaling')}
       </label>
       <label className="flex min-h-8 items-center gap-2">
@@ -94,9 +95,10 @@ export default function DisplayPanel({
           type="checkbox"
           checked={display.glow}
           onChange={(event) => setDisplay((current) => ({ ...current, glow: event.target.checked }))}
-        />{' '}
+        />
         {t('screenGlow')}
       </label>
+
       {system?.aspectRatios && system.aspectRatios.length > 0 && (
         <label className="flex flex-col gap-1">
           {t('aspectRatio')}
@@ -116,6 +118,7 @@ export default function DisplayPanel({
           </select>
         </label>
       )}
+
       {system?.palettes && system.palettes.length > 0 && !isColorGameBoy && (
         <label className="flex flex-col gap-1">
           {t('gameBoyPalette')}
@@ -135,36 +138,7 @@ export default function DisplayPanel({
           </select>
         </label>
       )}
-      <label className="flex flex-col gap-1">
-          {t('aspectRatio')}
-          <select
-            className="w-full rounded bg-slate-800 p-1.5"
-            value={display.ratio}
-            onChange={(event) => setDisplay((current) => ({ ...current, ratio: event.target.value }))}
-          >
-            <option value="native">{t('nativeRatio')}</option>
-            <option value="8:7">8:7 (NES)</option>
-            <option value="4:3">4:3</option>
-          </select>
-        </label>
-      )}
-      {system?.id === 'gameboy' && !isColorGameBoy && (
-        <label className="flex flex-col gap-1">
-          {t('gameBoyPalette')}
-          <select
-            className="w-full rounded bg-slate-800 p-1.5"
-            value={display.palette}
-            onChange={(event) =>
-              setDisplay((current) => ({ ...current, palette: event.target.value }))
-            }
-          >
-            <option value="native">{t('originalPalette')}</option>
-            <option value="gb-green">{t('classicGreen')}</option>
-            <option value="gb-gray">{t('grayscale')}</option>
-            <option value="gb-blue">{t('bluePalette')}</option>
-          </select>
-        </label>
-      )}
+
       <label className="flex flex-col gap-1">
         {t('deviceFrame')}
         <select
@@ -179,9 +153,10 @@ export default function DisplayPanel({
           <option value="arcade">{t('arcadeFrame')}</option>
         </select>
       </label>
+
       <button
         type="button"
-        className="self-end rounded border border-slate-700 px-3 py-1.5"
+        className="self-end rounded border border-slate-700 px-3 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
         onClick={() => setDisplay(DEFAULT_DISPLAY)}
       >
         {t('resetDisplay')}
