@@ -81,7 +81,7 @@ export default function RetroGhostMascot({
       <div className="arcade-mascot-stage">
         <img
           className="arcade-mascot-art"
-          src="/brand/mascot/mascot-master.svg"
+          src={`${import.meta.env.BASE_URL}brand/mascot/mascot-master.svg`}
           alt=""
           draggable={false}
         />
