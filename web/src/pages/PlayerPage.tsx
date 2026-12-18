@@ -48,6 +48,17 @@ import { useI18n } from '../i18n/I18nProvider';
 
 type Status = 'loading' | 'ready' | 'playing' | 'error';
 
+const DEFAULT_DISPLAY = {
+  scanlines: true,
+  curvature: false,
+  blur: false,
+  integerScale: true,
+  ratio: 'native',
+  palette: 'native',
+  deviceFrame: 'none',
+  glow: true,
+};
+
 /**
  * PlayerPage component is responsible for rendering the game player interface. It manages the state of the game, including loading the ROM, handling user input, and controlling the emulator session. The component provides controls for pausing, muting, saving/loading states, and adjusting volume.
  * @returns A React component that renders the player page for playing games in the emulator.
@@ -97,16 +108,6 @@ export default function PlayerPage() {
   const startRequestRef = useRef(0);
   const stateInputRef = useRef<HTMLInputElement>(null);
 
-  const DEFAULT_DISPLAY = {
-    scanlines: true,
-    curvature: false,
-    blur: false,
-    integerScale: true,
-    ratio: 'native',
-    palette: 'native',
-    deviceFrame: 'none',
-    glow: true,
-  };
   const [display, setDisplay] = useState(DEFAULT_DISPLAY);
   const [displayOptionsOpen, setDisplayOptionsOpen] = useState(false);
   const [displayLoadedFor, setDisplayLoadedFor] = useState<string | null>(null);
@@ -303,7 +304,7 @@ export default function PlayerPage() {
   // Mirror physical keyboard input in the on-screen controller. The emulator
   // session handles the actual game input; this effect only drives the UI.
   useEffect(() => {
-    if (status !== 'playing' || paused || !game) {
+    if (!desktopControllerOpen || isTouch || status !== 'playing' || paused || !game) {
       desktopPhysicalKeysRef.current.clear();
       setDesktopKeyboardActions([]);
       return;
@@ -315,7 +316,11 @@ export default function PlayerPage() {
       const active = Object.entries(bindings)
         .filter(([, keys]) => keys.some((code) => pressedKeys.has(code)))
         .map(([actionId]) => actionId);
-      setDesktopKeyboardActions(active);
+      setDesktopKeyboardActions((current) =>
+        current.length === active.length && current.every((action, index) => action === active[index])
+          ? current
+          : active,
+      );
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -346,7 +351,7 @@ export default function PlayerPage() {
       document.removeEventListener('visibilitychange', releasePhysicalKeys);
       releasePhysicalKeys();
     };
-  }, [status, paused, game?.system]);
+  }, [status, paused, game?.system, desktopControllerOpen, isTouch, bindingsFor]);
 
   const togglePause = () => {
     const s = sessionRef.current;
@@ -444,7 +449,6 @@ export default function PlayerPage() {
 
       if (!wasPaused) {
         session.pause();
-        wasPaused = false;
       }
 
       const success = session.loadState(data);
