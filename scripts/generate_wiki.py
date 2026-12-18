@@ -54,9 +54,9 @@ def render_node(node: ET.Element) -> str:
         code = "".join(render_node(line) for line in node.findall("codeline")).rstrip()
         if not code:
             code = "".join(node.itertext()).rstrip()
-        return f"\\n\\x60\\x60\\x60cpp\\n{code}\\n\\x60\\x60\\x60\\n\\n"
+        return f"\n\x60\x60\x60cpp\n{code}\n\x60\x60\x60\n\n"
     if tag == "codeline":
-        return body.rstrip() + "\\n"
+        return body.rstrip() + "\n"
     if tag == "highlight":
         return body
     if tag == "verbatim":
