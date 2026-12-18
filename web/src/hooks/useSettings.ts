@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
 import { GUEST_MODE } from '../lib/config';
 import { SYSTEMS, type SystemId } from '../emulator/systems';
@@ -35,13 +34,21 @@ export function useSettings() {
   useEffect(() => {
     if (!user || GUEST_MODE) return;
     let cancelled = false;
-    supabase
-      .from('user_settings')
-      .select('key_bindings, crt_filter, volume')
-      .maybeSingle()
+    void import('../lib/supabase')
+      .then(({ supabase }) =>
+        supabase
+          .from('user_settings')
+          .select('key_bindings, crt_filter, volume')
+          .maybeSingle(),
+      )
       .then(({ data }) => {
         if (cancelled) return;
         if (data) setSettings({ ...DEFAULTS, ...(data as Settings) });
+        setLoading(false);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        console.error('Could not load user settings:', error);
         setLoading(false);
       });
     return () => {
@@ -66,6 +73,7 @@ export function useSettings() {
       }
       if (!user) return;
 
+      const { supabase } = await import('../lib/supabase');
       const { error } = await supabase.from('user_settings').upsert({
         user_id: user.id,
         ...patch,
