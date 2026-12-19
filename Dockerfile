@@ -55,29 +55,18 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY web ./web
 COPY --from=wasm-builder /out/wasm ./web/src/wasm
 
-# Build the static site. Vite inlines the VITE_* values into the bundle, so they must be
-# given at build time: --build-arg VITE_SUPABASE_URL=... --build-arg VITE_SUPABASE_ANON_KEY=...
-# (the anon key is a public client key, it ends up in the shipped JavaScript anyway).
+# Authentication and account data are handled by the Cloudflare API at runtime.
+# The static frontend needs no backend secrets at build time.
 FROM web-base AS site-builder
 
 ARG VITE_BASE=/
-ARG VITE_SUPABASE_URL
-ARG VITE_SUPABASE_ANON_KEY
 
-RUN if [ -z "${VITE_SUPABASE_URL}" ] || [ -z "${VITE_SUPABASE_ANON_KEY}" ]; then \
-        echo "error: pass --build-arg VITE_SUPABASE_URL and --build-arg VITE_SUPABASE_ANON_KEY" >&2; \
-        exit 1; \
-    fi
-
-RUN VITE_BASE="${VITE_BASE}" \
-    VITE_SUPABASE_URL="${VITE_SUPABASE_URL}" \
-    VITE_SUPABASE_ANON_KEY="${VITE_SUPABASE_ANON_KEY}" \
-    npm --prefix web run build
+RUN VITE_BASE="${VITE_BASE}" npm --prefix web run build
 
 # Production image: only the static files and an unprivileged web server. Neither Node,
 # the npm packages nor the Emscripten SDK end up in it.
 #   docker build --target production -t emulators-collection:prod \
-#       --build-arg VITE_SUPABASE_URL=... --build-arg VITE_SUPABASE_ANON_KEY=... .
+#       .
 FROM nginxinc/nginx-unprivileged:1.31-alpine AS production
 
 # The upstream image can be published before Alpine's security fixes are reflected
