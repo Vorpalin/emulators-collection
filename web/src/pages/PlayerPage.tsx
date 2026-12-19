@@ -857,7 +857,7 @@ export default function PlayerPage() {
             />
           </div>
 
-          <div className="hidden items-center gap-2 sm:flex">
+          <div className={`${isTouch ? 'hidden' : 'hidden sm:flex'} items-center gap-2`}>
             <select
               value={selectedSaveSlot}
               onChange={(event) => setSelectedSaveSlot(event.target.value)}
@@ -917,7 +917,7 @@ export default function PlayerPage() {
             </button>
           </div>
 
-          <details className="relative sm:hidden">
+          <details className={`${isTouch ? 'relative' : 'relative sm:hidden'}`}>
             <summary className="ec-player-summary">{t('saveStates')}</summary>
             <div className="ec-panel absolute bottom-full right-0 z-50 mb-2 flex min-w-48 flex-col gap-2 p-3">
               <label className="space-y-1 text-xs text-slate-300">
@@ -977,7 +977,7 @@ export default function PlayerPage() {
               </button>
             </div>
           </details>
-          <div className="flex items-center gap-3">
+          <div className={`flex items-center ${immersive ? 'gap-2' : 'gap-3'}`}>
             {!isTouch && (
               <button
                 type="button"
@@ -1027,7 +1027,7 @@ export default function PlayerPage() {
                 value={muted ? 0 : effectiveVolume}
                 onChange={(e) => onVolume(Number(e.target.value))}
                 onPointerUp={() => void update({ volume: effectiveVolume })}
-                className="ec-player-range"
+                className={`ec-player-range ${immersive ? 'hidden' : ''}`}
               />
             </div>
 
