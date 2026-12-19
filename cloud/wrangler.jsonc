@@ -14,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "portalbyte-db",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "570097ff-9f79-42ee-9e21-f43145e6df22",
       "migrations_dir": "migrations"
     }
   ]
