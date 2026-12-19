@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
-  <title id="title">Emulators Collection</title>
-  <desc id="description">Play the classics. Relive the experience. The CRT Pixel Portal symbol and Emulators Collection wordmark on a Midnight background.</desc>
+  <title id="title">PortalByte</title>
+  <desc id="description">Play the classics. Relive the experience. The CRT Pixel Portal symbol and PortalByte wordmark on a Midnight background.</desc>
   <rect width="1200" height="630" fill="#171A2B"/>
   <g fill="#4D9B91" opacity=".16">
     <path d="M0 64h1200v1H0zM0 128h1200v1H0zM0 192h1200v1H0zM0 256h1200v1H0zM0 320h1200v1H0zM0 384h1200v1H0zM0 448h1200v1H0zM0 512h1200v1H0zM0 576h1200v1H0z"/>
@@ -22,8 +22,7 @@
     <path d="M111 190H145L151 201H105Z" fill="#E9E0CC"/>
     <rect x="91" y="202" width="74" height="7" rx="3.5" fill="#E9E0CC"/>
   </g>
-  <text x="90" y="236" fill="#E9E0CC" font-family="Arial,sans-serif" font-size="72" font-weight="700" letter-spacing="2">EMULATORS</text>
-  <text x="90" y="326" fill="#F0A44B" font-family="Arial,sans-serif" font-size="72" font-weight="700" letter-spacing="2">COLLECTION</text>
+  <text x="90" y="280" font-family="Arial,sans-serif" font-size="88" font-weight="700" letter-spacing="-2"><tspan fill="#E9E0CC">Portal</tspan><tspan fill="#F0A44B">Byte</tspan></text>
   <rect x="94" y="380" width="58" height="4" rx="2" fill="#4D9B91"/>
   <text x="94" y="438" fill="#E9E0CC" font-family="Arial,sans-serif" font-size="30">Play the classics. Relive the experience.</text>
   <text x="94" y="494" fill="#4D9B91" font-family="monospace" font-size="18" letter-spacing="3">RETRO SYSTEMS · MODERN EXPERIENCE</text>
