@@ -47,7 +47,9 @@ test('application and authentication use the transparent horizontal lockup', asy
   const reset = await source('src/pages/ResetPasswordPage.tsx');
 
   for (const page of [layout, login, reset]) {
-    assert.match(page, /brand\/logo-horizontal-transparent\.svg/);
+    assert.match(page, /logo-horizontal-light\.svg/);
+    assert.match(page, /logo-horizontal-transparent\.svg/);
+    assert.match(page, /resolvedTheme/);
     assert.doesNotMatch(page, /brand\/logo-horizontal\.svg/);
   }
 });
