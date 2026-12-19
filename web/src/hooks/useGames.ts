@@ -39,44 +39,45 @@ export function useGames() {
     void refresh();
   }, [refresh]);
 
-  const add = useCallback(async ({ title, system, file }: NewGame): Promise<void> => {
-    const normalizedTitle = normalizeGameTitle(title);
-    const fileError = validateRomFile(file, system);
-    if (fileError) throw new Error(fileError);
+  const add = useCallback(
+    async ({ title, system, file }: NewGame): Promise<void> => {
+      const normalizedTitle = normalizeGameTitle(title);
+      const fileError = validateRomFile(file, system);
+      if (fileError) throw new Error(fileError);
 
-    const ownerId = GUEST_MODE ? GUEST_USER_ID : user?.id;
-    if (!ownerId) {
-      throw new LocalizedError('sessionExpired', 'Your session has expired. Sign in again.');
-    }
+      const ownerId = GUEST_MODE ? GUEST_USER_ID : user?.id;
+      if (!ownerId) {
+        throw new LocalizedError('sessionExpired', 'Your session has expired. Sign in again.');
+      }
 
-    const game: Game = {
-      id: crypto.randomUUID(),
-      owner_id: ownerId,
-      title: normalizedTitle,
-      system,
-      size_bytes: file.size,
-      created_at: new Date().toISOString(),
-    };
+      const game: Game = {
+        id: crypto.randomUUID(),
+        owner_id: ownerId,
+        title: normalizedTitle,
+        system,
+        size_bytes: file.size,
+        created_at: new Date().toISOString(),
+      };
 
-    await saveRom(game.id, file);
-    try {
-      await saveGame(game);
-    } catch (cause) {
-      await deleteRom(game.id).catch(() => undefined);
-      throw cause;
-    }
+      await saveRom(game.id, file);
+      try {
+        await saveGame(game);
+      } catch (cause) {
+        await deleteRom(game.id).catch(() => undefined);
+        throw cause;
+      }
 
-    setGames((previous) => [game, ...previous]);
-  }, [user]);
+      setGames((previous) => [game, ...previous]);
+    },
+    [user],
+  );
 
   const rename = useCallback(async (game: Game, title: string): Promise<void> => {
     const normalizedTitle = title.trim();
     if (!normalizedTitle) throw new Error('A game title cannot be empty.');
     const updatedGame = { ...game, title: normalizedTitle };
     await saveGame(updatedGame);
-    setGames((previous) =>
-      previous.map((entry) => (entry.id === game.id ? updatedGame : entry)),
-    );
+    setGames((previous) => previous.map((entry) => (entry.id === game.id ? updatedGame : entry)));
   }, []);
 
   const remove = useCallback(async (game: Game): Promise<void> => {
