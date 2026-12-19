@@ -62,3 +62,14 @@ test('application header controls use theme-aware design-system surfaces', async
   assert.match(topbarControls[0], /border-color: var\(--ec-border\)/);
   assert.doesNotMatch(topbarControls[0], /rgba\(20, 27, 44/);
 });
+
+
+test('light-theme active navigation keeps Arcade Amber as the primary accent', async () => {
+  const styles = await source('src/index.css');
+  const activeNavigation = styles.match(/html\[data-theme='light'\] \.arcade-topbar a\[aria-current='page'\][\s\S]*?\n\}/);
+
+  assert.ok(activeNavigation);
+  assert.match(activeNavigation[0], /color: #8a4c0f/);
+  assert.match(activeNavigation[0], /background: rgba\(154, 90, 19, 0\.12\)/);
+  assert.doesNotMatch(activeNavigation[0], /#075985|#d7f0f7|14, 116, 144/);
+});
