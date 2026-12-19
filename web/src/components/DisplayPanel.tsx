@@ -32,7 +32,7 @@ export default function DisplayPanel({
       className={
         'ec-player-panel grid grid-cols-2 gap-x-3 gap-y-2 p-3 text-sm sm:grid-cols-3 sm:p-4 lg:grid-cols-4 ' +
         (isTouch
-          ? 'absolute inset-x-0 bottom-0 z-40 max-h-full overflow-y-auto overscroll-contain border-t border-slate-700 bg-slate-950/85 shadow-2xl backdrop-blur-md'
+          ? 'absolute left-1/2 top-2 z-50 max-h-[80%] w-[calc(100%-1rem)] max-w-md -translate-x-1/2 overflow-y-auto overscroll-contain rounded-2xl border border-slate-700 bg-slate-950/95 shadow-2xl backdrop-blur-md'
           : 'border-t border-slate-800 bg-slate-950')
       }
     >
