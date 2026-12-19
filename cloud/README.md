@@ -55,7 +55,7 @@ npx wrangler secret put GOOGLE_CLIENT_ID
 npx wrangler secret put GOOGLE_CLIENT_SECRET
 ```
 
-Set `APP_ORIGIN` to the exact production frontend origin. Set `BETTER_AUTH_URL` to the deployed Worker origin. Add the exact production callback `<worker-origin>/api/auth/callback/google` and the frontend origin to the Google OAuth client before enabling production sign-in.
+Set `APP_ORIGIN` to the exact production frontend origin. Set `BETTER_AUTH_URL` to `https://portalbyte.pages.dev`. The Pages Function at `/api/*` proxies requests to the Worker so auth cookies are first-party on the frontend origin. Add `https://portalbyte.pages.dev/api/auth/callback/google` and `https://portalbyte.pages.dev` to the Google OAuth client's authorized redirect URIs and JavaScript origins before enabling production sign-in. Remove the old `workers.dev` callback URI once the new flow is verified.
 
 Apply migrations and deploy:
 
@@ -69,7 +69,7 @@ Do not commit `.dev.vars`, API keys, auth secrets, real account data or Cloudfla
 ## API surface
 
 - `GET /api/health`: liveness endpoint.
-- `/api/auth/*`: Better Auth Google OAuth sign-in, callback and session endpoints.
+- `/api/auth/*`: Better Auth Google OAuth sign-in, callback and session endpoints, proxied through Pages to the Worker.
 - `GET /api/account/me`: authenticated account/profile.
 - `GET|PUT /api/account/settings`: authenticated account settings.
 
