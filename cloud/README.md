@@ -1,14 +1,15 @@
 # PortalByte Cloud API
 
-Cloudflare Worker API for PortalByte. The frontend remains local-first: ROM binaries stay in IndexedDB and are never uploaded.
+Cloudflare Worker API for PortalByte. The application remains local-first: ROM binaries, save states and battery saves stay in the browser's local storage and are never uploaded.
 
 ## Stack
 
 - Hono on Cloudflare Workers
 - Better Auth with Google OAuth and Cloudflare D1
-- D1 for account metadata, profiles, settings and library metadata
-- R2 for battery saves and save-state payloads
+- D1 for authentication, profiles and account settings
 - Cloudflare Pages for the frontend
+
+R2 is intentionally not used in this first version. Cloud save synchronization is out of scope.
 
 ## Prerequisites
 
@@ -32,19 +33,12 @@ The Google OAuth consent screen is configured for External users in Testing mode
    cp .dev.vars.example .dev.vars
    ```
 
-3. Set a unique `BETTER_AUTH_SECRET` (at least 32 random bytes) and the Google OAuth client secret in `.dev.vars`. Keep the configured client ID and secret out of Git.
+3. Set a unique `BETTER_AUTH_SECRET` (at least 32 random bytes) and the Google OAuth client secret in `.dev.vars`. Keep real secrets out of Git.
 
-4. Create local D1/R2 resources and apply migrations:
+4. Replace the placeholder D1 `database_id` in `wrangler.jsonc` with your D1 database ID, then apply migrations and run:
 
    ```sh
-   npx wrangler d1 create portalbyte-db
-   npx wrangler r2 bucket create portalbyte-saves
    npm run db:migrate:local
-   ```
-
-5. Replace the placeholder D1 `database_id` in `wrangler.jsonc` with the ID returned by Wrangler, then run:
-
-   ```sh
    npm run dev
    ```
 
@@ -52,7 +46,7 @@ The local OAuth client must allow `http://localhost:5173` as a JavaScript origin
 
 ## Production setup
 
-Create the D1 database and R2 bucket, update `database_id` in `wrangler.jsonc`, and configure Worker secrets:
+Set the D1 database ID in `wrangler.jsonc`. Configure Worker secrets from the `cloud` directory:
 
 ```sh
 npx wrangler secret put BETTER_AUTH_SECRET
@@ -61,7 +55,7 @@ npx wrangler secret put GOOGLE_CLIENT_ID
 npx wrangler secret put GOOGLE_CLIENT_SECRET
 ```
 
-Set `APP_ORIGIN` to the exact production frontend origin. Set `BETTER_AUTH_URL` to the deployed Worker origin (for example, its assigned `workers.dev` URL). Add the exact production callback `<worker-origin>/api/auth/callback/google` and the frontend origin to the Google OAuth client before enabling production sign-in.
+Set `APP_ORIGIN` to the exact production frontend origin. Set `BETTER_AUTH_URL` to the deployed Worker origin. Add the exact production callback `<worker-origin>/api/auth/callback/google` and the frontend origin to the Google OAuth client before enabling production sign-in.
 
 Apply migrations and deploy:
 
@@ -77,18 +71,14 @@ Do not commit `.dev.vars`, API keys, auth secrets, real account data or Cloudfla
 - `GET /api/health`: liveness endpoint.
 - `/api/auth/*`: Better Auth Google OAuth sign-in, callback and session endpoints.
 - `GET /api/account/me`: authenticated account/profile.
-- `GET|PUT /api/account/settings`: authenticated settings.
-- `GET|POST /api/account/games`: authenticated game metadata.
-- `PATCH|DELETE /api/account/games/:gameId`: update/delete owned metadata.
-- `/api/account/games/:gameId/states`: R2-backed save-state slots.
-- `/api/account/games/:gameId/battery`: R2-backed battery RAM.
+- `GET|PUT /api/account/settings`: authenticated account settings.
 
-Every account endpoint derives the owner from the Better Auth session. Clients cannot select another owner or an arbitrary R2 object key.
+Every account endpoint derives the owner from the Better Auth session. Browser data such as ROMs and emulator saves is not sent to this API.
 
 ## Free-tier safeguards
 
-Keep the account on Workers Free and do not enable paid overages. Workers Free and D1 have daily quotas; R2 has included storage and operation quotas. Requests can fail after quotas are exhausted until they reset. Revisit provider pricing before deployment because free-tier limits can change.
+Keep the account on Workers Free and D1 Free. Do not enable paid overages or add R2. D1 and Workers enforce their free-tier quotas; requests may be limited when quotas are exhausted. Re-check provider pricing before deployment because quotas can change.
 
 ## Current implementation status
 
-This is the initial backend foundation. The frontend Google sign-in integration, full account synchronization, automated tests and end-to-end flows still need to be completed. The migration must not be merged until the full acceptance checklist in `docs/CLOUDFLARE_MIGRATION.md` passes.
+This is the initial backend foundation. Frontend Google sign-in integration, account settings integration, automated tests and end-to-end flows still need to be completed. Do not merge until the acceptance checklist in `docs/CLOUDFLARE_MIGRATION.md` passes.
