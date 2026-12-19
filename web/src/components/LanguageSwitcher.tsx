@@ -9,7 +9,7 @@ export default function LanguageSwitcher() {
       <select
         value={language}
         onChange={(event) => setLanguage(event.target.value as typeof language)}
-        className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-2 text-xs font-medium text-slate-200 outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        className="ec-field min-h-9 w-auto px-2.5 py-1 text-xs font-medium"
       >
         <option value="en">{t('english')}</option>
         <option value="fr">{t('french')}</option>
