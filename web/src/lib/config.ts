@@ -4,7 +4,7 @@
  * Enabled at build time with `VITE_GUEST_MODE=true`. ROMs, game metadata and
  * battery saves already live in this browser's IndexedDB, so the only things
  * that change are authentication (replaced by a fixed guest user) and the user
- * settings (kept in localStorage locally in localStorage).
+ * settings (kept in localStorage).
  */
 export const GUEST_MODE = import.meta.env.VITE_GUEST_MODE === 'true';
 
