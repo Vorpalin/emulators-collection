@@ -30,7 +30,9 @@ export default function App() {
   return (
     <>
       {!isNative && <UpdatePrompt />}
-      <Suspense fallback={<div role="status" aria-busy="true" className="min-h-screen bg-slate-950" />}>
+      <Suspense
+        fallback={<div role="status" aria-busy="true" className="min-h-screen bg-slate-950" />}
+      >
         <Routes>
           <Route path="/login" element={GUEST_MODE ? <Navigate to="/" replace /> : <LoginPage />} />
           <Route element={<ProtectedRoute />}>
