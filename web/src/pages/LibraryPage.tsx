@@ -185,7 +185,7 @@ export default function LibraryPage() {
                 className={`rounded-lg px-4 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                   dialogAction.kind === 'delete'
                     ? 'ec-button-danger'
-                    : 'ec-button-primary'
+                  : 'ec-button-primary'
                 }`}
               >
                 {dialogAction.kind === 'delete'
@@ -217,7 +217,7 @@ export default function LibraryPage() {
         </div>
       )}
 
-      <section className="ec-library-section space-y-4">
+      <section className="ec-library-section space-y-4" aria-busy={loading}>
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-white">{t('browseGames')}</h2>
@@ -335,11 +335,16 @@ export default function LibraryPage() {
         </div>
 
         {loading ? (
-          <div role="status" aria-label={t('loadingCollection')} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <div
+            role="status"
+            aria-label={t('loadingCollection')}
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+          >
             {Array.from({ length: 8 }, (_, index) => (
               <div
                 key={index}
-                className="ec-library-skeleton h-56 rounded-2xl" aria-hidden="true"
+                className="ec-library-skeleton h-56 rounded-2xl"
+                aria-hidden="true"
               />
             ))}
           </div>
