@@ -36,7 +36,9 @@ test('light-surface transparent lockup uses dark wordmark and signature', async 
 
   assert.doesNotMatch(logo, /<rect width="1000" height="260"/);
   assert.match(logo, /fill="#171A2B" font-family="Space Grotesk/);
+  assert.match(logo, /fill="#9A5A13" font-family="Space Grotesk/);
   assert.match(logo, /fill="#171A2B" font-family="Inter/);
+  assert.match(logo, /x="48" y="48" width="160" height="142" rx="25" fill="#171A2B"/);
 });
 
 test('application and authentication use the transparent horizontal lockup', async () => {
@@ -61,4 +63,18 @@ test('platform metadata points to raster-compatible Apple and social preview exp
   assert.match(pwa, /apple-touch-icon\.png/);
   assert.match(pwa, /sizes: '180x180',\s*type: 'image\/png'/);
   assert.match(pwa, /og-image\.png/);
+});
+
+test('Apple touch icon and social preview PNGs have their documented dimensions', async () => {
+  const apple = await readFile(resolve(root, 'public/icons/apple-touch-icon.png'));
+  const social = await readFile(resolve(root, 'public/og-image.png'));
+
+  for (const [name, image, width, height] of [
+    ['Apple touch icon', apple, 180, 180],
+    ['social preview', social, 1200, 630],
+  ]) {
+    assert.equal(image.toString('hex', 0, 8), '89504e470d0a1a0a', `${name} is a PNG`);
+    assert.equal(image.readUInt32BE(16), width, `${name} has the expected width`);
+    assert.equal(image.readUInt32BE(20), height, `${name} has the expected height`);
+  }
 });
