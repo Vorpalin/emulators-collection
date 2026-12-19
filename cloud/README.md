@@ -46,16 +46,18 @@ The local OAuth client must allow `http://localhost:5173` as a JavaScript origin
 
 ## Production setup
 
-Set the D1 database ID in `wrangler.jsonc`. Configure Worker secrets from the `cloud` directory:
+Set the D1 database ID in `wrangler.jsonc`.
+
+The non-secret values `APP_ORIGIN`, `BETTER_AUTH_URL` and `GOOGLE_CLIENT_ID` are declared as `vars` in `wrangler.jsonc`. Do not also create Worker secrets with these names: a name cannot be both a variable and a secret, and the deployment fails on the conflict. Only the two real secrets are configured from the `cloud` directory:
 
 ```sh
 npx wrangler secret put BETTER_AUTH_SECRET
-npx wrangler secret put BETTER_AUTH_URL
-npx wrangler secret put GOOGLE_CLIENT_ID
 npx wrangler secret put GOOGLE_CLIENT_SECRET
 ```
 
-Set `APP_ORIGIN` to the exact production frontend origin. Set `BETTER_AUTH_URL` to `https://portalbyte.pages.dev`. The Pages Function at `/api/*` proxies requests to the Worker so auth cookies are first-party on the frontend origin. Add `https://portalbyte.pages.dev/api/auth/callback/google` and `https://portalbyte.pages.dev` to the Google OAuth client's authorized redirect URIs and JavaScript origins before enabling production sign-in. Remove the old `workers.dev` callback URI once the new flow is verified.
+Set `APP_ORIGIN` to the exact production frontend origin and `BETTER_AUTH_URL` to `https://portalbyte.pages.dev`. The Pages Function at `/api/*` proxies requests to the Worker so auth cookies are first-party on the frontend origin. It reads the Worker URL from the `API_ORIGIN` environment variable of the Cloudflare Pages project (for example `https://portalbyte-api.<your-subdomain>.workers.dev`); requests fail with a 500 until it is set. Add `https://portalbyte.pages.dev/api/auth/callback/google` and `https://portalbyte.pages.dev` to the Google OAuth client's authorized redirect URIs and JavaScript origins before enabling production sign-in. Remove the old `workers.dev` callback URI once the new flow is verified.
+
+When the Worker is built by Cloudflare Workers Builds, set the project's root directory to `cloud`.
 
 Apply migrations and deploy:
 
@@ -71,7 +73,7 @@ Do not commit `.dev.vars`, API keys, auth secrets, real account data or Cloudfla
 - `GET /api/health`: liveness endpoint.
 - `/api/auth/*`: Better Auth Google OAuth sign-in, callback and session endpoints, proxied through Pages to the Worker.
 - `GET /api/account/me`: authenticated account/profile.
-- `GET|PUT /api/account/settings`: authenticated account settings.
+- `GET|PUT /api/account/settings`: authenticated account settings. `PUT` requires an `Origin` header equal to `APP_ORIGIN`, a JSON object body, and `key_bindings` of at most 8 KiB.
 
 Every account endpoint derives the owner from the Better Auth session. Browser data such as ROMs and emulator saves is not sent to this API.
 

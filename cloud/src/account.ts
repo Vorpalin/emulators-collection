@@ -3,14 +3,19 @@ import { createMiddleware } from "hono/factory";
 import type { Env } from "./env";
 import { createAuth } from "./auth";
 
-type Variables = { userId: string };
+const MAX_KEY_BINDINGS_BYTES = 8 * 1024;
+
+type SessionUser = { id: string; email: string; name?: string | null };
+type Variables = { userId: string; user: SessionUser };
 const account = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 const authenticated = createMiddleware<{ Bindings: Env; Variables: Variables }>(
   async (context, next) => {
     if (!["GET", "HEAD", "OPTIONS"].includes(context.req.method)) {
+      // State-changing requests must come from the exact frontend origin.
+      // A missing Origin header is rejected as well.
       const origin = context.req.header("Origin");
-      if (origin && origin !== context.env.APP_ORIGIN) {
+      if (origin !== context.env.APP_ORIGIN) {
         return context.json({ error: "Origin not allowed" }, 403);
       }
     }
@@ -22,6 +27,7 @@ const authenticated = createMiddleware<{ Bindings: Env; Variables: Variables }>(
       return context.json({ error: "Authentication required" }, 401);
     }
     context.set("userId", session.user.id);
+    context.set("user", session.user);
     await next();
   },
 );
@@ -30,11 +36,7 @@ account.use("*", authenticated);
 
 account.get("/me", async (context) => {
   const userId = context.get("userId");
-  const session = await createAuth(context.env).api.getSession({
-    headers: context.req.raw.headers,
-  });
-  const user = session?.user;
-  if (!user) return context.json({ error: "Authentication required" }, 401);
+  const user = context.get("user");
 
   await context.env.DB.prepare(
     "INSERT OR IGNORE INTO profiles (user_id, username) VALUES (?, ?)",
@@ -70,14 +72,26 @@ account.get("/settings", async (context) => {
 });
 
 account.put("/settings", async (context) => {
-  const body = await context.req.json<{
+  let body: {
     key_bindings?: unknown;
     crt_filter?: unknown;
     volume?: unknown;
-  }>();
+  };
+  try {
+    body = await context.req.json();
+  } catch {
+    return context.json({ error: "Invalid JSON body" }, 400);
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return context.json({ error: "Invalid settings payload" }, 400);
+  }
+
   if (
     (body.key_bindings !== undefined &&
-      (typeof body.key_bindings !== "object" || body.key_bindings === null || Array.isArray(body.key_bindings))) ||
+      (typeof body.key_bindings !== "object" ||
+        body.key_bindings === null ||
+        Array.isArray(body.key_bindings) ||
+        JSON.stringify(body.key_bindings).length > MAX_KEY_BINDINGS_BYTES)) ||
     (body.crt_filter !== undefined && typeof body.crt_filter !== "boolean") ||
     (body.volume !== undefined &&
       (!Number.isInteger(body.volume) || (body.volume as number) < 0 || (body.volume as number) > 100))

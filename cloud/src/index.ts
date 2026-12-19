@@ -43,9 +43,4 @@ app.notFound((context) =>
   context.json({ error: "Not found" }, 404),
 );
 
-app.onError((error, context) => {
-  console.error("Unhandled API error", error);
-  return context.json({ error: "Internal server error" }, 500);
-});
-
 export default app;
