@@ -31,9 +31,11 @@ export default function LoginPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ provider: 'google', callbackURL: appUrl(from) }),
       });
-      const result = (await response.json().catch(() => null)) as
-        | { url?: string; error?: { message?: string }; message?: string }
-        | null;
+      const result = (await response.json().catch(() => null)) as {
+        url?: string;
+        error?: { message?: string };
+        message?: string;
+      } | null;
 
       if (!response.ok || !result?.url) {
         throw new Error(
