@@ -59,7 +59,8 @@ test('platform metadata points to raster-compatible Apple and social preview exp
   assert.match(html, /apple-touch-icon\.png/);
   assert.match(html, /og-image\.png/);
   assert.match(html, /og:image:type" content="image\/png"/);
-  assert.match(html, /twitter:image/);
+  assert.match(html, /og:image:secure_url[\s\S]*?og-image\.png/);
+  assert.match(html, /twitter:image[\s\S]*?og-image\.png/);
   assert.match(pwa, /apple-touch-icon\.png/);
   assert.match(pwa, /sizes: '180x180',\s*type: 'image\/png'/);
   assert.match(pwa, /og-image\.png/);
