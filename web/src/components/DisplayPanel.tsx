@@ -135,7 +135,7 @@ export default function DisplayPanel({
         <label className="flex flex-col gap-1">
           {t('gameBoyPalette')}
           <select
-            className="w-full rounded bg-slate-800 p-1.5"
+            className="ec-field min-h-9 px-2 py-1.5"
             value={display.palette}
             onChange={(event) =>
               setDisplay((current) => ({ ...current, palette: event.target.value }))
@@ -154,7 +154,7 @@ export default function DisplayPanel({
       <label className="flex flex-col gap-1">
         {t('deviceFrame')}
         <select
-          className="w-full rounded bg-slate-800 p-1.5"
+          className="ec-field min-h-9 px-2 py-1.5"
           value={display.deviceFrame}
           onChange={(event) =>
             setDisplay((current) => ({ ...current, deviceFrame: event.target.value }))
