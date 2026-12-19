@@ -1,0 +1,116 @@
+name: Cloudflare Pages
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: cloudflare-pages-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build and deploy PortalByte
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build
+
+      - name: Checkout Emscripten SDK
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: emscripten-core/emsdk
+          path: emsdk-src
+          persist-credentials: false
+
+      - name: Cache Emscripten SDK
+        id: emsdk-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            emsdk-src/upstream
+            emsdk-src/node
+          key: emsdk-7.0.5-v2-${{ runner.os }}
+
+      - name: Install Emscripten SDK (cache miss)
+        if: steps.emsdk-cache.outputs.cache-hit != 'true'
+        run: ./emsdk-src/emsdk install 7.0.5
+
+      - name: Activate Emscripten SDK
+        run: ./emsdk-src/emsdk activate 7.0.5
+
+      - name: Build WebAssembly modules
+        run: |
+          source ./emsdk-src/emsdk_env.sh
+          emcmake cmake -S . -B build-wasm -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DWARNINGS_AS_ERRORS=ON
+          cmake --build build-wasm --parallel
+          mkdir -p web/src/wasm
+          cp build-wasm/emulators.js build-wasm/emulators.wasm web/src/wasm/
+
+      - name: Install frontend dependencies
+        working-directory: web
+        run: npm ci --prefer-offline
+
+      - name: Validate production Supabase configuration
+        if: github.event_name == 'push'
+        env:
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Define VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in GitHub Actions variables."
+            exit 1
+          fi
+
+      - name: Build PortalByte
+        working-directory: web
+        env:
+          VITE_BASE: /
+          VITE_GUEST_MODE: ${{ github.event_name == 'pull_request' && 'true' || vars.VITE_GUEST_MODE || 'false' }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'placeholder' }}
+        run: npm run build
+
+      - name: Deploy preview to Cloudflare Pages
+        if: github.event_name == 'pull_request'
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy web/dist --project-name=portalbyte --branch=${{ github.head_ref }}
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Deploy production to Cloudflare Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy web/dist --project-name=portalbyte --branch=main
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
