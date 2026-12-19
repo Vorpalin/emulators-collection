@@ -689,7 +689,9 @@ export default function PlayerPage() {
                         type="button"
                         onClick={() => void start()}
                         disabled={status !== 'ready' || settingsLoading}
-                        className={`ec-button-primary flex items-center space-x-2 rounded-xl font-bold shadow-lg ${immersive ? 'px-4 py-2 text-sm' : 'px-6 py-3'}`}
+                        className={`ec-button-primary flex items-center space-x-2 rounded-xl font-bold shadow-lg ${
+                          immersive ? 'px-4 py-2 text-sm' : 'px-6 py-3'
+                        }`}
                       >
                         <Play className="w-5 h-5 fill-current" />
                         <span role="status" aria-live="polite">
