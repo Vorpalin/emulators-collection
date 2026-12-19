@@ -63,14 +63,19 @@ The symbol should remain legible at small sizes. Preserve its geometry and do no
 
 | Asset | File | Intended use |
 |---|---|---|
-| Primary horizontal lockup | `web/public/brand/logo-horizontal.svg` | Wide brand placements, documentation headers, promotional banners. |
-| Stacked lockup | `web/public/brand/logo-stacked.svg` | Square or vertically constrained promotional placements. |
-| Primary symbol | `web/public/brand/symbol.svg` | Compact brand placements where the name is already clear. |
-| Monochrome symbol | `web/public/brand/symbol-monochrome.svg` | Restricted one-colour reproduction. |
+| Primary horizontal lockup (Midnight backdrop) | `web/public/brand/logo-horizontal.svg` | Wide brand placements where a self-contained dark panel is wanted. |
+| Transparent horizontal lockup | `web/public/brand/logo-horizontal-transparent.svg` | Primary UI/header logo and dark-surface placements; includes the signature. |
+| Transparent horizontal lockup (light surfaces) | `web/public/brand/logo-horizontal-light.svg` | Transparent placements on pale surfaces; uses Midnight wordmark text. |
+| Stacked lockup (Midnight backdrop) | `web/public/brand/logo-stacked.svg` | Square or vertically constrained placements with a dark panel. |
+| Transparent stacked lockup | `web/public/brand/logo-stacked-transparent.svg` | Square or vertical placements on dark surfaces. |
+| Primary symbol (Midnight backdrop) | `web/public/brand/symbol.svg` | Compact placements with a self-contained dark tile. |
+| Transparent symbol | `web/public/brand/symbol-transparent.svg` | Brand placements on dark surfaces without a background tile. |
+| Monochrome symbol | `web/public/brand/symbol-monochrome.svg` | Restricted one-colour reproduction with a Midnight tile. |
+| Transparent monochrome symbol | `web/public/brand/symbol-monochrome-transparent.svg` | One-colour reproduction on dark surfaces. |
 | Favicon | `web/public/icons/favicon.svg` | Browser and application icon. |
 | Apple touch icon | `web/public/icons/apple-touch-icon.svg` | iOS home-screen icon. |
 
-The supplied lockups and symbols include a Midnight background as part of the SVG artwork. Treat them as self-contained assets; do not assume they are transparent marks that can be placed over arbitrary surfaces. If a transparent variant is needed, create and review a dedicated asset rather than editing the logo ad hoc at the point of use.
+The original `logo-horizontal.svg`, `logo-stacked.svg`, `symbol.svg`, and `symbol-monochrome.svg` retain their Midnight background tiles. Dedicated transparent variants are supplied separately; use the cream wordmark on dark surfaces and `logo-horizontal-light.svg` on pale surfaces. Transparent means the canvas has no background rectangle: the mark itself retains its approved colours and geometry.
 
 ### Selection rules
 
