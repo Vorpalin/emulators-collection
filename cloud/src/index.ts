@@ -1,0 +1,37 @@
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { createAuth } from "./auth";
+import type { Env } from "./env";
+
+const app = new Hono<{ Bindings: Env }>();
+
+app.use(
+  "/api/*",
+  cors({
+    origin: (origin, context) =>
+      origin === context.env.APP_ORIGIN ? origin : null,
+    allowHeaders: ["Content-Type"],
+    allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    credentials: true,
+    maxAge: 600,
+  }),
+);
+
+app.get("/api/health", (context) =>
+  context.json({ status: "ok", service: "portalbyte-api" }),
+);
+
+app.all("/api/auth/*", (context) =>
+  createAuth(context.env).handler(context.req.raw),
+);
+
+app.notFound((context) =>
+  context.json({ error: "Not found" }, 404),
+);
+
+app.onError((error, context) => {
+  console.error("Unhandled API error", error);
+  return context.json({ error: "Internal server error" }, 500);
+});
+
+export default app;
