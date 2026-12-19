@@ -471,7 +471,7 @@ export default function PlayerPage() {
       <div className="mx-auto mt-12 max-w-xl space-y-4">
         <div
           role="alert"
-          className="flex items-start space-x-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-300"
+          className="ec-notice ec-notice--error flex items-start space-x-3 p-4 text-sm"
         >
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
           <span>{error}</span>
@@ -689,9 +689,7 @@ export default function PlayerPage() {
                         type="button"
                         onClick={() => void start()}
                         disabled={status !== 'ready' || settingsLoading}
-                        className={`bg-amber-400 hover:bg-amber-300 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-bold rounded-xl shadow-lg flex items-center space-x-2 transition ${
-                          immersive ? 'px-4 py-2 text-sm' : 'px-6 py-3'
-                        }`}
+                        className={`ec-button-primary flex items-center space-x-2 rounded-xl font-bold shadow-lg ${immersive ? 'px-4 py-2 text-sm' : 'px-6 py-3'}`}
                       >
                         <Play className="w-5 h-5 fill-current" />
                         <span role="status" aria-live="polite">
@@ -747,14 +745,14 @@ export default function PlayerPage() {
         {error && playing && (
           <div
             role="alert"
-            className="flex items-start gap-2 border-t border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+            className="ec-notice ec-notice--error flex items-start gap-2 rounded-none border-x-0 border-b-0 px-4 py-3 text-sm"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span className="min-w-0 flex-1">{error}</span>
             <button
               type="button"
               onClick={() => setError(null)}
-              className="rounded px-1 text-rose-200 transition hover:bg-rose-500/20"
+              className="ec-icon-button min-h-7 min-w-7 rounded px-1 text-rose-400"
               aria-label={t('dismiss')}
             >
               ×
@@ -1083,7 +1081,7 @@ export default function PlayerPage() {
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                className="ec-player-control px-3 py-2 text-sm"
+                className="ec-button-secondary rounded-xl px-3 py-2 text-sm"
                 onClick={() => setSaveDialog(null)}
               >
                 {t('cancel')}
@@ -1106,7 +1104,7 @@ export default function PlayerPage() {
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                className="rounded-lg border border-slate-600 px-3 py-2 text-sm"
+                className="ec-button-secondary rounded-xl px-3 py-2 text-sm"
                 onClick={() => setSaveDialog(null)}
               >
                 {t('cancel')}
@@ -1114,7 +1112,7 @@ export default function PlayerPage() {
               <button
                 type="button"
                 disabled={stateLoading}
-                className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-medium disabled:opacity-50"
+                className="ec-button-danger rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-50"
                 onClick={() => void removeSaveSlot()}
               >
                 {t('deleteSlot')}
