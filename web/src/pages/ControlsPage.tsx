@@ -209,7 +209,7 @@ export default function ControlsPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-7" data-arcade-system={systemId}>
-      <header className="arcade-page-heading relative overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8">
+      <header className="ec-panel arcade-page-heading relative overflow-hidden rounded-3xl p-6 sm:p-8">
         <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-teal-500/10 blur-3xl" />
         <div className="relative flex items-start gap-4">
           <div className="rounded-2xl bg-teal-500/10 p-3 text-teal-300 ring-1 ring-teal-400/20">
@@ -230,7 +230,7 @@ export default function ControlsPage() {
       {saveError && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300"
+          className="ec-notice ec-notice--error flex items-center gap-2 p-3 text-sm"
         >
           <AlertCircle className="h-4 w-4" />
           {saveError}
@@ -312,7 +312,7 @@ export default function ControlsPage() {
         />
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60">
+      <section className="ec-panel overflow-hidden rounded-2xl">
         <div className="flex flex-col gap-3 border-b border-slate-800 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-semibold text-white">
@@ -326,7 +326,7 @@ export default function ControlsPage() {
             <button
               type="button"
               onClick={exportBindings}
-              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-slate-600 hover:text-white"
+              className="ec-button-secondary rounded-xl px-3 py-2 text-xs font-semibold"
             >
               {t('exportBindings')}
             </button>
@@ -352,7 +352,7 @@ export default function ControlsPage() {
                 setListening(null);
                 void save(defaultsFor(systemId));
               }}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:border-slate-700 hover:text-white disabled:opacity-50"
+              className="ec-button-secondary inline-flex gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               {t('restoreDefaults')}
@@ -383,7 +383,7 @@ export default function ControlsPage() {
             return (
               <div
                 key={action.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3"
+                className="ec-card flex items-center justify-between gap-3 rounded-xl p-3"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-slate-400">
@@ -410,7 +410,7 @@ export default function ControlsPage() {
                             setSaved(false);
                             setSaveNotice(null);
                           }}
-                          className={`min-w-[34px] rounded-lg border px-2 py-2 font-mono text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 disabled:opacity-50 ${active ? 'border-amber-300 bg-amber-400 text-slate-950' : 'border-slate-700 bg-slate-800 text-amber-300 hover:border-amber-400/40 hover:bg-slate-700'}`}
+                          className="ec-player-control min-w-[34px] rounded-lg px-2 py-2 font-mono text-xs disabled:opacity-50"
                         >
                           {keyLabel(code)}
                         </button>
@@ -427,7 +427,7 @@ export default function ControlsPage() {
                               };
                               void save(next);
                             }}
-                            className="rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-rose-300 disabled:opacity-50"
+                            className="ec-icon-button min-w-7 min-h-7 rounded p-1 text-rose-400 disabled:opacity-50"
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -446,7 +446,7 @@ export default function ControlsPage() {
                       setSaved(false);
                       setSaveNotice(null);
                     }}
-                    className="rounded-lg border border-dashed border-slate-700 p-2 text-slate-400 hover:border-amber-400/50 hover:text-amber-300 disabled:opacity-50"
+                    className="ec-button-secondary min-w-9 min-h-9 rounded-lg border-dashed p-2 disabled:opacity-50"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>
