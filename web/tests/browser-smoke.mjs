@@ -45,12 +45,16 @@ try {
 
   // The approved full lockup belongs in the desktop header; compact branding
   // takes its place on narrow screens without duplicating accessible names.
-  const desktopLogo = page.locator('header img[src*="logo-horizontal-transparent.svg"]');
+  const desktopLogo = page.locator('header img[src*="logo-horizontal-"]');
   const compactLogo = page.locator('header img[src*="favicon.svg"]');
   await desktopLogo.evaluate((image) => image.decode());
   await compactLogo.evaluate((image) => image.decode());
   assert.equal(await desktopLogo.evaluate((image) => image.naturalWidth), 1000);
   assert.equal(await compactLogo.evaluate((image) => image.naturalWidth), 64);
+  await page.locator('#theme-preference').selectOption('dark');
+  assert.match(await desktopLogo.getAttribute('src'), /logo-horizontal-transparent\\.svg/);
+  await page.locator('#theme-preference').selectOption('light');
+  assert.match(await desktopLogo.getAttribute('src'), /logo-horizontal-light\\.svg/);
 
   const platformImageDimensions = await page.evaluate(async () => {
     const dimensions = async (path) => {
