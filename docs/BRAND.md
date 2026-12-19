@@ -271,3 +271,16 @@ Before considering a new brand asset complete, verify:
 ---
 
 **Brand in one sentence:** Emulators Collection is a welcoming, technically precise portal to classic gaming, expressed through a restrained CRT-and-pixel identity, Midnight foundations, Arcade Amber emphasis, and a friendly Digital Spirit companion.
+
+
+### Approved CRT Pixel Portal symbol
+
+The approved symbol geometry is the **rounded geometric CRT frame** with a **square amber portal** and a dark square aperture. The portal uses a restrained stepped silhouette to retain a pixel character without reading as a triangle or pyramid.
+
+- `web/public/brand/symbol.svg` is the primary standard symbol.
+- `web/public/brand/symbol-monochrome.svg` is its single-colour counterpart.
+- `web/public/icons/favicon.svg` and `web/public/icons/apple-touch-icon.svg` use the simplified compact construction.
+- The compact construction removes decorative fragments and prioritises the CRT frame, portal and aperture.
+- Keep the horizontal and stacked lockups aligned with this approved geometry when they are next revised.
+
+Use the standard symbol at 64 px and above where possible. Prefer the compact construction at 16–32 px. Do not add fragments to the compact version or alter the square aperture.
