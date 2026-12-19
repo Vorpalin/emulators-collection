@@ -1,4 +1,4 @@
-PROJECT_NAME = "Emulators Collection"
+PROJECT_NAME = "PortalByte"
 PROJECT_BRIEF = "A collection of emulators written in C++"
 
 INPUT = src

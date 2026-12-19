@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Cpu, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n/I18nProvider';
+import { useTheme } from '../theme/ThemeProvider';
 import LanguageSwitcher from '../components/LanguageSwitcher';
+import RetroGhostMascot from '../components/RetroGhostMascot';
 
 /**
  * ResetPasswordPage component provides a user interface for users to reset their password. It verifies the validity of the reset link, allows users to enter a new password, and handles the submission of the new password to update the user's account.
@@ -13,6 +15,9 @@ import LanguageSwitcher from '../components/LanguageSwitcher';
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
   const { t } = useI18n();
+  const { resolvedTheme } = useTheme();
+  const horizontalLogo =
+    resolvedTheme === 'light' ? 'logo-horizontal-light.svg' : 'logo-horizontal-transparent.svg';
 
   const [linkValid, setLinkValid] = useState<boolean | null>(null);
   const [password, setPassword] = useState('');
@@ -90,37 +95,47 @@ export default function ResetPasswordPage() {
     }
   };
 
-  const input =
-    'w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500 focus-visible:ring-2 focus-visible:ring-cyan-400 transition';
+  const input = 'ec-field';
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-2 p-4 lg:flex-row lg:gap-10">
+      <div className="flex w-full max-w-sm justify-center lg:w-auto lg:max-w-none">
+        <RetroGhostMascot
+          variant="companion"
+          animated={false}
+          expression={
+            done ? 'happy' : linkValid === false ? 'sad' : linkValid ? 'focused' : 'curious'
+          }
+          pose={done ? 'celebrating' : linkValid === false ? 'resting' : 'exploring'}
+        />
+      </div>
       <div className="fixed right-4 top-4 z-10">
         <LanguageSwitcher />
       </div>
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-2xl"
-      >
-        <div className="flex items-center space-x-3">
-          <div className="bg-gradient-to-tr from-cyan-500 to-purple-600 p-2 rounded-xl">
-            <Cpu className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <h1 className="font-extrabold tracking-wider text-white">EMULATORS COLLECTION</h1>
-            <p className="text-xs text-slate-400">{t('chooseNewPassword')}</p>
-          </div>
+      <form onSubmit={onSubmit} className="ec-panel w-full max-w-sm space-y-4 p-6 shadow-2xl">
+        <div className="space-y-3">
+          <img
+            src={`${import.meta.env.BASE_URL}brand/${horizontalLogo}`}
+            alt="PortalByte — Play the classics. Relive the experience."
+            width="1000"
+            height="260"
+            className="mx-auto h-auto w-full max-w-[320px]"
+          />
+          <p className="text-center text-sm text-slate-400">{t('chooseNewPassword')}</p>
         </div>
 
-        {linkValid === null && <p className="text-sm text-slate-400">{t('checkingLink')}</p>}
+        {linkValid === null && (
+          <p role="status" aria-live="polite" className="ec-notice px-3 py-2 text-sm">
+            {t('checkingLink')}
+          </p>
+        )}
 
         {linkValid === false && (
           <>
-            <p className="text-sm text-rose-400">{t('invalidResetLink')}</p>
-            <Link
-              to="/login"
-              className="block w-full text-center bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-semibold py-2.5 rounded-xl transition"
-            >
+            <p role="alert" className="ec-notice ec-notice--error px-3 py-2 text-sm">
+              {t('invalidResetLink')}
+            </p>
+            <Link to="/login" className="ec-button-primary w-full">
               {t('backToSignIn')}
             </Link>
           </>
@@ -145,7 +160,7 @@ export default function ResetPasswordPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword((visible) => !visible)}
-                className="absolute right-1 top-1/2 -translate-y-1/2 rounded-lg p-2.5 text-slate-400 transition hover:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                className="ec-icon-button absolute right-1 top-1/2 -translate-y-1/2 p-2.5"
                 aria-label={showPassword ? t('hidePassword') : t('showPassword')}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -167,27 +182,23 @@ export default function ResetPasswordPage() {
             />
 
             {error && (
-              <p role="alert" className="text-sm text-rose-400">
+              <p role="alert" className="ec-notice ec-notice--error px-3 py-2 text-sm">
                 {error}
               </p>
             )}
 
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-60 text-slate-950 font-semibold py-2.5 rounded-xl transition"
-            >
+            <button type="submit" disabled={busy} className="ec-button-primary w-full">
               {busy ? '…' : t('updatePassword')}
             </button>
           </>
         )}
 
         {done && (
-          <p role="status" aria-live="polite" className="text-sm text-emerald-400">
+          <p role="status" aria-live="polite" className="ec-notice px-3 py-2 text-sm">
             {t('passwordUpdated')}
           </p>
         )}
       </form>
-    </div>
+    </main>
   );
 }

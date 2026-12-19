@@ -1,6 +1,6 @@
 # ROM storage and usage policy
 
-Emulators Collection does not provide, distribute, or host game ROM files.
+PortalByte does not provide, distribute, or host game ROM files.
 
 When a user imports a ROM, the file is stored in that user's browser using IndexedDB. The ROM binary is not uploaded to Supabase or sent to the project backend. Supabase stores account information and game-library metadata only.
 

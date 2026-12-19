@@ -8,7 +8,7 @@ Older versions may not receive security updates.
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in **Emulators Collection**, please do not open a public GitHub issue.
+If you discover a security vulnerability in **PortalByte**, please do not open a public GitHub issue.
 
 Instead, report it privately through GitHub's **Private Vulnerability Reporting** feature or by contacting the maintainers directly.
 

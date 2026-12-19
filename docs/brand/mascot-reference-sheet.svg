@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 1120" role="img" aria-labelledby="title desc">
+  <title id="title">PortalByte — Digital Spirit mascot reference sheet</title>
+  <desc id="desc">A reference sheet showing six facial expressions and four poses of the approved cream-colored pixel spirit mascot.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#171A2B"/><stop offset="1" stop-color="#222840"/></linearGradient>
+    <linearGradient id="panel" x2="0" y2="1"><stop stop-color="#252B43"/><stop offset="1" stop-color="#1D2338"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="18"/></filter>
+    <style>
+      .heading{font:700 38px 'Space Grotesk',Inter,sans-serif;fill:#E9E0CC;letter-spacing:1px}
+      .sub{font:16px Inter,sans-serif;fill:#AEB5C8}
+      .section{font:700 20px Inter,sans-serif;fill:#F0A44B;letter-spacing:2px}
+      .name{font:600 16px Inter,sans-serif;fill:#E9E0CC}
+      .note{font:14px 'IBM Plex Mono',monospace;fill:#9CA7BD}
+    </style>
+  </defs>
+  <rect width="1440" height="1120" fill="url(#bg)"/>
+  <circle cx="1280" cy="90" r="130" fill="#4D9B91" opacity=".08" filter="url(#glow)"/>
+  <circle cx="110" cy="980" r="150" fill="#F0A44B" opacity=".07" filter="url(#glow)"/>
+  <g transform="translate(72 62)">
+    <text class="heading">DIGITAL SPIRIT</text>
+    <text class="sub" y="34">PORTALBYTE · CHARACTER REFERENCE / v1</text>
+    <rect x="0" y="60" width="56" height="5" rx="2.5" fill="#F0A44B"/>
+    <text class="note" x="1270" y="10" text-anchor="end">MIDNIGHT · AMBER · CREAM · TEAL</text>
+  </g>
+  <text class="section" x="72" y="178">01 / EXPRESSIONS</text>
+  <text class="sub" x="72" y="207">Same silhouette and material language; expression is carried by the face.</text>
+  <g>
+    <rect x="72" y="232" width="1296" height="410" rx="24" fill="url(#panel)" stroke="#39415C"/>
+    <g transform="translate(92 255)">
+      <g transform="translate(0 0)"><rect width="192" height="350" rx="16" fill="#171A2B" opacity=".52"/><image x="8" y="20" width="176" height="176" xlink:href="../../web/public/brand/mascot/mascot-master.svg" preserveAspectRatio="xMidYMid meet"/><text class="name" x="96" y="246" text-anchor="middle">Happy</text><text class="note" x="96" y="272" text-anchor="middle">happy</text></g>
+      <g transform="translate(208 0)"><rect width="192" height="350" rx="16" fill="#171A2B" opacity=".52"/><image x="8" y="20" width="176" height="176" xlink:href="../../web/public/brand/mascot/expressions/mascot-curious.svg"/><text class="name" x="96" y="246" text-anchor="middle">Curious</text><text class="note" x="96" y="272" text-anchor="middle">curious</text></g>
+      <g transform="translate(416 0)"><rect width="192" height="350" rx="16" fill="#171A2B" opacity=".52"/><image x="8" y="20" width="176" height="176" xlink:href="../../web/public/brand/mascot/expressions/mascot-mischievous.svg"/><text class="name" x="96" y="246" text-anchor="middle">Mischievous</text><text class="note" x="96" y="272" text-anchor="middle">mischievous</text></g>
+      <g transform="translate(624 0)"><rect width="192" height="350" rx="16" fill="#171A2B" opacity=".52"/><image x="8" y="20" width="176" height="176" xlink:href="../../web/public/brand/mascot/expressions/mascot-sad.svg"/><text class="name" x="96" y="246" text-anchor="middle">Sad</text><text class="note" x="96" y="272" text-anchor="middle">sad</text></g>
+      <g transform="translate(832 0)"><rect width="192" height="350" rx="16" fill="#171A2B" opacity=".52"/><image x="8" y="20" width="176" height="176" xlink:href="../../web/public/brand/mascot/expressions/mascot-sleepy.svg"/><text class="name" x="96" y="246" text-anchor="middle">Sleepy</text><text class="note" x="96" y="272" text-anchor="middle">sleepy</text></g>
+      <g transform="translate(1040 0)"><rect width="192" height="350" rx="16" fill="#171A2B" opacity=".52"/><image x="8" y="20" width="176" height="176" xlink:href="../../web/public/brand/mascot/expressions/mascot-focused.svg"/><text class="name" x="96" y="246" text-anchor="middle">Focused</text><text class="note" x="96" y="272" text-anchor="middle">focused</text></g>
+    </g>
+  </g>
+  <text class="section" x="72" y="710">02 / POSES</text>
+  <text class="sub" x="72" y="739">Pose treatments transform the master artwork without changing its anatomy.</text>
+  <g>
+    <rect x="72" y="764" width="1296" height="270" rx="24" fill="url(#panel)" stroke="#39415C"/>
+    <g transform="translate(112 782)">
+      <g transform="translate(0 0)"><rect width="280" height="222" rx="16" fill="#171A2B" opacity=".52"/><image x="62" y="0" width="156" height="156" xlink:href="../../web/public/brand/mascot/mascot-master.svg"/><text class="name" x="140" y="186" text-anchor="middle">Neutral</text><text class="note" x="140" y="207" text-anchor="middle">neutral</text></g>
+      <g transform="translate(300 0)"><rect width="280" height="222" rx="16" fill="#171A2B" opacity=".52"/><g transform="translate(140 78) rotate(-6) translate(-140 -78)"><image x="62" y="0" width="156" height="156" xlink:href="../../web/public/brand/mascot/mascot-master.svg"/></g><text class="name" x="140" y="186" text-anchor="middle">Exploring</text><text class="note" x="140" y="207" text-anchor="middle">exploring</text></g>
+      <g transform="translate(600 0)"><rect width="280" height="222" rx="16" fill="#171A2B" opacity=".52"/><g transform="translate(140 78) rotate(4) translate(-140 -78)"><image x="62" y="-5" width="156" height="156" xlink:href="../../web/public/brand/mascot/mascot-master.svg"/></g><text class="name" x="140" y="186" text-anchor="middle">Celebrating</text><text class="note" x="140" y="207" text-anchor="middle">celebrating</text></g>
+      <g transform="translate(900 0)"><rect width="280" height="222" rx="16" fill="#171A2B" opacity=".52"/><g transform="translate(140 78) rotate(-7) scale(1 .97) translate(-140 -78)"><image x="62" y="7" width="156" height="156" xlink:href="../../web/public/brand/mascot/mascot-master.svg"/></g><text class="name" x="140" y="186" text-anchor="middle">Resting</text><text class="note" x="140" y="207" text-anchor="middle">resting</text></g>
+    </g>
+  </g>
+  <text class="note" x="72" y="1080">APPROVED CHARACTER DIRECTION · DIGITAL SPIRIT · PRESERVE THE MONOBLOC PIXEL SILHOUETTE</text>
+</svg>
