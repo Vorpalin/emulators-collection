@@ -48,15 +48,14 @@ jobs:
           path: emsdk-src
           persist-credentials: false
 
-      - name: Cache Emscripten SDK
+      - name: Restore Emscripten SDK cache
         id: emsdk-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
             emsdk-src/upstream
             emsdk-src/node
-          key: emsdk-7.0.5-v2-${{ runner.os }}
-          lookup-only: ${{ github.event_name == 'pull_request' }}
+          key: emsdk-7.0.5-v3-${{ runner.os }}
 
       - name: Install Emscripten SDK (cache miss)
         if: steps.emsdk-cache.outputs.cache-hit != 'true'
@@ -64,6 +63,15 @@ jobs:
 
       - name: Activate Emscripten SDK
         run: ./emsdk-src/emsdk activate 7.0.5
+
+      - name: Save Emscripten SDK cache
+        if: github.event_name == 'push' && steps.emsdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            emsdk-src/upstream
+            emsdk-src/node
+          key: emsdk-7.0.5-v3-${{ runner.os }}
 
       - name: Build WebAssembly modules
         run: |
