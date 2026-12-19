@@ -22,7 +22,7 @@ test('player toolbar and save dialogs use shared brand primitives', async () => 
     'ec-player-range',
   ]) {
     assert.ok(player.includes(primitive), 'player uses ' + primitive);
-    assert.ok(css.includes(\`.\${primitive}\`), \`\${primitive} is defined\`);
+    assert.ok(css.includes('.' + primitive), primitive + ' is defined');
   }
 
   assert.match(player, /aria-pressed=\{fastForward\}/, 'fast-forward exposes its active state');
