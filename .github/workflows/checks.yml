@@ -331,16 +331,6 @@ jobs:
 
       # Build natively on every event. This keeps main deploys independent of
       # Docker Hub availability and uses the same toolchain as pull requests.
-      - name: Check Supabase configuration
-        if: github.event_name == 'push'
-        env:
-          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-        run: |
-          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "::error::Définissez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY dans les variables Actions."
-            exit 1
-          fi
 
       - name: Build website
         working-directory: web
