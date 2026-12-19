@@ -21,7 +21,7 @@ This document is the implementation contract for replacing Supabase with a Cloud
 | Relational data | Cloudflare D1 |
 | Frontend | React + TypeScript on Cloudflare Pages |
 
-The frontend talks to the Worker API at a configured origin. Authentication cookies are HTTP-only. The Worker validates the session on every account-owned operation and derives the owner ID from the session; clients never choose an owner ID.
+The frontend calls `/api/*` on its own Pages origin. A Pages Function proxies these requests to the Worker so Better Auth cookies are first-party rather than third-party. Authentication cookies are HTTP-only. The Worker validates the session on every account-owned operation and derives the owner ID from the session; clients never choose an owner ID.
 
 ## Free-tier policy
 
@@ -52,7 +52,7 @@ There are no existing production users or account-owned data to migrate. Create 
 - [ ] No Supabase package, client, secrets, environment variables, policies, workflows or operational docs remain.
 - [ ] Browser mode works without a backend.
 - [ ] Guest mode works without an account and stores settings locally.
-- [ ] Google sign-in, callback, session creation and logout work end-to-end.
+- [ ] Google sign-in, callback, session creation and logout work end-to-end through the same-origin Pages proxy.
 - [ ] Profiles and account settings are persisted in D1.
 - [ ] ROM binaries, save states and battery saves never leave browser-local storage.
 - [ ] API access is protected against cross-account access.
