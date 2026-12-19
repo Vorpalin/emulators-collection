@@ -1,25 +1,39 @@
-# Emulators Collection
+<div align="center">
+  <img src="web/public/brand/logo-horizontal.svg" alt="Emulators Collection — Play the classics. Relive the experience." width="760" />
+  <p><strong>A modern browser-based home for classic gaming systems.</strong></p>
+  <p>
+    <a href="https://vorpalin.github.io/emulators-collection/"><strong>▶ Play in your browser</strong></a>
+    ·
+    <a href="#-supported-systems">Supported systems</a>
+    ·
+    <a href="#-features">Features</a>
+    ·
+    <a href="docs/README.md">Documentation</a>
+  </p>
+</div>
 
-[![CI](https://github.com/Vorpalin/emulators-collection/actions/workflows/checks.yml/badge.svg)](https://github.com/Vorpalin/emulators-collection/actions/workflows/checks.yml)
-[![Security](https://github.com/Vorpalin/emulators-collection/actions/workflows/security.yml/badge.svg)](https://github.com/Vorpalin/emulators-collection/actions/workflows/security.yml)
-[![License](https://img.shields.io/github/license/Vorpalin/emulators-collection)](LICENSE)
-[![XERJ Corpus Hub contributor](https://hub.xerj.org/contributors/Vorpalin/badge.svg)](https://hub.xerj.org/contributors/Vorpalin)
-[![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](https://en.cppreference.com/w/cpp/20)
-[![WebAssembly](https://img.shields.io/badge/WebAssembly-Emscripten-654FF0.svg)](https://webassembly.org/)
-[![React](https://img.shields.io/badge/React-TypeScript-61DAFB.svg)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-frontend-646CFF.svg)](https://vite.dev/)
+<p align="center">
+  <a href="https://github.com/Vorpalin/emulators-collection/actions/workflows/checks.yml"><img src="https://github.com/Vorpalin/emulators-collection/actions/workflows/checks.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/Vorpalin/emulators-collection/actions/workflows/security.yml"><img src="https://github.com/Vorpalin/emulators-collection/actions/workflows/security.yml/badge.svg" alt="Security" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Vorpalin/emulators-collection" alt="MIT License" /></a>
+  <a href="https://hub.xerj.org/contributors/Vorpalin"><img src="https://hub.xerj.org/contributors/Vorpalin/badge.svg" alt="XERJ Corpus Hub contributor" /></a>
+  <img src="https://img.shields.io/badge/C%2B%2B-20-00599C.svg" alt="C++20" />
+  <img src="https://img.shields.io/badge/WebAssembly-Emscripten-654FF0.svg" alt="WebAssembly with Emscripten" />
+  <img src="https://img.shields.io/badge/React-TypeScript-3178C6.svg" alt="React and TypeScript" />
+  <img src="https://img.shields.io/badge/Vite-frontend-646CFF.svg" alt="Vite" />
+</p>
 
 **Emulators Collection** is a modular collection of classic computer and video game system emulators written in **C++20** and compiled to **WebAssembly**.
 
-The emulator cores are independent from the browser and expose a common interface. A **React + TypeScript + Vite** frontend connects these cores to the browser, providing video output, audio, input handling, a personal game library and save management.
+Each emulator core is independent from the browser and exposes a shared interface. A **React + TypeScript + Vite** application brings those systems to the browser with video and audio output, keyboard/gamepad/touch input, a personal game library and save management.
 
-> **One emulator architecture — multiple systems — one browser interface.**
+The goal is simple: combine the character of classic hardware with the convenience of a modern, accessible web experience.
 
 ## 🌐 Play in the browser
 
 **[▶ Launch Emulators Collection](https://vorpalin.github.io/emulators-collection/)**
 
-The emulators run directly in the browser through WebAssembly. No native emulator installation is required.
+No native emulator installation is required. Emulation runs locally in the browser through WebAssembly.
 
 ---
 
@@ -649,9 +663,11 @@ The frontend documentation is generated with `npm run docs` from `web/`.
 
 For contributor and player documentation, start with the [documentation index](docs/README.md):
 
-- [Technical architecture](docs/ARCHITECTURE.md)
 - [User guide](docs/USER_GUIDE.md)
 - [System compatibility and ROM formats](docs/COMPATIBILITY.md)
+- [Technical architecture](docs/ARCHITECTURE.md)
+- [Brand guidelines](docs/BRAND.md) — logo system, palette, typography and mascot direction
+- [Design system](docs/DESIGN_SYSTEM.md) — application components, themes, accessibility and interaction patterns
 - [Final quality audit](docs/FINAL_AUDIT.md)
 
 ---
