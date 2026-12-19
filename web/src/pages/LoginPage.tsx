@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { Cpu, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
 import { appUrl } from '../lib/redirect';
@@ -126,14 +126,15 @@ export default function LoginPage() {
         onSubmit={onSubmit}
         className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-2xl"
       >
-        <div className="flex items-center space-x-3">
-          <div className="bg-gradient-to-tr from-amber-400 to-teal-500 p-2 rounded-xl">
-            <Cpu className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <h1 className="font-extrabold tracking-wider text-white">EMULATORS COLLECTION</h1>
-            <p className="text-xs text-slate-400">{subtitle}</p>
-          </div>
+        <div className="space-y-3">
+          <img
+            src={`${import.meta.env.BASE_URL}brand/logo-horizontal.svg`}
+            alt="Emulators Collection — Play the classics. Relive the experience."
+            width="1000"
+            height="260"
+            className="mx-auto h-auto w-full max-w-[320px] rounded-xl"
+          />
+          <h1 className="text-center text-sm font-semibold text-slate-300">{subtitle}</h1>
         </div>
 
         {mode === 'forgot' && <p className="text-sm text-slate-400">{t('enterResetEmail')}</p>}
