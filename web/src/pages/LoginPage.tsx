@@ -124,7 +124,9 @@ export default function LoginPage() {
         <RetroGhostMascot
           variant="companion"
           animated={false}
-          expression={mode === 'forgot' ? 'focused' : mode === 'signup' ? 'happy' : 'curious'}
+          expression={
+            mode === 'forgot' ? 'focused' : mode === 'signup' ? 'happy' : 'curious'
+          }
           pose="exploring"
         />
       </div>
