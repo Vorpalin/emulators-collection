@@ -55,12 +55,17 @@ test('desktop and mobile theme selectors share the same semantic field primitive
 
 test('application header controls use theme-aware design-system surfaces', async () => {
   const styles = await source('src/index.css');
-  const topbarControls = styles.match(/\.arcade-topbar select,[\s\S]*?\.arcade-brand-mark/);
+  const topbarSelect = styles.match(/\.arcade-topbar select\s*\{[^}]*\}/);
+  const lightTopbarSelect = styles.match(
+    /html\[data-theme='light'\] \.arcade-topbar select\s*\{[^}]*\}/,
+  );
 
-  assert.ok(topbarControls);
-  assert.match(topbarControls[0], /background-color: var\(--ec-surface\)/);
-  assert.match(topbarControls[0], /border-color: var\(--ec-border\)/);
-  assert.doesNotMatch(topbarControls[0], /rgba\(20, 27, 44/);
+  assert.ok(topbarSelect);
+  assert.ok(lightTopbarSelect);
+  assert.match(topbarSelect[0], /background-color: var\(--ec-surface\)/);
+  assert.match(topbarSelect[0], /border-color: var\(--ec-border\)/);
+  assert.match(lightTopbarSelect[0], /background-color: #fff/);
+  assert.doesNotMatch(topbarSelect[0], /button|rgba\(20, 27, 44/);
 });
 
 test('light-theme active navigation keeps Arcade Amber as the primary accent', async () => {
