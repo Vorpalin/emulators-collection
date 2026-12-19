@@ -35,6 +35,21 @@ The goal is simple: combine the character of classic hardware with the convenien
 
 No native emulator installation is required. Emulation runs locally in the browser through WebAssembly.
 
+
+## 🖼️ Screenshots
+
+### Game library
+
+<p align="center">
+  <img src="docs/brand/screenshots/library-home.png" alt="Emulators Collection game library with the CRT Pixel Portal identity and Digital Spirit mascot" width="100%" />
+</p>
+
+### Playing a Game Boy game
+
+<p align="center">
+  <img src="docs/brand/screenshots/gameboy-pokemon-yellow.png" alt="Pokémon Yellow running in the Game Boy emulator, with the CRT display and on-screen controls" width="100%" />
+</p>
+
 ---
 
 ## 🎮 Supported Systems
