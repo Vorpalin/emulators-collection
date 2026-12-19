@@ -68,6 +68,24 @@ test('platform metadata points to raster-compatible Apple and social preview exp
   assert.match(pwa, /og-image\.png/);
 });
 
+test('PortalByte PWA and splash PNG exports have their documented dimensions', async () => {
+  const assets = [
+    ['icons/icon.png', 1024, 1024],
+    ['icons/pwa-192x192.png', 192, 192],
+    ['icons/pwa-512x512.png', 512, 512],
+    ['icons/pwa-maskable-512x512.png', 512, 512],
+    ['icons/splash.png', 1024, 1024],
+    ['icons/splash-dark.png', 1024, 1024],
+  ];
+
+  for (const [path, width, height] of assets) {
+    const image = await readFile(resolve(root, 'public', path));
+    assert.equal(image.toString('hex', 0, 8), '89504e470d0a1a0a', `${path} is a PNG`);
+    assert.equal(image.readUInt32BE(16), width, `${path} has the expected width`);
+    assert.equal(image.readUInt32BE(20), height, `${path} has the expected height`);
+  }
+});
+
 test('Apple touch icon and social preview PNGs have their documented dimensions', async () => {
   const apple = await readFile(resolve(root, 'public/icons/apple-touch-icon.png'));
   const social = await readFile(resolve(root, 'public/og-image.png'));
