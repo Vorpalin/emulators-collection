@@ -9,14 +9,14 @@ export function pwaPlugin() {
   return VitePWA({
     registerType: 'prompt',
 
-    includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon.svg', 'og-image.svg'],
+    includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon.png', 'og-image.svg'],
 
     manifest: {
       name: 'Emulators Collection',
       short_name: 'Emulators',
       description: 'La mémoire vivante du jeu vidéo — A living archive of gaming.',
-      theme_color: '#07131f',
-      background_color: '#07131f',
+      theme_color: '#171A2B',
+      background_color: '#171A2B',
       display: 'standalone',
       orientation: 'any',
       categories: ['games', 'entertainment'],
