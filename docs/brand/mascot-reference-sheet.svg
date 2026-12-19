@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 1120" role="img" aria-labelledby="title desc">
-  <title id="title">Emulators Collection — Digital Spirit mascot reference sheet</title>
+  <title id="title">PortalByte — Digital Spirit mascot reference sheet</title>
   <desc id="desc">A reference sheet showing six facial expressions and four poses of the approved cream-colored pixel spirit mascot.</desc>
   <defs>
     <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#171A2B"/><stop offset="1" stop-color="#222840"/></linearGradient>
@@ -18,7 +18,7 @@
   <circle cx="110" cy="980" r="150" fill="#F0A44B" opacity=".07" filter="url(#glow)"/>
   <g transform="translate(72 62)">
     <text class="heading">DIGITAL SPIRIT</text>
-    <text class="sub" y="34">EMULATORS COLLECTION · CHARACTER REFERENCE / v1</text>
+    <text class="sub" y="34">PORTALBYTE · CHARACTER REFERENCE / v1</text>
     <rect x="0" y="60" width="56" height="5" rx="2.5" fill="#F0A44B"/>
     <text class="note" x="1270" y="10" text-anchor="end">MIDNIGHT · AMBER · CREAM · TEAL</text>
   </g>
