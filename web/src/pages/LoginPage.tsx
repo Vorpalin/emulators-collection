@@ -64,7 +64,7 @@ export default function LoginPage() {
           />
           <h1 className="text-center text-sm font-semibold text-slate-300">{t('signIn')}</h1>
           <p className="text-center text-sm text-slate-400">
-            Sign in securely with your Google account to access your profile and settings.
+            {t('googleSignInDescription')}
           </p>
         </div>
 
@@ -86,7 +86,7 @@ export default function LoginPage() {
             <path fill="#FBBC05" d="M9.99 28.59A14.4 14.4 0 0 1 9.22 24c0-1.59.27-3.13.76-4.59L2.01 13.22A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.57 10.78l7.42-6.19Z" />
             <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.44-4.88 2.3-8.18 2.3-6.55 0-12.12-4.22-14.01-10.09l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" />
           </svg>
-          {busy ? '…' : 'Continue with Google'}
+          {busy ? '…' : t('googleSignIn')}
         </button>
       </section>
     </main>
