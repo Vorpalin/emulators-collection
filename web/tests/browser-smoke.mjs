@@ -59,6 +59,21 @@ try {
 
   assert.deepEqual(pageErrors, [], 'application should not throw uncaught browser errors');
 
+  // Shared brand primitives must keep their semantic colors in both themes.
+  const primitiveColors = await page.evaluate(() => {
+    const button = document.createElement('button');
+    button.className = 'ec-button-primary';
+    document.body.append(button);
+    const dark = getComputedStyle(button).backgroundColor;
+    document.documentElement.dataset.theme = 'light';
+    const light = getComputedStyle(button).backgroundColor;
+    button.remove();
+    document.documentElement.dataset.theme = 'dark';
+    return { dark, light };
+  });
+  assert.equal(primitiveColors.dark, 'rgb(240, 164, 75)', 'dark theme uses Arcade Amber');
+  assert.equal(primitiveColors.light, 'rgb(154, 90, 19)', 'light theme uses accessible dark Amber');
+
   // Render every expression at the smallest intended icon size and verify
   // that the production SVG assets load without clipping or broken requests.
   const mascotPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
