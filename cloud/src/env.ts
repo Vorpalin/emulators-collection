@@ -3,7 +3,7 @@ export interface Env {
   SAVES: R2Bucket;
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
-  RESEND_API_KEY: string;
-  RESEND_FROM: string;
+  GOOGLE_CLIENT_ID: string;
+  GOOGLE_CLIENT_SECRET: string;
   APP_ORIGIN: string;
 }
