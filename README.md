@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="web/public/brand/logo-horizontal.svg" alt="Emulators Collection — Play the classics. Relive the experience." width="760" />
+  <img src="web/public/brand/logo-horizontal-light.svg" alt="Emulators Collection — Play the classics. Relive the experience." width="760" />
   <p><strong>A modern browser-based home for classic gaming systems.</strong></p>
   <p>
     <a href="https://vorpalin.github.io/emulators-collection/"><strong>▶ Play in your browser</strong></a>
