@@ -70,7 +70,7 @@ export default function UpdatePrompt() {
     >
       <div
         role="status"
-        className="pointer-events-auto flex items-center gap-3 bg-slate-900 border border-slate-700 text-slate-200 text-sm rounded-xl shadow-2xl px-4 py-3 max-w-sm w-full"
+        className="ec-notice pointer-events-auto flex w-full max-w-sm items-center gap-3 px-4 py-3 text-sm"
       >
         <span className="flex-1">{needRefresh ? t('newVersion') : t('offlineReady')}</span>
 
@@ -78,7 +78,7 @@ export default function UpdatePrompt() {
           <button
             type="button"
             onClick={() => void updateServiceWorker(true)}
-            className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold px-3 py-1.5 rounded-lg transition"
+            className="ec-button-primary min-h-9 px-3 py-1.5 text-xs"
           >
             {t('reload')}
           </button>
@@ -87,7 +87,7 @@ export default function UpdatePrompt() {
         <button
           type="button"
           onClick={close}
-          className="text-slate-400 hover:text-slate-200 px-2 py-1.5 rounded-lg transition"
+          className="ec-icon-button min-h-9 px-2 py-1.5 text-xs"
           aria-label={t('dismissNotice')}
         >
           {needRefresh ? t('later') : t('ok')}
