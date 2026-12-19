@@ -1,5 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="230" viewBox="0 0 900 230" role="img" aria-labelledby="title"><title id="title">Emulators Collection horizontal logo</title><rect width="900" height="230" fill="#171A2B"/><g transform="translate(20 25) scale(1.05)"><g stroke-linejoin="round" stroke-linecap="round">
-<rect x="17" y="43" width="12" height="12" rx="1" fill="#F0A44B"/><rect x="7" y="62" width="9" height="9" rx="1" fill="#F0A44B"/><rect x="206" y="37" width="11" height="11" rx="1" fill="#4D9B91"/><rect x="216" y="57" width="8" height="8" rx="1" fill="#4D9B91"/><rect x="194" y="17" width="7" height="7" rx="1" fill="#4D9B91"/>
-<path d="M47 22H177L190 35V125L178 138H46L34 126V35Z" fill="#E9E0CC" stroke="#E9E0CC" stroke-width="4"/><path d="M51 31H173L181 39V119L173 129H51L43 120V39Z" fill="#292D40" stroke="#171A2B" stroke-width="3"/><rect x="51" y="39" width="122" height="80" rx="3" fill="#101525"/><path d="M56 45H168V112H56Z" fill="#171A2B"/>
-<path d="M83 104L96 88H128L141 104Z" fill="#D66C55" opacity=".35"/><path d="M89 104L100 87H124L135 104Z" fill="#F0A44B"/><path d="M96 87L103 75H121L128 87Z" fill="#F6BD70"/><path d="M103 75L108 66H116L121 75Z" fill="#E9E0CC"/><path d="M78 109H146M87 115H137" stroke="#F0A44B" stroke-width="4"/><rect x="67" y="56" width="7" height="7" fill="#4D9B91"/><rect x="151" y="52" width="6" height="6" fill="#4D9B91"/><rect x="144" y="66" width="5" height="5" fill="#F0A44B"/><rect x="171" y="126" width="5" height="4" fill="#4D9B91"/><path d="M92 139H132L138 150H86Z" fill="#E9E0CC"/><path d="M73 153H151" stroke="#E9E0CC" stroke-width="6"/><path d="M61 159H163" stroke="#F0A44B" stroke-width="2"/>
-</g></g><path d="M270 35V190" stroke="#E9E0CC" stroke-width="2" opacity=".75"/><text x="310" y="100" fill="#E9E0CC" font-family="Space Grotesk,Arial,sans-serif" font-size="55" font-weight="700">EMULATORS</text><text x="310" y="157" fill="#F0A44B" font-family="Space Grotesk,Arial,sans-serif" font-size="55" font-weight="700">COLLECTION</text><path d="M312 181H350M860 181H826" stroke="#F0A44B" stroke-width="3"/><text x="365" y="188" fill="#E9E0CC" font-family="Inter,Arial,sans-serif" font-size="19">Play the classics. Relive the experience.</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="260" viewBox="0 0 1000 260" role="img" aria-labelledby="title desc">
+  <title id="title">Emulators Collection — horizontal logo</title>
+  <desc id="desc">The CRT Pixel Portal symbol beside the Emulators Collection wordmark and the signature Play the classics. Relive the experience.</desc>
+  <rect width="1000" height="260" rx="20" fill="#171A2B"/>
+  <g transform="translate(24 2)">
+    <g fill="#4D9B91"><rect x="38" y="58" width="9" height="9" rx="1"/><rect x="209" y="58" width="9" height="9" rx="1"/><rect x="30" y="91" width="6" height="6" rx="1"/><rect x="220" y="91" width="6" height="6" rx="1"/></g>
+    <g fill="#F0A44B"><rect x="49" y="39" width="7" height="7" rx="1"/><rect x="200" y="39" width="7" height="7" rx="1"/><rect x="39" y="178" width="7" height="7" rx="1"/><rect x="210" y="178" width="7" height="7" rx="1"/></g>
+    <rect x="48" y="48" width="160" height="142" rx="25" fill="#E9E0CC"/><rect x="57" y="57" width="142" height="124" rx="18" fill="#292D40"/><rect x="66" y="66" width="124" height="106" rx="12" fill="#101525"/>
+    <path d="M101 84H155L172 101V137L155 154H101L84 137V101Z" fill="#F0A44B"/><rect x="104" y="104" width="48" height="48" rx="2" fill="#171A2B"/>
+    <rect x="76" y="82" width="7" height="7" fill="#4D9B91"/><rect x="173" y="82" width="7" height="7" fill="#4D9B91"/><rect x="76" y="149" width="6" height="6" fill="#F0A44B"/><rect x="174" y="149" width="6" height="6" fill="#F0A44B"/>
+    <path d="M111 190H145L151 201H105Z" fill="#E9E0CC"/><rect x="91" y="202" width="74" height="7" rx="3.5" fill="#E9E0CC"/>
+  </g>
+  <path d="M278 40V220" stroke="#E9E0CC" stroke-width="2" opacity=".35"/>
+  <text x="322" y="112" fill="#E9E0CC" font-family="Space Grotesk,Arial,sans-serif" font-size="61" font-weight="700" letter-spacing="1">EMULATORS</text>
+  <text x="322" y="176" fill="#F0A44B" font-family="Space Grotesk,Arial,sans-serif" font-size="61" font-weight="700" letter-spacing="1">COLLECTION</text>
+  <rect x="324" y="198" width="42" height="3" rx="1.5" fill="#4D9B91"/>
+  <text x="380" y="207" fill="#E9E0CC" font-family="Inter,Arial,sans-serif" font-size="20">Play the classics. Relive the experience.</text>
+</svg>
