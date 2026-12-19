@@ -42,6 +42,21 @@ try {
 
   const rootText = await page.locator('#root').innerText();
   assert.ok(rootText.trim().length > 0, 'React application should render visible content');
+
+  // The approved full lockup belongs in the desktop header; compact branding
+  // takes its place on narrow screens without duplicating accessible names.
+  const desktopLogo = page.locator('header img[src*="logo-horizontal.svg"]');
+  const compactLogo = page.locator('header img[src*="favicon.svg"]');
+  await desktopLogo.evaluate((image) => image.decode());
+  await compactLogo.evaluate((image) => image.decode());
+  assert.equal(await desktopLogo.evaluate((image) => image.naturalWidth), 1000);
+  assert.equal(await compactLogo.evaluate((image) => image.naturalWidth), 64);
+  assert.equal(await desktopLogo.isVisible(), true, 'horizontal logo is visible on desktop');
+  assert.equal(await compactLogo.isVisible(), false, 'compact logo is hidden on desktop');
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await desktopLogo.isVisible(), false, 'horizontal logo is hidden on mobile');
+  assert.equal(await compactLogo.isVisible(), true, 'compact logo is visible on mobile');
+
   assert.deepEqual(pageErrors, [], 'application should not throw uncaught browser errors');
 
   // Render every expression at the smallest intended icon size and verify
