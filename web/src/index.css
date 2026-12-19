@@ -761,7 +761,7 @@ html[data-theme='light'] .arcade-topbar button {
   border-color: #cbd5e1 !important;
 }
 html[data-theme='light'] .arcade-page-heading {
-  background: linear-gradient(135deg, #f3efff, #fff 58%, #edf8fb) !important;
+  background: linear-gradient(135deg, #f7f1e7, #fff 58%, #edf4f2) !important;
 }
 html[data-theme='light'] .arcade-page-heading h1,
 html[data-theme='light'] .arcade-page-heading p {
