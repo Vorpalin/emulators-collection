@@ -118,15 +118,25 @@ export default function LibraryPage() {
               </span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setAdding((value) => !value)}
-            aria-expanded={adding}
-            aria-controls="add-game-form"
-            className="ec-button-primary min-h-12 shrink-0 px-5 py-3 shadow-lg shadow-amber-500/15 motion-safe:hover:-translate-y-0.5"
-          >
-            <Plus className="h-4 w-4" /> {adding ? t('closeUpload') : t('addGame')}
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 md:justify-end">
+            {games.length > 0 && (
+              <RetroGhostMascot
+                variant="companion"
+                animated={false}
+                expression="happy"
+                pose="neutral"
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => setAdding((value) => !value)}
+              aria-expanded={adding}
+              aria-controls="add-game-form"
+              className="ec-button-primary min-h-12 shrink-0 px-5 py-3 shadow-lg shadow-amber-500/15 motion-safe:hover:-translate-y-0.5"
+            >
+              <Plus className="h-4 w-4" /> {adding ? t('closeUpload') : t('addGame')}
+            </button>
+          </div>
         </div>
       </section>
 
