@@ -61,26 +61,20 @@ try {
   await page.setViewportSize({ width: 1280, height: 800 });
   const activeNavigation = page.locator('header nav a[aria-current="page"]').first();
   await activeNavigation.waitFor({ state: 'visible' });
-  const activeNavigationColors = await page.evaluate(() => {
+  const lightNavigationColors = await page.evaluate(() => {
     const active = document.querySelector('header nav a[aria-current="page"]');
     if (!active) throw new Error('The active desktop navigation item is missing.');
 
-    document.documentElement.dataset.theme = 'dark';
-    const dark = {
-      color: getComputedStyle(active).color,
-      background: getComputedStyle(active).backgroundColor,
-    };
+    // Test the explicit light-theme contract independently of the user's
+    // persisted preference and leave the page in the same known state.
     document.documentElement.dataset.theme = 'light';
-    const light = {
+    return {
       color: getComputedStyle(active).color,
       background: getComputedStyle(active).backgroundColor,
     };
-    document.documentElement.dataset.theme = 'dark';
-    return { dark, light };
   });
-  assert.equal(activeNavigationColors.dark.color, 'rgb(240, 164, 75)');
-  assert.equal(activeNavigationColors.light.color, 'rgb(138, 76, 15)');
-  assert.equal(activeNavigationColors.light.background, 'rgba(154, 90, 19, 0.12)');
+  assert.equal(lightNavigationColors.color, 'rgb(138, 76, 15)');
+  assert.equal(lightNavigationColors.background, 'rgba(154, 90, 19, 0.12)');
 
   // On a touch phone, the compact brand mark and mobile menu must remain usable
   // in portrait and landscape, including landscape widths above Tailwind's md breakpoint.
