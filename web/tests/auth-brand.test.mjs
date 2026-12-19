@@ -63,10 +63,11 @@ test('application header controls use theme-aware design-system surfaces', async
   assert.doesNotMatch(topbarControls[0], /rgba\(20, 27, 44/);
 });
 
-
 test('light-theme active navigation keeps Arcade Amber as the primary accent', async () => {
   const styles = await source('src/index.css');
-  const activeNavigation = styles.match(/html\[data-theme='light'\] \.arcade-topbar a\[aria-current='page'\][\s\S]*?\n\}/);
+  const activeNavigation = styles.match(
+    /html\[data-theme='light'\] \.arcade-topbar a\[aria-current='page'\][\s\S]*?\n\}/,
+  );
 
   assert.ok(activeNavigation);
   assert.match(activeNavigation[0], /color: #8a4c0f/);
@@ -74,11 +75,12 @@ test('light-theme active navigation keeps Arcade Amber as the primary accent', a
   assert.doesNotMatch(activeNavigation[0], /#075985|#d7f0f7|14, 116, 144/);
 });
 
-
 test('header button hover states are not overridden by select surface rules', async () => {
   const styles = await source('src/index.css');
   const darkControls = styles.match(/\.arcade-topbar select\s*\{[^}]*\}/);
-  const lightControls = styles.match(/html\[data-theme='light'\] \.arcade-topbar select\s*\{[^}]*\}/);
+  const lightControls = styles.match(
+    /html\[data-theme='light'\] \.arcade-topbar select\s*\{[^}]*\}/,
+  );
 
   assert.ok(darkControls);
   assert.ok(lightControls);

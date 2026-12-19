@@ -57,7 +57,6 @@ try {
   assert.equal(await desktopLogo.isVisible(), false, 'horizontal logo is hidden on mobile');
   assert.equal(await compactLogo.isVisible(), true, 'compact logo is visible on mobile');
 
-
   // Active navigation must keep the same Amber hierarchy in both themes.
   await page.setViewportSize({ width: 1280, height: 800 });
   const activeNavigation = page.locator('header nav a[aria-current="page"]').first();
@@ -100,7 +99,11 @@ try {
   assert.equal(await mobileNavigation.locator('#mobile-theme-preference').isVisible(), true);
   assert.equal(await mobileNavigation.locator('#mobile-language-preference').isVisible(), true);
   await mobilePage.setViewportSize({ width: 844, height: 390 });
-  assert.equal(await mobileMenuButton.isVisible(), true, 'landscape touch phone keeps compact navigation');
+  assert.equal(
+    await mobileMenuButton.isVisible(),
+    true,
+    'landscape touch phone keeps compact navigation',
+  );
   await mobilePage.close();
 
   assert.deepEqual(pageErrors, [], 'application should not throw uncaught browser errors');
