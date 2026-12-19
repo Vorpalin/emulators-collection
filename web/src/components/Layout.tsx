@@ -100,7 +100,7 @@ export default function Layout() {
               id="theme-preference"
               value={theme}
               onChange={(event) => setTheme(event.target.value as typeof theme)}
-              className="rounded-lg border border-slate-800 bg-slate-900 px-2 py-2 text-xs font-medium text-slate-300 outline-none transition hover:border-slate-600 focus-visible:ring-2 focus-visible:ring-amber-400"
+              className="ec-field min-h-9 w-auto px-2 py-1 text-xs font-medium"
             >
               <option value="system">{t('systemTheme')}</option>
               <option value="light">{t('lightTheme')}</option>
@@ -113,7 +113,7 @@ export default function Layout() {
               id="language-preference"
               value={language}
               onChange={(event) => setLanguage(event.target.value as typeof language)}
-              className="rounded-lg border border-slate-800 bg-slate-900 px-2 py-2 text-xs font-medium text-slate-300 outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              className="ec-field min-h-9 w-auto px-2 py-1 text-xs font-medium"
             >
               <option value="en">{t('english')}</option>
               <option value="fr">{t('french')}</option>
@@ -195,7 +195,7 @@ export default function Layout() {
                 id="mobile-language-preference"
                 value={language}
                 onChange={(event) => setLanguage(event.target.value as typeof language)}
-                className="rounded-lg border border-slate-800 bg-slate-900 px-2 py-2 text-xs font-medium text-slate-300"
+                className="ec-field min-h-9 w-auto px-2 py-1 text-xs font-medium"
               >
                 <option value="en">{t('english')}</option>
                 <option value="fr">{t('french')}</option>
