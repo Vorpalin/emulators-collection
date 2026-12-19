@@ -56,19 +56,22 @@ export function useSettings() {
     }
   }, [settings]);
 
-  const update = useCallback(async (patch: Partial<Settings>): Promise<void> => {
-    if (GUEST_MODE) {
-      setSettings((previous) => ({ ...previous, ...patch }));
-      return;
-    }
-    if (!user) return;
+  const update = useCallback(
+    async (patch: Partial<Settings>): Promise<void> => {
+      if (GUEST_MODE) {
+        setSettings((previous) => ({ ...previous, ...patch }));
+        return;
+      }
+      if (!user) return;
 
-    const updated = await apiRequest<Settings>('account/settings', {
-      method: 'PUT',
-      body: JSON.stringify(patch),
-    });
-    setSettings({ ...DEFAULTS, ...updated });
-  }, [user]);
+      const updated = await apiRequest<Settings>('account/settings', {
+        method: 'PUT',
+        body: JSON.stringify(patch),
+      });
+      setSettings({ ...DEFAULTS, ...updated });
+    },
+    [user],
+  );
 
   const defaultsFor = useCallback(
     (system: SystemId): Record<string, string[]> =>
