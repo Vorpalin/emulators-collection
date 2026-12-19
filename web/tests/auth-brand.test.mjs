@@ -13,7 +13,7 @@ async function source(path) {
 test('login screen uses the approved logo, mascot, and responsive brand layout', async () => {
   const page = await source('src/pages/LoginPage.tsx');
 
-  assert.match(page, /brand\/logo-horizontal\.svg/);
+  assert.match(page, /brand\/logo-horizontal-transparent\.svg/);
   assert.match(page, /<RetroGhostMascot/);
   assert.match(page, /variant="companion"/);
   assert.match(
@@ -27,7 +27,7 @@ test('login screen uses the approved logo, mascot, and responsive brand layout',
 test('password reset screen shares the authentication branding and contextual mascot states', async () => {
   const page = await source('src/pages/ResetPasswordPage.tsx');
 
-  assert.match(page, /brand\/logo-horizontal\.svg/);
+  assert.match(page, /brand\/logo-horizontal-transparent\.svg/);
   assert.match(page, /<RetroGhostMascot/);
   assert.match(
     page,
