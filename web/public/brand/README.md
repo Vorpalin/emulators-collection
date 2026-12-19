@@ -1,4 +1,4 @@
-# Emulators Collection — Brand assets
+# PortalByte — Brand assets
 
 The visual identity combines a compact CRT monitor, a pixel-built amber portal and small teal pixel accents.
 
