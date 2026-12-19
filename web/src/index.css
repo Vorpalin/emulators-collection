@@ -1264,3 +1264,11 @@ html[data-theme='light'] .ec-library-skeleton {
   padding-left: 2.5rem;
   padding-right: 2.5rem;
 }
+.ec-field--search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+.ec-field--search::-ms-clear {
+  display: none;
+}
