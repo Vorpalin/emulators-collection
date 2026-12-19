@@ -69,7 +69,7 @@ export default function GameCard({
   return (
     <article
       data-arcade-system={game.system}
-      className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 transition duration-300 motion-safe:hover:-translate-y-1 hover:shadow-xl hover:shadow-black/20 ${accent.glow}`}
+      className={`ec-card group flex min-w-0 flex-col transition duration-300 motion-safe:hover:-translate-y-1 hover:shadow-xl hover:shadow-black/20 ${accent.glow}`}
     >
       <div
         className={`relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br ${accent.gradient}`}
@@ -117,7 +117,7 @@ export default function GameCard({
             <Link
               to={`/play/${game.id}`}
               aria-label={`${t('playGame')} ${game.title}`}
-              className="pointer-events-auto inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/20 transition motion-safe:hover:scale-105 hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="ec-button-primary pointer-events-auto shadow-lg shadow-amber-500/20 motion-safe:hover:scale-105"
             >
               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
               {t('playGame')}
@@ -149,7 +149,7 @@ export default function GameCard({
             onClick={() => onRename(game)}
             title={t('renameGame')}
             aria-label={t('renameGame')}
-            className="rounded-lg p-2 text-slate-400 transition hover:bg-amber-500/10 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            className="ec-icon-button hover:!border-amber-400/30 hover:!bg-amber-500/10 hover:!text-amber-300"
           >
             <Pencil className="h-4 w-4" />
           </button>
@@ -167,7 +167,7 @@ export default function GameCard({
                 : t('deleteGame', { title: game.title })
             }
             disabled={deleting}
-            className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-wait disabled:opacity-50"
+            className="ec-icon-button shrink-0 hover:!border-rose-400/30 hover:!bg-rose-500/10 hover:!text-rose-400 focus-visible:!outline-rose-400 disabled:cursor-wait disabled:opacity-50"
           >
             <Trash2 className={`h-4 w-4 ${deleting ? 'animate-pulse' : ''}`} />
           </button>
