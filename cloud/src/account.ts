@@ -31,9 +31,6 @@ const SYSTEMS = new Set([
   "megadrive",
 ]);
 
-const jsonError = (message: string, status: 400 | 404 | 413 | 500 = 400) =>
-  ({ error: message, status });
-
 async function ownsGame(db: D1Database, userId: string, gameId: string) {
   return db
     .prepare("SELECT id FROM games WHERE id = ? AND owner_id = ?")
