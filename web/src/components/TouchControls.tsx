@@ -123,7 +123,7 @@ function PadButton({
       onLostPointerCapture={up}
       onContextMenu={(e) => e.preventDefault()}
       style={noGestures}
-      className={`font-bold transition-colors ${held.has(id) ? active : idle} ${className}`}
+      className={`ec-touch-button font-bold transition-colors ${held.has(id) ? active : idle} ${className}`}
     >
       {label}
     </button>
