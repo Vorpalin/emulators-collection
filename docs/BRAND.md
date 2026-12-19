@@ -82,11 +82,12 @@ The original `logo-horizontal.svg`, `logo-stacked.svg`, `symbol.svg`, and `symbo
 
 ### Selection rules
 
-- Prefer the horizontal lockup when both the name and signature should be visible.
-- Use the stacked lockup when the available area is close to square.
-- Use the symbol when the product context already identifies Emulators Collection (for example, a compact application icon or an established navigation area).
-- Use the monochrome symbol only when colour reproduction is unavailable or explicitly restricted.
-- Use the favicon and touch icon for their platform-specific purposes; do not substitute them for larger logo placements.
+- Prefer the transparent horizontal lockup when both the name and signature should be visible in the application or on a dark surface. Use the light-surface horizontal variant on pale backgrounds.
+- Choose the original horizontal lockup with its Midnight tile only when a self-contained dark brand panel is desired.
+- Use the transparent stacked lockup when the available area is close to square on a dark surface; choose the original stacked lockup when a Midnight tile is preferred.
+- Use the transparent symbol when the product context already identifies Emulators Collection (for example, a compact navigation area on a dark surface). Use the tiled symbol for self-contained icon placements.
+- Use the monochrome symbol only when colour reproduction is unavailable or explicitly restricted; choose its transparent variant for dark surfaces.
+- Use the favicon, Apple touch icon, and social preview exports for their platform-specific purposes; do not substitute them for larger logo placements.
 
 ### Clear space and sizing
 
