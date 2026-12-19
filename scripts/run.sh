@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Build and run Emulators Collection in Docker, then remove the container when it stops.
+# Build and run PortalByte in Docker, then remove the container when it stops.
 #
 #   ./scripts/run.sh [dev|prod] [options]
 #
