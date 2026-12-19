@@ -81,14 +81,14 @@ export default function AddGameForm({ onSubmit, onCancel }: Props) {
   };
 
   const input =
-    'w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400 transition';
+    'ec-field';
 
   return (
     <form
       id="add-game-form"
       onSubmit={submit}
       aria-busy={busy}
-      className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3"
+      className="ec-panel space-y-4 p-5"
     >
       <div className="flex items-center justify-between">
         <h2 className="font-bold text-slate-200 text-sm">{t('addGameTitle')}</h2>
@@ -97,7 +97,7 @@ export default function AddGameForm({ onSubmit, onCancel }: Props) {
           onClick={onCancel}
           disabled={busy}
           aria-label={t('closeAddGame')}
-          className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-300 disabled:opacity-50"
+          className="ec-icon-button disabled:opacity-50"
         >
           <X className="w-4 h-4" />
         </button>
@@ -105,7 +105,7 @@ export default function AddGameForm({ onSubmit, onCancel }: Props) {
 
       <label
         htmlFor="rom-file"
-        className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-slate-700 bg-slate-950 px-3 py-3 transition hover:border-amber-400"
+        className="ec-file-drop flex cursor-pointer items-center gap-3 px-3 py-3"
       >
         <Upload className="w-4 h-4 text-amber-400 shrink-0" />
         <span className="min-w-0 truncate text-sm text-slate-300" role="status" aria-live="polite">
@@ -185,7 +185,7 @@ export default function AddGameForm({ onSubmit, onCancel }: Props) {
       <button
         type="submit"
         disabled={busy || !file || Boolean(file && validateRomFile(file)) || !title.trim()}
-        className="bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 disabled:opacity-60 text-slate-950 font-semibold px-4 py-2 rounded-xl text-sm flex items-center space-x-2 transition"
+        className="ec-button-primary disabled:cursor-not-allowed"
       >
         <Plus className="w-4 h-4" />
         <span>{busy ? t('savingRom') : t('add')}</span>
