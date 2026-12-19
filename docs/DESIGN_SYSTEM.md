@@ -94,7 +94,7 @@ The game library uses shared brand primitives rather than one-off slate styling:
 
 - Search and rename fields use `.ec-field`; sorting uses the compact `.ec-player-select`.
 - System filters use Amber for the selected state and expose selection with `aria-pressed`.
-- The empty-library state keeps the approved Digital Spirit mascot and a clear import action. A search/filter miss uses a separate search illustration and a reset action; do not show the mascot as though the library itself were empty.
+- The populated-library hero includes a quiet, static Digital Spirit companion; the empty-library state uses the curious/exploring expression with a clear import action. A search/filter miss uses a separate search illustration and a reset action; do not show the mascot as though the library itself were empty.
 - Loading cards use `.ec-library-skeleton`, with animation disabled for reduced-motion preferences.
 - Import/rename success feedback remains in the live status region; failures use `.ec-notice--error` with `role="alert"`.
 - Rename and delete confirmation use the native dialog and `.ec-library-dialog`; destructive confirmation uses `.ec-button-danger`, visually distinct from neutral cancel and primary rename actions.
