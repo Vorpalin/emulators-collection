@@ -22,6 +22,8 @@ export default function LoginPage() {
   const { user, loading } = useAuth();
   const { t } = useI18n();
   const { resolvedTheme } = useTheme();
+  const horizontalLogo =
+    resolvedTheme === 'light' ? 'logo-horizontal-light.svg' : 'logo-horizontal-transparent.svg';
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
 
@@ -135,7 +137,7 @@ export default function LoginPage() {
       <form onSubmit={onSubmit} className="ec-panel w-full max-w-sm space-y-4 p-6 shadow-2xl">
         <div className="space-y-3">
           <img
-            src={`${import.meta.env.BASE_URL}brand/${resolvedTheme === "light" ? "logo-horizontal-light.svg" : "logo-horizontal-transparent.svg"}`}
+            src={`${import.meta.env.BASE_URL}brand/${horizontalLogo}`}
             alt="Emulators Collection — Play the classics. Relive the experience."
             width="1000"
             height="260"
