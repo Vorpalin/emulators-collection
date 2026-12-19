@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
 import { appUrl } from '../lib/redirect';
 import { useI18n } from '../i18n/I18nProvider';
+import { useTheme } from '../theme/ThemeProvider';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import RetroGhostMascot from '../components/RetroGhostMascot';
 
@@ -20,6 +21,7 @@ type Mode = 'signin' | 'signup' | 'forgot';
 export default function LoginPage() {
   const { user, loading } = useAuth();
   const { t } = useI18n();
+  const { resolvedTheme } = useTheme();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
 
@@ -133,7 +135,7 @@ export default function LoginPage() {
       <form onSubmit={onSubmit} className="ec-panel w-full max-w-sm space-y-4 p-6 shadow-2xl">
         <div className="space-y-3">
           <img
-            src={`${import.meta.env.BASE_URL}brand/logo-horizontal-transparent.svg`}
+            src={`${import.meta.env.BASE_URL}brand/${resolvedTheme === "light" ? "logo-horizontal-light.svg" : "logo-horizontal-transparent.svg"}`}
             alt="Emulators Collection — Play the classics. Relive the experience."
             width="1000"
             height="260"
