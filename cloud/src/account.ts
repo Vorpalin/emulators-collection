@@ -8,6 +8,13 @@ const account = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 const authenticated = createMiddleware<{ Bindings: Env; Variables: Variables }>(
   async (context, next) => {
+    if (!["GET", "HEAD", "OPTIONS"].includes(context.req.method)) {
+      const origin = context.req.header("Origin");
+      if (origin && origin !== context.env.APP_ORIGIN) {
+        return context.json({ error: "Origin not allowed" }, 403);
+      }
+    }
+
     const session = await createAuth(context.env).api.getSession({
       headers: context.req.raw.headers,
     });
@@ -229,6 +236,14 @@ account.put("/games/:gameId/states/:slotId", async (context) => {
   }
   if (new TextEncoder().encode(body.data).byteLength > 8 * 1024 * 1024) {
     return context.json({ error: "Save state exceeds the 8 MiB limit" }, 413);
+  }
+  try {
+    const parsed = JSON.parse(body.data) as unknown;
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return context.json({ error: "Save state must contain a JSON object" }, 400);
+    }
+  } catch {
+    return context.json({ error: "Save state must contain valid JSON" }, 400);
   }
 
   const objectKey = `users/${userId}/games/${gameId}/states/${slotId}.json`;
