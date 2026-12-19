@@ -27,6 +27,9 @@ test('player toolbar and save dialogs use shared brand primitives', async () => 
 
   assert.match(player, /aria-pressed=\{fastForward\}/, 'fast-forward exposes its active state');
   assert.match(player, /aria-pressed=\{paused\}/, 'pause exposes its active state');
+  assert.match(player, /isTouch \? 'hidden' : 'hidden sm:flex'/, 'touch layouts use the compact save-slot menu even in landscape');
+  assert.match(player, /isTouch \? 'relative' : 'relative sm:hidden'/, 'touch layouts keep save-slot actions reachable');
+  assert.match(player, /immersive \? 'hidden' : ''/, 'immersive toolbar hides the volume slider to preserve room for display and fullscreen controls');
 });
 
 test('display settings and controller surfaces use semantic player styles', async () => {
