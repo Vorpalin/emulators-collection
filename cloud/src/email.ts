@@ -1,5 +1,18 @@
 import type { Env } from "./env";
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character] ?? character;
+  });
+}
+
 interface TransactionalEmail {
   to: string;
   subject: string;
@@ -11,6 +24,10 @@ export async function sendTransactionalEmail(
   env: Env,
   message: TransactionalEmail,
 ): Promise<void> {
+  const safeHtml = message.html.replace(
+    /href="([^"]+)"/g,
+    (_match, url: string) => `href="${escapeHtml(url)}"`,
+  );
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -21,7 +38,7 @@ export async function sendTransactionalEmail(
       from: env.RESEND_FROM,
       to: [message.to],
       subject: message.subject,
-      html: message.html,
+      html: safeHtml,
       text: message.text,
     }),
   });
