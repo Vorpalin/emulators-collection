@@ -29,7 +29,10 @@ test('password reset screen shares the authentication branding and contextual ma
 
   assert.match(page, /brand\/logo-horizontal\.svg/);
   assert.match(page, /<RetroGhostMascot/);
-  assert.match(page, /expression=\{\s*done \? 'happy' : linkValid === false \? 'sad' : linkValid \? 'focused' : 'curious'\}/);
+  assert.match(
+    page,
+    /expression=\{\s*done \? 'happy' : linkValid === false \? 'sad' : linkValid \? 'focused' : 'curious'\}/,
+  );
   assert.match(page, /ec-button-primary/);
   assert.match(page, /ec-icon-button/);
   assert.match(page, /ec-notice--error/);
