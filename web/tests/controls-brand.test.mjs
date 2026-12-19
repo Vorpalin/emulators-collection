@@ -14,21 +14,21 @@ test('controls page uses shared brand surfaces and accessible active key states'
   const page = await source('src/pages/ControlsPage.tsx');
   const css = await source('src/index.css');
 
-  assert.match(page, /ec-panel arcade-page-heading/);
-  assert.match(page, /ec-notice ec-notice--error/);
-  assert.match(page, /ec-button-secondary/);
-  assert.match(page, /ec-player-control min-w-\\[34px\\]/);
-  assert.match(page, /aria-pressed=\\{active\\}/);
-  assert.match(css, /\\.arcade-page-heading/);
-  assert.match(css, /html\\[data-theme='light'\\] \\.arcade-page-heading/);
-  assert.doesNotMatch(css, /#f3efff|#edf8fb/);
+  assert.ok(page.includes('ec-panel arcade-page-heading'));
+  assert.ok(page.includes('ec-notice ec-notice--error'));
+  assert.ok(page.includes('ec-button-secondary'));
+  assert.ok(page.includes('ec-player-control min-w-[34px]'));
+  assert.ok(page.includes('aria-pressed={active}'));
+  assert.ok(css.includes('.arcade-page-heading'));
+  assert.ok(css.includes("html[data-theme='light'] .arcade-page-heading"));
+  assert.ok(!css.includes('#f3efff') && !css.includes('#edf8fb'));
 });
 
 test('player errors and save-slot actions use semantic shared treatments', async () => {
   const page = await source('src/pages/PlayerPage.tsx');
 
-  assert.match(page, /ec-notice ec-notice--error/);
-  assert.match(page, /ec-button-primary/);
-  assert.match(page, /ec-button-secondary/);
-  assert.match(page, /ec-button-danger/);
+  assert.ok(page.includes('ec-notice ec-notice--error'));
+  assert.ok(page.includes('ec-button-primary'));
+  assert.ok(page.includes('ec-button-secondary'));
+  assert.ok(page.includes('ec-button-danger'));
 });
