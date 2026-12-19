@@ -64,6 +64,7 @@ try {
     const button = document.createElement('button');
     button.className = 'ec-button-primary';
     document.body.append(button);
+    document.documentElement.dataset.theme = 'dark';
     const dark = getComputedStyle(button).backgroundColor;
     document.documentElement.dataset.theme = 'light';
     const light = getComputedStyle(button).backgroundColor;
