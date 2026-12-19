@@ -22,7 +22,7 @@ const tabClass = ({ isActive }: { isActive: boolean }) =>
 export default function Layout() {
   const { user, signOut, guest } = useAuth();
   const { username } = useProfile();
-  const { theme, setTheme } = useTheme();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const { language, setLanguage, t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -68,7 +68,7 @@ export default function Layout() {
             aria-label="Emulators Collection home"
           >
             <img
-              src={`${import.meta.env.BASE_URL}brand/logo-horizontal-transparent.svg`}
+              src={`${import.meta.env.BASE_URL}brand/${resolvedTheme === "light" ? "logo-horizontal-light.svg" : "logo-horizontal-transparent.svg"}`}
               alt=""
               aria-hidden="true"
               width="250"
