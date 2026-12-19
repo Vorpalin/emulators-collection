@@ -115,3 +115,8 @@ coverage/
 
 # Generated files
 *.generated.*
+
+# Cloudflare local secrets
+cloud/.dev.vars
+cloud/.dev.vars.*
+!cloud/.dev.vars.example
