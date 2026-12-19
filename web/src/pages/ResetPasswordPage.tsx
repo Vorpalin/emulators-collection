@@ -16,6 +16,8 @@ export default function ResetPasswordPage() {
   const navigate = useNavigate();
   const { t } = useI18n();
   const { resolvedTheme } = useTheme();
+  const horizontalLogo =
+    resolvedTheme === 'light' ? 'logo-horizontal-light.svg' : 'logo-horizontal-transparent.svg';
 
   const [linkValid, setLinkValid] = useState<boolean | null>(null);
   const [password, setPassword] = useState('');
@@ -113,7 +115,7 @@ export default function ResetPasswordPage() {
       <form onSubmit={onSubmit} className="ec-panel w-full max-w-sm space-y-4 p-6 shadow-2xl">
         <div className="space-y-3">
           <img
-            src={`${import.meta.env.BASE_URL}brand/${resolvedTheme === "light" ? "logo-horizontal-light.svg" : "logo-horizontal-transparent.svg"}`}
+            src={`${import.meta.env.BASE_URL}brand/${horizontalLogo}`}
             alt="Emulators Collection — Play the classics. Relive the experience."
             width="1000"
             height="260"
