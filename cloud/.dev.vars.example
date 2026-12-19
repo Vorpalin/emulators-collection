@@ -1,5 +1,6 @@
 # Copy to .dev.vars. Never commit real values.
 BETTER_AUTH_SECRET="replace-with-at-least-32-random-bytes"
+APP_ORIGIN="http://localhost:5173"
 BETTER_AUTH_URL="http://localhost:8787"
 GOOGLE_CLIENT_ID="413102612241-mkeuhi89flo2akh7fregcpeucc2neouh.apps.googleusercontent.com"
 GOOGLE_CLIENT_SECRET="replace-with-your-google-oauth-client-secret"

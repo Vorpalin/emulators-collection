@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
+import { apiRequest } from '../lib/api';
 import { appUrl } from '../lib/redirect';
 import { useI18n } from '../i18n/I18nProvider';
 import { useTheme } from '../theme/ThemeProvider';
@@ -25,23 +26,11 @@ export default function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch('/api/auth/sign-in/social', {
+      const result = await apiRequest<{ url?: string }>('auth/sign-in/social', {
         method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ provider: 'google', callbackURL: appUrl(from) }),
       });
-      const result = (await response.json().catch(() => null)) as {
-        url?: string;
-        error?: { message?: string };
-        message?: string;
-      } | null;
-
-      if (!response.ok || !result?.url) {
-        throw new Error(
-          result?.error?.message ?? result?.message ?? 'Google sign-in could not be started.',
-        );
-      }
+      if (!result.url) throw new Error('Google sign-in could not be started.');
       window.location.assign(result.url);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t('authFailed'));

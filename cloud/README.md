@@ -33,7 +33,7 @@ The Google OAuth consent screen is configured for External users in Testing mode
    cp .dev.vars.example .dev.vars
    ```
 
-3. Set a unique `BETTER_AUTH_SECRET` (at least 32 random bytes) and the Google OAuth client secret in `.dev.vars`. Keep real secrets out of Git.
+3. Set a unique `BETTER_AUTH_SECRET` (at least 32 random bytes) and the Google OAuth client secret in `.dev.vars`. Keep real secrets out of Git. Values in `.dev.vars` override the production `vars` of `wrangler.jsonc` during `npm run dev`, so `APP_ORIGIN` must be `http://localhost:5173` there.
 
 4. Replace the placeholder D1 `database_id` in `wrangler.jsonc` with your D1 database ID, then apply migrations and run:
 
@@ -41,6 +41,8 @@ The Google OAuth consent screen is configured for External users in Testing mode
    npm run db:migrate:local
    npm run dev
    ```
+
+Start the frontend with `npm run dev` in `web/` while the Worker runs: Vite forwards `/api` to `http://localhost:8787` (override with `VITE_DEV_API_ORIGIN`). Without the Worker, `/api` requests cannot be answered.
 
 The local OAuth client must allow `http://localhost:5173` as a JavaScript origin and `http://localhost:8787/api/auth/callback/google` as a redirect URI.
 
