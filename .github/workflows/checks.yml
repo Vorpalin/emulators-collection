@@ -345,7 +345,7 @@ jobs:
       - name: Build website
         working-directory: web
         env:
-          VITE_BASE: ${{ github.event_name == 'push' && (vars.PAGES_BASE || format('/{0}/', github.event.repository.name)) || '/' }}
+          VITE_BASE: /
           VITE_GUEST_MODE: ${{ github.ref == 'refs/heads/main' && vars.VITE_GUEST_MODE || 'true' }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'placeholder' }}
