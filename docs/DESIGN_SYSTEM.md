@@ -88,6 +88,19 @@ Keep the emulated screen itself black and preserve console-specific device frame
 
 The immersive landscape-phone layout must remain viewport-bound: player controls and display settings must not introduce page scrolling or cover the game controls. All new transitions must respect `prefers-reduced-motion`.
 
+## Library states and controls
+
+The game library uses shared brand primitives rather than one-off slate styling:
+
+- Search and rename fields use `.ec-field`; sorting uses the compact `.ec-player-select`.
+- System filters use Amber for the selected state and expose selection with `aria-pressed`.
+- The empty-library state keeps the approved Digital Spirit mascot and a clear import action. A search/filter miss uses a separate search illustration and a reset action; do not show the mascot as though the library itself were empty.
+- Loading cards use `.ec-library-skeleton`, with animation disabled for reduced-motion preferences.
+- Import/rename success feedback remains in the live status region; failures use `.ec-notice--error` with `role="alert"`.
+- Rename and delete confirmation use the native dialog and `.ec-library-dialog`; destructive confirmation uses `.ec-button-danger`, visually distinct from neutral cancel and primary rename actions.
+
+Keep the collection's console-specific accents on game cards. Shared library controls should use the global Midnight & Amber tokens and remain legible in both themes.
+
 ## Light theme
 
 The light theme must preserve the same hierarchy: warm amber for primary emphasis, dark Midnight text, pale neutral surfaces, and teal only for secondary accents. Never use Vintage Cream as body text on a white surface.
