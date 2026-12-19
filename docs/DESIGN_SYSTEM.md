@@ -117,6 +117,15 @@ The light theme must preserve the same hierarchy: warm amber for primary emphasi
 
 Each emulator may use a restrained system-specific accent for hardware identity, cartridge labels, or screen decoration. These accents are subordinate to the shared brand palette and must not recolor global navigation, primary buttons, or shared controls.
 
+## Authentication and mascot placement
+
+- Keep the horizontal logo lockup at the top of both sign-in and password-reset forms.
+- Place the Digital Spirit beside the authentication panel on wide screens and above it on narrow screens; keep the layout readable without forcing the form below the initial viewport.
+- Authentication mascot states are contextual: curious for sign-in, happy for account creation, focused for password recovery, sad for an invalid recovery link, and happy/celebrating after a successful password update.
+- Keep authentication mascot scenes static by default. The expression and pose communicate context without making a security-sensitive form visually distracting.
+- Reuse the shared .ec-panel, .ec-field, .ec-button-primary, .ec-icon-button, and .ec-notice primitives. Do not reintroduce the previous cyan/purple gradients or CPU mark.
+- Treat the mascot artwork as decorative when adjacent text and controls already communicate the page state.
+
 ## Logo usage
 
 - Use `public/brand/logo-horizontal.svg` as the primary desktop application lockup and for wide brand placements.
