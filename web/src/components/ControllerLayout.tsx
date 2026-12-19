@@ -203,9 +203,9 @@ export default function ControllerLayout({
     return (
       <section
         aria-label={side === 'left' ? 'Directional controls' : 'Action buttons'}
-        className="controller-side-panel flex h-full min-h-40 w-full min-w-0 flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60 p-2 sm:p-3"
+        className="ec-player-panel controller-side-panel flex h-full min-h-40 w-full min-w-0 flex-col items-center justify-center gap-3 overflow-hidden rounded-2xl p-2 sm:p-3"
       >
-        <div className="controller-well flex min-h-32 w-full min-w-0 items-center justify-center overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950/80 p-2 shadow-inner">
+        <div className="ec-player-well controller-well flex min-h-32 w-full min-w-0 items-center justify-center overflow-hidden rounded-xl p-2 shadow-inner">
           {side === 'left' ? leftControls : rightControls}
         </div>
       </section>
@@ -213,7 +213,7 @@ export default function ControllerLayout({
   }
 
   return (
-    <section className="controller-side-panel space-y-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
+    <section className="ec-player-panel controller-side-panel space-y-3 rounded-2xl p-5">
       <div>
         <h2 className="font-semibold text-white">
           {system.label} · {title}
@@ -221,7 +221,7 @@ export default function ControllerLayout({
         <p className="mt-1 text-xs text-slate-400">{hint}</p>
       </div>
 
-      <div className="controller-well mx-auto flex min-h-40 max-w-xl items-center justify-between gap-5 rounded-[2rem] border border-slate-700 bg-slate-950/80 px-5 py-6 shadow-inner sm:px-10">
+      <div className="ec-player-well controller-well mx-auto flex min-h-40 max-w-xl items-center justify-between gap-5 rounded-[2rem] px-5 py-6 shadow-inner sm:px-10">
         {system.id === 'chip8' ? (
           <div className="grid grid-cols-4 gap-2">
             {'123C456D789EA0BF'.split('').map((id) => control(id))}
