@@ -175,7 +175,8 @@ const messages: Record<Language, Record<string, string>> = {
     startGame: 'START',
     signIn: 'Sign in',
     googleSignIn: 'Continue with Google',
-    googleSignInDescription: 'Sign in securely with your Google account to access your profile and settings.',
+    googleSignInDescription:
+      'Sign in securely with your Google account to access your profile and settings.',
     signUp: 'Sign up',
     createAccount: 'Create an account',
     resetPassword: 'Reset your password',
@@ -403,7 +404,8 @@ const messages: Record<Language, Record<string, string>> = {
     startGame: 'JOUER',
     signIn: 'Se connecter',
     googleSignIn: 'Continuer avec Google',
-    googleSignInDescription: 'Connectez-vous avec votre compte Google pour accéder à votre profil et à vos paramètres.',
+    googleSignInDescription:
+      'Connectez-vous avec votre compte Google pour accéder à votre profil et à vos paramètres.',
     signUp: 'Créer un compte',
     createAccount: 'Créer un compte',
     resetPassword: 'Réinitialiser le mot de passe',
