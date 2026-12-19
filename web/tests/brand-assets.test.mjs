@@ -35,8 +35,7 @@ test('light-surface transparent lockup uses dark wordmark and signature', async 
   const logo = await source('public/brand/logo-horizontal-light.svg');
 
   assert.doesNotMatch(logo, /<rect width="1000" height="260"/);
-  assert.match(logo, /fill="#171A2B" font-family="Space Grotesk/);
-  assert.match(logo, /fill="#9A5A13" font-family="Space Grotesk/);
+  assert.match(logo, /<tspan fill="#171A2B">Portal<\/tspan><tspan fill="#9A5A13">Byte<\/tspan>/);
   assert.match(logo, /fill="#171A2B" font-family="Inter/);
   assert.match(logo, /x="48" y="48" width="160" height="142" rx="25" fill="#171A2B"/);
 });
