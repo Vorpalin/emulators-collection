@@ -342,7 +342,7 @@ The emulator implementation itself stays in C++.
 | --- | --- |
 | ROMs, game metadata, in-game (battery) saves | The browser's **IndexedDB**. Nothing is uploaded: another browser has its own library. |
 | Save states | Downloaded and loaded as files |
-| Account, profile, key bindings and display settings | **Cloudflare** (schema and row-level security policies in `web/supabase/schema.sql`) |
+| Account, profile, key bindings and display settings | **Cloudflare Workers + D1** (Better Auth sessions and authenticated account API) |
 | Language, theme | `localStorage` |
 
 Errors raised outside React (the emulator session, the storage helpers, the WebAssembly loader) are `LocalizedError`s: their message is already written in the interface language. Add new user-facing strings to both dictionaries in `web/src/i18n/I18nProvider.tsx`.
@@ -452,7 +452,7 @@ If the script is not executable yet, run `chmod +x scripts/run.sh` once (or use 
 | `--remove-image` | Remove the image on exit as well. By default it is kept so the next start is fast |
 | `-h`, `--help` | Show the help |
 
-The `prod` mode needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, read from the environment or from `web/.env.local` (see [Run the frontend](#run-the-frontend)). The app is published on all network interfaces, so you can also try it from a phone on the same network at `http://<your-computer-ip>:5173`.
+The frontend uses the same-origin Cloudflare API at runtime and needs no backend secrets at build time. The app is published on all network interfaces, so you can also try it from a phone on the same network at `http://<your-computer-ip>:5173`.
 
 The commands below do the same thing by hand.
 
@@ -482,7 +482,7 @@ DOCKER_BUILDKIT=1 docker build -t emulator-collection .
 
 ### Production image
 
-The `production` target builds the static site and serves it with an unprivileged nginx, without Node, npm packages or the Emscripten SDK in the final image. Vite inlines the Supabase settings at build time, so they are required build arguments (the anon key is a public client key):
+The `production` target builds the static site and serves it with an unprivileged nginx, without Node, npm packages or the Emscripten SDK in the final image. Authentication and account data are handled by the Cloudflare API at runtime, so no backend credentials are needed to build the static site:
 
 ```bash
 docker buildx build --load --target production \
@@ -536,14 +536,7 @@ cp build-wasm/emulators.js build-wasm/emulators.wasm web/src/wasm/
 
 ### Run the frontend
 
-The frontend reads its Supabase settings from `web/.env.local`:
-
-```text
-VITE_SUPABASE_URL=https://<project>.supabase.co
-VITE_SUPABASE_ANON_KEY=<anon-key>
-```
-
-The database schema and its row-level security policies are in `web/supabase/schema.sql`. `VITE_BASE` sets the base path the site is served from (default `/`).
+The frontend communicates with the Cloudflare Worker through the same-origin Pages Function proxy. Configure Better Auth, Google OAuth and D1 on the Cloudflare Worker as described in [`cloud/README.md`](cloud/README.md). `VITE_BASE` sets the base path the site is served from (default `/`).
 
 ```bash
 cd web
