@@ -9,7 +9,7 @@
         "assets": [
           {
             "path": "release/emulators-collection-web.tar.gz",
-            "label": "Emulators Collection web bundle (WASM included)"
+            "label": "PortalByte web bundle (WASM included)"
           }
         ]
       }
