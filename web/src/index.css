@@ -275,8 +275,7 @@ body {
     inset 0 0 0 1px rgba(240, 164, 75, 0.24),
     0 0 24px rgba(240, 164, 75, 0.08);
 }
-.arcade-topbar select,
-.arcade-topbar button {
+.arcade-topbar select {
   border-color: var(--ec-border) !important;
   background-color: var(--ec-surface) !important;
 }
@@ -754,8 +753,7 @@ html[data-theme='light'] .arcade-topbar a:not([aria-current='page']):hover {
   color: #0f172a !important;
   background: #dbe4ef !important;
 }
-html[data-theme='light'] .arcade-topbar select,
-html[data-theme='light'] .arcade-topbar button {
+html[data-theme='light'] .arcade-topbar select {
   color: #334155 !important;
   background-color: #fff !important;
   border-color: #cbd5e1 !important;
