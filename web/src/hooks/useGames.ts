@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { GUEST_MODE, GUEST_USER_ID } from '../lib/config';
-import { deleteRom, getRom, listRomIds, saveRom } from '../lib/romStore';
+import { deleteRom, getRom, saveRom } from '../lib/romStore';
 import { deleteBattery } from '../lib/batteryStore';
 import { deleteGame, getGame, listGames, saveGame } from '../lib/gameStore';
 import { LocalizedError } from '../lib/errors';
@@ -95,9 +95,4 @@ export async function loadRom(game: Game): Promise<Uint8Array> {
 
 export function loadLocalGame(gameId: string): Promise<Game | undefined> {
   return getGame(gameId);
-}
-
-/** Lists the local ROM identifiers, useful to storage diagnostics. */
-export async function getLocalRomCount(): Promise<number> {
-  return (await listRomIds()).length;
 }
