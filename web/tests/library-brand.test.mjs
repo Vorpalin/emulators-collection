@@ -28,7 +28,10 @@ test('empty, filtered-empty, and loading library states remain distinct', async 
 
   assert.match(
     page,
-    /games\\.length > 0 && \\([\\s\\S]*?expression="happy"[\\s\\S]*?pose="neutral"/,
+  assert.match(
+    page,
+    /games\.length > 0 && \([\s\S]*?expression="happy"[\s\S]*?pose="neutral"/,
+  );
   );
   assert.match(page, /<RetroGhostMascot[\s\S]*?expression="curious"[\s\S]*?pose="exploring"/);
   assert.match(page, /t\('libraryWaiting'\)/);
