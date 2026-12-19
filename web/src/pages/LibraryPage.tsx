@@ -247,7 +247,7 @@ export default function LibraryPage() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 aria-label={t('searchGames')}
-                className="ec-field py-2.5 pl-10 pr-10"
+                className="ec-field ec-field--search py-2.5"
               />
               {query && (
                 <button
