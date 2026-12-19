@@ -21,7 +21,7 @@ test('player toolbar and save dialogs use shared brand primitives', async () => 
     'ec-player-dialog',
     'ec-player-range',
   ]) {
-    assert.ok(player.includes(primitive), \`player uses \${primitive}\`);
+    assert.ok(player.includes(primitive), 'player uses ' + primitive);
     assert.ok(css.includes(\`.\${primitive}\`), \`\${primitive} is defined\`);
   }
 
