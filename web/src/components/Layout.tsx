@@ -68,21 +68,21 @@ export default function Layout() {
             aria-label="Emulators Collection home"
           >
             <img
-              src={`${import.meta.env.BASE_URL}brand/symbol.svg`}
+              src={`${import.meta.env.BASE_URL}brand/logo-horizontal.svg`}
               alt=""
               aria-hidden="true"
-              width="48"
-              height="40"
-              className="h-10 w-12 shrink-0 object-contain"
+              width="250"
+              height="65"
+              className="hidden h-[58px] w-auto max-w-[min(250px,32vw)] shrink-0 object-contain sm:block"
             />
-            <div className="min-w-0">
-              <span className="block truncate text-sm font-extrabold tracking-[0.12em] text-white sm:text-base">
-                EMULATORS <span className="text-amber-400">COLLECTION</span>
-              </span>
-              <span className="hidden text-[10px] font-medium uppercase tracking-[0.22em] text-slate-400 sm:block">
-                {t('playClassics')}
-              </span>
-            </div>
+            <img
+              src={`${import.meta.env.BASE_URL}icons/favicon.svg`}
+              alt=""
+              aria-hidden="true"
+              width="44"
+              height="44"
+              className="h-10 w-10 shrink-0 object-contain sm:hidden"
+            />
           </Link>
 
           <nav
