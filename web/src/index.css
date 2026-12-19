@@ -277,8 +277,8 @@ body {
 }
 .arcade-topbar select,
 .arcade-topbar button {
-  border-color: var(--arcade-line) !important;
-  background-color: rgba(20, 27, 44, 0.92) !important;
+  border-color: var(--ec-border) !important;
+  background-color: var(--ec-surface) !important;
 }
 .arcade-brand-mark {
   box-shadow:
