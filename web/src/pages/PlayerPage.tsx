@@ -497,9 +497,7 @@ export default function PlayerPage() {
     ? `min(100%, calc((100dvh - 6rem) * ${aspect}))`
     : `min(100%, calc(${isLandscape && isTouch ? 52 : 65}dvh * ${aspect}))`;
 
-  const bar = `${
-    immersive ? 'p-1.5' : 'p-2'
-  } bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 rounded-lg transition`;
+  const bar = `ec-player-control ${immersive ? 'min-h-9 min-w-9 p-1.5' : 'p-2'}`;
 
   // On touch devices the display options open as an overlay on top of the
   // screen area (scrollable, never taller than that area) so they do not push
@@ -789,6 +787,7 @@ export default function PlayerPage() {
               onClick={togglePause}
               disabled={!playing}
               className={bar}
+              aria-pressed={paused}
               title={paused ? t('resume') : t('pause')}
               aria-label={paused ? t('resume') : t('pause')}
             >
@@ -800,7 +799,7 @@ export default function PlayerPage() {
               type="button"
               onClick={toggleFastForward}
               disabled={!playing}
-              className={`${bar} ${fastForward ? 'bg-amber-500/20 text-amber-300 border-amber-400/40' : ''}`}
+              className={bar}
               title={fastForward ? t('disableFastForward') : t('enableFastForward')}
               aria-label={fastForward ? t('disableFastForward') : t('enableFastForward')}
               aria-pressed={fastForward}
@@ -864,7 +863,7 @@ export default function PlayerPage() {
               onChange={(event) => setSelectedSaveSlot(event.target.value)}
               disabled={!playing || saveSlots.length === 0 || stateLoading}
               aria-label={t('saveStateSlot')}
-              className="max-w-32 rounded-lg border border-slate-600 bg-slate-900 px-2 py-1.5 text-xs text-slate-200 disabled:opacity-40"
+              className="ec-player-select disabled:opacity-40"
             >
               <option value="">{t('saveStateSlot')}</option>
               {saveSlots.map((slot) => (
@@ -919,17 +918,17 @@ export default function PlayerPage() {
           </div>
 
           <details className="relative sm:hidden">
-            <summary className="cursor-pointer list-none rounded-lg border border-slate-600 bg-slate-900 px-2.5 py-2 text-xs text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400">
+            <summary className="ec-player-summary">
               {t('saveStates')}
             </summary>
-            <div className="absolute bottom-full right-0 z-50 mb-2 flex min-w-48 flex-col gap-2 rounded-xl border border-slate-700 bg-slate-900 p-3 shadow-xl">
+            <div className="ec-panel absolute bottom-full right-0 z-50 mb-2 flex min-w-48 flex-col gap-2 p-3">
               <label className="space-y-1 text-xs text-slate-300">
                 <span>{t('saveStateSlot')}</span>
                 <select
                   value={selectedSaveSlot}
                   onChange={(event) => setSelectedSaveSlot(event.target.value)}
                   disabled={!playing || saveSlots.length === 0 || stateLoading}
-                  className="w-full rounded-lg border border-slate-600 bg-slate-950 px-2 py-2 text-slate-200 disabled:opacity-40"
+                  className="ec-field disabled:opacity-40"
                 >
                   <option value="">{t('saveStateSlot')}</option>
                   {saveSlots.map((slot) => (
@@ -989,7 +988,7 @@ export default function PlayerPage() {
                 aria-label={t('toggleOnScreenController')}
                 title={t('toggleOnScreenController')}
                 disabled={!playing}
-                className={`inline-flex items-center gap-1.5 rounded-lg border border-teal-500/40 text-xs text-teal-300 disabled:opacity-40 ${immersive ? 'p-1.5' : 'px-2.5 py-1.5'}`}
+                className={`ec-player-control border-teal-500/40 text-teal-300 disabled:opacity-40 ${immersive ? 'min-h-9 min-w-9 p-1.5' : 'px-2.5 py-1.5'}`}
               >
                 <Gamepad2 className="w-4 h-4" />
                 <span className="hidden sm:inline">{t('onScreenController')}</span>
@@ -1001,9 +1000,7 @@ export default function PlayerPage() {
               aria-expanded={displayOptionsOpen}
               aria-label={t('displaySettings')}
               title={t('displaySettings')}
-              className={`inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 text-xs text-amber-400 ${
-                immersive ? 'p-1.5' : 'px-2.5 py-1.5'
-              }`}
+              className={`ec-player-control ${immersive ? 'min-h-9 min-w-9 p-1.5' : 'px-2.5 py-1.5'}`}
             >
               <SlidersHorizontal className="w-4 h-4" />
               <span className="hidden sm:inline">{t('displaySettings')}</span>
@@ -1014,7 +1011,7 @@ export default function PlayerPage() {
               <button
                 type="button"
                 onClick={toggleMute}
-                className="text-slate-400 hover:text-slate-200"
+                className="ec-icon-button"
                 aria-label={muted || effectiveVolume === 0 ? t('unmute') : t('mute')}
               >
                 {muted || effectiveVolume === 0 ? (
@@ -1032,7 +1029,7 @@ export default function PlayerPage() {
                 value={muted ? 0 : effectiveVolume}
                 onChange={(e) => onVolume(Number(e.target.value))}
                 onPointerUp={() => void update({ volume: effectiveVolume })}
-                className="w-16 sm:w-20 accent-amber-500 h-1 bg-slate-800 rounded"
+                className="ec-player-range"
               />
             </div>
 
@@ -1057,7 +1054,7 @@ export default function PlayerPage() {
         aria-labelledby="save-slot-dialog-title"
         onCancel={() => setSaveDialog(null)}
         onClose={() => setSaveDialog(null)}
-        className="w-[min(92vw,28rem)] rounded-2xl border border-slate-700 bg-slate-900 p-0 text-slate-100 shadow-2xl backdrop:bg-slate-950/70"
+        className="ec-player-dialog"
       >
         {saveDialog === 'create' ? (
           <form
@@ -1080,13 +1077,13 @@ export default function PlayerPage() {
                 maxLength={60}
                 value={newSlotName}
                 onChange={(event) => setNewSlotName(event.target.value)}
-                className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-slate-100"
+                className="ec-field"
               />
             </label>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                className="rounded-lg border border-slate-600 px-3 py-2 text-sm"
+                className="ec-player-control px-3 py-2 text-sm"
                 onClick={() => setSaveDialog(null)}
               >
                 {t('cancel')}
@@ -1094,7 +1091,7 @@ export default function PlayerPage() {
               <button
                 type="submit"
                 disabled={stateLoading || !newSlotName.trim()}
-                className="rounded-lg bg-amber-500 px-3 py-2 text-sm font-medium disabled:opacity-50"
+                className="ec-button-primary px-3 py-2 text-sm disabled:opacity-50"
               >
                 {t('saveSlot')}
               </button>
