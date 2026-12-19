@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { createAuth } from "./auth";
+import account from "./account";
 import type { Env } from "./env";
 
 const app = new Hono<{ Bindings: Env }>();
@@ -9,9 +10,9 @@ app.use(
   "/api/*",
   cors({
     origin: (origin, context) =>
-      origin === context.env.APP_ORIGIN ? origin : null,
+      origin === context.env.APP_ORIGIN ? origin : "",
     allowHeaders: ["Content-Type"],
-    allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     credentials: true,
     maxAge: 600,
   }),
@@ -24,6 +25,8 @@ app.get("/api/health", (context) =>
 app.all("/api/auth/*", (context) =>
   createAuth(context.env).handler(context.req.raw),
 );
+
+app.route("/api/account", account);
 
 app.notFound((context) =>
   context.json({ error: "Not found" }, 404),
