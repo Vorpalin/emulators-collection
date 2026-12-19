@@ -99,7 +99,9 @@ export default function ResetPasswordPage() {
         <RetroGhostMascot
           variant="companion"
           animated={false}
-          expression={done ? 'happy' : linkValid === false ? 'sad' : linkValid ? 'focused' : 'curious'}
+          expression={
+            done ? 'happy' : linkValid === false ? 'sad' : linkValid ? 'focused' : 'curious'
+          }
           pose={done ? 'celebrating' : linkValid === false ? 'resting' : 'exploring'}
         />
       </div>
@@ -121,15 +123,18 @@ export default function ResetPasswordPage() {
           <p className="text-center text-sm text-slate-400">{t('chooseNewPassword')}</p>
         </div>
 
-        {linkValid === null && <p className="text-sm text-slate-400">{t('checkingLink')}</p>}
+        {linkValid === null && (
+          <p role="status" aria-live="polite" className="ec-notice px-3 py-2 text-sm">
+            {t('checkingLink')}
+          </p>
+        )}
 
         {linkValid === false && (
           <>
-            <p className="text-sm text-rose-400">{t('invalidResetLink')}</p>
-            <Link
-              to="/login"
-              className="ec-button-primary w-full"
-            >
+            <p role="alert" className="ec-notice ec-notice--error px-3 py-2 text-sm">
+              {t('invalidResetLink')}
+            </p>
+            <Link to="/login" className="ec-button-primary w-full">
               {t('backToSignIn')}
             </Link>
           </>
@@ -192,7 +197,7 @@ export default function ResetPasswordPage() {
         )}
 
         {done && (
-          <p role="status" aria-live="polite" className="text-sm text-emerald-400">
+          <p role="status" aria-live="polite" className="ec-notice px-3 py-2 text-sm">
             {t('passwordUpdated')}
           </p>
         )}
