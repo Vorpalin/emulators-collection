@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useI18n } from '../i18n/I18nProvider';
+import { useTheme } from '../theme/ThemeProvider';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import RetroGhostMascot from '../components/RetroGhostMascot';
 
@@ -14,6 +15,7 @@ import RetroGhostMascot from '../components/RetroGhostMascot';
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
   const { t } = useI18n();
+  const { resolvedTheme } = useTheme();
 
   const [linkValid, setLinkValid] = useState<boolean | null>(null);
   const [password, setPassword] = useState('');
@@ -111,7 +113,7 @@ export default function ResetPasswordPage() {
       <form onSubmit={onSubmit} className="ec-panel w-full max-w-sm space-y-4 p-6 shadow-2xl">
         <div className="space-y-3">
           <img
-            src={`${import.meta.env.BASE_URL}brand/logo-horizontal-transparent.svg`}
+            src={`${import.meta.env.BASE_URL}brand/${resolvedTheme === "light" ? "logo-horizontal-light.svg" : "logo-horizontal-transparent.svg"}`}
             alt="Emulators Collection — Play the classics. Relive the experience."
             width="1000"
             height="260"
