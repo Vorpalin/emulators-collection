@@ -17,11 +17,5 @@
       "database_id": "REPLACE_WITH_D1_DATABASE_ID",
       "migrations_dir": "migrations"
     }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "SAVES",
-      "bucket_name": "portalbyte-saves"
-    }
   ]
 }
