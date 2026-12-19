@@ -74,7 +74,9 @@ export function useGames() {
     if (!normalizedTitle) throw new Error('A game title cannot be empty.');
     const updatedGame = { ...game, title: normalizedTitle };
     await saveGame(updatedGame);
-    setGames((previous) => previous.map((entry) => (entry.id === game.id ? updatedGame : entry)));
+    setGames((previous) =>
+      previous.map((entry) => (entry.id === game.id ? updatedGame : entry)),
+    );
   }, []);
 
   const remove = useCallback(async (game: Game): Promise<void> => {
