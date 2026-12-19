@@ -130,6 +130,8 @@ Each emulator may use a restrained system-specific accent for hardware identity,
 
 - Use `public/brand/logo-horizontal-transparent.svg` as the primary desktop application lockup and for wide placements on the dark application shell; it includes the signature and has no background rectangle.
 - Use `public/brand/logo-horizontal-light.svg` when the transparent horizontal lockup must sit on a pale surface; its wordmark and signature use Midnight for contrast.
+- Use the 180 × 180 `public/icons/apple-touch-icon.png` for iOS home-screen compatibility; keep the SVG source alongside it.
+- Use the 1200 × 630 `public/og-image.png` for Open Graph and Twitter previews; keep `public/og-image.svg` as the editable source.
 - Use the compact `public/icons/favicon.svg` mark in the narrow application header; it replaces, rather than sits beside, the full wordmark at small widths.
 - Use `public/brand/logo-stacked-transparent.svg` for square promotional or presentation placements on dark surfaces; use `public/brand/logo-stacked.svg` when a self-contained Midnight tile is preferred.
 - Use `public/brand/symbol.svg` when the product context already identifies the application and a larger symbol is appropriate.
