@@ -15,34 +15,31 @@ This document is the implementation contract for replacing Supabase with a Cloud
 
 | Concern | Service |
 | --- | --- |
-| HTTP API and static app hosting | Cloudflare Workers |
+| HTTP API and static app hosting | Cloudflare Workers and Pages |
 | API framework | Hono |
-| Authentication | Better Auth |
+| Authentication | Better Auth with Google OAuth |
 | Relational data | Cloudflare D1 |
 | Battery RAM and save-state payloads | Cloudflare R2 |
-| Transactional email | Resend Free |
 | Frontend | React + TypeScript |
 
-The frontend talks to a same-origin `/api` endpoint. Authentication cookies are HTTP-only and scoped to the PortalByte origin. The Worker validates the session on every account-owned operation and derives the owner ID from the session; clients never choose an owner ID.
+The frontend talks to the Worker API at a configured origin. Authentication cookies are HTTP-only and scoped to the PortalByte origin. The Worker validates the session on every account-owned operation and derives the owner ID from the session; clients never choose an owner ID.
 
 ## Free-tier policy
 
-- Cloudflare Workers Free: respect the 100,000 requests/day and 10 ms CPU/invocation limits.
-- D1 Free: respect 5 million rows read/day, 100,000 rows written/day and 5 GB total storage.
-- R2: stay within the included storage and operation quotas; do not enable paid overages.
-- Resend Free: maximum 3,000 transactional emails/month and 100/day.
-- Configure usage alerts and avoid enabling paid plans, paid overages or automatic upgrades.
+- Keep Workers and D1 on their free plans and respect published quotas.
+- Use R2 within its included storage and operation quotas; do not enable paid overages.
+- Do not configure automatic upgrades or paid overages.
 - Quotas can be changed by providers. Re-check provider pricing before deployment; free-tier availability is not a permanent guarantee.
 
-## Authentication and email
+## Authentication
 
-Better Auth owns registration, email/password login, sessions, email verification and password reset. Resend is only the email delivery provider. The Resend API key and Better Auth secret are Worker secrets, never Vite variables or browser-visible configuration.
+Better Auth owns Google OAuth sign-in and session management. The OAuth client uses only the standard OpenID Connect scopes `openid`, `email` and `profile`. The Google Client ID and Client Secret are Worker configuration values; the secret must be stored as an encrypted Worker secret, never in source control or browser-visible frontend configuration.
 
-Email delivery failures must be surfaced safely without leaking whether an account exists. Password reset and verification tokens must be single-use and expire. Apply rate limits to registration, sign-in, verification and reset endpoints. Use secure, HTTP-only, same-site cookies and validate allowed origins.
+The OAuth consent screen remains in Testing mode until the app is ready for publication. Only explicitly configured test users can sign in while it remains in that mode. Use secure, HTTP-only cookies, validate allowed origins and apply rate limits to sign-in and callback endpoints.
 
 ## Data ownership and synchronization
 
-- `users`, `sessions`, `accounts`, `verifications`: Better Auth-managed D1 tables.
+- `user`, `session`, `account`, `verification`: Better Auth-managed D1 tables.
 - `profiles`: username and profile metadata.
 - `user_settings`: account settings and keyboard bindings.
 - `games`: cloud library metadata only (never ROM bytes).
@@ -62,12 +59,12 @@ There are no existing production users or account-owned data to migrate. Create 
 - [ ] No Supabase package, client, secrets, environment variables, policies, workflows or operational docs remain.
 - [ ] Browser mode works without a backend.
 - [ ] Guest mode works without an account and stores settings locally.
-- [ ] Cloud registration, verification, login, logout and password reset work end-to-end.
+- [ ] Google sign-in, callback, session creation and logout work end-to-end.
 - [ ] Profiles and settings are persisted in D1.
 - [ ] Game metadata, battery saves and save states synchronize across devices.
 - [ ] ROM binaries never leave IndexedDB.
 - [ ] API and object storage access are protected against cross-account access.
 - [ ] Rate limiting, input validation, origin checks and secure cookie settings are tested.
 - [ ] Local Worker/D1/R2 development and CI checks are documented and reproducible.
-- [ ] Cloudflare and Resend setup requires only free plans and has no automatic paid overage.
+- [ ] Cloudflare resources remain on free plans with no automatic paid overage.
 - [ ] Frontend, Worker, browser smoke and existing C++ tests pass.
