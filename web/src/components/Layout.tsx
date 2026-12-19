@@ -67,7 +67,7 @@ export default function Layout() {
           <Link
             to="/"
             className="group flex min-w-0 items-center gap-3"
-            aria-label="Emulators Collection home"
+            aria-label="PortalByte home"
           >
             <img
               src={`${import.meta.env.BASE_URL}brand/${horizontalLogo}`}
@@ -231,7 +231,7 @@ export default function Layout() {
 
       <footer className="border-t border-slate-800/70 bg-slate-950 px-4 py-5 sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 text-xs text-slate-400 sm:flex-row">
-          <span>© {new Date().getFullYear()} Emulators Collection</span>
+          <span>© {new Date().getFullYear()} PortalByte</span>
           <span className="flex items-center gap-1.5">
             {t('builtForRetro')} <ChevronRight className="h-3 w-3 text-teal-400" /> React ·
             WebAssembly
