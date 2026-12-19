@@ -14,7 +14,7 @@ test('library search, sort, and system filters use shared controls', async () =>
   const page = await source('src/pages/LibraryPage.tsx');
   const css = await source('src/index.css');
 
-  assert.match(page, /className="ec-field py-2\.5 pl-10 pr-10"/);
+  assert.match(page, /className="ec-field ec-field--search py-2\.5"/);\n  assert.match(css, /\.ec-field--search\\s*\\{[\\s\\S]*?padding-left:\\s*2\\.5rem;[\\s\\S]*?padding-right:\\s*2\\.5rem;/);
   assert.match(page, /className="ec-player-select max-w-none border-0 bg-transparent py-2\.5"/);
   assert.match(page, /ec-filter-chip/);
   assert.match(page, /aria-pressed=\{filter === 'all'\}/);
