@@ -44,6 +44,8 @@ The Google OAuth consent screen is configured for External users in Testing mode
 
 Start the frontend with `npm run dev` in `web/` while the Worker runs: Vite forwards `/api` to `http://localhost:8787` (override with `VITE_DEV_API_ORIGIN`). Without the Worker, `/api` requests cannot be answered.
 
+When the frontend runs through `scripts/run.sh` (Docker), Vite cannot reach `localhost` on the host. Start the Worker with `npm run dev:docker` (it listens on all interfaces) instead of `npm run dev`; `run.sh` points the proxy at `http://host.docker.internal:8787` automatically.
+
 The local OAuth client must allow `http://localhost:5173` as a JavaScript origin and `http://localhost:8787/api/auth/callback/google` as a redirect URI.
 
 ## Production setup
