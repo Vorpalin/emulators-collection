@@ -146,3 +146,8 @@ Each emulator may use a restrained system-specific accent for hardware identity,
 The Controls page uses the shared panel, notice, secondary-action, and player-control primitives for its settings surface. Pixel Teal remains a supporting accent for the personal-setup heading and decorative details; Arcade Amber remains the active selection and primary interaction colour. Keyboard binding keycaps retain their compact monospace treatment and expose their active state through `aria-pressed`. The light-theme heading uses warm neutral surfaces rather than the previous violet/cyan gradient.
 
 The player keeps its console-specific screen and controller colours. Shared error notices, start actions, save-dialog cancellation, and destructive save-slot actions use the common brand primitives; success feedback remains semantically green.
+
+
+### Mobile display settings overlay
+
+On touch devices, the display-settings panel is a compact, centered overlay within the player viewport rather than a full-width bottom sheet. It must remain scrollable within the available height and must not cover the left/right touch-controller clusters, especially the Game Boy-style D-pad and face buttons. Keep the screen-ratio and device-frame controls reachable while playing in landscape or fullscreen mode.
