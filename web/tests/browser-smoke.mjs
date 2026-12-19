@@ -57,6 +57,43 @@ try {
   assert.equal(await desktopLogo.isVisible(), false, 'horizontal logo is hidden on mobile');
   assert.equal(await compactLogo.isVisible(), true, 'compact logo is visible on mobile');
 
+
+  // Active navigation must keep the same Amber hierarchy in both themes.
+  const activeNavigation = page.locator('header nav a[aria-current="page"]').first();
+  await activeNavigation.waitFor({ state: 'visible' });
+  const activeNavigationColors = await page.evaluate(() => {
+    const active = document.querySelector('header nav a[aria-current="page"]');
+    if (!active) throw new Error('The active desktop navigation item is missing.');
+
+    document.documentElement.dataset.theme = 'dark';
+    const dark = {
+      color: getComputedStyle(active).color,
+      background: getComputedStyle(active).backgroundColor,
+    };
+    document.documentElement.dataset.theme = 'light';
+    const light = {
+      color: getComputedStyle(active).color,
+      background: getComputedStyle(active).backgroundColor,
+    };
+    document.documentElement.dataset.theme = 'dark';
+    return { dark, light };
+  });
+  assert.equal(activeNavigationColors.dark.color, 'rgb(240, 164, 75)');
+  assert.equal(activeNavigationColors.light.color, 'rgb(138, 76, 15)');
+  assert.equal(activeNavigationColors.light.background, 'rgba(154, 90, 19, 0.12)');
+
+  // On a phone, the compact brand mark and the mobile menu must remain usable.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileMenuButton = page.locator('header button[aria-controls="mobile-navigation"]');
+  assert.equal(await mobileMenuButton.isVisible(), true);
+  await mobileMenuButton.click();
+  const mobileNavigation = page.locator('#mobile-navigation');
+  await mobileNavigation.waitFor({ state: 'visible' });
+  assert.equal(await mobileNavigation.locator('#mobile-theme-preference').isVisible(), true);
+  assert.equal(await mobileNavigation.locator('#mobile-language-preference').isVisible(), true);
+  await page.setViewportSize({ width: 844, height: 390 });
+  assert.equal(await mobileMenuButton.isVisible(), true, 'landscape phone keeps compact navigation');
+
   assert.deepEqual(pageErrors, [], 'application should not throw uncaught browser errors');
 
   // Check semantic colors against the real production stylesheet loaded by the app.
