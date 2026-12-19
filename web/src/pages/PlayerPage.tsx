@@ -988,7 +988,7 @@ export default function PlayerPage() {
                 aria-label={t('toggleOnScreenController')}
                 title={t('toggleOnScreenController')}
                 disabled={!playing}
-                className={`ec-player-control border-teal-500/40 text-teal-300 disabled:opacity-40 ${immersive ? 'min-h-9 min-w-9 p-1.5' : 'px-2.5 py-1.5'}`}
+                className={`ec-player-control disabled:opacity-40 ${immersive ? 'min-h-9 min-w-9 p-1.5' : 'px-2.5 py-1.5'}`}
               >
                 <Gamepad2 className="w-4 h-4" />
                 <span className="hidden sm:inline">{t('onScreenController')}</span>
