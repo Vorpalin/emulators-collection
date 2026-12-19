@@ -4,7 +4,7 @@ This guide covers the browser application. The interface is available in English
 
 ## Before you start
 
-Open the hosted application at [Emulators Collection](https://vorpalin.github.io/emulators-collection/). A desktop browser is recommended for keyboard/gamepad play. The application runs the emulator in WebAssembly; no separate emulator installation is needed.
+Open the hosted application at [PortalByte](https://portalbyte.pages.dev/). A desktop browser is recommended for keyboard/gamepad play. The application runs the emulator in WebAssembly; no separate emulator installation is needed.
 
 You need a ROM or cartridge image for a supported system. Use only game images that you are legally entitled to use. The project does not provide commercial ROMs.
 
