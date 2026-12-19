@@ -51,6 +51,21 @@ try {
   await compactLogo.evaluate((image) => image.decode());
   assert.equal(await desktopLogo.evaluate((image) => image.naturalWidth), 1000);
   assert.equal(await compactLogo.evaluate((image) => image.naturalWidth), 64);
+
+  const platformImageDimensions = await page.evaluate(async () => {
+    const dimensions = async (path) => {
+      const image = new Image();
+      image.src = new URL(path, document.baseURI).href;
+      await image.decode();
+      return { width: image.naturalWidth, height: image.naturalHeight };
+    };
+    return {
+      appleTouchIcon: await dimensions('icons/apple-touch-icon.png'),
+      socialPreview: await dimensions('og-image.png'),
+    };
+  });
+  assert.deepEqual(platformImageDimensions.appleTouchIcon, { width: 180, height: 180 });
+  assert.deepEqual(platformImageDimensions.socialPreview, { width: 1200, height: 630 });
   assert.equal(await desktopLogo.isVisible(), true, 'horizontal logo is visible on desktop');
   assert.equal(await compactLogo.isVisible(), false, 'compact logo is hidden on desktop');
   await page.setViewportSize({ width: 390, height: 844 });
