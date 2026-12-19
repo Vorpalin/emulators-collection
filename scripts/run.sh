@@ -11,7 +11,6 @@ set -Eeuo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONTAINER_NAME="emulators-collection-run"
-ENV_FILE="${ROOT_DIR}/web/.env.local"
 
 MODE="dev"
 PORT=""
@@ -31,9 +30,6 @@ Options:
   -o, --open          Open the app in the default browser once it is ready
       --remove-image  Also remove the Docker image on exit
   -h, --help          Show this help
-
-The prod mode needs VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, taken from the
-environment or from web/.env.local.
 
 Examples:
   scripts/run.sh
@@ -104,17 +100,6 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# Read KEY from the environment, then from web/.env.local (quotes and CR stripped).
-env_value() {
-  local key="$1" value="${!1:-}"
-  if [[ -z "$value" && -f "$ENV_FILE" ]]; then
-    value="$(grep -E "^${key}=" "$ENV_FILE" | tail -n1 | cut -d= -f2- | tr -d '\r' || true)"
-    value="${value%[\"\']}"
-    value="${value#[\"\']}"
-  fi
-  printf '%s' "$value"
-}
-
 build_image() {
   if docker buildx version >/dev/null 2>&1; then
     docker buildx build --load "$@"
@@ -152,21 +137,13 @@ cd "$ROOT_DIR"
 docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
 
 if [[ "$MODE" == "prod" ]]; then
-  SUPABASE_URL="$(env_value VITE_SUPABASE_URL)"
-  SUPABASE_KEY="$(env_value VITE_SUPABASE_ANON_KEY)"
-  [[ -n "$SUPABASE_URL" && -n "$SUPABASE_KEY" ]] ||
-    die "prod mode needs VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (environment or web/.env.local)"
-
+  IMAGE="emulators-collection:prod"
   log "Building the production image (${IMAGE})"
-  build_image --target production \
-    --build-arg "VITE_SUPABASE_URL=${SUPABASE_URL}" \
-    --build-arg "VITE_SUPABASE_ANON_KEY=${SUPABASE_KEY}" \
-    -t "$IMAGE" .
+  build_image --target production -t "$IMAGE" .
 else
   log "Building the development image (${IMAGE})"
   build_image -t "$IMAGE" .
 fi
-
 TTY_FLAGS=()
 if [[ -t 0 && -t 1 ]]; then
   TTY_FLAGS=(-it)
