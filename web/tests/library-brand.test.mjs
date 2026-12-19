@@ -15,6 +15,12 @@ test('library search, sort, and system filters use shared controls', async () =>
   const css = await source('src/index.css');
 
   assert.match(page, /className="ec-field ec-field--search py-2\.5"/);
+  assert.match(page, /aria-label=\{t\('clearSearch'\)\}/);
+  assert.match(
+    css,
+    /\.ec-field--search::-webkit-search-cancel-button\s*\{[\s\S]*?display:\s*none;/,
+  );
+  assert.match(css, /\.ec-field--search::-ms-clear\s*\{\s*display:\s*none;/);
   assert.match(
     css,
     /\.ec-field--search\s*\{[\s\S]*?padding-left:\s*2\.5rem;[\s\S]*?padding-right:\s*2\.5rem;/,
