@@ -13,25 +13,25 @@ async function source(path) {
 test('login screen uses the approved logo, mascot, and responsive brand layout', async () => {
   const page = await source('src/pages/LoginPage.tsx');
 
-  assert.match(page, /brand\/logo-horizontal\.svg/);
+  assert.match(page, /brand\\/logo-horizontal\\.svg/);
   assert.match(page, /<RetroGhostMascot/);
   assert.match(page, /variant="companion"/);
   assert.match(
     page,
-    /expression=\{\s*mode === 'forgot' \? 'focused' : mode === 'signup' \? 'happy' : 'curious'\}/,
+    /expression=\\{\\s*mode === 'forgot' \\? 'focused' : mode === 'signup' \\? 'happy' : 'curious'\\s*\\}/,
   );
-  assert.match(page, /flex-col items-center justify-center[\s\S]*?lg:flex-row/);
+  assert.match(page, /flex-col items-center justify-center[\\s\\S]*?lg:flex-row/);
   assert.match(page, /ec-panel w-full max-w-sm/);
 });
 
 test('password reset screen shares the authentication branding and contextual mascot states', async () => {
   const page = await source('src/pages/ResetPasswordPage.tsx');
 
-  assert.match(page, /brand\/logo-horizontal\.svg/);
+  assert.match(page, /brand\\/logo-horizontal\\.svg/);
   assert.match(page, /<RetroGhostMascot/);
   assert.match(
     page,
-    /expression=\{\s*done \? 'happy' : linkValid === false \? 'sad' : linkValid \? 'focused' : 'curious'\}/,
+    /expression=\\{\\s*done \\? 'happy' : linkValid === false \\? 'sad' : linkValid \\? 'focused' : 'curious'\\s*\\}/,
   );
   assert.match(page, /ec-button-primary/);
   assert.match(page, /ec-icon-button/);
