@@ -1,6 +1,6 @@
-# Emulators Collection — Brand Guidelines v1
+# PortalByte — Brand Guidelines v1
 
-This document is the source of truth for the Emulators Collection brand. It defines the positioning, visual identity, logo rules, mascot direction, and practical usage constraints for product, documentation, and promotional work.
+This document is the source of truth for the PortalByte brand. It defines the positioning, visual identity, logo rules, mascot direction, and practical usage constraints for product, documentation, and promotional work.
 
 The identity should feel like a welcoming portal into classic gaming: recognisably retro, but designed with the clarity and restraint of a modern software product.
 
@@ -8,7 +8,7 @@ The identity should feel like a welcoming portal into classic gaming: recognisab
 
 ### Positioning
 
-Emulators Collection is a modern, browser-based home for discovering and playing classic gaming systems. It brings the character of retro hardware into an accessible, carefully engineered web experience.
+PortalByte is a modern, browser-based home for discovering and playing classic gaming systems. It brings the character of retro hardware into an accessible, carefully engineered web experience.
 
 ### Audience
 
@@ -85,7 +85,7 @@ The original `logo-horizontal.svg`, `logo-stacked.svg`, `symbol.svg`, and `symbo
 - Prefer the transparent horizontal lockup when both the name and signature should be visible in the application or on a dark surface. Use the light-surface horizontal variant on pale backgrounds.
 - Choose the original horizontal lockup with its Midnight tile only when a self-contained dark brand panel is desired.
 - Use the transparent stacked lockup when the available area is close to square on a dark surface; choose the original stacked lockup when a Midnight tile is preferred.
-- Use the transparent symbol when the product context already identifies Emulators Collection (for example, a compact navigation area on a dark surface). Use the tiled symbol for self-contained icon placements.
+- Use the transparent symbol when the product context already identifies PortalByte (for example, a compact navigation area on a dark surface). Use the tiled symbol for self-contained icon placements.
 - Use the monochrome symbol only when colour reproduction is unavailable or explicitly restricted; choose its transparent variant for dark surfaces.
 - Use the favicon, Apple touch icon, and social preview exports for their platform-specific purposes; do not substitute them for larger logo placements.
 
@@ -182,7 +182,7 @@ The SVG wordmarks declare Space Grotesk and include fallback fonts. Keep text ed
 
 ### Role
 
-The mascot is a supporting character and friendly guide within Emulators Collection. It adds warmth and personality to moments where the interface can feel empty or technical. It is not the logo, the product's main navigation symbol, or a permanent decoration on every page.
+The mascot is a supporting character and friendly guide within PortalByte. It adds warmth and personality to moments where the interface can feel empty or technical. It is not the logo, the product's main navigation symbol, or a permanent decoration on every page.
 
 ### Approved character direction — Digital Spirit
 
@@ -279,7 +279,7 @@ Before considering a new brand asset complete, verify:
 
 ---
 
-**Brand in one sentence:** Emulators Collection is a welcoming, technically precise portal to classic gaming, expressed through a restrained CRT-and-pixel identity, Midnight foundations, Arcade Amber emphasis, and a friendly Digital Spirit companion.
+**Brand in one sentence:** PortalByte is a welcoming, technically precise portal to classic gaming, expressed through a restrained CRT-and-pixel identity, Midnight foundations, Arcade Amber emphasis, and a friendly Digital Spirit companion.
 
 
 ### Approved CRT Pixel Portal symbol
@@ -301,7 +301,7 @@ The horizontal and stacked lockups now use the approved CRT Pixel Portal symbol 
 
 - The **horizontal lockup** places the symbol to the left of the two-line wordmark, with the signature on a separate baseline beneath the name.
 - The **stacked lockup** centres the symbol above the two-line wordmark and places the signature below it on two short lines.
-- Keep the wordmark in uppercase Space Grotesk (with Arial as a rendering fallback), using Vintage Cream for “EMULATORS” and Arcade Amber for “COLLECTION”.
+- Use the PortalByte wordmark in Space Grotesk (with Arial as a rendering fallback), with Vintage Cream for “Portal” and Arcade Amber for “Byte” on dark surfaces; use the approved dark and amber tones on light surfaces.
 - Set the signature in Inter (with Arial as a rendering fallback), in Vintage Cream.
 - Preserve the Midnight background and original aspect ratio of each supplied SVG.
 - Do not use the signature at sizes where it becomes difficult to read; use the symbol alone in compact placements.
