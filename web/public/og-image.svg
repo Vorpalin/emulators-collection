@@ -1,45 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
   <title id="title">Emulators Collection</title>
-  <desc id="description">Play the classics. Relive the experience.</desc>
-  <defs>
-    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#202438"/>
-      <stop offset="1" stop-color="#171A2B"/>
-    </linearGradient>
-    <radialGradient id="portalGlow">
-      <stop stop-color="#F0A44B" stop-opacity=".2"/>
-      <stop offset="1" stop-color="#F0A44B" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="pixelGrid" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M32 0H0V32" fill="none" stroke="#4D9B91" stroke-opacity=".1"/>
-    </pattern>
-  </defs>
-  <rect width="1200" height="630" fill="url(#background)"/>
-  <rect width="1200" height="630" fill="url(#pixelGrid)"/>
-  <circle cx="850" cy="300" r="360" fill="url(#portalGlow)"/>
-  <g transform="translate(735 105) scale(1.05)">
-    <rect width="256" height="256" rx="32" fill="#171A2B"/>
-    <g fill="#4D9B91"><rect x="38" y="58" width="9" height="9" rx="1"/><rect x="209" y="58" width="9" height="9" rx="1"/><rect x="30" y="91" width="6" height="6" rx="1"/><rect x="220" y="91" width="6" height="6" rx="1"/></g>
-    <g fill="#F0A44B"><rect x="49" y="39" width="7" height="7" rx="1"/><rect x="200" y="39" width="7" height="7" rx="1"/><rect x="39" y="178" width="7" height="7" rx="1"/><rect x="210" y="178" width="7" height="7" rx="1"/></g>
+  <desc id="description">Play the classics. Relive the experience. The CRT Pixel Portal symbol and Emulators Collection wordmark on a Midnight background.</desc>
+  <rect width="1200" height="630" fill="#171A2B"/>
+  <g fill="#4D9B91" opacity=".16">
+    <path d="M0 64h1200v1H0zM0 128h1200v1H0zM0 192h1200v1H0zM0 256h1200v1H0zM0 320h1200v1H0zM0 384h1200v1H0zM0 448h1200v1H0zM0 512h1200v1H0zM0 576h1200v1H0z"/>
+  </g>
+  <g transform="translate(810 150) scale(1.05)">
+    <g fill="#4D9B91">
+      <rect x="38" y="58" width="9" height="9"/><rect x="209" y="58" width="9" height="9"/>
+      <rect x="30" y="91" width="6" height="6"/><rect x="220" y="91" width="6" height="6"/>
+    </g>
+    <g fill="#F0A44B">
+      <rect x="49" y="39" width="7" height="7"/><rect x="200" y="39" width="7" height="7"/>
+      <rect x="39" y="178" width="7" height="7"/><rect x="210" y="178" width="7" height="7"/>
+    </g>
     <rect x="48" y="48" width="160" height="142" rx="25" fill="#E9E0CC"/>
     <rect x="57" y="57" width="142" height="124" rx="18" fill="#292D40"/>
     <rect x="66" y="66" width="124" height="106" rx="12" fill="#101525"/>
     <path d="M101 84H155L172 101V137L155 154H101L84 137V101Z" fill="#F0A44B"/>
     <rect x="104" y="104" width="48" height="48" rx="2" fill="#171A2B"/>
-    <rect x="76" y="82" width="7" height="7" fill="#4D9B91"/><rect x="173" y="82" width="7" height="7" fill="#4D9B91"/><rect x="76" y="149" width="6" height="6" fill="#F0A44B"/><rect x="174" y="149" width="6" height="6" fill="#F0A44B"/>
-    <path d="M111 190H145L151 201H105Z" fill="#E9E0CC"/><rect x="91" y="202" width="74" height="7" rx="3.5" fill="#E9E0CC"/>
+    <path d="M111 190H145L151 201H105Z" fill="#E9E0CC"/>
+    <rect x="91" y="202" width="74" height="7" rx="3.5" fill="#E9E0CC"/>
   </g>
-  <path d="M90 164H1110" stroke="#E9E0CC" stroke-opacity=".12"/>
-  <g font-family="Space Grotesk, Inter, Segoe UI, Arial, sans-serif" font-weight="700">
-    <text x="92" y="240" fill="#E9E0CC" font-size="68" letter-spacing="2">EMULATORS</text>
-    <text x="92" y="326" fill="#F0A44B" font-size="68" letter-spacing="2">COLLECTION</text>
-  </g>
-  <path d="M96 378H154" stroke="#F0A44B" stroke-width="4"/>
-  <text x="96" y="435" fill="#E9E0CC" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="30">Play the classics. Relive the experience.</text>
-  <text x="96" y="490" fill="#4D9B91" font-family="IBM Plex Mono, Consolas, monospace" font-size="17" letter-spacing="3">RETRO SYSTEMS · MODERN EXPERIENCE</text>
-  <g fill="#4D9B91">
-    <rect x="96" y="550" width="8" height="8"/>
-    <rect x="112" y="550" width="8" height="8"/>
-    <rect x="128" y="550" width="8" height="8"/>
-  </g>
+  <text x="90" y="236" fill="#E9E0CC" font-family="Arial,sans-serif" font-size="72" font-weight="700" letter-spacing="2">EMULATORS</text>
+  <text x="90" y="326" fill="#F0A44B" font-family="Arial,sans-serif" font-size="72" font-weight="700" letter-spacing="2">COLLECTION</text>
+  <rect x="94" y="380" width="58" height="4" rx="2" fill="#4D9B91"/>
+  <text x="94" y="438" fill="#E9E0CC" font-family="Arial,sans-serif" font-size="30">Play the classics. Relive the experience.</text>
+  <text x="94" y="494" fill="#4D9B91" font-family="monospace" font-size="18" letter-spacing="3">RETRO SYSTEMS · MODERN EXPERIENCE</text>
 </svg>
