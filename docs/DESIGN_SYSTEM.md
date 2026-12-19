@@ -50,6 +50,19 @@ Use the system sans-serif stack as a resilient fallback. Do not rely on a remote
 - Keep text and controls visually calm; decoration must never reduce legibility.
 - Use consistent rounded geometry. Pixel-inspired shapes belong primarily in brand artwork and small accents.
 
+## Shared component primitives
+
+The shared primitives are implemented in `src/index.css` and should be preferred over one-off styling for common product UI:
+
+- `.ec-card` and `.ec-panel`: shared card and panel surfaces.
+- `.ec-field`: text inputs and selects, with semantic focus and disabled states.
+- `.ec-file-drop`: file-selection surface.
+- `.ec-button-primary`: primary actions, using the theme-aware Amber token.
+- `.ec-icon-button`: compact secondary actions and icon-only controls.
+- `.ec-notice`: non-blocking status and update notices.
+
+The primitives use semantic `--ec-*` tokens. Their dark and light values are intentionally different: the light theme uses a darker Amber for readable text on the primary action. Do not hard-code the dark-theme foreground/background pair into reusable controls.
+
 ## Interaction states
 
 - Primary actions and selected navigation use Arcade Amber.
@@ -57,6 +70,7 @@ Use the system sans-serif stack as a resilient fallback. Do not rely on a remote
 - Every interactive element must have a clearly visible keyboard focus state using `--brand-focus`.
 - Hover must not be the only indication of interactivity or selection.
 - Disabled states must remain distinguishable without relying on color alone.
+- Preserve system-specific accents on emulator cards and player controls; shared primitives must not override those contextual colors.
 
 ## Light theme
 
