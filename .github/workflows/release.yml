@@ -51,8 +51,8 @@ jobs:
       - name: Build WebAssembly release modules
         run: |
           source ./emsdk-src/emsdk_env.sh
-          emcmake cmake -S . -B build-wasm -G Ninja \\
-            -DCMAKE_BUILD_TYPE=Release \\
+          emcmake cmake -S . -B build-wasm -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
             -DWARNINGS_AS_ERRORS=ON
           cmake --build build-wasm --parallel
           mkdir -p web/src/wasm
