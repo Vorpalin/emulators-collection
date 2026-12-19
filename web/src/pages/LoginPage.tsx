@@ -133,11 +133,11 @@ export default function LoginPage() {
       <form onSubmit={onSubmit} className="ec-panel w-full max-w-sm space-y-4 p-6 shadow-2xl">
         <div className="space-y-3">
           <img
-            src={`${import.meta.env.BASE_URL}brand/logo-horizontal.svg`}
+            src={`${import.meta.env.BASE_URL}brand/logo-horizontal-transparent.svg`}
             alt="Emulators Collection — Play the classics. Relive the experience."
             width="1000"
             height="260"
-            className="mx-auto h-auto w-full max-w-[320px] rounded-xl"
+            className="mx-auto h-auto w-full max-w-[320px]"
           />
           <h1 className="text-center text-sm font-semibold text-slate-300">{subtitle}</h1>
         </div>
