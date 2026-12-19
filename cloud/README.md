@@ -5,19 +5,18 @@ Cloudflare Worker API for PortalByte. The frontend remains local-first: ROM bina
 ## Stack
 
 - Hono on Cloudflare Workers
-- Better Auth with Cloudflare D1
+- Better Auth with Google OAuth and Cloudflare D1
 - D1 for account metadata, profiles, settings and library metadata
 - R2 for battery saves and save-state payloads
-- Resend for verification and password-reset email delivery
+- Cloudflare Pages for the frontend
 
 ## Prerequisites
 
 - Node.js 24
 - A Cloudflare account on the Workers Free plan
-- A Resend account on the Free plan
-- A verified sending domain for production email delivery
+- A Google Cloud OAuth 2.0 Web application client for PortalByte
 
-Resend Free currently includes 3,000 transactional emails/month and 100/day. The Resend sandbox sender is suitable only for testing to the account owner's verified address. To send verification and reset messages to arbitrary PortalByte users, configure a domain you control and verify its DNS records with Resend. Domain registration may have a separate cost if you do not already own one.
+The Google OAuth consent screen is configured for External users in Testing mode. Add each account that needs to sign in to the OAuth test-user list until the application is ready for publication. Only the standard OpenID Connect scopes `openid`, `email` and `profile` are used.
 
 ## Local development
 
@@ -33,7 +32,7 @@ Resend Free currently includes 3,000 transactional emails/month and 100/day. The
    cp .dev.vars.example .dev.vars
    ```
 
-3. Generate a secret and set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL=http://localhost:8787`, and `RESEND_API_KEY` in `.dev.vars`.
+3. Set a unique `BETTER_AUTH_SECRET` (at least 32 random bytes) and the Google OAuth client secret in `.dev.vars`. Keep the configured client ID and secret out of Git.
 
 4. Create local D1/R2 resources and apply migrations:
 
@@ -49,7 +48,7 @@ Resend Free currently includes 3,000 transactional emails/month and 100/day. The
    npm run dev
    ```
 
-The D1 migrations are ordered: Better Auth's tables first, then PortalByte-owned tables.
+The local OAuth client must allow `http://localhost:5173` as a JavaScript origin and `http://localhost:8787/api/auth/callback/google` as a redirect URI.
 
 ## Production setup
 
@@ -58,10 +57,13 @@ Create the D1 database and R2 bucket, update `database_id` in `wrangler.jsonc`, 
 ```sh
 npx wrangler secret put BETTER_AUTH_SECRET
 npx wrangler secret put BETTER_AUTH_URL
-npx wrangler secret put RESEND_API_KEY
+npx wrangler secret put GOOGLE_CLIENT_ID
+npx wrangler secret put GOOGLE_CLIENT_SECRET
 ```
 
-Set `APP_ORIGIN` to the exact production frontend origin and `RESEND_FROM` to an address on the domain verified with Resend. Apply migrations and deploy:
+Set `APP_ORIGIN` to the exact production frontend origin. Set `BETTER_AUTH_URL` to the deployed Worker origin (for example, its assigned `workers.dev` URL). Add the exact production callback `<worker-origin>/api/auth/callback/google` and the frontend origin to the Google OAuth client before enabling production sign-in.
+
+Apply migrations and deploy:
 
 ```sh
 npm run db:migrate:remote
@@ -73,7 +75,7 @@ Do not commit `.dev.vars`, API keys, auth secrets, real account data or Cloudfla
 ## API surface
 
 - `GET /api/health`: liveness endpoint.
-- `/api/auth/*`: Better Auth registration, email verification, login, logout and password-reset endpoints.
+- `/api/auth/*`: Better Auth Google OAuth sign-in, callback and session endpoints.
 - `GET /api/account/me`: authenticated account/profile.
 - `GET|PUT /api/account/settings`: authenticated settings.
 - `GET|POST /api/account/games`: authenticated game metadata.
@@ -89,4 +91,4 @@ Keep the account on Workers Free and do not enable paid overages. Workers Free a
 
 ## Current implementation status
 
-This is the initial backend foundation. Before production use, finish and test the complete frontend integration, account profile editing, synchronization conflict handling, API rate limiting, email templates, origin/CSRF checks, and end-to-end flows. The migration must not be merged until the full acceptance checklist in `docs/CLOUDFLARE_MIGRATION.md` passes.
+This is the initial backend foundation. The frontend Google sign-in integration, full account synchronization, automated tests and end-to-end flows still need to be completed. The migration must not be merged until the full acceptance checklist in `docs/CLOUDFLARE_MIGRATION.md` passes.
