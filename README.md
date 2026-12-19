@@ -399,8 +399,6 @@ emulators-collection/
 ├── web/
 │   ├── public/
 │   ├── src/                  # see Frontend
-│   └── supabase/
-│       └── schema.sql
 │
 ├── CMakeLists.txt
 ├── Dockerfile
