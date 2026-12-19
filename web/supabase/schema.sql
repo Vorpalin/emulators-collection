@@ -1,4 +1,4 @@
--- Supabase schema for Emulators Collection.
+-- Supabase schema for PortalByte.
 -- ROM binaries are stored locally in each browser's IndexedDB database.
 -- Supabase stores only account data, game metadata and user settings.
 
