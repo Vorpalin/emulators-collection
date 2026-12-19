@@ -1,0 +1,23 @@
+{
+  "name": "portalbyte-cloud",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "db:migrate:local": "wrangler d1 migrations apply portalbyte-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply portalbyte-db --remote"
+  },
+  "dependencies": {
+    "better-auth": "1.7.31",
+    "better-auth-cloudflare": "0.4.1",
+    "hono": "4.11.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20261219.0",
+    "typescript": "5.9.3",
+    "wrangler": "4.56.0"
+  }
+}
