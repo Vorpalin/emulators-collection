@@ -30,7 +30,7 @@ export default function DisplayPanel({
     <section
       aria-label={t('displaySettings')}
       className={
-        'grid grid-cols-2 gap-x-3 gap-y-2 p-3 text-sm sm:grid-cols-3 sm:p-4 lg:grid-cols-4 ' +
+        'ec-player-panel grid grid-cols-2 gap-x-3 gap-y-2 p-3 text-sm sm:grid-cols-3 sm:p-4 lg:grid-cols-4 ' +
         (isTouch
           ? 'absolute inset-x-0 bottom-0 z-40 max-h-full overflow-y-auto overscroll-contain border-t border-slate-700 bg-slate-950/85 shadow-2xl backdrop-blur-md'
           : 'border-t border-slate-800 bg-slate-950')
@@ -44,7 +44,7 @@ export default function DisplayPanel({
           type="button"
           onClick={onClose}
           aria-label={t('dismiss')}
-          className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          className="ec-icon-button shrink-0"
         >
           <span aria-hidden="true">×</span>
         </button>
@@ -53,6 +53,7 @@ export default function DisplayPanel({
       <label className="flex min-h-8 items-center gap-2">
         <input
           type="checkbox"
+          className="accent-[var(--ec-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-focus)]"
           aria-label={t('scanlines')}
           checked={display.scanlines}
           onChange={(event) =>
@@ -64,6 +65,7 @@ export default function DisplayPanel({
       <label className="flex min-h-8 items-center gap-2">
         <input
           type="checkbox"
+          className="accent-[var(--ec-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-focus)]"
           aria-label={t('crtCurvature')}
           checked={display.curvature}
           onChange={(event) =>
@@ -75,6 +77,7 @@ export default function DisplayPanel({
       <label className="flex min-h-8 items-center gap-2">
         <input
           type="checkbox"
+          className="accent-[var(--ec-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-focus)]"
           aria-label={t('softBlur')}
           checked={display.blur}
           onChange={(event) =>
@@ -86,6 +89,7 @@ export default function DisplayPanel({
       <label className="flex min-h-8 items-center gap-2">
         <input
           type="checkbox"
+          className="accent-[var(--ec-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-focus)]"
           aria-label={t('integerScaling')}
           checked={display.integerScale}
           onChange={(event) =>
@@ -97,6 +101,7 @@ export default function DisplayPanel({
       <label className="flex min-h-8 items-center gap-2">
         <input
           type="checkbox"
+          className="accent-[var(--ec-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-focus)]"
           aria-label={t('screenGlow')}
           checked={display.glow}
           onChange={(event) =>
@@ -110,7 +115,7 @@ export default function DisplayPanel({
         <label className="flex flex-col gap-1">
           {t('aspectRatio')}
           <select
-            className="w-full rounded bg-slate-800 p-1.5"
+            className="ec-field min-h-9 px-2 py-1.5"
             value={display.ratio}
             onChange={(event) =>
               setDisplay((current) => ({ ...current, ratio: event.target.value }))
@@ -163,7 +168,7 @@ export default function DisplayPanel({
 
       <button
         type="button"
-        className="self-end rounded border border-slate-700 px-3 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        className="ec-player-control self-end px-3 py-1.5"
         onClick={() => setDisplay(DEFAULT_DISPLAY)}
       >
         {t('resetDisplay')}
