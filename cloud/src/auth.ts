@@ -6,7 +6,11 @@ import type { Env } from "./env";
 export function createAuth(env: Env) {
   return betterAuth(
     withCloudflare(
-      { d1Native: env.DB },
+      {
+          d1Native: env.DB,
+          autoDetectIpAddress: false,
+          geolocationTracking: false,
+      },
       {
         appName: "PortalByte",
         baseURL: env.BETTER_AUTH_URL,
