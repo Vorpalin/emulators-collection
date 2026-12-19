@@ -139,3 +139,10 @@ Each emulator may use a restrained system-specific accent for hardware identity,
 - The approved mascot is the Digital Spirit defined in [Brand Guidelines v1](./BRAND.md#approved-character-direction--digital-spirit). Its master SVG is `public/brand/mascot/mascot-master.svg`.
 - Preserve its monobloc rounded body, balanced pixel-stepped silhouette, minimal face, Cream base, and restrained Amber/Teal accents in every variant.
 - Use the compact `companion` variant in the empty-library state and keep it visible on narrow screens.
+
+
+## Controls page integration
+
+The Controls page uses the shared panel, notice, secondary-action, and player-control primitives for its settings surface. Pixel Teal remains a supporting accent for the personal-setup heading and decorative details; Arcade Amber remains the active selection and primary interaction colour. Keyboard binding keycaps retain their compact monospace treatment and expose their active state through \`aria-pressed\`. The light-theme heading uses warm neutral surfaces rather than the previous violet/cyan gradient.
+
+The player keeps its console-specific screen and controller colours. Shared error notices, start actions, save-dialog cancellation, and destructive save-slot actions use the common brand primitives; success feedback remains semantically green.
