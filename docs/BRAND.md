@@ -73,7 +73,10 @@ The symbol should remain legible at small sizes. Preserve its geometry and do no
 | Monochrome symbol | `web/public/brand/symbol-monochrome.svg` | Restricted one-colour reproduction with a Midnight tile. |
 | Transparent monochrome symbol | `web/public/brand/symbol-monochrome-transparent.svg` | One-colour reproduction on dark surfaces. |
 | Favicon | `web/public/icons/favicon.svg` | Browser and application icon. |
-| Apple touch icon | `web/public/icons/apple-touch-icon.svg` | iOS home-screen icon. |
+| Apple touch icon source | `web/public/icons/apple-touch-icon.svg` | Editable vector source for the iOS home-screen mark. |
+| Apple touch icon export | `web/public/icons/apple-touch-icon.png` | 180 × 180 PNG for iOS/Safari compatibility. |
+| Social preview source | `web/public/og-image.svg` | Editable vector source for the social preview. |
+| Social preview export | `web/public/og-image.png` | 1200 × 630 PNG for Open Graph and Twitter cards. |
 
 The original `logo-horizontal.svg`, `logo-stacked.svg`, `symbol.svg`, and `symbol-monochrome.svg` retain their Midnight background tiles. Dedicated transparent variants are supplied separately; use the cream wordmark on dark surfaces and `logo-horizontal-light.svg` on pale surfaces. Transparent means the canvas has no background rectangle: the mark itself retains its approved colours and geometry.
 
