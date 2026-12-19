@@ -72,6 +72,22 @@ The primitives use semantic `--ec-*` tokens. Their dark and light values are int
 - Disabled states must remain distinguishable without relying on color alone.
 - Preserve system-specific accents on emulator cards and player controls; shared primitives must not override those contextual colors.
 
+## Emulator player primitives
+
+The emulator player uses a dedicated set of shared controls in `src/index.css`:
+
+- `.ec-player-control`: toolbar actions, save-state actions, and compact settings controls. Use `aria-pressed` for persistent toggles so the active state is visible and accessible.
+- `.ec-player-select`: compact save-slot selection.
+- `.ec-player-summary`: the mobile save-state disclosure trigger.
+- `.ec-player-dialog`: save-slot dialogs and their backdrop.
+- `.ec-player-panel` and `.ec-player-well`: shared surfaces for display settings and the optional desktop controller.
+- `.ec-player-range`: volume range control.
+- `.ec-touch-button`: tactile surface and pressed feedback for touch controls.
+
+Keep the emulated screen itself black and preserve console-specific device frames and palettes. Touch controls retain their hardware-inspired shapes and Amber pressed state; desktop controller feedback may retain its distinct active-state color. Do not apply generic card styling to the emulated display canvas.
+
+The immersive landscape-phone layout must remain viewport-bound: player controls and display settings must not introduce page scrolling or cover the game controls. All new transitions must respect `prefers-reduced-motion`.
+
 ## Light theme
 
 The light theme must preserve the same hierarchy: warm amber for primary emphasis, dark Midnight text, pale neutral surfaces, and teal only for secondary accents. Never use Vintage Cream as body text on a white surface.
