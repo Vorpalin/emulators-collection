@@ -59,27 +59,25 @@ try {
 
   assert.deepEqual(pageErrors, [], 'application should not throw uncaught browser errors');
 
-  // Shared brand primitives must keep their semantic colors in both themes.
-  const themePage = await browser.newPage();
-  const themeStylesheets = await page
-    .locator('link[rel="stylesheet"]')
-    .evaluateAll((links) => links.map((link) => link.href));
-  await themePage.setContent(`
-    <!doctype html>
-    <html data-theme="dark"><head>
-      ${themeStylesheets.map((href) => `<link rel="stylesheet" href="${href}">`).join('')}
-    </head><body><button class="ec-button-primary">Theme test</button></body></html>
-  `);
-  const primitiveColors = await themePage.evaluate(() => {
-    const button = document.querySelector('button');
+  // Check semantic colors against the real production stylesheet loaded by the app.
+  // A detached setContent document does not reliably inherit Vite's production CSS.
+  const primitiveColors = await page.evaluate(() => {
+    const button = document.createElement('button');
+    button.className = 'ec-button-primary';
+    button.textContent = 'Theme test';
+    document.body.append(button);
+
+    document.documentElement.dataset.theme = 'dark';
     const dark = getComputedStyle(button).backgroundColor;
     document.documentElement.dataset.theme = 'light';
     const light = getComputedStyle(button).backgroundColor;
+
+    button.remove();
+    document.documentElement.dataset.theme = 'dark';
     return { dark, light };
   });
   assert.equal(primitiveColors.dark, 'rgb(240, 164, 75)', 'dark theme uses Arcade Amber');
   assert.equal(primitiveColors.light, 'rgb(154, 90, 19)', 'light theme uses accessible dark Amber');
-  await themePage.close();
 
   // Render every expression at the smallest intended icon size and verify
   // that the production SVG assets load without clipping or broken requests.
