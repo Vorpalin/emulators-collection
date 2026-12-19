@@ -76,11 +76,13 @@ Each emulator may use a restrained system-specific accent for hardware identity,
 
 ## Logo usage
 
-- Use `public/brand/logo-horizontal.svg` for wide brand placements.
-- Use `public/brand/logo-stacked.svg` for square promotional placements.
-- Use `public/brand/symbol.svg` for compact application placements.
+- Use `public/brand/logo-horizontal.svg` as the primary desktop application lockup and for wide brand placements.
+- Use the compact `public/icons/favicon.svg` mark in the narrow application header; it replaces, rather than sits beside, the full wordmark at small widths.
+- Use `public/brand/logo-stacked.svg` for square promotional or presentation placements, not as a permanent decoration inside the game library.
+- Use `public/brand/symbol.svg` when the product context already identifies the application and a larger symbol is appropriate.
 - Use the monochrome symbol only when color reproduction is constrained.
-- Do not stretch, rotate, add effects to, or recolor the supplied marks.
+- The authentication screen uses the horizontal lockup above its form; keep the form title and status copy as live text.
+- The supplied lockups include their own Midnight background. Keep them on matching dark surfaces and do not stretch, rotate, add effects to, or recolor the supplied marks.
 - Keep the mascot as a separate character for first-run onboarding, the empty-library state, and occasional reactions; it is not a replacement for the CRT logo.
 - The approved mascot is the Digital Spirit defined in [Brand Guidelines v1](./BRAND.md#approved-character-direction--digital-spirit). Its master SVG is `public/brand/mascot/mascot-master.svg`.
 - Preserve its monobloc rounded body, balanced pixel-stepped silhouette, minimal face, Cream base, and restrained Amber/Teal accents in every variant.
