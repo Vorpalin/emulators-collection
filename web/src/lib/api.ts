@@ -3,13 +3,14 @@
  * Better Auth cookies are deliberately sent with every request.
  */
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
   const response = await fetch(`/api/${path.replace(/^\/+/, '')}`, {
     ...init,
     credentials: 'include',
-    headers: {
-      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      ...init.headers,
-    },
+    headers,
   });
 
   if (!response.ok) {
