@@ -1,8 +1,8 @@
 <div align="center">
-  <img src="web/public/brand/logo-horizontal-light.svg" alt="Emulators Collection — Play the classics. Relive the experience." width="760" />
+  <img src="web/public/brand/logo-horizontal-light.svg" alt="PortalByte — Play the classics. Relive the experience." width="760" />
   <p><strong>A modern browser-based home for classic gaming systems.</strong></p>
   <p>
-    <a href="https://vorpalin.github.io/emulators-collection/"><strong>▶ Play in your browser</strong></a>
+    <a href="https://portalbyte.pages.dev/"><strong>▶ Play in your browser</strong></a>
     ·
     <a href="#-supported-systems">Supported systems</a>
     ·
@@ -23,7 +23,7 @@
   <img src="https://img.shields.io/badge/Vite-frontend-646CFF.svg" alt="Vite" />
 </p>
 
-**Emulators Collection** is a modular collection of classic computer and video game system emulators written in **C++20** and compiled to **WebAssembly**.
+**PortalByte** is a modular collection of classic computer and video game system emulators written in **C++20** and compiled to **WebAssembly**.
 
 Each emulator core is independent from the browser and exposes a shared interface. A **React + TypeScript + Vite** application brings those systems to the browser with video and audio output, keyboard/gamepad/touch input, a personal game library and save management.
 
@@ -31,7 +31,7 @@ The goal is simple: combine the character of classic hardware with the convenien
 
 ## 🌐 Play in the browser
 
-**[▶ Launch Emulators Collection](https://vorpalin.github.io/emulators-collection/)**
+**[▶ Launch PortalByte](https://portalbyte.pages.dev/)**
 
 No native emulator installation is required. Emulation runs locally in the browser through WebAssembly.
 
@@ -41,7 +41,7 @@ No native emulator installation is required. Emulation runs locally in the brows
 ### Game library
 
 <p align="center">
-  <img src="docs/brand/screenshots/library-home.png" alt="Emulators Collection game library with the CRT Pixel Portal identity and Digital Spirit mascot" width="100%" />
+  <img src="docs/brand/screenshots/library-home.png" alt="PortalByte game library with the CRT Pixel Portal identity and Digital Spirit mascot" width="100%" />
 </p>
 
 ### Playing a Game Boy game
@@ -848,4 +848,4 @@ See [`LICENSE`](LICENSE) for the complete license text.
 **Alexis Mialon**
 
 - GitHub: [@Vorpalin](https://github.com/Vorpalin)
-- Project: [Emulators Collection](https://github.com/Vorpalin/emulators-collection)
+- Project: [PortalByte](https://github.com/Vorpalin/emulators-collection)
