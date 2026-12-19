@@ -1111,3 +1111,25 @@ html[data-theme='light'] {
     transition: none;
   }
 }
+
+
+/* Tactile controls retain their hardware-inspired silhouette and pressed feedback. */
+.ec-touch-button {
+  border: 1px solid rgba(233, 224, 204, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 0 rgba(0, 0, 0, 0.35);
+  transition: background-color 100ms ease, color 100ms ease, transform 100ms ease;
+}
+.ec-touch-button:active,
+.ec-touch-button[aria-pressed='true'] {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.ec-touch-button:focus-visible {
+  outline: 2px solid var(--brand-focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ec-touch-button {
+    transition: none;
+  }
+}
