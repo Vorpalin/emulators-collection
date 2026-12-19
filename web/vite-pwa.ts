@@ -22,7 +22,12 @@ export function pwaPlugin() {
       categories: ['games', 'entertainment'],
       icons: [
         { src: 'icons/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-        { src: 'icons/apple-touch-icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
+        {
+          src: 'icons/apple-touch-icon.svg',
+          sizes: 'any',
+          type: 'image/svg+xml',
+          purpose: 'any maskable',
+        },
       ],
     },
 

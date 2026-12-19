@@ -918,9 +918,7 @@ export default function PlayerPage() {
           </div>
 
           <details className="relative sm:hidden">
-            <summary className="ec-player-summary">
-              {t('saveStates')}
-            </summary>
+            <summary className="ec-player-summary">{t('saveStates')}</summary>
             <div className="ec-panel absolute bottom-full right-0 z-50 mb-2 flex min-w-48 flex-col gap-2 p-3">
               <label className="space-y-1 text-xs text-slate-300">
                 <span>{t('saveStateSlot')}</span>

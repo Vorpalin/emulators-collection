@@ -61,9 +61,9 @@ try {
 
   // Shared brand primitives must keep their semantic colors in both themes.
   const themePage = await browser.newPage();
-  const themeStylesheets = await page.locator('link[rel="stylesheet"]').evaluateAll((links) =>
-    links.map((link) => link.href),
-  );
+  const themeStylesheets = await page
+    .locator('link[rel="stylesheet"]')
+    .evaluateAll((links) => links.map((link) => link.href));
   await themePage.setContent(`
     <!doctype html>
     <html data-theme="dark"><head>
@@ -86,9 +86,9 @@ try {
   const mascotPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const mascotErrors = [];
   mascotPage.on('pageerror', (error) => mascotErrors.push(error.message));
-  const stylesheets = await page.locator('link[rel="stylesheet"]').evaluateAll((links) =>
-    links.map((link) => link.href),
-  );
+  const stylesheets = await page
+    .locator('link[rel="stylesheet"]')
+    .evaluateAll((links) => links.map((link) => link.href));
   const expressionFiles = [
     ['happy', 'mascot-master.svg'],
     ['curious', 'expressions/mascot-curious.svg'],
@@ -146,13 +146,16 @@ try {
     })),
   );
   for (const [index, size] of expressionSizes.entries()) {
-    assert.ok(size.loaded, `${expressionFiles[index][0]} SVG should load at its native 256px canvas`);
+    assert.ok(
+      size.loaded,
+      `${expressionFiles[index][0]} SVG should load at its native 256px canvas`,
+    );
     assert.equal(size.width, 32, 'expression should render at 32 CSS pixels wide');
     assert.equal(size.height, 32, 'expression should render at 32 CSS pixels high');
   }
-  const poseTransforms = await mascotPage.locator('[data-pose] img').evaluateAll((images) =>
-    images.map((image) => getComputedStyle(image).transform),
-  );
+  const poseTransforms = await mascotPage
+    .locator('[data-pose] img')
+    .evaluateAll((images) => images.map((image) => getComputedStyle(image).transform));
   assert.equal(poseTransforms.length, 4, 'all four pose variants are rendered');
   assert.equal(poseTransforms[0], 'none', 'neutral pose keeps the master artwork unchanged');
   for (const transform of poseTransforms.slice(1)) {

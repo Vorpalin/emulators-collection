@@ -80,16 +80,10 @@ export default function AddGameForm({ onSubmit, onCancel }: Props) {
     }
   };
 
-  const input =
-    'ec-field';
+  const input = 'ec-field';
 
   return (
-    <form
-      id="add-game-form"
-      onSubmit={submit}
-      aria-busy={busy}
-      className="ec-panel space-y-4 p-5"
-    >
+    <form id="add-game-form" onSubmit={submit} aria-busy={busy} className="ec-panel space-y-4 p-5">
       <div className="flex items-center justify-between">
         <h2 className="font-bold text-slate-200 text-sm">{t('addGameTitle')}</h2>
         <button

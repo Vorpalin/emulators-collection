@@ -193,9 +193,7 @@ export default function LibraryPage() {
                 type="submit"
                 disabled={dialogAction.kind === 'delete' && deletingGameId !== null}
                 className={`rounded-lg px-4 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
-                  dialogAction.kind === 'delete'
-                    ? 'ec-button-danger'
-                  : 'ec-button-primary'
+                  dialogAction.kind === 'delete' ? 'ec-button-danger' : 'ec-button-primary'
                 }`}
               >
                 {dialogAction.kind === 'delete'

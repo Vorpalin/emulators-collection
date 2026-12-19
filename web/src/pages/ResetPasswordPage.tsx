@@ -108,10 +108,7 @@ export default function ResetPasswordPage() {
       <div className="fixed right-4 top-4 z-10">
         <LanguageSwitcher />
       </div>
-      <form
-        onSubmit={onSubmit}
-        className="ec-panel w-full max-w-sm space-y-4 p-6 shadow-2xl"
-      >
+      <form onSubmit={onSubmit} className="ec-panel w-full max-w-sm space-y-4 p-6 shadow-2xl">
         <div className="space-y-3">
           <img
             src={`${import.meta.env.BASE_URL}brand/logo-horizontal.svg`}
@@ -186,11 +183,7 @@ export default function ResetPasswordPage() {
               </p>
             )}
 
-            <button
-              type="submit"
-              disabled={busy}
-              className="ec-button-primary w-full"
-            >
+            <button type="submit" disabled={busy} className="ec-button-primary w-full">
               {busy ? '…' : t('updatePassword')}
             </button>
           </>

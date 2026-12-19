@@ -102,8 +102,7 @@ export default function LoginPage() {
     }
   };
 
-  const input =
-    'ec-field';
+  const input = 'ec-field';
 
   const subtitle =
     mode === 'signin' ? t('signIn') : mode === 'signup' ? t('createAccount') : t('resetPassword');
@@ -124,19 +123,14 @@ export default function LoginPage() {
         <RetroGhostMascot
           variant="companion"
           animated={false}
-          expression={
-            mode === 'forgot' ? 'focused' : mode === 'signup' ? 'happy' : 'curious'
-          }
+          expression={mode === 'forgot' ? 'focused' : mode === 'signup' ? 'happy' : 'curious'}
           pose="exploring"
         />
       </div>
       <div className="fixed right-4 top-4 z-10">
         <LanguageSwitcher />
       </div>
-      <form
-        onSubmit={onSubmit}
-        className="ec-panel w-full max-w-sm space-y-4 p-6 shadow-2xl"
-      >
+      <form onSubmit={onSubmit} className="ec-panel w-full max-w-sm space-y-4 p-6 shadow-2xl">
         <div className="space-y-3">
           <img
             src={`${import.meta.env.BASE_URL}brand/logo-horizontal.svg`}

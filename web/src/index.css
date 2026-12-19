@@ -877,7 +877,6 @@ html[data-theme='light'] .arcade-brand-mascot {
   }
 }
 
-
 /* Shared product primitives — Midnight & Amber, with explicit light-theme tokens. */
 :root {
   --ec-surface: #202438;
@@ -926,7 +925,9 @@ html[data-theme='light'] {
   padding: 0.6rem 0.8rem;
   font: inherit;
   font-size: 0.875rem;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 .ec-field::placeholder {
   color: var(--ec-muted);
@@ -946,7 +947,9 @@ html[data-theme='light'] {
   border: 1px dashed var(--ec-border);
   border-radius: 0.75rem;
   background: var(--ec-field);
-  transition: border-color 160ms ease, background-color 160ms ease;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
 }
 .ec-file-drop:hover {
   border-color: var(--ec-primary);
@@ -964,7 +967,10 @@ html[data-theme='light'] {
   padding: 0.6rem 1rem;
   font-size: 0.875rem;
   font-weight: 700;
-  transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
 }
 .ec-button-primary:hover:not(:disabled) {
   background: var(--ec-primary-hover);
@@ -985,7 +991,10 @@ html[data-theme='light'] {
   border: 1px solid transparent;
   border-radius: 0.65rem;
   color: var(--ec-muted);
-  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease;
 }
 .ec-icon-button:hover:not(:disabled) {
   border-color: var(--ec-border);
@@ -1014,7 +1023,6 @@ html[data-theme='light'] {
   }
 }
 
-
 /* Emulator player controls: a consistent shell around system-specific hardware UI. */
 .ec-player-control {
   display: inline-flex;
@@ -1030,7 +1038,10 @@ html[data-theme='light'] {
   padding: 0.5rem;
   font-size: 0.75rem;
   font-weight: 600;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
 }
 .ec-player-control:hover:not(:disabled) {
   border-color: rgba(240, 164, 75, 0.55);
@@ -1112,12 +1123,16 @@ html[data-theme='light'] {
   }
 }
 
-
 /* Tactile controls retain their hardware-inspired silhouette and pressed feedback. */
 .ec-touch-button {
   border: 1px solid rgba(233, 224, 204, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 0 rgba(0, 0, 0, 0.35);
-  transition: background-color 100ms ease, color 100ms ease, transform 100ms ease;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 3px 0 rgba(0, 0, 0, 0.35);
+  transition:
+    background-color 100ms ease,
+    color 100ms ease,
+    transform 100ms ease;
 }
 .ec-touch-button:active,
 .ec-touch-button[aria-pressed='true'] {
@@ -1133,7 +1148,6 @@ html[data-theme='light'] {
     transition: none;
   }
 }
-
 
 /* Library surfaces and feedback states — shared Midnight & Amber language. */
 .ec-library-dialog {
@@ -1153,7 +1167,9 @@ html[data-theme='light'] {
   border: 1px solid var(--ec-border);
   background: var(--ec-surface-raised);
   color: var(--ec-copy);
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
 }
 .ec-button-secondary:hover:not(:disabled) {
   border-color: var(--ec-primary);
@@ -1210,12 +1226,19 @@ html[data-theme='light'] {
 }
 .ec-library-skeleton {
   border: 1px solid var(--ec-border);
-  background: linear-gradient(110deg, var(--ec-surface) 8%, var(--ec-surface-raised) 18%, var(--ec-surface) 33%);
+  background: linear-gradient(
+    110deg,
+    var(--ec-surface) 8%,
+    var(--ec-surface-raised) 18%,
+    var(--ec-surface) 33%
+  );
   background-size: 200% 100%;
   animation: ec-library-shimmer 1.6s linear infinite;
 }
 @keyframes ec-library-shimmer {
-  to { background-position-x: -200%; }
+  to {
+    background-position-x: -200%;
+  }
 }
 html[data-theme='light'] .ec-notice--error {
   color: #9f1239;
