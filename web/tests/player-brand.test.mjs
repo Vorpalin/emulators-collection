@@ -37,7 +37,11 @@ test('display settings and controller surfaces use semantic player styles', asyn
 
   assert.match(display, /ec-player-panel/, 'display settings use the shared panel surface');
   assert.match(display, /ec-field/, 'display selectors use shared fields');
-  assert.match(display, /absolute inset-x-2 top-2 z-50 mx-auto max-h-\[80%\] max-w-md/, 'touch display panel stays centered and clear of side controls');
+  assert.match(
+    display,
+    /absolute inset-x-2 top-2 z-50 mx-auto max-h-\[80%\] max-w-md/,
+    'touch display panel stays centered and clear of side controls',
+  );
   assert.equal((display.match(/accent-\[var\(--ec-primary\)\]/g) ?? []).length, 5);
   assert.match(controller, /ec-player-well/, 'desktop controller uses the shared inset surface');
   assert.match(touch, /ec-touch-button/, 'touch controls use the tactile button primitive');
