@@ -121,3 +121,4 @@ coverage/
 cloud/.dev.vars
 cloud/.dev.vars.*
 !cloud/.dev.vars.example
+.wrangler
