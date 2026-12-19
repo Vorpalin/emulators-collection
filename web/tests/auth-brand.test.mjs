@@ -38,3 +38,14 @@ test('password reset screen shares the authentication branding and contextual ma
   assert.match(page, /ec-notice--error/);
   assert.doesNotMatch(page, /from-cyan-|from-purple-|<Cpu/);
 });
+
+
+test('desktop and mobile theme selectors share the same semantic field primitive', async () => {
+  const layout = await source('src/components/Layout.tsx');
+  const themeSelectors = [...layout.matchAll(/<select[\\s\\S]*?id="(?:mobile-)?theme-preference"[\\s\\S]*?className="([^"]+)"/g)];
+
+  assert.equal(themeSelectors.length, 2);
+  for (const [, className] of themeSelectors) {
+    assert.match(className, /ec-field/);
+  }
+});
