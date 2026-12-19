@@ -87,7 +87,7 @@ export default function LibraryPage() {
     systemId === 'all' ? games.length : games.filter((game) => game.system === systemId).length;
 
   const pill = (active: boolean) =>
-    `inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
+    `ec-filter-chip inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
       active
         ? 'border-amber-300 bg-amber-400 text-slate-950 shadow-md shadow-amber-950/30'
         : 'border-slate-600 bg-slate-800 text-slate-100 hover:border-slate-400 hover:bg-slate-700'
@@ -123,7 +123,7 @@ export default function LibraryPage() {
             onClick={() => setAdding((value) => !value)}
             aria-expanded={adding}
             aria-controls="add-game-form"
-            className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/15 transition motion-safe:hover:-translate-y-0.5 hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
+            className="ec-button-primary min-h-12 shrink-0 px-5 py-3 shadow-lg shadow-amber-500/15 motion-safe:hover:-translate-y-0.5"
           >
             <Plus className="h-4 w-4" /> {adding ? t('closeUpload') : t('addGame')}
           </button>
@@ -139,7 +139,7 @@ export default function LibraryPage() {
           event.preventDefault();
           closeDialog();
         }}
-        className="w-[min(100%-2rem,28rem)] rounded-2xl border border-slate-700 bg-slate-900 p-6 text-slate-100 shadow-2xl backdrop:bg-slate-950/70"
+        className="ec-library-dialog w-[min(100%-2rem,28rem)] rounded-2xl p-6 shadow-2xl backdrop:bg-slate-950/70"
       >
         {dialogAction && (
           <form onSubmit={submitDialogAction} className="space-y-5">
@@ -162,7 +162,7 @@ export default function LibraryPage() {
                     onChange={(event) => setRenameTitle(event.target.value)}
                     required
                     maxLength={120}
-                    className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                    className="ec-field mt-2"
                   />
                 </>
               ) : (
@@ -175,7 +175,7 @@ export default function LibraryPage() {
               <button
                 type="button"
                 onClick={closeDialog}
-                className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                className="ec-button-secondary rounded-lg px-4 py-2 text-sm"
               >
                 {t('cancel')}
               </button>
@@ -184,8 +184,8 @@ export default function LibraryPage() {
                 disabled={dialogAction.kind === 'delete' && deletingGameId !== null}
                 className={`rounded-lg px-4 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                   dialogAction.kind === 'delete'
-                    ? 'bg-rose-500 text-white hover:bg-rose-400'
-                    : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                    ? 'ec-button-danger'
+                    : 'ec-button-primary'
                 }`}
               >
                 {dialogAction.kind === 'delete'
@@ -200,7 +200,7 @@ export default function LibraryPage() {
       {(error || actionError) && (
         <div
           role="alert"
-          className="flex items-center gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+          className="ec-notice ec-notice--error flex items-center gap-3 px-4 py-3 text-sm"
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{actionError ?? error}</span>
@@ -217,7 +217,7 @@ export default function LibraryPage() {
         </div>
       )}
 
-      <section className="space-y-4">
+      <section className="ec-library-section space-y-4">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-white">{t('browseGames')}</h2>
@@ -239,26 +239,26 @@ export default function LibraryPage() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 aria-label={t('searchGames')}
-                className="w-full rounded-xl border border-slate-800 bg-slate-900 py-2.5 pl-10 pr-10 text-sm text-slate-100 outline-none transition placeholder:text-slate-400 focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/10"
+                className="ec-field py-2.5 pl-10 pr-10"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery('')}
                   aria-label={t('clearSearch')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  className="ec-icon-button absolute right-1 top-1/2 -translate-y-1/2"
                 >
                   <X className="h-4 w-4" />
                 </button>
               )}
             </div>
-            <label className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-3 text-sm text-slate-400">
+            <label className="ec-library-sort flex items-center gap-2 rounded-xl px-3 text-sm">
               <SlidersHorizontal className="h-4 w-4" />
               <span className="sr-only">{t('sortGames')}</span>
               <select
                 value={sort}
                 onChange={(event) => setSort(event.target.value as LibrarySortMode)}
-                className="bg-slate-900 py-2.5 text-slate-100 outline-none"
+                className="ec-player-select max-w-none border-0 bg-transparent py-2.5"
               >
                 <option className="bg-slate-900 text-slate-100" value="recent">
                   {t('recentlyAdded')}
@@ -278,7 +278,7 @@ export default function LibraryPage() {
         </div>
 
         <div
-          className="rounded-2xl border border-slate-700 bg-slate-900/80 p-3 sm:p-4"
+          className="ec-library-filters rounded-2xl p-3 sm:p-4"
           role="group"
           aria-label={t('filterBySystem')}
         >
@@ -335,16 +335,16 @@ export default function LibraryPage() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <div role="status" aria-label={t('loadingCollection')} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {Array.from({ length: 8 }, (_, index) => (
               <div
                 key={index}
-                className="h-56 motion-safe:animate-pulse rounded-2xl border border-slate-800 bg-slate-900/70"
+                className="ec-library-skeleton h-56 rounded-2xl" aria-hidden="true"
               />
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/30 px-6 py-12 text-center sm:py-16">
+          <div className="ec-library-empty rounded-2xl border-dashed px-6 py-12 text-center sm:py-16">
             {games.length === 0 ? (
               <div className="mx-auto mb-5 flex justify-center">
                 <RetroGhostMascot
@@ -355,7 +355,7 @@ export default function LibraryPage() {
                 />
               </div>
             ) : (
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-slate-400">
+              <div className="ec-library-empty-icon mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl">
                 <Search className="h-6 w-6" />
               </div>
             )}
@@ -371,7 +371,7 @@ export default function LibraryPage() {
               <button
                 type="button"
                 onClick={() => setAdding(true)}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+                className="ec-button-primary mx-auto mt-5 px-4 py-2.5 text-sm"
               >
                 <Plus className="h-4 w-4" /> {t('addFirstGame')}
               </button>
@@ -383,7 +383,7 @@ export default function LibraryPage() {
                   setQuery('');
                   setFilter('all');
                 }}
-                className="mt-4 block mx-auto text-sm text-amber-300 hover:text-amber-200"
+                className="ec-library-reset mx-auto mt-4 block text-sm"
               >
                 {t('resetFilters')}
               </button>
