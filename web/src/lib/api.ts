@@ -17,7 +17,9 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     const payload = (await response.json().catch(() => null)) as
       | { error?: string; message?: string }
       | null;
-    throw new Error(payload?.error ?? payload?.message ?? `API request failed (${response.status})`);
+    throw new Error(
+      payload?.error ?? payload?.message ?? `API request failed (${response.status})`,
+    );
   }
 
   if (response.status === 204) return undefined as T;
