@@ -1013,3 +1013,101 @@ html[data-theme='light'] {
     transition: none;
   }
 }
+
+
+/* Emulator player controls: a consistent shell around system-specific hardware UI. */
+.ec-player-control {
+  display: inline-flex;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 1px solid var(--ec-border);
+  border-radius: 0.7rem;
+  background: var(--ec-surface-raised);
+  color: var(--ec-copy);
+  padding: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.ec-player-control:hover:not(:disabled) {
+  border-color: rgba(240, 164, 75, 0.55);
+  background: var(--ec-surface);
+}
+.ec-player-control[aria-pressed='true'] {
+  border-color: rgba(240, 164, 75, 0.65);
+  background: rgba(240, 164, 75, 0.16);
+  color: var(--ec-primary-hover);
+}
+.ec-player-control:focus-visible,
+.ec-player-summary:focus-visible {
+  outline: 2px solid var(--brand-focus);
+  outline-offset: 2px;
+}
+.ec-player-control:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+.ec-player-range {
+  width: 5rem;
+  height: 0.3rem;
+  cursor: pointer;
+  accent-color: var(--ec-primary);
+}
+.ec-player-select {
+  min-height: 2.35rem;
+  max-width: 9rem;
+  border: 1px solid var(--ec-border);
+  border-radius: 0.65rem;
+  background: var(--ec-field);
+  color: var(--ec-copy);
+  padding: 0.4rem 0.55rem;
+  font-size: 0.75rem;
+}
+.ec-player-summary {
+  display: inline-flex;
+  min-height: 2.5rem;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  border: 1px solid var(--ec-border);
+  border-radius: 0.7rem;
+  background: var(--ec-surface-raised);
+  color: var(--ec-copy);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+}
+.ec-player-summary::-webkit-details-marker {
+  display: none;
+}
+.ec-player-dialog {
+  width: min(92vw, 28rem);
+  border: 1px solid var(--ec-border);
+  border-radius: 1rem;
+  background: var(--ec-surface);
+  color: var(--ec-copy);
+  padding: 0;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.4);
+}
+.ec-player-dialog::backdrop {
+  background: rgba(10, 12, 22, 0.76);
+  backdrop-filter: blur(4px);
+}
+.ec-player-well {
+  border: 1px solid var(--ec-border);
+  border-radius: 1rem;
+  background: var(--ec-field);
+}
+.ec-player-panel {
+  border-color: var(--ec-border);
+  background: var(--ec-surface);
+  color: var(--ec-copy);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ec-player-control,
+  .ec-player-summary {
+    transition: none;
+  }
+}
