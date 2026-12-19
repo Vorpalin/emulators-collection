@@ -8,7 +8,7 @@ This policy explains how the PortalByte name and visual identity may be used. It
 
 Unless a specific asset or notice states otherwise, the PortalByte name, wordmark, CRT Pixel Portal logo, Digital Spirit mascot, and associated brand artwork (collectively, the **PortalByte Brand Assets**) are owned by Alexis Mialon.
 
-The name and visual identity are protected by applicable trademark, copyright, and other intellectual-property laws. This policy does not claim that any mark is registered. No registration status should be inferred from its publication.
+This policy records the rights holder's intended rules for use; it does not itself register a trademark or create an exclusive statutory trademark right. Protection and enforceability depend on applicable law, the nature of each asset, evidence of use, and any registrations obtained. No registration status should be inferred from this policy.
 
 ## 2. Relationship with the software license
 
