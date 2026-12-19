@@ -116,7 +116,7 @@ export default function ResetPasswordPage() {
         <div className="space-y-3">
           <img
             src={`${import.meta.env.BASE_URL}brand/${horizontalLogo}`}
-            alt="Emulators Collection — Play the classics. Relive the experience."
+            alt="PortalByte — Play the classics. Relive the experience."
             width="1000"
             height="260"
             className="mx-auto h-auto w-full max-w-[320px]"
