@@ -835,11 +835,11 @@ Only use ROMs for which you have the appropriate rights or permission.
 
 ---
 
-# 📜 License
+# 📜 License and trademarks
 
-This project is licensed under the **MIT License**.
+The project source code remains licensed under the **MIT License**. This license does not grant rights to use the PortalByte name, logos, Digital Spirit mascot, or other brand assets as the identity of another product or project.
 
-See [`LICENSE`](LICENSE) for the complete license text.
+See [`LICENSE`](LICENSE) for the software license and [`TRADEMARKS.md`](TRADEMARKS.md) for the separate trademark and brand-assets policy.
 
 ---
 
