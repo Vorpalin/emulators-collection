@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="760" viewBox="0 0 1440 760" role="img" aria-labelledby="title desc">
+  <title id="title">CRT Pixel Portal logo legibility comparison</title>
+  <desc id="desc">Comparison of the standard and compact CRT Pixel Portal symbols at 16, 24, 32, 64 and 128 pixels.</desc>
+  <rect width="1440" height="760" fill="#171A2B"/>
+  <text x="64" y="72" fill="#E9E0CC" font-family="Arial,sans-serif" font-size="30" font-weight="700">CRT Pixel Portal</text>
+  <text x="64" y="106" fill="#4D9B91" font-family="Arial,sans-serif" font-size="15" letter-spacing="2">LEGIBILITY STUDY · V1</text>
+  <g font-family="Arial,sans-serif" fill="#E9E0CC" font-size="17" font-weight="700">
+    <text x="64" y="178">STANDARD</text>
+    <text x="64" y="458">COMPACT</text>
+  </g>
+  <g font-family="Arial,sans-serif" fill="#AEB3C5" font-size="14" text-anchor="middle">
+    <text x="360" y="178">16 px</text><text x="560" y="178">24 px</text><text x="760" y="178">32 px</text><text x="960" y="178">64 px</text><text x="1200" y="178">128 px</text>
+    <text x="360" y="458">16 px</text><text x="560" y="458">24 px</text><text x="760" y="458">32 px</text><text x="960" y="458">64 px</text><text x="1200" y="458">128 px</text>
+  </g>
+  <g fill="#20243A" stroke="#343A53" stroke-width="1">
+    <rect x="260" y="198" width="200" height="190" rx="14"/><rect x="460" y="198" width="200" height="190" rx="14"/><rect x="660" y="198" width="200" height="190" rx="14"/><rect x="860" y="198" width="200" height="190" rx="14"/><rect x="1060" y="198" width="280" height="190" rx="14"/>
+    <rect x="260" y="478" width="200" height="190" rx="14"/><rect x="460" y="478" width="200" height="190" rx="14"/><rect x="660" y="478" width="200" height="190" rx="14"/><rect x="860" y="478" width="200" height="190" rx="14"/><rect x="1060" y="478" width="280" height="190" rx="14"/>
+  </g>
+  <g>
+    <image xlink:href="logo-concept-v1.svg" x="352" y="270" width="16" height="16"/>
+    <image xlink:href="logo-concept-v1.svg" x="548" y="266" width="24" height="24"/>
+    <image xlink:href="logo-concept-v1.svg" x="744" y="262" width="32" height="32"/>
+    <image xlink:href="logo-concept-v1.svg" x="928" y="246" width="64" height="64"/>
+    <image xlink:href="logo-concept-v1.svg" x="1136" y="214" width="128" height="128"/>
+    <image xlink:href="logo-symbol-compact-v1.svg" x="352" y="550" width="16" height="16"/>
+    <image xlink:href="logo-symbol-compact-v1.svg" x="548" y="546" width="24" height="24"/>
+    <image xlink:href="logo-symbol-compact-v1.svg" x="744" y="542" width="32" height="32"/>
+    <image xlink:href="logo-symbol-compact-v1.svg" x="928" y="526" width="64" height="64"/>
+    <image xlink:href="logo-symbol-compact-v1.svg" x="1136" y="494" width="128" height="128"/>
+  </g>
+  <text x="64" y="718" fill="#AEB3C5" font-family="Arial,sans-serif" font-size="13">Design review only · Symbols are shown at native target dimensions, not enlarged for inspection.</text>
+</svg>
