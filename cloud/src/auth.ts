@@ -1,5 +1,4 @@
-
-import { betterAuth } from "better-auth/minimal";
+import { betterAuth } from "better-auth"
 import { withCloudflare } from "better-auth-cloudflare";
 import type { Env } from "./env";
 
