@@ -1,15 +1,40 @@
 {
   "branches": ["main"],
   "plugins": [
-    "@semantic-release/commit-analyzer",
-    "@semantic-release/release-notes-generator",
+    [
+      "@semantic-release/commit-analyzer",
+      {
+        "preset": "angular",
+        "parserOpts": {
+          "headerPattern": "^([a-z]+)(?:\\((.*)\\))?!?: (.*)$",
+          "headerCorrespondence": ["type", "scope", "subject"]
+        },
+        "releaseRules": [
+          {
+            "type": "feat",
+            "scope": "brand",
+            "release": "major"
+          }
+        ]
+      }
+    ],
+    [
+      "@semantic-release/release-notes-generator",
+      {
+        "preset": "angular",
+        "parserOpts": {
+          "headerPattern": "^([a-z]+)(?:\\((.*)\\))?!?: (.*)$",
+          "headerCorrespondence": ["type", "scope", "subject"]
+        }
+      }
+    ],
     [
       "@semantic-release/github",
       {
         "assets": [
           {
-            "path": "release/emulators-collection-web.tar.gz",
-            "label": "PortalByte web bundle (WASM included)"
+            "path": "release/portalbyte-web.tar.gz",
+            "label": "PortalByte web bundle (WebAssembly included)"
           }
         ]
       }

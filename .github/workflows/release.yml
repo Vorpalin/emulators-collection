@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+# Serialize releases so concurrent pushes to main cannot race while creating tags.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-24.04
@@ -23,6 +28,10 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            .github/release-tooling/package-lock.json
 
       - name: Install native build tools
         run: |
@@ -64,7 +73,7 @@ jobs:
       - name: Package release artifact
         run: |
           mkdir -p release
-          tar -czf release/emulators-collection-web.tar.gz -C web/dist .
+          tar -czf release/portalbyte-web.tar.gz -C web/dist .
 
       - name: Install pinned release tooling
         run: npm ci --prefix .github/release-tooling
