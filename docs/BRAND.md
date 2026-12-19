@@ -305,3 +305,8 @@ The horizontal and stacked lockups now use the approved CRT Pixel Portal symbol 
 - Set the signature in Inter (with Arial as a rendering fallback), in Vintage Cream.
 - Preserve the Midnight background and original aspect ratio of each supplied SVG.
 - Do not use the signature at sizes where it becomes difficult to read; use the symbol alone in compact placements.
+
+
+## 10. Legal and trademark use
+
+The PortalByte identity is governed separately from the software source code license. The MIT License does not grant permission to use the PortalByte name, logos, Digital Spirit mascot, or related brand artwork as the identity of a fork or derivative product. See [`TRADEMARKS.md`](../TRADEMARKS.md) for permitted nominative use, fork requirements, and permission requests. The software remains forkable and modifiable under the MIT License; forks must use a distinct identity and must not imply official status or endorsement.
