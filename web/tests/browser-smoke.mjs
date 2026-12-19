@@ -59,6 +59,7 @@ try {
 
 
   // Active navigation must keep the same Amber hierarchy in both themes.
+  await page.setViewportSize({ width: 1280, height: 800 });
   const activeNavigation = page.locator('header nav a[aria-current="page"]').first();
   await activeNavigation.waitFor({ state: 'visible' });
   const activeNavigationColors = await page.evaluate(() => {
@@ -82,17 +83,25 @@ try {
   assert.equal(activeNavigationColors.light.color, 'rgb(138, 76, 15)');
   assert.equal(activeNavigationColors.light.background, 'rgba(154, 90, 19, 0.12)');
 
-  // On a phone, the compact brand mark and the mobile menu must remain usable.
-  await page.setViewportSize({ width: 390, height: 844 });
-  const mobileMenuButton = page.locator('header button[aria-controls="mobile-navigation"]');
+  // On a touch phone, the compact brand mark and mobile menu must remain usable
+  // in portrait and landscape, including landscape widths above Tailwind's md breakpoint.
+  const mobilePage = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    isMobile: true,
+    hasTouch: true,
+  });
+  await mobilePage.goto(origin, { waitUntil: 'networkidle' });
+  const mobileMenuButton = mobilePage.locator('header button[aria-controls="mobile-navigation"]');
   assert.equal(await mobileMenuButton.isVisible(), true);
   await mobileMenuButton.click();
-  const mobileNavigation = page.locator('#mobile-navigation');
+  const mobileNavigation = mobilePage.locator('#mobile-navigation');
   await mobileNavigation.waitFor({ state: 'visible' });
   assert.equal(await mobileNavigation.locator('#mobile-theme-preference').isVisible(), true);
   assert.equal(await mobileNavigation.locator('#mobile-language-preference').isVisible(), true);
-  await page.setViewportSize({ width: 844, height: 390 });
-  assert.equal(await mobileMenuButton.isVisible(), true, 'landscape phone keeps compact navigation');
+  await mobilePage.setViewportSize({ width: 844, height: 390 });
+  assert.equal(await mobileMenuButton.isVisible(), true, 'landscape touch phone keeps compact navigation');
+  await mobilePage.close();
 
   assert.deepEqual(pageErrors, [], 'application should not throw uncaught browser errors');
 
