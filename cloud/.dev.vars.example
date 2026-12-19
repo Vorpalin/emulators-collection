@@ -1,0 +1,4 @@
+# Copy to .dev.vars. Never commit real values.
+BETTER_AUTH_SECRET="replace-with-at-least-32-random-bytes"
+BETTER_AUTH_URL="http://localhost:8787"
+RESEND_API_KEY="re_..."
