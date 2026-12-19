@@ -95,7 +95,7 @@ The project is designed so that additional systems can be integrated without cha
 - Keyboard, gamepad and on-screen touch controls, with remappable keys per system
 - Web Audio output through an `AudioWorklet`; the emulation falls back to a wall-clock timer when the browser blocks audio
 - Personal **game library stored in the browser** (IndexedDB): ROMs, game metadata and in-game saves never leave the device
-- Accounts with **Supabase** (sign-in, password reset, profile and synced key bindings)
+- Optional **Google sign-in** with Better Auth on Cloudflare Workers and D1 (profiles and synced settings)
 - Installable **PWA** with offline support, plus a Capacitor configuration for native shells
 - English and French interface
 - Light, dark and system themes
@@ -319,7 +319,7 @@ web/src/
 ├── emulator/     EmulatorSession, system definitions, WebAssembly loader, gamepad mappings
 ├── hooks/        useGames, useSettings, useProfile...
 ├── i18n/         English / French messages and the I18nProvider
-├── lib/          IndexedDB stores (ROMs, games, battery saves), Supabase client, LocalizedError
+├── lib/          IndexedDB stores (ROMs, games, battery saves), Cloudflare API client, LocalizedError
 ├── pages/        Library, Player, Controls, Login, Reset password
 └── types.ts
 ```
@@ -342,7 +342,7 @@ The emulator implementation itself stays in C++.
 | --- | --- |
 | ROMs, game metadata, in-game (battery) saves | The browser's **IndexedDB**. Nothing is uploaded: another browser has its own library. |
 | Save states | Downloaded and loaded as files |
-| Account, profile, key bindings and display settings | **Supabase** (schema and row-level security policies in `web/supabase/schema.sql`) |
+| Account, profile, key bindings and display settings | **Cloudflare** (schema and row-level security policies in `web/supabase/schema.sql`) |
 | Language, theme | `localStorage` |
 
 Errors raised outside React (the emulator session, the storage helpers, the WebAssembly loader) are `LocalizedError`s: their message is already written in the interface language. Add new user-facing strings to both dictionaries in `web/src/i18n/I18nProvider.tsx`.
