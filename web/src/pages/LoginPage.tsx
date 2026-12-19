@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { appUrl } from '../lib/redirect';
 import { useI18n } from '../i18n/I18nProvider';
 import LanguageSwitcher from '../components/LanguageSwitcher';
+import RetroGhostMascot from '../components/RetroGhostMascot';
 
 const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
 const RESET_COOLDOWN_SECONDS = 60;
@@ -118,7 +119,15 @@ export default function LoginPage() {
           : t('sendResetLink');
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-2 p-4 lg:flex-row lg:gap-10">
+      <div className="flex w-full max-w-sm justify-center lg:w-auto lg:max-w-none">
+        <RetroGhostMascot
+          variant="companion"
+          animated={false}
+          expression={mode === 'forgot' ? 'focused' : mode === 'signup' ? 'happy' : 'curious'}
+          pose="exploring"
+        />
+      </div>
       <div className="fixed right-4 top-4 z-10">
         <LanguageSwitcher />
       </div>
@@ -246,6 +255,6 @@ export default function LoginPage() {
               : t('backToSignIn')}
         </button>
       </form>
-    </div>
+    </main>
   );
 }
