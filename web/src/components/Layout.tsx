@@ -68,7 +68,7 @@ export default function Layout() {
             aria-label="Emulators Collection home"
           >
             <img
-              src={`${import.meta.env.BASE_URL}brand/logo-horizontal.svg`}
+              src={`${import.meta.env.BASE_URL}brand/logo-horizontal-transparent.svg`}
               alt=""
               aria-hidden="true"
               width="250"
