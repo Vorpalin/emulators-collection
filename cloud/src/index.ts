@@ -18,6 +18,17 @@ app.use(
   }),
 );
 
+app.onError((error, context) => {
+  console.error("Unhandled API error", {
+    name: error.name,
+    message: error.message,
+    stack: error.stack,
+    cause: error.cause,
+  });
+
+  return context.json({ error: "Internal server error" }, 500);
+});
+
 app.get("/api/health", (context) =>
   context.json({ status: "ok", service: "portalbyte-api" }),
 );
