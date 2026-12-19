@@ -8,7 +8,9 @@
     "enabled": true
   },
   "vars": {
-    "APP_ORIGIN": "https://portalbyte.pages.dev"
+    "APP_ORIGIN": "https://portalbyte.pages.dev",
+    "BETTER_AUTH_URL": "https://portalbyte-api.alexis-mialon69.workers.dev",
+    "GOOGLE_CLIENT_ID": "413102612241-mkeuhi89flo2akh7fregcpeucc2neouh.apps.googleusercontent.com"
   },
   "d1_databases": [
     {
