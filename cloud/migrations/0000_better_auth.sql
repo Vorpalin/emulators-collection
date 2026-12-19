@@ -54,3 +54,10 @@ CREATE TABLE IF NOT EXISTS verification (
 );
 
 CREATE INDEX IF NOT EXISTS verification_identifier_idx ON verification (identifier);
+
+CREATE TABLE IF NOT EXISTS rateLimit (
+  id TEXT PRIMARY KEY NOT NULL,
+  key TEXT NOT NULL UNIQUE,
+  count INTEGER NOT NULL,
+  lastRequest INTEGER NOT NULL
+);
