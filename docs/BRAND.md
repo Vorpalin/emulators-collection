@@ -284,3 +284,15 @@ The approved symbol geometry is the **rounded geometric CRT frame** with a **squ
 - Keep the horizontal and stacked lockups aligned with this approved geometry when they are next revised.
 
 Use the standard symbol at 64 px and above where possible. Prefer the compact construction at 16–32 px. Do not add fragments to the compact version or alter the square aperture.
+
+
+### Wordmark lockups
+
+The horizontal and stacked lockups now use the approved CRT Pixel Portal symbol geometry.
+
+- The **horizontal lockup** places the symbol to the left of the two-line wordmark, with the signature on a separate baseline beneath the name.
+- The **stacked lockup** centres the symbol above the two-line wordmark and places the signature below it on two short lines.
+- Keep the wordmark in uppercase Space Grotesk (with Arial as a rendering fallback), using Vintage Cream for “EMULATORS” and Arcade Amber for “COLLECTION”.
+- Set the signature in Inter (with Arial as a rendering fallback), in Vintage Cream.
+- Preserve the Midnight background and original aspect ratio of each supplied SVG.
+- Do not use the signature at sizes where it becomes difficult to read; use the symbol alone in compact placements.
