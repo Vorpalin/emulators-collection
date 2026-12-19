@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
+import { apiRequest } from '../lib/api';
 import { GUEST_MODE } from '../lib/config';
 import { SYSTEMS, type SystemId } from '../emulator/systems';
 import type { Settings } from '../types';
 
 const DEFAULTS: Settings = { key_bindings: {}, crt_filter: true, volume: 80 };
-
-/** localStorage key holding the settings when running in guest mode. */
 const GUEST_SETTINGS_KEY = 'emulators-collection:settings';
 
 function readGuestSettings(): Settings {
@@ -19,11 +18,6 @@ function readGuestSettings(): Settings {
   return DEFAULTS;
 }
 
-/**
- * A custom React hook for managing the user's settings.
- * Settings are stored in Supabase, or in localStorage when the site runs in guest mode.
- * @returns An object containing the user's settings, a loading state, an update function, and functions to get default and current key bindings for a given system.
- */
 export function useSettings() {
   const { user } = useAuth();
   const [settings, setSettings] = useState<Settings>(() =>
@@ -32,24 +26,24 @@ export function useSettings() {
   const [loading, setLoading] = useState(!GUEST_MODE);
 
   useEffect(() => {
-    if (!user || GUEST_MODE) return;
-    let cancelled = false;
-    void import('../lib/supabase')
-      .then(({ supabase }) =>
-        supabase.from('user_settings').select('key_bindings, crt_filter, volume').maybeSingle(),
-      )
-      .then(({ data }) => {
-        if (cancelled) return;
-        if (data) setSettings({ ...DEFAULTS, ...(data as Settings) });
-        setLoading(false);
+    if (!user || GUEST_MODE) {
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    void apiRequest<Settings>('account/settings')
+      .then((data) => {
+        if (active) setSettings({ ...DEFAULTS, ...data });
       })
       .catch((error: unknown) => {
-        if (cancelled) return;
-        console.error('Could not load user settings:', error);
-        setLoading(false);
+        if (active) console.error('Could not load user settings:', error);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
+
     return () => {
-      cancelled = true;
+      active = false;
     };
   }, [user]);
 
@@ -62,25 +56,19 @@ export function useSettings() {
     }
   }, [settings]);
 
-  const update = useCallback(
-    async (patch: Partial<Settings>): Promise<void> => {
-      if (GUEST_MODE) {
-        setSettings((prev) => ({ ...prev, ...patch }));
-        return;
-      }
-      if (!user) return;
+  const update = useCallback(async (patch: Partial<Settings>): Promise<void> => {
+    if (GUEST_MODE) {
+      setSettings((previous) => ({ ...previous, ...patch }));
+      return;
+    }
+    if (!user) return;
 
-      const { supabase } = await import('../lib/supabase');
-      const { error } = await supabase.from('user_settings').upsert({
-        user_id: user.id,
-        ...patch,
-        updated_at: new Date().toISOString(),
-      });
-      if (error) throw new Error(error.message);
-      setSettings((prev) => ({ ...prev, ...patch }));
-    },
-    [user],
-  );
+    const updated = await apiRequest<Settings>('account/settings', {
+      method: 'PUT',
+      body: JSON.stringify(patch),
+    });
+    setSettings({ ...DEFAULTS, ...updated });
+  }, [user]);
 
   const defaultsFor = useCallback(
     (system: SystemId): Record<string, string[]> =>
@@ -99,8 +87,6 @@ export function useSettings() {
       const merged = { ...defaultsFor(system), ...stored };
       const used = new Set<string>();
 
-      // Keep the first action assigned to a physical key. This also sanitizes
-      // legacy settings that may contain duplicates from older default layouts.
       return Object.fromEntries(
         SYSTEMS[system].actions.map((action) => {
           const value = merged[action.id];
