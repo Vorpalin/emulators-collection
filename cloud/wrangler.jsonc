@@ -8,8 +8,7 @@
     "enabled": true
   },
   "vars": {
-    "APP_ORIGIN": "http://localhost:5173",
-    "RESEND_FROM": "PortalByte <onboarding@resend.dev>"
+    "APP_ORIGIN": "https://portalbyte.pages.dev"
   },
   "d1_databases": [
     {
