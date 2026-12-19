@@ -1,19 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
-  <title id="title">Emulators Collection</title>
-  <rect width="64" height="64" rx="14" fill="#171A2B"/>
-  <g stroke-linejoin="round">
-    <path d="M12 12H49L54 17V43L49 48H12L8 43V17Z" fill="#E9E0CC"/>
-    <path d="M14 15H47L51 19V41L47 45H14L11 41V19Z" fill="#292D40"/>
-    <rect x="15" y="19" width="32" height="23" rx="1.5" fill="#101525"/>
-    <path d="M20 38L25 31H37L42 38Z" fill="#F0A44B"/>
-    <path d="M25 31L28 25H34L37 31Z" fill="#F6BD70"/>
-    <path d="M28 25L30 21H32L34 25Z" fill="#E9E0CC"/>
-    <rect x="18" y="23" width="3" height="3" fill="#4D9B91"/>
-    <rect x="40" y="22" width="3" height="3" fill="#4D9B91"/>
-    <path d="M26 48H38L40 52H24Z" fill="#E9E0CC"/>
-    <path d="M21 54H43" stroke="#E9E0CC" stroke-width="3"/>
-  </g>
-  <rect x="4" y="5" width="4" height="4" fill="#F0A44B"/>
-  <rect x="54" y="9" width="4" height="4" fill="#4D9B91"/>
-  <rect x="57" y="16" width="3" height="3" fill="#4D9B91"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+  <title id="title">Emulators Collection compact CRT Pixel Portal symbol</title>
+  <desc id="desc">A simplified rounded CRT frame with a stepped square amber portal and a dark square opening.</desc>
+  <rect width="64" height="64" rx="10" fill="#171A2B"/>
+  <rect x="9" y="7" width="46" height="43" rx="8" fill="#E9E0CC"/>
+  <rect x="13" y="11" width="38" height="35" rx="5" fill="#292D40"/>
+  <rect x="16" y="14" width="32" height="29" rx="3" fill="#101525"/>
+  <path d="M25 18H39L45 24V34L39 40H25L19 34V24Z" fill="#F0A44B"/>
+  <rect x="27" y="26" width="10" height="10" rx="1" fill="#171A2B"/>
+  <path d="M29 50H35L37 53H27Z" fill="#E9E0CC"/>
+  <rect x="22" y="55" width="20" height="3" rx="1.5" fill="#E9E0CC"/>
 </svg>
