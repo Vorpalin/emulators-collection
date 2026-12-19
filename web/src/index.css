@@ -1258,3 +1258,10 @@ html[data-theme='light'] .ec-library-skeleton {
     animation: none;
   }
 }
+
+
+/* Search fields reserve space for their leading icon and trailing clear action. */
+.ec-field--search {
+  padding-left: 2.5rem;
+  padding-right: 2.5rem;
+}
