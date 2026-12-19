@@ -484,8 +484,6 @@ The `production` target builds the static site and serves it with an unprivilege
 
 ```bash
 docker buildx build --load --target production \
-    --build-arg VITE_SUPABASE_URL=https://<project>.supabase.co \
-    --build-arg VITE_SUPABASE_ANON_KEY=<anon-key> \
     -t emulators-collection:prod .
 
 docker run --rm -p 8080:8080 emulators-collection:prod
