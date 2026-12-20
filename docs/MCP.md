@@ -187,11 +187,15 @@ never written to local storage, URLs, analytics or logs. ROMs and save states re
 1. **MCP foundation** — Python package, stdio transport, catalogue tools/resources and CI.
 2. **Shared control protocol** — versioned JSON Schema, TypeScript wire types, Python
    validation models and conformance tests.
-3. **Browser runtime bridge** — authenticated browser registration, WebSocket control,
-   screenshot retrieval and user/agent control arbitration.
-4. **Remote runtime** — isolated emulator host, lifecycle management and durable save
-   state storage.
-5. **Gameplay tools** — session creation, input, frame advancement, screenshots, pause,
-   resume and save-state operations.
-6. **Agent gameplay validation** — bounded perception/action loop against a homebrew or
+3. **Browser runtime adapter** — deterministic browser-side command execution, bounded
+   frame stepping and screenshot capture.
+4. **Browser session lifecycle** — authenticated Worker API, one Durable Object per
+   session, short-lived one-time runtime tickets and hibernatable WebSocket registration.
+5. **Control plane** — controller authentication, leases, command relay and screenshot
+   delivery between MCP and the browser runtime.
+6. **Frontend integration** — connect player lifecycle to the runtime socket and implement
+   explicit user/agent control handoff.
+7. **Remote runtime** — isolated emulator host and lifecycle management.
+8. **Gameplay tools** — MCP tools for starting, controlling and observing a game.
+9. **Agent gameplay validation** — bounded perception/action loop against a homebrew or
    freely distributable test ROM.
