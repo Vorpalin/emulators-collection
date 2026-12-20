@@ -23,6 +23,8 @@ export interface BrowserRuntimeBridgeOptions {
   emit: (event: EventEnvelope) => void;
   /** Screenshot bytes travel out-of-band; only metadata is sent in the event envelope. */
   onScreenshot: (requestId: string, image: Blob) => void | Promise<void>;
+  /** Sequence already used by runtime.ready or other bootstrap events. */
+  initialEventSequence?: number;
 }
 
 /**
@@ -41,6 +43,7 @@ export class BrowserRuntimeBridge {
 
   constructor(options: BrowserRuntimeBridgeOptions) {
     this.options = options;
+    this.eventSequence = options.initialEventSequence ?? 0;
   }
 
   handleCommand(envelope: CommandEnvelope): Promise<readonly EventEnvelope[]> {
