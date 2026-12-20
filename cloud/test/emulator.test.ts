@@ -132,6 +132,31 @@ describe("Emulator session API", () => {
     expect(denied.status).toBe(404);
   });
 
+
+  it("authenticates the runtime WebSocket with a one-time ticket", async () => {
+    const created = await createSession();
+    const stub = env.EMULATOR_SESSIONS.getByName(created.session.session_id);
+    const request = () => new Request(
+      `https://portalbyte.test/api/emulator/sessions/${created.session.session_id}/runtime`,
+      {
+        headers: {
+          Upgrade: "websocket",
+          Origin: env.APP_ORIGIN,
+          "Sec-WebSocket-Protocol": `portalbyte.runtime.v1, portalbyte.ticket.${created.runtime_ticket}`,
+        },
+      },
+    );
+
+    const accepted = await stub.fetch(request());
+    expect(accepted.status).toBe(101);
+
+    const reused = await stub.fetch(request());
+    expect(reused.status).toBe(401);
+
+    const socket = (accepted as Response & { webSocket?: WebSocket }).webSocket;
+    socket?.close(1000, "test complete");
+  });
+
   it("closes a session for its owner and rejects closure by another account", async () => {
     const created = await createSession();
     const denied = await fetchEmulator(
