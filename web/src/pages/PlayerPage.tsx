@@ -1196,12 +1196,6 @@ export default function PlayerPage() {
         ) : null}
       </dialog>
 
-      {stateMessage && (
-        <p role="status" className="text-xs text-slate-400">
-          {stateMessage}
-        </p>
-      )}
-
       {!immersive && (
         <p className="text-xs text-slate-400">{isTouch ? t('touchHelp') : t('keyboardHelp')}</p>
       )}

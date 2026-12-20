@@ -228,6 +228,8 @@ test('closes the socket and deletes the server session when access is disabled',
 
   await ctx.connection.close();
   assert.equal(socket.readyState, 3);
-  assert.ok(ctx.calls.includes(['emulator/sessions/session-1', 'DELETE']));
+  assert.ok(
+    ctx.calls.some((call) => call[0] === 'emulator/sessions/session-1' && call[1] === 'DELETE'),
+  );
   assert.deepEqual(ctx.states.at(-1), 'disconnected');
 });

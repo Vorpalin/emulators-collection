@@ -1,21 +1,8 @@
-import { oauthDeviceAuthorization, oauthProvider } from "@better-auth/oauth-provider";
 import { betterAuth } from "better-auth";
-import { jwt } from "better-auth/plugins";
 import { withCloudflare } from "better-auth-cloudflare";
 import type { Env } from "./env";
 
-const MCP_OAUTH_SCOPES = [
-  "systems:read",
-  "sessions:read",
-  "sessions:control",
-  "sessions:screenshot",
-  "offline_access",
-] as const;
-
 export function createAuthOptions(env: Env) {
-  const oauthEnabled = env.MCP_OAUTH_ENABLED === "true";
-  const emulatorResource = new URL("/api/emulator", env.APP_ORIGIN).toString();
-
   return {
     appName: "PortalByte",
     baseURL: env.BETTER_AUTH_URL,
@@ -27,32 +14,6 @@ export function createAuthOptions(env: Env) {
         clientSecret: env.GOOGLE_CLIENT_SECRET,
       },
     },
-    ...(oauthEnabled
-      ? {
-          disabledPaths: ["/token"],
-          plugins: [
-            jwt({ disableSettingJwtHeader: true }),
-            oauthProvider({
-              loginPage: "/login",
-              consentPage: "/oauth/consent",
-              scopes: [...MCP_OAUTH_SCOPES],
-              resources: [emulatorResource],
-              // Client registration stays closed: only PortalByte-managed native
-              // clients may request device authorization. Never accept arbitrary
-              // public registrations without a trusted client identity.
-              allowDynamicClientRegistration: false,
-              allowUnauthenticatedClientRegistration: false,
-              accessTokenExpiresIn: 15 * 60,
-              refreshTokenExpiresIn: 30 * 24 * 60 * 60,
-              rateLimit: {
-                register: { window: 60, max: 5 },
-                token: { window: 60, max: 20 },
-              },
-            }),
-            oauthDeviceAuthorization(),
-          ],
-        }
-      : {}),
     rateLimit: {
       enabled: true,
       window: 60,

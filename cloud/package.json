@@ -15,7 +15,6 @@
   },
   "dependencies": {
     "better-auth": "1.7.31",
-    "@better-auth/oauth-provider": "1.7.31",
     "better-auth-cloudflare": "0.4.1",
     "hono": "^5.0.3",
     "wrangler": "4.176.0"
