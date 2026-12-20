@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { createAuth } from "./auth";
 import { createAccount } from "./account";
+import { createEmulatorRoutes } from "./emulator";
 import type { Env } from "./env";
 
 type AuthFactory = typeof createAuth;
@@ -41,6 +42,7 @@ export function createApp(authFactory: AuthFactory = createAuth) {
   );
 
   app.route("/api/account", createAccount(authFactory));
+  app.route("/api/emulator", createEmulatorRoutes(authFactory));
 
   app.notFound((context) => context.json({ error: "Not found" }, 404));
 
