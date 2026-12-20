@@ -47,6 +47,7 @@ interface SessionRecord {
   controller_connected: boolean;
   control_lease: ControlLeaseRecord | null;
   last_controller_command_sequence: number;
+  recent_controller_command_ids: string[];
 }
 
 export type PublicSession = Omit<
@@ -82,6 +83,7 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
       | "controller_connected"
       | "control_lease"
       | "last_controller_command_sequence"
+      | "recent_controller_command_ids"
     >,
   ): Promise<PublicSession> {
     const existing = await this.ctx.storage.get<SessionRecord>(SESSION_KEY);
@@ -97,6 +99,7 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
       controller_connected: false,
       control_lease: null,
       last_controller_command_sequence: 0,
+      recent_controller_command_ids: [],
     };
     await this.ctx.storage.put(SESSION_KEY, session);
     await this.ctx.storage.setAlarm(session.expires_at);
@@ -423,6 +426,13 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
         message?: string;
         retryable?: boolean;
         reason?: string;
+        command_id?: string;
+        action_id?: string;
+        pressed?: boolean;
+        frames?: number;
+        frame_number?: number;
+        request_id?: string;
+        content_type?: string;
       };
     };
     try {
@@ -454,7 +464,12 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
       (envelope.event.kind === "runtime.ready" && envelope.event.runtime !== "browser") ||
       (envelope.event.kind === "session.status" && !["created", "waiting_for_runtime", "ready", "running", "paused", "stopping", "stopped", "failed", "expired"].includes(envelope.event.status ?? "")) ||
       (envelope.event.kind === "runtime.error" && (typeof envelope.event.code !== "string" || typeof envelope.event.message !== "string" || typeof envelope.event.retryable !== "boolean")) ||
-      (envelope.event.kind === "session.closed" && typeof envelope.event.reason !== "string")
+      (envelope.event.kind === "session.closed" && typeof envelope.event.reason !== "string") ||
+      (envelope.event.kind === "command.accepted" && !this.isUuid(envelope.event.command_id)) ||
+      (envelope.event.kind === "command.rejected" && (!this.isUuid(envelope.event.command_id) || typeof envelope.event.code !== "string" || typeof envelope.event.message !== "string")) ||
+      (envelope.event.kind === "input.applied" && (typeof envelope.event.action_id !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(envelope.event.action_id) || typeof envelope.event.pressed !== "boolean")) ||
+      (envelope.event.kind === "frames.advanced" && (!Number.isInteger(envelope.event.frames) || envelope.event.frames! < 1 || envelope.event.frames! > 300 || !Number.isSafeInteger(envelope.event.frame_number))) ||
+      (envelope.event.kind === "screenshot.ready" && (!this.isUuid(envelope.event.request_id) || !Number.isSafeInteger(envelope.event.frame_number) || !["image/png", "image/jpeg", "image/webp"].includes(envelope.event.content_type ?? "")))
     ) {
       socket.close(1008, "Invalid runtime event");
       return;
@@ -521,6 +536,9 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
       return;
     }
     const session = await this.getSession();
+    if (session && this.isUuid(envelope.command_id) && session.recent_controller_command_ids.includes(envelope.command_id)) {
+      return;
+    }
     const lease = session?.control_lease;
     if (
       !session ||
@@ -551,6 +569,8 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     }
 
     session.last_controller_command_sequence = envelope.sequence!;
+    session.recent_controller_command_ids.push(envelope.command_id!);
+    if (session.recent_controller_command_ids.length > 256) session.recent_controller_command_ids.shift();
     session.updated_at = new Date().toISOString();
     await this.ctx.storage.put(SESSION_KEY, session);
     this.sendToRuntime(envelope);
@@ -660,6 +680,7 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
       controller_ticket_expires_at: _controllerTicketExpiresAt,
       controller_ticket_controller_id: _controllerTicketControllerId,
       last_controller_command_sequence: _commandSequence,
+      recent_controller_command_ids: _recentCommandIds,
       expires_at,
       control_lease,
       ...publicSession
@@ -676,6 +697,11 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
   private async hashTicket(ticket: string): Promise<string> {
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ticket));
     return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  private isUuid(value: unknown): value is string {
+    return typeof value === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
   }
 
   private constantTimeEqual(left: string, right: string): boolean {
