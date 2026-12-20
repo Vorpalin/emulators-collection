@@ -64,7 +64,8 @@ describe("Worker HTTP surface", () => {
   });
 
   it("routes MCP GET requests through the authenticated Streamable HTTP transport", async () => {
-    const response = await fetchApi("/mcp");
+    // The MCP resource has its own Worker origin, distinct from the frontend origin.
+    const response = await app.fetch(new Request(env.MCP_RESOURCE_URL), env);
     expect(response.status).toBe(401);
     expect(response.headers.get("WWW-Authenticate")).toContain("oauth-protected-resource");
   });
