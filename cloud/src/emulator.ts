@@ -180,6 +180,9 @@ export function createEmulatorRoutes(authFactory: AuthFactory = createAuth) {
     const ticket = createTicket();
     const expiresAt = Date.now() + CONTROLLER_TICKET_TTL_MS;
     const stub = context.env.EMULATOR_SESSIONS.getByName(sessionId);
+    if (!(await stub.getForOwner(context.get("userId")))) {
+      return context.json({ error: "Session not found" }, 404);
+    }
     const issued = await stub.issueControllerTicket(
       context.get("userId"),
       body.controller_id,
@@ -214,6 +217,9 @@ export function createEmulatorRoutes(authFactory: AuthFactory = createAuth) {
     ) return context.json({ error: "Invalid controller identity" }, 400);
 
     const stub = context.env.EMULATOR_SESSIONS.getByName(sessionId);
+    if (!(await stub.getForOwner(context.get("userId")))) {
+      return context.json({ error: "Session not found" }, 404);
+    }
     const lease = await stub.grantAgentLease(context.get("userId"), body.controller_id);
     if (!lease) return context.json({ error: "Controller is not connected or control is already leased" }, 409);
     return context.json({ lease });
@@ -242,6 +248,9 @@ export function createEmulatorRoutes(authFactory: AuthFactory = createAuth) {
     ) return context.json({ error: "Invalid lease identity" }, 400);
 
     const stub = context.env.EMULATOR_SESSIONS.getByName(sessionId);
+    if (!(await stub.getForOwner(context.get("userId")))) {
+      return context.json({ error: "Session not found" }, 404);
+    }
     const lease = await stub.renewAgentLease(
       context.get("userId"),
       body.controller_id,
