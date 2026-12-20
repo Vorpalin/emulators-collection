@@ -13,12 +13,16 @@ into React, browser storage, ROMs or save files.
 | Browser runtime bridge and **Expose to MCP** player action | Implemented |
 | Cloudflare session manager, tickets, agent leases, WebSocket relay | Implemented |
 | Python controller client and gameplay tools (stdio) | Implemented, authenticated with a session cookie |
-| Scoped OAuth / device authorization | **Not started** (see [Authentication](#authentication)) |
+| Durable Object RPCs for stateless MCP control, leases, event polling and screenshots | Implemented (initial RPC layer) |
+| Remote TypeScript MCP endpoint and Better Auth OAuth integration | **Not started** (see [Authentication](#authentication)) |
 | Player UI to grant, renew and revoke an agent lease | Not started |
 | Remote (server-side) emulator runtime | Not started |
 
-The only supported deployment today is a **local, single-user stdio server**. A hosted or
-multi-user MCP server must wait for scoped authorization.
+The Python package remains the only complete MCP transport today (**local, single-user stdio**).
+The Durable Object now also exposes owner-checked RPC methods for a future stateless HTTP MCP
+handler: snapshot reads, MCP-specific leases, command dispatch, bounded event polling and
+one-time screenshot retrieval. These RPCs are groundwork only; no public MCP HTTP route exists
+until Better Auth scopes are wired to the handler.
 
 ## Tools and resources
 
@@ -126,7 +130,14 @@ uses hibernatable WebSockets and an alarm for session expiry.
 There is one controller and at most one agent lease per session. A lease lasts 30 seconds
 and is renewed every 10 seconds by the Python client; controller disconnection and expiry
 revoke it. The Durable Object validates command envelopes, enforces increasing sequences and
-the frame bound, and relays events and binary frames separately.
+the frame bound, and relays events and binary frames separately. It also exposes RPC methods
+for the forthcoming stateless MCP handler. These methods re-check the session owner internally,
+create and renew a 30-second agent lease without requiring a controller WebSocket, validate
+commands before forwarding them to the connected browser runtime, retain a bounded event buffer,
+and retrieve screenshots by request ID. Screenshot retrieval is owner-checked and consumes the
+stored frame so image data is not retained indefinitely. The existing Python controller path
+continues to use its WebSocket and lease flow; the MCP RPC path is separate and does not change
+the browser runtime or upload ROM/save data.
 
 ### Browser side
 
@@ -189,7 +200,8 @@ distributable test ROM; not run in CI):
 
 ## Roadmap
 
-1. Scoped OAuth device authorization (separate PR).
-2. Player UI to grant, renew and revoke the lease, with visible controller status.
-3. A robust observation/action loop and end-to-end gameplay validation.
-4. An isolated remote emulator runtime.
+1. Add the remote TypeScript Streamable HTTP endpoint at `/mcp` to the existing Worker.
+2. Integrate Better Auth's `mcp()` authorization server, JWT verification and explicit scopes.
+3. Add player UI to display the active MCP controller and revoke its lease.
+4. Add RPC and route tests, then validate the browser-to-MCP loop with MCP Inspector.
+5. Remove the transitional Python MCP server after the remote implementation is complete.
