@@ -130,36 +130,45 @@ test('applies leased controller commands and releases agent input on revocation'
   socket.open();
   await connecting;
 
-  socket.receive(JSON.stringify({
-    message_type: 'control.lease',
-    session_id: 'session-1',
-    lease: {
-      lease_id: 'lease-1',
+  socket.receive(
+    JSON.stringify({
+      message_type: 'control.lease',
       session_id: 'session-1',
-      controller_type: 'agent',
-      controller_id: 'agent-1',
-      expires_at: new Date(Date.now() + 30_000).toISOString(),
-    },
-  }));
+      lease: {
+        lease_id: 'lease-1',
+        session_id: 'session-1',
+        controller_type: 'agent',
+        controller_id: 'agent-1',
+        expires_at: new Date(Date.now() + 30_000).toISOString(),
+      },
+  
+    }),
+  );
   await flush();
 
-  socket.receive(JSON.stringify({
-    protocol_version: '1.0',
-    message_type: 'command',
-    command_id: crypto.randomUUID(),
-    session_id: 'session-1',
-    sequence: 1,
-    sent_at: new Date().toISOString(),
-    command: { kind: 'input', action_id: 'A', pressed: true },
-  }));
+  socket.receive(
+    JSON.stringify({
+      protocol_version: '1.0',
+      message_type: 'command',
+      command_id: crypto.randomUUID(),
+      session_id: 'session-1',
+      sequence: 1,
+      sent_at: new Date().toISOString(),
+      command: { kind: 'input', action_id: 'A', pressed: true },
+  
+    }),
+  );
   await flush();
   assert.ok(ctx.calls.some((call) => call[0] === 'input' && call[1] === 'A' && call[2] === true));
 
-  socket.receive(JSON.stringify({
-    message_type: 'control.revoked',
-    session_id: 'session-1',
-    lease_id: 'lease-1',
-  }));
+  socket.receive(
+    JSON.stringify({
+      message_type: 'control.revoked',
+      session_id: 'session-1',
+      lease_id: 'lease-1',
+  
+    }),
+  );
   await flush();
   assert.ok(ctx.calls.some((call) => call[0] === 'input' && call[1] === 'A' && call[2] === false));
   assert.ok(
@@ -177,27 +186,33 @@ test('sends screenshot bytes before the matching screenshot metadata event', asy
   socket.open();
   await connecting;
 
-  socket.receive(JSON.stringify({
-    message_type: 'control.lease',
-    session_id: 'session-1',
-    lease: {
-      lease_id: 'lease-1',
+  socket.receive(
+    JSON.stringify({
+      message_type: 'control.lease',
       session_id: 'session-1',
-      controller_type: 'agent',
-      controller_id: 'agent-1',
-      expires_at: new Date(Date.now() + 30_000).toISOString(),
-    },
-  }));
+      lease: {
+        lease_id: 'lease-1',
+        session_id: 'session-1',
+        controller_type: 'agent',
+        controller_id: 'agent-1',
+        expires_at: new Date(Date.now() + 30_000).toISOString(),
+      },
+  
+    }),
+  );
   await flush();
-  socket.receive(JSON.stringify({
-    protocol_version: '1.0',
-    message_type: 'command',
-    command_id: crypto.randomUUID(),
-    session_id: 'session-1',
-    sequence: 1,
-    sent_at: new Date().toISOString(),
-    command: { kind: 'request_screenshot' },
-  }));
+  socket.receive(
+    JSON.stringify({
+      protocol_version: '1.0',
+      message_type: 'command',
+      command_id: crypto.randomUUID(),
+      session_id: 'session-1',
+      sequence: 1,
+      sent_at: new Date().toISOString(),
+      command: { kind: 'request_screenshot' },
+  
+    }),
+  );
   await flush();
 
   const binaryIndex = socket.sent.findIndex((item) => item instanceof Blob);
