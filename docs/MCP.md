@@ -125,6 +125,33 @@ Remote execution must use isolated runtimes and must not assume a Cloudflare Wor
 host a persistent emulator process. Runtime hosting and storage costs must be evaluated
 separately from the existing local-first/free-tier deployment.
 
+## Browser runtime bridge (phase 3, browser-side increment)
+
+The web client now includes a browser-side command adapter:
+
+- `web/src/emulator/browserRuntime.ts` routes protocol v1 commands to an existing
+  `EmulatorSession`; it does not create a second emulator instance.
+- `EmulatorSession.advanceFrames()` supports deterministic, bounded frame stepping
+  (1–300 frames), temporarily pausing and restoring normal execution as needed.
+- `EmulatorSession.captureScreenshot()` returns a PNG Blob. The bridge sends screenshot
+  metadata through protocol events and passes image bytes to a separate callback.
+- The bridge validates the session ID, protocol version, per-session sequence, declared
+  system actions, frame bounds and the current unexpired agent control lease.
+- Recent command IDs are cached so retries are idempotent. Held input must still be
+  explicitly released by the controller; lease revocation handling belongs to the
+  forthcoming runtime lifecycle/lease manager.
+
+This is the **in-browser execution adapter**, not yet an end-to-end remote connection.
+It is not currently wired into `PlayerPage`, does not register a browser with the Cloud
+API, and does not open a WebSocket. The current backend has no authenticated runtime
+registration or session endpoint. The bridge's lease provider must therefore be supplied
+by a trusted integration layer; a client-provided lease object is not proof of identity
+and must never replace server-side authorization.
+
+The next networking increment must add authenticated browser registration, a server-issued
+session/lease, a reconnecting WebSocket transport, lease revocation/expiry notifications,
+and screenshot byte delivery. Only then should the MCP server expose gameplay tools.
+
 ## Planned increments
 
 1. **MCP foundation** — Python package, stdio transport, catalogue tools/resources and CI.
