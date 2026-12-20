@@ -4,7 +4,7 @@ Keep this catalogue aligned with web/src/emulator/systems.ts. It contains public
 system metadata only; it must never contain ROM data or user-specific information.
 """
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True, slots=True)
