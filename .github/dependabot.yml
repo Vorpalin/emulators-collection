@@ -55,3 +55,11 @@ updates:
       capacitor:
         patterns:
           - "@capacitor/*"
+
+  # Keep the Python MCP server's locked dependency graph up to date.
+  - package-ecosystem: "uv"
+    directory: "/mcp-server"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
