@@ -682,7 +682,18 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
   }
 
   private async getSession(): Promise<SessionRecord | undefined> {
-    return this.ctx.storage.get<SessionRecord>(SESSION_KEY);
+    const session = await this.ctx.storage.get<SessionRecord>(SESSION_KEY);
+    if (!session) return undefined;
+    return {
+      controller_ticket_hash: null,
+      controller_ticket_expires_at: null,
+      controller_ticket_controller_id: null,
+      controller_connected: false,
+      control_lease: null,
+      last_controller_command_sequence: 0,
+      recent_controller_command_ids: [],
+      ...session,
+    };
   }
 
   private toPublicSession(session: SessionRecord): PublicSession {
