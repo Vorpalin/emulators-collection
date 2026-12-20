@@ -13,7 +13,8 @@
   "vars": {
     "APP_ORIGIN": "https://portalbyte.pages.dev",
     "BETTER_AUTH_URL": "https://portalbyte.pages.dev",
-    "GOOGLE_CLIENT_ID": "413102612241-mkeuhi89flo2akh7fregcpeucc2neouh.apps.googleusercontent.com"
+    "GOOGLE_CLIENT_ID": "413102612241-mkeuhi89flo2akh7fregcpeucc2neouh.apps.googleusercontent.com",
+    "MCP_OAUTH_ENABLED": "false"
   },
   "d1_databases": [
     {
