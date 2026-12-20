@@ -67,6 +67,16 @@ async def set_paused(paused: bool) -> dict[str, str]:
     return {"status": "sent", "command_id": command_id, "paused": str(paused)}
 
 @mcp.tool()
+async def read_runtime_event(timeout: float = 5.0) -> dict[str, Any]:
+    """Wait for the next runtime event, such as command acceptance or frame advancement."""
+    controller = _require_controller()
+    while True:
+        item = await controller.next_event(timeout=timeout)
+        if isinstance(item, dict):
+            return item
+
+
+@mcp.tool()
 async def get_screenshot(timeout: float = 10.0) -> Image:
     """Capture the current game screen and return it as an MCP image."""
     data = await _require_controller().request_screenshot(timeout=timeout)
