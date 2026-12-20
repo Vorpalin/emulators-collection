@@ -1,8 +1,8 @@
-import { apiRequest } from '../lib/api';
-import type { ControlLease, CommandEnvelope, EventEnvelope } from './protocol';
+import { apiRequest } from '../lib/api.ts';
+import type { ControlLease, CommandEnvelope, EventEnvelope } from './protocol.ts';
 import { PROTOCOL_VERSION } from './protocol';
-import { BrowserRuntimeBridge } from './browserRuntime';
-import type { EmulatorSession } from './session';
+import { BrowserRuntimeBridge } from './browserRuntime.ts';
+import type { EmulatorSession } from './session.ts';
 
 interface CreatedBrowserSession {
   session: { session_id: string };
