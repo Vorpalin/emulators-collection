@@ -69,6 +69,8 @@ export type PublicSession = Omit<
 };
 
 export class EmulatorSessionCoordinator extends DurableObject<Env> {
+  private messageQueue: Promise<void> = Promise.resolve();
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
   }
@@ -383,6 +385,18 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
   }
 
   async webSocketMessage(socket: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    const pending = this.messageQueue.then(() => this.processWebSocketMessage(socket, message));
+    this.messageQueue = pending.then(
+      () => undefined,
+      () => undefined,
+    );
+    await pending;
+  }
+
+  private async processWebSocketMessage(
+    socket: WebSocket,
+    message: string | ArrayBuffer,
+  ): Promise<void> {
     const attachment = socket.deserializeAttachment() as { role?: string; session_id?: string } | null;
     if (attachment?.role === "controller") {
       await this.handleControllerMessage(socket, message, attachment.session_id, attachment.controller_id);
