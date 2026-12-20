@@ -275,6 +275,54 @@ describe("Emulator session API", () => {
     expect(await revoked.json()).toEqual({ status: "revoked" });
   });
 
+  it("exposes owner-checked stateless MCP RPCs without a controller WebSocket", async () => {
+    const created = await createSession("user-a");
+    const stub = env.EMULATOR_SESSIONS.getByName(created.session.session_id);
+
+    expect(await stub.getMcpSnapshot("user-b")).toBeNull();
+    expect(await stub.getMcpSnapshot("user-a")).toMatchObject({
+      runtime_connected: false,
+      active_lease: false,
+    });
+
+    await connectRuntime(created);
+    const granted = await stub.grantMcpLease("user-a", "mcp-client:test-client");
+    expect(granted).toMatchObject({
+      session_id: created.session.session_id,
+      controller_type: "agent",
+      controller_id: "mcp-client:test-client",
+    });
+    expect(granted?.lease_id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
+
+    const snapshot = await stub.getMcpSnapshot("user-a");
+    expect(snapshot?.active_lease).toBe(true);
+    expect(await stub.renewMcpLease("user-b", "mcp-client:test-client", granted!.lease_id)).toBeNull();
+
+    const command = await stub.sendMcpCommand(
+      "user-a",
+      "mcp-client:test-client",
+      granted!.lease_id,
+      { kind: "advance_frames", frames: 10 },
+    );
+    expect(command?.sequence).toBe(1);
+    expect(command?.command_id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
+    expect(
+      await stub.sendMcpCommand(
+        "user-b",
+        "mcp-client:test-client",
+        granted!.lease_id,
+        { kind: "advance_frames", frames: 10 },
+      ),
+    ).toBeNull();
+
+    expect(await stub.revokeMcpLease("user-a", "mcp-client:test-client")).toBe(true);
+    expect((await stub.getMcpSnapshot("user-a"))?.active_lease).toBe(false);
+  });
+
   it("closes a session for its owner and rejects closure by another account", async () => {
     const created = await createSession();
     const denied = await fetchEmulator(
