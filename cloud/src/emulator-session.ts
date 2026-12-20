@@ -279,6 +279,16 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
       ["stopped", "expired", "failed"].includes(session.status) ||
       (session.control_lease && session.control_lease.expires_at > Date.now())
     ) return null;
+    if (session.control_lease) {
+      const expiredLeaseId = session.control_lease.lease_id;
+      session.control_lease = null;
+      this.sendToRuntime({
+        message_type: "control.revoked", session_id: session.session_id, lease_id: expiredLeaseId,
+      });
+      this.sendToController({
+        message_type: "control.revoked", session_id: session.session_id, lease_id: expiredLeaseId,
+      });
+    }
     const lease: ControlLeaseRecord = {
       lease_id: crypto.randomUUID(),
       controller_type: "agent",
@@ -364,13 +374,32 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
 
   /** Events are retained in a bounded per-session buffer for stateless MCP polling. */
   async readMcpEvents(ownerId: string, afterSequence = 0, limit = 50): Promise<{
-    events: Array<Record<string, unknown>>; latest_sequence: number;
+    events: Array<Record<string, unknown>>;
+    latest_sequence: number;
+    oldest_sequence: number | null;
+    truncated: boolean;
   } | null> {
     const session = await this.getSession();
-    if (!session || session.owner_id !== ownerId) return null;
+    if (
+      !session || session.owner_id !== ownerId ||
+      !Number.isSafeInteger(afterSequence) || afterSequence < 0 ||
+      !Number.isSafeInteger(limit) || limit < 1 || limit > 100
+    ) return null;
     const events = await this.ctx.storage.get<Array<Record<string, unknown>>>("mcp:events") ?? [];
-    const selected = events.filter((item) => Number(item.sequence) > afterSequence).slice(0, Math.min(100, Math.max(1, limit)));
-    return { events: selected, latest_sequence: events.reduce((max, item) => Math.max(max, Number(item.sequence) || 0), afterSequence) };
+    const oldestSequence = events.length ? Number(events[0].sequence) : null;
+    const selected = events
+      .filter((item) => Number(item.sequence) > afterSequence)
+      .slice(0, limit);
+    const latestSequence = events.reduce(
+      (max, item) => Math.max(max, Number(item.sequence) || 0),
+      afterSequence,
+    );
+    return {
+      events: selected,
+      latest_sequence: latestSequence,
+      oldest_sequence: oldestSequence,
+      truncated: oldestSequence !== null && afterSequence < oldestSequence - 1,
+    };
   }
 
   async getMcpScreenshot(ownerId: string, requestId: string): Promise<{
