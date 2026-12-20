@@ -488,6 +488,8 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
       !lease ||
       lease.expires_at <= Date.now() ||
       lease.controller_id !== controllerId ||
+      Object.keys(envelope).sort().join(",") !==
+        ["command", "command_id", "message_type", "protocol_version", "sent_at", "sequence", "session_id"].sort().join(",") ||
       envelope.protocol_version !== "1.0" ||
       envelope.message_type !== "command" ||
       envelope.session_id !== sessionId ||
@@ -536,6 +538,7 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
 
   async webSocketClose(socket: WebSocket): Promise<void> {
     const attachment = socket.deserializeAttachment() as { role?: string; session_id?: string } | null;
+    if (!attachment?.session_id) return;
     const session = await this.getSession();
     if (!session || session.session_id !== attachment.session_id) return;
     if (attachment?.role === "controller") {
