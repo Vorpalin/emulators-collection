@@ -254,3 +254,31 @@ the agent lease from PortalByte at any time.
 The client and tools are implemented, but end-to-end gameplay still requires a live
 PortalByte deployment, a browser session exposed from the player, and integration
 testing with an MCP host. CI validates the Python package independently.
+
+
+## OAuth device authorization rollout
+
+The Cloud API now has a staged integration point for Better Auth's official OAuth
+Provider and OAuth Device Authorization plugins. It is intentionally gated by
+`MCP_OAUTH_ENABLED`, which remains `false` until the plugin database schema,
+browser approval screen and bearer-token authorization checks are deployed together.
+Do not enable the flag yet.
+
+The target authorization contract is:
+
+- RFC 8628 device authorization for local MCP clients; the user approves the request
+  in an already-authenticated PortalByte browser.
+- Public native OAuth clients, with registration constrained to the PortalByte
+  emulator API resource and the scopes below.
+- `systems:read`, `sessions:read`, `sessions:control`, and
+  `sessions:screenshot`, plus `offline_access` for refresh-token issuance.
+- 15-minute access tokens and 30-day refresh-token lifetime.
+- Better Auth session cookies remain exclusively for browser sign-in. They are not
+  forwarded to MCP clients or used as MCP API credentials.
+
+The OAuth provider also disables the legacy browser-facing JWT `/token` endpoint
+when enabled. This prevents a Better Auth session JWT from being confused with an
+OAuth access token. The next implementation increment must add the generated D1
+schema migration, the authenticated `/device` approval UI, resource-server scope
+validation on emulator routes, and Python device-code polling before changing the
+rollout flag.
