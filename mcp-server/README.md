@@ -46,6 +46,7 @@ Gameplay tools:
 - press_button(action_id, pressed)
 - advance_frames(frames), bounded to 1–300
 - set_paused(paused)
+- read_runtime_event(timeout), for command acknowledgements and frame events
 - get_screenshot(), returned as an MCP image
 - disconnect_from_session()
 
