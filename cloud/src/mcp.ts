@@ -339,7 +339,15 @@ export function createMcpRoute(authFactory: typeof createAuth = createAuth) {
           () => createServer(env, principal),
           { route: "/mcp", legacy: "reject" },
         );
-        return handler(authenticatedRequest, env, executionCtx);
+        const authorization = authenticatedRequest.headers.get("Authorization") ?? "";
+        const token = authorization.replace(/^(?:Bearer|DPoP)\\s+/i, "");
+        return handler.fetch(authenticatedRequest, {
+          authInfo: {
+            token,
+            clientId: principal.controllerId.slice("mcp-client:".length),
+            scopes: [...principal.scopes],
+          },
+        });
       },
       { resource: env.MCP_RESOURCE_URL },
     );
