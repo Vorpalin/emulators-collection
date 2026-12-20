@@ -126,10 +126,15 @@ Runtime event envelopes are relayed back to the controller; binary screenshot pa
 travel separately and are capped at 4 MiB. Lease expiry, controller disconnect and explicit
 owner revocation notify the runtime so its adapter can release held input.
 
-The browser player is not yet wired to create sessions, connect either socket or bind
-lease notifications to `BrowserRuntimeBridge`; the Python MCP server also does not yet
-connect to the controller API. The browser remains the only place where ROMs and emulator
-state are loaded.
+The player now exposes an explicit **Expose to MCP** opt-in while a game is
+running. It creates an authenticated browser session, connects the runtime WebSocket,
+announces runtime readiness and routes validated controller commands through
+`BrowserRuntimeBridge`. The user can disconnect at any time; this closes the socket and
+deletes the server session. Unexpected disconnects also trigger server-side session cleanup.
+
+The Python MCP server does not yet connect to the controller API, so this frontend step
+registers a waiting runtime but does not by itself provide an agent connection or grant an
+agent control lease. ROMs and emulator state remain in the browser and are never uploaded.
 
 ## API surface
 
