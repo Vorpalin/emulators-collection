@@ -65,7 +65,10 @@ class PortalByteControllerClient:
         self.lease_renew_interval = lease_renew_interval
         self._http = http_client or httpx.AsyncClient(
             base_url=self.api_url + "/",
-            headers={"Cookie": session_cookie},
+            headers={
+                "Cookie": session_cookie,
+                "Origin": self.api_origin,
+            },
             timeout=httpx.Timeout(15.0),
         )
         self._owns_http = http_client is None
