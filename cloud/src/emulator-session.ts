@@ -193,6 +193,44 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     };
   }
 
+  async renewAgentLease(
+    ownerId: string,
+    controllerId: string,
+    leaseId: string,
+  ): Promise<{
+    lease_id: string;
+    session_id: string;
+    controller_type: "agent";
+    controller_id: string;
+    expires_at: string;
+  } | null> {
+    const session = await this.getSession();
+    const current = session?.control_lease;
+    if (
+      !session ||
+      session.owner_id !== ownerId ||
+      !session.runtime_connected ||
+      !session.controller_connected ||
+      !current ||
+      current.lease_id !== leaseId ||
+      current.controller_id !== controllerId ||
+      current.expires_at <= Date.now() ||
+      session.expires_at <= Date.now()
+    ) return null;
+
+    current.expires_at = Math.min(Date.now() + CONTROL_LEASE_TTL_MS, session.expires_at);
+    session.updated_at = new Date().toISOString();
+    await this.ctx.storage.put(SESSION_KEY, session);
+    await this.ctx.storage.setAlarm(current.expires_at);
+    const lease = {
+      ...current,
+      session_id: session.session_id,
+      expires_at: new Date(current.expires_at).toISOString(),
+    };
+    this.sendToRuntime({ message_type: "control.lease", session_id: session.session_id, lease });
+    return lease;
+  }
+
   async revokeAgentLease(ownerId: string): Promise<boolean> {
     const session = await this.getSession();
     if (!session || session.owner_id !== ownerId) return false;
