@@ -37,8 +37,11 @@ export class BrowserRuntimeBridge {
   private commandQueue: Promise<void> = Promise.resolve();
   private readonly heldActions = new Set<string>();
   private readonly recentCommands = new Map<string, EventEnvelope[]>();
+  private readonly options: BrowserRuntimeBridgeOptions;
 
-  constructor(private readonly options: BrowserRuntimeBridgeOptions) {}
+  constructor(options: BrowserRuntimeBridgeOptions) {
+    this.options = options;
+  }
 
   handleCommand(envelope: CommandEnvelope): Promise<readonly EventEnvelope[]> {
     const result = this.commandQueue.then(() => this.executeCommand(envelope));
