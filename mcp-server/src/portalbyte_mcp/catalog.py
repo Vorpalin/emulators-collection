@@ -3,6 +3,7 @@
 from typing import TypedDict
 
 
+
 class SystemInfo(TypedDict):
     id: str
     name: str
