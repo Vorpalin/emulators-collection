@@ -3,7 +3,9 @@
   "name": "portalbyte-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-19",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "previews": {},
   "observability": {
     "enabled": true
@@ -19,6 +21,22 @@
       "database_name": "portalbyte-db",
       "database_id": "570097ff-9f79-42ee-9e21-f43145e6df22",
       "migrations_dir": "migrations"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "EMULATOR_SESSIONS",
+        "class_name": "EmulatorSessionCoordinator"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1-emulator-sessions",
+      "new_sqlite_classes": [
+        "EmulatorSessionCoordinator"
+      ]
     }
   ]
 }
