@@ -154,16 +154,43 @@ Keep the account on Workers Free and D1 Free. Do not enable paid overages or add
 The Worker API now has automated runtime tests for its HTTP surface, Better Auth configuration, account routes and D1 schema. Live Google OAuth and the deployed Pages-to-Worker cookie flow still require a smoke test against the Cloudflare preview before merging. Do not merge until the acceptance checklist in `docs/CLOUDFLARE_MIGRATION.md` passes.
 
 
-## Remote MCP endpoint (initial implementation)
+## Remote MCP endpoint
 
-The Worker exposes an OAuth-protected Streamable HTTP endpoint at `POST /mcp`. Better Auth is the OAuth 2.1 authorization server through `@better-auth/mcp`; the Cloudflare Agents SDK serves the stateless MCP protocol. The resource URL is `MCP_RESOURCE_URL` and must be the exact public HTTPS `/mcp` URL clients connect to. Replace the example value in `wrangler.jsonc` before deploying.
+The Worker exposes an OAuth-protected Streamable HTTP endpoint at `POST /mcp`. Better Auth is the
+OAuth 2.1 authorization server through `@better-auth/mcp`; the Cloudflare Agents SDK serves the
+stateless MCP protocol. `MCP_RESOURCE_URL` is the exact public HTTPS `/mcp` resource identifier.
 
-The initial tools cover system metadata, owner-scoped session status/events, explicit agent lease acquisition/renewal/release, bounded input/frame/pause commands, and screenshots. Sessions and ROMs remain in the browser; the Worker stores only control-plane metadata and transient screenshot data.
+The Worker publishes RFC 9728 Protected Resource Metadata at
+`/.well-known/oauth-protected-resource` (and the path-inserted alias). Better Auth publishes
+OAuth Authorization Server Metadata and OpenID Connect discovery under the
+`https://portalbyte.pages.dev/api/auth` issuer. Cloudflare Pages also proxies the issuer-path-inserted
+well-known aliases to the Worker.
 
-Before running or deploying this endpoint:
+RFC 7591 Dynamic Client Registration is enabled as an interoperability fallback for MCP clients
+that do not use CIMD. Anonymous registration is rate-limited, PKCE remains required, and the
+registered client scope ceiling includes identity and systems-read plus the separately declared
+session-read and session-control permissions. Registration does not grant account access: the user
+must still authenticate and consent. CIMD is not enabled until a Workers-safe SSRF-resistant
+metadata fetch transport can resolve once, reject special-use IP addresses, pin the approved peer
+with correct TLS hostname verification, and refuse redirects.
 
-1. From `cloud/`, run `bun install` to regenerate `bun.lock` with the new dependencies.
-2. Generate and review the Better Auth OAuth schema migration for D1; do not deploy until all OAuth plugin tables are present.
-3. Verify the OAuth consent screen and signed-query continuation through Google login; these pages are now implemented but still need an end-to-end browser test.
-4. Replace the placeholder `MCP_RESOURCE_URL` with the real public Worker URL.
-5. Run `bun run typecheck` and `bun test`, then exercise Authorization Code + PKCE and all tools with MCP Inspector.
+Every MCP tool declares its OAuth requirements in `_meta.securitySchemes`. When a valid token
+lacks a tool's additional scope, the tool returns an MCP error result with
+`_meta["mcp/www_authenticate"]` so clients can request step-up authorization. The initial
+unauthenticated challenge asks only for systems-read; session scopes are requested when needed.
+
+The tools cover system metadata, owner-scoped session status/events, explicit agent lease
+acquisition/renewal/release, bounded input/frame/pause commands, and screenshots. Sessions and ROMs
+remain in the browser; the Worker stores only control-plane metadata and transient screenshot data.
+
+Before deployment:
+
+1. From `cloud/`, run `bun install` with Bun 1.5.0 and verify `bun.lock` remains unchanged.
+2. Run `bun run typecheck` and `bun test`.
+3. Verify OAuth discovery, DCR, Authorization Code + PKCE, Google login continuation, consent,
+   refresh/revocation and per-tool scope step-up with MCP Inspector.
+4. Test Claude and ChatGPT connections against a local or preview Worker.
+5. Complete a browser-session E2E test using a freely distributable test ROM.
+
+The production D1 OAuth migration is already applied and verified. Do not deploy the Worker or
+advertise the hosted MCP endpoint until the OAuth and browser-runtime acceptance tests pass.
