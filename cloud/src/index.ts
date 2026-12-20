@@ -109,7 +109,11 @@ export function createApp(authFactory: AuthFactory = createAuth) {
   app.route("/api/account", createAccount(authFactory));
   app.route("/api/emulator", createEmulatorRoutes(authFactory));
 
-  app.post("/mcp", (context) =>
+  // Streamable HTTP uses POST for client messages and may use GET/DELETE for
+  // server-initiated streams and session termination. Route all three methods
+  // through the MCP transport so unsupported operations receive MCP/HTTP
+  // responses instead of falling through to the Worker-wide JSON 404.
+  app.on(["GET", "POST", "DELETE"], "/mcp", (context) =>
     mcpRoute(context.req.raw, context.env),
   );
 
