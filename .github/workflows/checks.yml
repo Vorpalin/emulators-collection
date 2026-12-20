@@ -82,6 +82,11 @@ jobs:
 
       - name: Run Cloudflare Worker API tests
         run: npm test
+
+      - name: Verify Wrangler is available in production installs
+        run: |
+          npm install --omit=dev --no-package-lock --no-audit --no-fund
+          ./node_modules/.bin/wrangler --version
   commit-messages:
     name: Commit messages
     if: github.event_name == 'pull_request'
