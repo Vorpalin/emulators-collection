@@ -1,125 +1,42 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
-import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthProvider';
+import { apiRequest } from '../lib/api';
 import { appUrl } from '../lib/redirect';
 import { useI18n } from '../i18n/I18nProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import RetroGhostMascot from '../components/RetroGhostMascot';
 
-const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;
-const RESET_COOLDOWN_SECONDS = 60;
-
-type Mode = 'signin' | 'signup' | 'forgot';
-
-/**
- * LoginPage component provides a user interface for signing in, signing up, and resetting passwords. It manages the state of the form inputs, handles form submission, and displays appropriate messages based on the user's actions.
- * @returns A React component that renders the login page for user authentication.
- */
 export default function LoginPage() {
   const { user, loading } = useAuth();
   const { t } = useI18n();
   const { resolvedTheme } = useTheme();
-  const horizontalLogo =
-    resolvedTheme === 'light' ? 'logo-horizontal-light.svg' : 'logo-horizontal-transparent.svg';
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
+  const horizontalLogo =
+    resolvedTheme === 'light' ? 'logo-horizontal-light.svg' : 'logo-horizontal-transparent.svg';
 
-  const [mode, setMode] = useState<Mode>('signin');
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
-  const [cooldown, setCooldown] = useState(0);
-
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = setTimeout(() => setCooldown((s) => s - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [cooldown]);
 
   if (!loading && user) return <Navigate to={from} replace />;
 
-  const switchMode = (next: Mode) => {
-    setMode(next);
-    setError(null);
-    setInfo(null);
-  };
-
-  const onSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const signInWithGoogle = async () => {
     setBusy(true);
     setError(null);
-    setInfo(null);
-
     try {
-      if (mode === 'forgot') {
-        const { error: err } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: appUrl('reset-password'),
-        });
-
-        if (err?.status === 429) {
-          setError(t('tooManyRequests'));
-        } else {
-          if (err) console.error(err);
-          setInfo(t('resetEmailInfo'));
-          setCooldown(RESET_COOLDOWN_SECONDS);
-        }
-        return;
-      }
-
-      if (mode === 'signin') {
-        const { error: err } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (err) setError(err.message);
-        return;
-      }
-
-      if (!USERNAME_RE.test(username)) {
-        setError(t('usernameValidation'));
-        return;
-      }
-
-      // The case-insensitive unique index is the source of truth. Avoid a
-      // publicly callable availability RPC, which would expose usernames.
-      const { data, error: err } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { username },
-          emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
-        },
+      const result = await apiRequest<{ url?: string }>('auth/sign-in/social', {
+        method: 'POST',
+        body: JSON.stringify({ provider: 'google', callbackURL: appUrl(from) }),
       });
-      if (err) setError(err.message);
-      else if (!data.session) setInfo(t('accountCreated'));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t('authFailed'));
-    } finally {
+      if (!result.url) throw new Error('Google sign-in could not be started.');
+      window.location.assign(result.url);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('authFailed'));
       setBusy(false);
     }
   };
-
-  const input = 'ec-field';
-
-  const subtitle =
-    mode === 'signin' ? t('signIn') : mode === 'signup' ? t('createAccount') : t('resetPassword');
-
-  const submitLabel = busy
-    ? '…'
-    : mode === 'signin'
-      ? t('signIn')
-      : mode === 'signup'
-        ? t('createAccount')
-        : cooldown > 0
-          ? t('resendIn', { seconds: cooldown })
-          : t('sendResetLink');
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-2 p-4 lg:flex-row lg:gap-10">
@@ -127,14 +44,14 @@ export default function LoginPage() {
         <RetroGhostMascot
           variant="companion"
           animated={false}
-          expression={mode === 'forgot' ? 'focused' : mode === 'signup' ? 'happy' : 'curious'}
+          expression="curious"
           pose="exploring"
         />
       </div>
       <div className="fixed right-4 top-4 z-10">
         <LanguageSwitcher />
       </div>
-      <form onSubmit={onSubmit} className="ec-panel w-full max-w-sm space-y-4 p-6 shadow-2xl">
+      <section className="ec-panel w-full max-w-sm space-y-5 p-6 shadow-2xl">
         <div className="space-y-3">
           <img
             src={`${import.meta.env.BASE_URL}brand/${horizontalLogo}`}
@@ -143,118 +60,28 @@ export default function LoginPage() {
             height="260"
             className="mx-auto h-auto w-full max-w-[320px]"
           />
-          <h1 className="text-center text-sm font-semibold text-slate-300">{subtitle}</h1>
+          <h1 className="text-center text-sm font-semibold text-slate-300">{t('signIn')}</h1>
+          <p className="text-center text-sm text-slate-400">{t('googleSignInDescription')}</p>
         </div>
 
-        {mode === 'forgot' && <p className="text-sm text-slate-400">{t('enterResetEmail')}</p>}
-
-        {mode === 'signup' && (
-          <input
-            type="text"
-            required
-            minLength={3}
-            maxLength={20}
-            pattern="[A-Za-z0-9_]{3,20}"
-            title={t('usernameValidation')}
-            id="username"
-            name="username"
-            autoComplete="username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            placeholder={t('username')}
-            aria-label={t('username')}
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            className={input}
-          />
-        )}
-        <input
-          type="email"
-          id="email"
-          name="email"
-          required
-          autoComplete={mode === 'signup' ? 'email' : 'username'}
-          spellCheck={false}
-          placeholder={t('email')}
-          aria-label={t('email')}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className={input}
-        />
-
-        {mode !== 'forgot' && (
-          <div className="relative">
-            <input
-              type={showPassword ? 'text' : 'password'}
-              id="password"
-              name="password"
-              required
-              minLength={6}
-              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-              placeholder={t('password')}
-              aria-label={t('password')}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={`${input} pr-12`}
-            />
-
-            <button
-              type="button"
-              onClick={() => setShowPassword((visible) => !visible)}
-              className="ec-icon-button absolute right-1 top-1/2 -translate-y-1/2 p-2.5"
-              aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-            >
-              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-          </div>
-        )}
-
-        {mode === 'signin' && (
-          <div className="-mt-4 text-right">
-            <button
-              type="button"
-              onClick={() => switchMode('forgot')}
-              className="rounded-md px-1 py-2.5 text-xs text-slate-400 transition hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-            >
-              {t('forgotPassword')}
-            </button>
-          </div>
-        )}
-
         {error && (
-          <p role="alert" className="text-sm text-rose-400">
+          <p role="alert" className="ec-notice ec-notice--error px-3 py-2 text-sm">
             {error}
           </p>
         )}
-        {info && (
-          <p role="status" aria-live="polite" className="text-sm text-emerald-400">
-            {info}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={busy || (mode === 'forgot' && cooldown > 0)}
-          className="ec-button-primary w-full py-2.5"
-        >
-          {submitLabel}
-        </button>
 
         <button
           type="button"
-          onClick={() =>
-            switchMode(mode === 'signup' ? 'signin' : mode === 'signin' ? 'signup' : 'signin')
-          }
-          className="w-full rounded-md py-2.5 text-xs text-slate-400 transition hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          onClick={() => void signInWithGoogle()}
+          disabled={busy || loading}
+          className="ec-button-primary flex w-full items-center justify-center gap-3 py-3"
         >
-          {mode === 'signin'
-            ? t('noAccount')
-            : mode === 'signup'
-              ? t('haveAccount')
-              : t('backToSignIn')}
+          <span className="text-xl font-bold text-blue-500" aria-hidden="true">
+            G
+          </span>
+          {busy ? '…' : t('googleSignIn')}
         </button>
-      </form>
+      </section>
     </main>
   );
 }

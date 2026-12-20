@@ -1,8 +1,7 @@
 /**
  * Shared IndexedDB database for browser-local emulator data.
  *
- * All user-owned game data stays in this browser. Supabase is used only to
- * bootstrap metadata for ROMs already present locally during the migration.
+ * ROMs, game metadata, save states and battery saves stay in this browser.
  */
 const DATABASE_NAME = 'emulators-collection';
 export const DATABASE_VERSION = 5;

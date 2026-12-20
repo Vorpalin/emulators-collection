@@ -7,11 +7,11 @@ This document describes the responsibilities and contracts of the main layers. I
 The application is split into four boundaries:
 
 1. **React application** — routes, library, controls and player presentation.
-2. **Browser services** — IndexedDB, local settings, browser input/audio APIs and optional Supabase-backed account settings.
+2. **Browser services** — IndexedDB, local settings, browser input/audio APIs and optional Cloudflare-backed account settings.
 3. **Emulator session and WebAssembly adapter** — lifecycle, pacing, input translation, audio/video transfer and persistence coordination.
 4. **C++ emulator cores** — platform hardware, cartridge formats and deterministic machine state.
 
-The C++ cores do not depend on React, the DOM, IndexedDB or Supabase. The web frontend is one host for the WebAssembly build; native C++ builds and CTest runners exercise the cores independently.
+The C++ cores do not depend on React, the DOM, IndexedDB or Cloudflare. The web frontend is one host for the WebAssembly build; native C++ builds and CTest runners exercise the cores independently.
 
 ## Repository map
 
@@ -94,7 +94,7 @@ The browser database is defined in `web/src/lib/emulatorDatabase.ts` (currently 
 
 The storage adapters in `web/src/lib/` own validation and IndexedDB transactions. UI components should use these adapters rather than opening IndexedDB directly.
 
-ROM binaries, game metadata, battery RAM and save-state payloads are local to the browser. Supabase is used for account authentication and account-backed settings; in guest mode settings are stored in localStorage. Display preferences are also stored in localStorage per system.
+ROM binaries, game metadata, battery RAM and save-state payloads are local to the browser. Cloudflare is used for account authentication and account-backed settings; in guest mode settings are stored in localStorage. Display preferences are also stored in localStorage per system.
 
 **Battery saves and save states are different data.** Battery RAM is produced by a cartridge while playing and is restored when the game starts. A save state is an explicit snapshot of the entire emulated machine and can be created/restored from the player UI. Deleting a game removes its local ROM and metadata and attempts to remove its battery save; save-state slots are managed separately.
 

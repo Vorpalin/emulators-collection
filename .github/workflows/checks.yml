@@ -53,6 +53,35 @@ jobs:
       - name: Generate Web API documentation
         working-directory: web
         run: npm run docs
+
+  cloud-api-tests:
+    name: Cloud API Tests
+    runs-on: ubuntu-24.04
+
+    defaults:
+      run:
+        working-directory: cloud
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install Worker dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+
+      - name: Type-check Worker
+        run: npm run typecheck
+
+      - name: Run Cloudflare Worker API tests
+        run: npm test
   commit-messages:
     name: Commit messages
     if: github.event_name == 'pull_request'
@@ -331,24 +360,12 @@ jobs:
 
       # Build natively on every event. This keeps main deploys independent of
       # Docker Hub availability and uses the same toolchain as pull requests.
-      - name: Check Supabase configuration
-        if: github.event_name == 'push'
-        env:
-          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-        run: |
-          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "::error::Définissez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY dans les variables Actions."
-            exit 1
-          fi
 
       - name: Build website
         working-directory: web
         env:
           VITE_BASE: /
           VITE_GUEST_MODE: ${{ github.ref == 'refs/heads/main' && vars.VITE_GUEST_MODE || 'true' }}
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'placeholder' }}
         run: npm run build
 
       # Docker image builds are intentionally not part of the CI gate. They can

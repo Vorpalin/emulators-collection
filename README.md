@@ -95,7 +95,7 @@ The project is designed so that additional systems can be integrated without cha
 - Keyboard, gamepad and on-screen touch controls, with remappable keys per system
 - Web Audio output through an `AudioWorklet`; the emulation falls back to a wall-clock timer when the browser blocks audio
 - Personal **game library stored in the browser** (IndexedDB): ROMs, game metadata and in-game saves never leave the device
-- Accounts with **Supabase** (sign-in, password reset, profile and synced key bindings)
+- Optional **Google sign-in** with Better Auth on Cloudflare Workers and D1 (profiles and synced settings)
 - Installable **PWA** with offline support, plus a Capacitor configuration for native shells
 - English and French interface
 - Light, dark and system themes
@@ -319,7 +319,7 @@ web/src/
 ├── emulator/     EmulatorSession, system definitions, WebAssembly loader, gamepad mappings
 ├── hooks/        useGames, useSettings, useProfile...
 ├── i18n/         English / French messages and the I18nProvider
-├── lib/          IndexedDB stores (ROMs, games, battery saves), Supabase client, LocalizedError
+├── lib/          IndexedDB stores (ROMs, games, battery saves), Cloudflare API client, LocalizedError
 ├── pages/        Library, Player, Controls, Login, Reset password
 └── types.ts
 ```
@@ -342,7 +342,7 @@ The emulator implementation itself stays in C++.
 | --- | --- |
 | ROMs, game metadata, in-game (battery) saves | The browser's **IndexedDB**. Nothing is uploaded: another browser has its own library. |
 | Save states | Downloaded and loaded as files |
-| Account, profile, key bindings and display settings | **Supabase** (schema and row-level security policies in `web/supabase/schema.sql`) |
+| Account, profile, key bindings and display settings | **Cloudflare Workers + D1** (Better Auth sessions and authenticated account API) |
 | Language, theme | `localStorage` |
 
 Errors raised outside React (the emulator session, the storage helpers, the WebAssembly loader) are `LocalizedError`s: their message is already written in the interface language. Add new user-facing strings to both dictionaries in `web/src/i18n/I18nProvider.tsx`.
@@ -399,8 +399,6 @@ emulators-collection/
 ├── web/
 │   ├── public/
 │   ├── src/                  # see Frontend
-│   └── supabase/
-│       └── schema.sql
 │
 ├── CMakeLists.txt
 ├── Dockerfile
@@ -439,6 +437,7 @@ The Dockerfile uses BuildKit cache mounts to speed up dependency installation. A
 ./scripts/run.sh --open          # same, and open the browser once the server is ready
 ./scripts/run.sh --port 3000     # publish on another host port
 ./scripts/run.sh prod            # production image (nginx) on http://localhost:8080
+./scripts/run.sh --no-worker     # dev mode: do not start the Worker API
 ./scripts/run.sh --remove-image  # also delete the Docker image on exit
 ```
 
@@ -452,7 +451,7 @@ If the script is not executable yet, run `chmod +x scripts/run.sh` once (or use 
 | `--remove-image` | Remove the image on exit as well. By default it is kept so the next start is fast |
 | `-h`, `--help` | Show the help |
 
-The `prod` mode needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, read from the environment or from `web/.env.local` (see [Run the frontend](#run-the-frontend)). The app is published on all network interfaces, so you can also try it from a phone on the same network at `http://<your-computer-ip>:5173`.
+The frontend uses the same-origin Cloudflare API at runtime and needs no backend secrets at build time. The app is published on all network interfaces, so you can also try it from a phone on the same network at `http://<your-computer-ip>:5173`.
 
 The commands below do the same thing by hand.
 
@@ -482,12 +481,10 @@ DOCKER_BUILDKIT=1 docker build -t emulator-collection .
 
 ### Production image
 
-The `production` target builds the static site and serves it with an unprivileged nginx, without Node, npm packages or the Emscripten SDK in the final image. Vite inlines the Supabase settings at build time, so they are required build arguments (the anon key is a public client key):
+The `production` target builds the static site and serves it with an unprivileged nginx, without Node, npm packages or the Emscripten SDK in the final image. Authentication and account data are handled by the Cloudflare API at runtime, so no backend credentials are needed to build the static site:
 
 ```bash
 docker buildx build --load --target production \
-    --build-arg VITE_SUPABASE_URL=https://<project>.supabase.co \
-    --build-arg VITE_SUPABASE_ANON_KEY=<anon-key> \
     -t emulators-collection:prod .
 
 docker run --rm -p 8080:8080 emulators-collection:prod
@@ -536,14 +533,7 @@ cp build-wasm/emulators.js build-wasm/emulators.wasm web/src/wasm/
 
 ### Run the frontend
 
-The frontend reads its Supabase settings from `web/.env.local`:
-
-```text
-VITE_SUPABASE_URL=https://<project>.supabase.co
-VITE_SUPABASE_ANON_KEY=<anon-key>
-```
-
-The database schema and its row-level security policies are in `web/supabase/schema.sql`. `VITE_BASE` sets the base path the site is served from (default `/`).
+The frontend communicates with the Cloudflare Worker through the same-origin Pages Function proxy. Configure Better Auth, Google OAuth and D1 on the Cloudflare Worker as described in [`cloud/README.md`](cloud/README.md). `VITE_BASE` sets the base path the site is served from (default `/`).
 
 ```bash
 cd web

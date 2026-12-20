@@ -1,0 +1,112 @@
+# PortalByte Cloud API
+
+Cloudflare Worker API for PortalByte. The application remains local-first: ROM binaries, save states and battery saves stay in the browser's local storage and are never uploaded.
+
+## Stack
+
+- Hono on Cloudflare Workers
+- Better Auth with Google OAuth and Cloudflare D1
+- D1 for authentication, profiles and account settings
+- Cloudflare Pages for the frontend
+
+R2 is intentionally not used in this first version. Cloud save synchronization is out of scope.
+
+## Prerequisites
+
+- Node.js 24
+- A Cloudflare account on the Workers Free plan
+- A Google Cloud OAuth 2.0 Web application client for PortalByte
+
+The Google OAuth consent screen is configured for External users in Testing mode. Add each account that needs to sign in to the OAuth test-user list until the application is ready for publication. Only the standard OpenID Connect scopes `openid`, `email` and `profile` are used.
+
+## Local development
+
+1. Install dependencies:
+
+   ```sh
+   npm install
+   ```
+
+2. Copy the local secret template:
+
+   ```sh
+   cp .dev.vars.example .dev.vars
+   ```
+
+3. Set a unique `BETTER_AUTH_SECRET` (at least 32 random bytes) and the Google OAuth client secret in `.dev.vars`. Keep real secrets out of Git. Values in `.dev.vars` override the production `vars` of `wrangler.jsonc` during `npm run dev`, so `APP_ORIGIN` must be `http://localhost:5173` there.
+
+4. Replace the placeholder D1 `database_id` in `wrangler.jsonc` with your D1 database ID, then apply migrations and run:
+
+   ```sh
+   npm run db:migrate:local
+   npm run dev
+   ```
+
+Start the frontend with `npm run dev` in `web/` while the Worker runs: Vite forwards `/api` to `http://localhost:8787` (override with `VITE_DEV_API_ORIGIN`). Without the Worker, `/api` requests cannot be answered.
+
+The simplest way to run everything is `./scripts/run.sh` from the repository root. In dev mode it applies the local D1 migrations, starts the Worker on `http://localhost:8787` (`npm run dev:docker`, which listens on all interfaces so that the container can reach it through `host.docker.internal`), then starts the Vite container, and stops both on Ctrl+C. It needs `cloud/.dev.vars` and installs the Worker dependencies on first use. Pass `--no-worker` to run the Worker yourself.
+
+The local OAuth client must allow `http://localhost:5173` as a JavaScript origin and `http://localhost:8787/api/auth/callback/google` as a redirect URI.
+
+## Production setup
+
+Set the D1 database ID in `wrangler.jsonc`.
+
+The non-secret values `APP_ORIGIN`, `BETTER_AUTH_URL` and `GOOGLE_CLIENT_ID` are declared as `vars` in `wrangler.jsonc`. Do not also create Worker secrets with these names: a name cannot be both a variable and a secret, and the deployment fails on the conflict. Only the two real secrets are configured from the `cloud` directory:
+
+```sh
+npx wrangler secret put BETTER_AUTH_SECRET
+npx wrangler secret put GOOGLE_CLIENT_SECRET
+```
+
+Set `APP_ORIGIN` to the exact production frontend origin and `BETTER_AUTH_URL` to `https://portalbyte.pages.dev`. The Pages Function at `/api/*` proxies requests to the Worker so auth cookies are first-party on the frontend origin. It reads the Worker URL from the `API_ORIGIN` environment variable of the Cloudflare Pages project (for example `https://portalbyte-api.<your-subdomain>.workers.dev`); requests fail with a 500 until it is set. Add `https://portalbyte.pages.dev/api/auth/callback/google` and `https://portalbyte.pages.dev` to the Google OAuth client's authorized redirect URIs and JavaScript origins before enabling production sign-in. Remove the old `workers.dev` callback URI once the new flow is verified.
+
+When the Worker is built by Cloudflare Workers Builds, set the project's root directory to `cloud`.
+
+Apply migrations and deploy:
+
+```sh
+npm run db:migrate:remote
+npm run deploy
+```
+
+Do not commit `.dev.vars`, API keys, auth secrets, real account data or Cloudflare credentials.
+
+## Worker API tests
+
+The Worker test suite runs against the Cloudflare Workers runtime with an isolated local D1 database. It applies the committed D1 migrations and never connects to the production database or Google OAuth.
+
+Install dependencies and run the checks from this directory:
+
+```sh
+npm install --no-package-lock
+npm run typecheck
+npm test
+```
+
+The suite covers:
+
+- Worker health, routing, JSON error handling and CORS/preflight behavior.
+- Better Auth configuration: Google-only social sign-in, D1 adapter, trusted origin, secure cookies and database-backed rate-limit configuration.
+- Account authentication gates, profile creation, default settings and partial updates.
+- Rejection of missing/foreign origins, malformed JSON and invalid or oversized settings.
+- Isolation between users and D1 constraints, migrations and cascading deletes.
+
+OAuth is not completed against Google's live servers in CI. The auth handler/session boundary is isolated in API tests; the live Google redirect/callback remains a deployment smoke test.
+
+## API surface
+
+- `GET /api/health`: liveness endpoint.
+- `/api/auth/*`: Better Auth Google OAuth sign-in, callback and session endpoints, proxied through Pages to the Worker.
+- `GET /api/account/me`: authenticated account/profile.
+- `GET|PUT /api/account/settings`: authenticated account settings. `PUT` requires an `Origin` header equal to `APP_ORIGIN`, a JSON object body, and `key_bindings` of at most 8 KiB.
+
+Every account endpoint derives the owner from the Better Auth session. Browser data such as ROMs and emulator saves is not sent to this API.
+
+## Free-tier safeguards
+
+Keep the account on Workers Free and D1 Free. Do not enable paid overages or add R2. D1 and Workers enforce their free-tier quotas; requests may be limited when quotas are exhausted. Re-check provider pricing before deployment because quotas can change.
+
+## Current implementation status
+
+The Worker API now has automated runtime tests for its HTTP surface, Better Auth configuration, account routes and D1 schema. Live Google OAuth and the deployed Pages-to-Worker cookie flow still require a smoke test against the Cloudflare preview before merging. Do not merge until the acceptance checklist in `docs/CLOUDFLARE_MIGRATION.md` passes.

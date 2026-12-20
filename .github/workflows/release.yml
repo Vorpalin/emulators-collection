@@ -66,8 +66,6 @@ jobs:
         working-directory: web
         env:
           VITE_BASE: /
-          VITE_SUPABASE_URL: https://release.invalid
-          VITE_SUPABASE_ANON_KEY: release-build-placeholder
         run: npm run build
 
       - name: Package release artifact

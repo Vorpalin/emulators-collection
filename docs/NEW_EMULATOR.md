@@ -50,7 +50,7 @@ as supported.
 
 ## Design rules
 
-- Keep the C++ core independent from the DOM, React, IndexedDB and Supabase.
+- Keep the C++ core independent from the DOM, React, IndexedDB.
 - Reuse existing CPU, video and audio components only when their timing and
   hardware behavior genuinely match the target system.
 - Keep browser-specific behavior in the TypeScript session and storage layers.

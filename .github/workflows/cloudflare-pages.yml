@@ -85,24 +85,12 @@ jobs:
         working-directory: web
         run: npm ci --prefer-offline
 
-      - name: Validate production Supabase configuration
-        if: github.event_name == 'push'
-        env:
-          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-        run: |
-          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "::error::Define VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in GitHub Actions variables."
-            exit 1
-          fi
 
       - name: Build PortalByte
         working-directory: web
         env:
           VITE_BASE: /
           VITE_GUEST_MODE: ${{ github.event_name == 'pull_request' && 'true' || vars.VITE_GUEST_MODE || 'false' }}
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'placeholder' }}
         run: npm run build
 
       - name: Deploy preview to Cloudflare Pages

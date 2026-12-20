@@ -38,7 +38,7 @@ You can search, filter by system, sort the library and rename an entry. Removing
 
 ## Where your games are stored
 
-ROM files and library metadata are stored in the browser's **IndexedDB** on the device where you imported them. They are not uploaded to Supabase or synchronized to another browser/device by signing in.
+ROM files and library metadata are stored in the browser's **IndexedDB** on the device where you imported them. They are not uploaded to any server or synchronized to another browser/device by signing in.
 
 - Opening the same site in another browser or on another device does not automatically bring your ROMs with it.
 - Clearing site data, browser storage or the browser profile can remove local ROMs and saves.

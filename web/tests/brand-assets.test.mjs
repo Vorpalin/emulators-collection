@@ -43,9 +43,8 @@ test('light-surface transparent lockup uses dark wordmark and signature', async 
 test('application and authentication use the transparent horizontal lockup', async () => {
   const layout = await source('src/components/Layout.tsx');
   const login = await source('src/pages/LoginPage.tsx');
-  const reset = await source('src/pages/ResetPasswordPage.tsx');
 
-  for (const page of [layout, login, reset]) {
+  for (const page of [layout, login]) {
     assert.match(page, /logo-horizontal-light\.svg/);
     assert.match(page, /logo-horizontal-transparent\.svg/);
     assert.match(page, /resolvedTheme/);

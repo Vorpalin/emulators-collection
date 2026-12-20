@@ -1,0 +1,48 @@
+import { env } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import { createAuthOptions } from "../src/auth";
+
+describe("Better Auth configuration", () => {
+  const authOptions = () => createAuthOptions({
+    ...env,
+    BETTER_AUTH_SECRET: "test-secret-with-at-least-32-characters",
+    BETTER_AUTH_URL: "https://portalbyte.pages.dev",
+    GOOGLE_CLIENT_ID: "google-client-id",
+    GOOGLE_CLIENT_SECRET: "google-client-secret",
+    APP_ORIGIN: "https://portalbyte.pages.dev",
+  });
+
+  it("configures Google as the only social sign-in provider", () => {
+    const options = authOptions();
+    expect(Object.keys(options.socialProviders)).toEqual(["google"]);
+    expect(options).not.toHaveProperty("emailAndPassword");
+    expect(options.trustedOrigins).toEqual(["https://portalbyte.pages.dev"]);
+  });
+
+  it("uses database-backed rate limits for authentication endpoints", () => {
+    expect(authOptions().rateLimit).toMatchObject({
+      enabled: true,
+      storage: "database",
+      customRules: {
+        "/sign-in/social": { window: 60, max: 10 },
+        "/callback/:id": { window: 60, max: 20 },
+      },
+    });
+  });
+
+  it("enables secure cookies when the auth URL uses HTTPS", () => {
+    expect(authOptions().advanced.useSecureCookies).toBe(true);
+  });
+
+  it("disables secure cookies when the auth URL uses HTTP", () => {
+    const options = createAuthOptions({
+      ...env,
+      BETTER_AUTH_SECRET: "test-secret-with-at-least-32-characters",
+      BETTER_AUTH_URL: "http://localhost:8787",
+      GOOGLE_CLIENT_ID: "google-client-id",
+      GOOGLE_CLIENT_SECRET: "google-client-secret",
+      APP_ORIGIN: "http://localhost:5173",
+    });
+    expect(options.advanced.useSecureCookies).toBe(false);
+  });
+});

@@ -263,8 +263,6 @@ jobs:
           tags: emulator-collection:security-production
           build-args: |
             VITE_BASE=/
-            VITE_SUPABASE_URL=https://security-scan.invalid
-            VITE_SUPABASE_ANON_KEY=security-scan-placeholder
           load: true
           cache-from: |
             type=gha,scope=ci-emulator

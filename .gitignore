@@ -103,6 +103,7 @@ coverage/
 *.bak
 *.swp
 .DS_Store
+*:Zone-Identifier
 
 # IDE / editors
 .vscode/*
@@ -115,3 +116,9 @@ coverage/
 
 # Generated files
 *.generated.*
+
+# Cloudflare local secrets
+cloud/.dev.vars
+cloud/.dev.vars.*
+!cloud/.dev.vars.example
+.wrangler
