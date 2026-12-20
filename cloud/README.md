@@ -111,7 +111,7 @@ or save data:
 - `GET /api/emulator/sessions/:sessionId/controller` upgrades to the controller WebSocket
   using `portalbyte.controller.v1` and `portalbyte.controller-ticket.<ticket>`.
 - `POST /api/emulator/sessions/:sessionId/control-lease` grants the connected agent a
-  30-second control lease; `DELETE` revokes it immediately.
+  30-second control lease; `PUT` renews the active lease and `DELETE` revokes it immediately.
 - `DELETE /api/emulator/sessions/:sessionId` closes the session.
 
 A per-session Durable Object stores ownership, status, expiry and the SHA-256 hash of the
