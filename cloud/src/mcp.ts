@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { requireMcpAuth } from "@better-auth/mcp";
+import { createInsufficientScopeError } from "better-auth/oauth2";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 import type { Env } from "./env";
@@ -19,6 +20,21 @@ const SYSTEMS_SCOPE = "portalbyte:systems:read";
 const SESSIONS_READ_SCOPE = "portalbyte:sessions:read";
 const SESSIONS_CONTROL_SCOPE = "portalbyte:sessions:control";
 const SESSION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const TOOL_SCOPES: Record<string, string> = {
+  list_systems: SYSTEMS_SCOPE,
+  get_system_info: SYSTEMS_SCOPE,
+  get_session_status: SESSIONS_READ_SCOPE,
+  read_runtime_events: SESSIONS_READ_SCOPE,
+  connect_to_session: SESSIONS_CONTROL_SCOPE,
+  renew_control_lease: SESSIONS_CONTROL_SCOPE,
+  press_button: SESSIONS_CONTROL_SCOPE,
+  advance_frames: SESSIONS_CONTROL_SCOPE,
+  set_paused: SESSIONS_CONTROL_SCOPE,
+  get_screenshot: SESSIONS_CONTROL_SCOPE,
+  disconnect_from_session: SESSIONS_CONTROL_SCOPE,
+};
+
 
 type AccessClaims = {
   sub?: unknown;
@@ -373,6 +389,21 @@ export function createMcpRoute(authFactory: typeof createAuth = createAuth) {
         } catch {
           return new Response("Invalid OAuth access-token claims.", { status: 401 });
         }
+        const parsedBody = await authenticatedRequest.clone().json().catch(() => undefined);
+        const rpcRequests = Array.isArray(parsedBody) ? parsedBody : [parsedBody];
+        for (const rpcRequest of rpcRequests) {
+          if (
+            typeof rpcRequest === "object" &&
+            rpcRequest !== null &&
+            rpcRequest.method === "tools/call" &&
+            typeof rpcRequest.params?.name === "string"
+          ) {
+            const requiredScope = TOOL_SCOPES[rpcRequest.params.name];
+            if (requiredScope && !principal.scopes.has(requiredScope)) {
+              throw createInsufficientScopeError([requiredScope]);
+            }
+          }
+        }
         const handler = createMcpHandler(
           () => createServer(env, principal),
           { route: "/mcp", legacy: "reject" },
@@ -385,9 +416,10 @@ export function createMcpRoute(authFactory: typeof createAuth = createAuth) {
             clientId: principal.controllerId.slice("mcp-client:".length),
             scopes: [...principal.scopes],
           },
+          parsedBody,
         });
       },
-      { resource: env.MCP_RESOURCE_URL },
+      { resource: env.MCP_RESOURCE_URL, challengeScopes: [SYSTEMS_SCOPE, SESSIONS_READ_SCOPE, SESSIONS_CONTROL_SCOPE] },
     );
     return protectedHandler(request);
   };
