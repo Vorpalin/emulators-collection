@@ -37,13 +37,11 @@ export function createAuthOptions(env: Env) {
               consentPage: "/oauth/consent",
               scopes: [...MCP_OAUTH_SCOPES],
               resources: [emulatorResource],
-              allowDynamicClientRegistration: true,
-              allowUnauthenticatedClientRegistration: true,
-              clientRegistrationDefaultApplicationType: "native" as const,
-              clientRegistrationDefaultScopes: [...MCP_OAUTH_SCOPES],
-              clientRegistrationAllowedScopes: [...MCP_OAUTH_SCOPES],
-              clientRegistrationDefaultResources: [emulatorResource],
-              clientRegistrationAllowedResources: [emulatorResource],
+              // Client registration stays closed: only PortalByte-managed native
+              // clients may request device authorization. Never accept arbitrary
+              // public registrations without a trusted client identity.
+              allowDynamicClientRegistration: false,
+              allowUnauthenticatedClientRegistration: false,
               accessTokenExpiresIn: 15 * 60,
               refreshTokenExpiresIn: 30 * 24 * 60 * 60,
               rateLimit: {
