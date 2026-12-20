@@ -23,7 +23,8 @@ describe("Better Auth configuration", () => {
   it("configures the MCP OAuth provider and prevents browser session JWT exposure", () => {
     const options = authOptions();
     expect(options.disabledPaths).toContain("/token");
-    expect(options.plugins.map((plugin) => plugin.id)).toEqual(["jwt", "mcp"]);
+    // Better Auth's mcp() plugin is implemented by the OAuth Provider plugin.
+    expect(options.plugins.map((plugin) => plugin.id)).toEqual(["jwt", "oauth-provider"]);
   });
 
   it("uses database-backed rate limits for authentication endpoints", () => {
