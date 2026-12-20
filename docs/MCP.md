@@ -152,6 +152,36 @@ The next networking increment must add authenticated browser registration, a ser
 session/lease, a reconnecting WebSocket transport, lease revocation/expiry notifications,
 and screenshot byte delivery. Only then should the MCP server expose gameplay tools.
 
+## Cloud session manager (phase 3b)
+
+The Cloudflare Worker now exposes an authenticated browser-session lifecycle backed by one
+Durable Object per emulator session:
+
+- `POST /api/emulator/sessions` creates a browser session for an allowlisted system.
+- `GET /api/emulator/sessions/:sessionId` reads session metadata for its owner.
+- `POST /api/emulator/sessions/:sessionId/runtime-ticket` rotates a short-lived runtime
+  ticket for reconnect.
+- `GET /api/emulator/sessions/:sessionId/runtime` upgrades to the browser runtime
+  WebSocket.
+- `DELETE /api/emulator/sessions/:sessionId` closes the session.
+
+The Worker authenticates the user with Better Auth and derives the owner ID from that
+session. The client cannot choose an owner ID. The Durable Object stores session ownership,
+status, expiry and only the SHA-256 hash of a pending runtime ticket. A runtime ticket is
+valid for 60 seconds and consumed on WebSocket connection. Reconnection requires an
+authenticated ticket rotation. The Durable Object uses hibernatable WebSockets and an
+alarm to expire sessions.
+
+The browser WebSocket handshake checks the configured frontend origin and requires both
+the `portalbyte.runtime.v1` and `portalbyte.ticket.<ticket>` subprotocols. Runtime lifecycle
+events are checked for protocol version, session identity and monotonically increasing
+event sequence before session status is updated.
+
+This increment deliberately does not yet relay agent commands or screenshots. There is
+not yet a controller socket, agent lease arbitration, MCP-to-session authorization, or
+automatic frontend wiring. The ticket is a bearer credential and must be kept in memory,
+never written to local storage, URLs, analytics or logs. ROMs and save states remain local.
+
 ## Planned increments
 
 1. **MCP foundation** — Python package, stdio transport, catalogue tools/resources and CI.
