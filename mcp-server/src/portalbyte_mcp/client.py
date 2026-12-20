@@ -12,6 +12,7 @@ import os
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 import httpx
@@ -50,12 +51,18 @@ class PortalByteControllerClient:
             raise ValueError("A Better Auth session cookie is required.")
         if not controller_id or len(controller_id) > 128:
             raise ValueError("controller_id must contain 1 to 128 characters.")
-        self.api_url = api_url.rstrip("/")
+        parsed_url = urlsplit(api_url)
+        if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
+            raise ValueError("api_url must be an absolute HTTP(S) URL.")
+        self.api_origin = f"{parsed_url.scheme}://{parsed_url.netloc}"
+        api_path = parsed_url.path.rstrip("/")
+        self.api_prefix = api_path if api_path.endswith("/api/emulator") else f"{api_path}/api/emulator"
+        self.api_url = self.api_origin + self.api_prefix
         self.session_cookie = session_cookie
         self.controller_id = controller_id
         self.lease_renew_interval = lease_renew_interval
         self._http = http_client or httpx.AsyncClient(
-            base_url=self.api_url,
+            base_url=self.api_url + "/",
             headers={"Cookie": session_cookie},
             timeout=httpx.Timeout(15.0),
         )
@@ -106,8 +113,8 @@ class PortalByteControllerClient:
         if not isinstance(ticket, str) or not isinstance(ws_path, str):
             raise PortalByteClientError("PortalByte returned an invalid controller ticket.")
 
-        ws_url = self.api_url.replace("https://", "wss://", 1).replace("http://", "ws://", 1)
-        ws_url = ws_url.rstrip("/") + ws_path
+        ws_scheme = "wss" if urlsplit(self.api_origin).scheme == "https" else "ws"
+        ws_url = f"{ws_scheme}://{urlsplit(self.api_origin).netloc}{ws_path}"
         try:
             self._socket = await connect(
                 ws_url,
@@ -201,7 +208,7 @@ class PortalByteControllerClient:
         return str(command_id)
 
     async def _request(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
-        response = await self._http.request(method, path, **kwargs)
+        response = await self._http.request(method, path.lstrip("/"), **kwargs)
         if response.status_code >= 400:
             detail = "request rejected"
             try:
