@@ -1,6 +1,6 @@
 -- Better Auth OAuth Provider and JWT plugin tables.
--- Column names follow the camelCase convention used by 0000_better_auth.sql.
--- Table names follow Better Auth's generated schema. Existing user/session/account/verification
+-- Table and column names follow Better Auth's native D1 adapter convention used by 0000_better_auth.sql.
+-- Existing user/session/account/verification
 -- and rateLimit tables are already created by 0000_better_auth.sql.
 -- Timestamps use Unix milliseconds, as expected by Better Auth.
 
@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS jwks (
   crv TEXT
 );
 
-CREATE TABLE IF NOT EXISTS oauth_client (
+CREATE TABLE IF NOT EXISTS oauthClient (
   id TEXT PRIMARY KEY NOT NULL,
   clientId TEXT NOT NULL UNIQUE,
   clientSecret TEXT,
@@ -54,9 +54,9 @@ CREATE TABLE IF NOT EXISTS oauth_client (
   FOREIGN KEY (userId) REFERENCES user(id) ON DELETE CASCADE
 );
 
-CREATE INDEX IF NOT EXISTS oauthClient_userId_idx ON oauth_client (userId);
+CREATE INDEX IF NOT EXISTS oauthClient_userId_idx ON oauthClient (userId);
 
-CREATE TABLE IF NOT EXISTS oauth_resource (
+CREATE TABLE IF NOT EXISTS oauthResource (
   id TEXT PRIMARY KEY NOT NULL,
   identifier TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
@@ -74,24 +74,24 @@ CREATE TABLE IF NOT EXISTS oauth_resource (
   metadata TEXT
 );
 
-CREATE TABLE IF NOT EXISTS oauth_client_resource (
+CREATE TABLE IF NOT EXISTS oauthClientResource (
   id TEXT PRIMARY KEY NOT NULL,
   clientId TEXT NOT NULL,
   resourceId TEXT NOT NULL,
   metadata TEXT,
   createdAt INTEGER,
-  FOREIGN KEY (clientId) REFERENCES oauth_client(clientId) ON DELETE CASCADE,
-  FOREIGN KEY (resourceId) REFERENCES oauth_resource(identifier) ON DELETE CASCADE
+  FOREIGN KEY (clientId) REFERENCES oauthClient(clientId) ON DELETE CASCADE,
+  FOREIGN KEY (resourceId) REFERENCES oauthResource(identifier) ON DELETE CASCADE
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS oauthClientResource_clientId_resourceId_uidx
-  ON oauth_client_resource (clientId, resourceId);
+  ON oauthClientResource (clientId, resourceId);
 CREATE INDEX IF NOT EXISTS oauthClientResource_clientId_idx
-  ON oauth_client_resource (clientId);
+  ON oauthClientResource (clientId);
 CREATE INDEX IF NOT EXISTS oauthClientResource_resourceId_idx
-  ON oauth_client_resource (resourceId);
+  ON oauthClientResource (resourceId);
 
-CREATE TABLE IF NOT EXISTS oauth_refresh_token (
+CREATE TABLE IF NOT EXISTS oauthRefreshToken (
   id TEXT PRIMARY KEY NOT NULL,
   token TEXT NOT NULL UNIQUE,
   clientId TEXT NOT NULL,
@@ -104,27 +104,27 @@ CREATE TABLE IF NOT EXISTS oauth_refresh_token (
   expiresAt INTEGER NOT NULL,
   createdAt INTEGER NOT NULL,
   revoked INTEGER,
-  rotated_at INTEGER,
+  rotatedAt INTEGER,
   rotationReplayResponse TEXT,
   rotationReplayExpiresAt INTEGER,
   authTime INTEGER,
   confirmation TEXT,
   scopes TEXT NOT NULL,
-  FOREIGN KEY (clientId) REFERENCES oauth_client(clientId) ON DELETE CASCADE,
+  FOREIGN KEY (clientId) REFERENCES oauthClient(clientId) ON DELETE CASCADE,
   FOREIGN KEY (sessionId) REFERENCES session(id) ON DELETE SET NULL,
   FOREIGN KEY (userId) REFERENCES user(id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS oauthRefreshToken_clientId_idx
-  ON oauth_refresh_token (clientId);
+  ON oauthRefreshToken (clientId);
 CREATE INDEX IF NOT EXISTS oauthRefreshToken_sessionId_idx
-  ON oauth_refresh_token (sessionId);
+  ON oauthRefreshToken (sessionId);
 CREATE INDEX IF NOT EXISTS oauthRefreshToken_userId_idx
-  ON oauth_refresh_token (userId);
+  ON oauthRefreshToken (userId);
 CREATE INDEX IF NOT EXISTS oauthRefreshToken_authorizationCodeId_idx
-  ON oauth_refresh_token (authorizationCodeId);
+  ON oauthRefreshToken (authorizationCodeId);
 
-CREATE TABLE IF NOT EXISTS oauth_access_token (
+CREATE TABLE IF NOT EXISTS oauthAccessToken (
   id TEXT PRIMARY KEY NOT NULL,
   token TEXT NOT NULL UNIQUE,
   clientId TEXT NOT NULL,
@@ -140,24 +140,24 @@ CREATE TABLE IF NOT EXISTS oauth_access_token (
   revoked INTEGER,
   confirmation TEXT,
   scopes TEXT NOT NULL,
-  FOREIGN KEY (clientId) REFERENCES oauth_client(clientId) ON DELETE CASCADE,
+  FOREIGN KEY (clientId) REFERENCES oauthClient(clientId) ON DELETE CASCADE,
   FOREIGN KEY (sessionId) REFERENCES session(id) ON DELETE SET NULL,
   FOREIGN KEY (userId) REFERENCES user(id) ON DELETE CASCADE,
-  FOREIGN KEY (refreshId) REFERENCES oauth_refresh_token(id) ON DELETE CASCADE
+  FOREIGN KEY (refreshId) REFERENCES oauthRefreshToken(id) ON DELETE CASCADE
 );
 
 CREATE INDEX IF NOT EXISTS oauthAccessToken_clientId_idx
-  ON oauth_access_token (clientId);
+  ON oauthAccessToken (clientId);
 CREATE INDEX IF NOT EXISTS oauthAccessToken_sessionId_idx
-  ON oauth_access_token (sessionId);
+  ON oauthAccessToken (sessionId);
 CREATE INDEX IF NOT EXISTS oauthAccessToken_userId_idx
-  ON oauth_access_token (userId);
+  ON oauthAccessToken (userId);
 CREATE INDEX IF NOT EXISTS oauthAccessToken_authorizationCodeId_idx
-  ON oauth_access_token (authorizationCodeId);
+  ON oauthAccessToken (authorizationCodeId);
 CREATE INDEX IF NOT EXISTS oauthAccessToken_refreshId_idx
-  ON oauth_access_token (refreshId);
+  ON oauthAccessToken (refreshId);
 
-CREATE TABLE IF NOT EXISTS oauth_consent (
+CREATE TABLE IF NOT EXISTS oauthConsent (
   id TEXT PRIMARY KEY NOT NULL,
   clientId TEXT NOT NULL,
   userId TEXT,
@@ -167,14 +167,14 @@ CREATE TABLE IF NOT EXISTS oauth_consent (
   scopes TEXT NOT NULL,
   createdAt INTEGER NOT NULL,
   updatedAt INTEGER NOT NULL,
-  FOREIGN KEY (clientId) REFERENCES oauth_client(clientId) ON DELETE CASCADE,
+  FOREIGN KEY (clientId) REFERENCES oauthClient(clientId) ON DELETE CASCADE,
   FOREIGN KEY (userId) REFERENCES user(id) ON DELETE CASCADE
 );
 
-CREATE INDEX IF NOT EXISTS oauthConsent_clientId_idx ON oauth_consent (clientId);
-CREATE INDEX IF NOT EXISTS oauthConsent_userId_idx ON oauth_consent (userId);
+CREATE INDEX IF NOT EXISTS oauthConsent_clientId_idx ON oauthConsent (clientId);
+CREATE INDEX IF NOT EXISTS oauthConsent_userId_idx ON oauthConsent (userId);
 
-CREATE TABLE IF NOT EXISTS oauth_client_assertion (
+CREATE TABLE IF NOT EXISTS oauthClientAssertion (
   id TEXT PRIMARY KEY NOT NULL,
   expiresAt INTEGER NOT NULL
 );
