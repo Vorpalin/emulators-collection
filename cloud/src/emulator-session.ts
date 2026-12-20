@@ -303,7 +303,11 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     if (request.method !== "GET" || request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return new Response("WebSocket upgrade required", { status: 426 });
     }
-    if (isRuntime && request.headers.get("Origin") !== this.env.APP_ORIGIN) {
+    const origin = request.headers.get("Origin");
+    if (
+      (isRuntime && origin !== this.env.APP_ORIGIN) ||
+      (isController && origin !== null && origin !== this.env.APP_ORIGIN)
+    ) {
       return new Response("Origin not allowed", { status: 403 });
     }
 
