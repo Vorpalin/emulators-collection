@@ -60,7 +60,10 @@ _SYSTEMS: tuple[SystemInfo, ...] = (
         "name": "Sega Mega Drive",
         "description": "Sega Mega Drive.",
         "frame_rate": "59.92 Hz",
-        "actions": ["RIGHT", "LEFT", "UP", "DOWN", "A", "B", "C", "START", "X", "Y", "Z", "MODE"],
+        "actions": [
+            "RIGHT", "LEFT", "UP", "DOWN", "A", "B",
+            "C", "START", "X", "Y", "Z", "MODE",
+        ],
     },
 )
 
