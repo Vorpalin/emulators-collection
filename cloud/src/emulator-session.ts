@@ -190,9 +190,19 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     let envelope: {
       protocol_version?: string;
       message_type?: string;
+      event_id?: string;
       session_id?: string;
       sequence?: number;
-      event?: { kind?: string; status?: SessionStatus };
+      occurred_at?: string;
+      event?: {
+        kind?: string;
+        status?: SessionStatus;
+        runtime?: string;
+        code?: string;
+        message?: string;
+        retryable?: boolean;
+        reason?: string;
+      };
     };
     try {
       envelope = JSON.parse(raw);
