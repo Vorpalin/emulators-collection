@@ -357,6 +357,10 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
       lease.expires_at <= Date.now() || session.expires_at <= Date.now() ||
       !this.isValidCommand(command) || this.ctx.getWebSockets("runtime").length === 0
     ) return null;
+    if (
+      command.kind === "request_screenshot" &&
+      await this.ctx.storage.get<string>("mcp:screenshot:pending-request")
+    ) return null;
     const commandId = crypto.randomUUID();
     const sequence = session.last_controller_command_sequence + 1;
     const envelope = {
@@ -368,6 +372,9 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     if (session.recent_controller_command_ids.length > 256) session.recent_controller_command_ids.shift();
     session.updated_at = new Date().toISOString();
     await this.ctx.storage.put(SESSION_KEY, session);
+    if (command.kind === "request_screenshot") {
+      await this.ctx.storage.put("mcp:screenshot:pending-request", commandId);
+    }
     this.sendToRuntime(envelope);
     return { command_id: commandId, sequence };
   }
@@ -413,6 +420,8 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     }>(key);
     if (!screenshot) return null;
     await this.ctx.storage.delete(key);
+    const latestRequest = await this.ctx.storage.get<string>("mcp:screenshot:latest-id");
+    if (latestRequest === requestId) await this.ctx.storage.delete("mcp:screenshot:latest-id");
     return screenshot;
   }
 
@@ -581,9 +590,11 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
         socket.close(1009, "Screenshot payload too large");
         return;
       }
-      await this.ctx.storage.put("mcp:screenshot:pending", message);
       const session = await this.getSession();
       if (session?.control_lease && session.control_lease.expires_at > Date.now()) {
+        if (await this.ctx.storage.get<string>("mcp:screenshot:pending-request")) {
+          await this.ctx.storage.put("mcp:screenshot:pending", message);
+        }
         for (const controller of this.ctx.getWebSockets("controller")) {
           try { controller.send(message); } catch { /* disconnected controller */ }
         }
@@ -696,14 +707,21 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     if (retainedEvents.length > 256) retainedEvents.splice(0, retainedEvents.length - 256);
     await this.ctx.storage.put("mcp:events", retainedEvents);
     if (envelope.event.kind === "screenshot.ready" && envelope.event.request_id) {
-      const screenshotBytes = await this.ctx.storage.get<ArrayBuffer>("mcp:screenshot:pending");
-      if (screenshotBytes) {
-        await this.ctx.storage.put("mcp:screenshot:" + envelope.event.request_id, {
-          bytes: screenshotBytes,
-          content_type: envelope.event.content_type,
-          frame_number: envelope.event.frame_number,
-        });
+      const pendingRequest = await this.ctx.storage.get<string>("mcp:screenshot:pending-request");
+      if (pendingRequest === envelope.event.request_id) {
+        const screenshotBytes = await this.ctx.storage.get<ArrayBuffer>("mcp:screenshot:pending");
+        if (screenshotBytes) {
+          const previousRequest = await this.ctx.storage.get<string>("mcp:screenshot:latest-id");
+          if (previousRequest) await this.ctx.storage.delete("mcp:screenshot:" + previousRequest);
+          await this.ctx.storage.put("mcp:screenshot:" + envelope.event.request_id, {
+            bytes: screenshotBytes,
+            content_type: envelope.event.content_type,
+            frame_number: envelope.event.frame_number,
+          });
+          await this.ctx.storage.put("mcp:screenshot:latest-id", envelope.event.request_id);
+        }
         await this.ctx.storage.delete("mcp:screenshot:pending");
+        await this.ctx.storage.delete("mcp:screenshot:pending-request");
       }
     }
     for (const controller of this.ctx.getWebSockets("controller")) {
