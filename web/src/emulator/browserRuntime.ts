@@ -177,11 +177,11 @@ export class BrowserRuntimeBridge {
       occurred_at: new Date().toISOString(),
       event,
     };
-    this.options.emit(envelope);
     return envelope;
   }
 
   private remember(commandId: string, events: EventEnvelope[]): readonly EventEnvelope[] {
+    for (const event of events) this.options.emit(event);
     this.recentCommands.set(commandId, events);
     if (this.recentCommands.size > MAX_RECENT_COMMANDS) {
       const oldest = this.recentCommands.keys().next().value;
