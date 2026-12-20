@@ -4,13 +4,14 @@ from __future__ import annotations
 from typing import Any
 from uuid import UUID
 
-from mcp.server.fastmcp import FastMCP, Image
+from mcp.server import MCPServer
+from mcp.server.mcpserver import Image
 
 from portalbyte_mcp.catalog import get_system_info as catalog_system_info
 from portalbyte_mcp.catalog import list_systems as catalog_systems
 from portalbyte_mcp.client import PortalByteClientError, PortalByteControllerClient
 
-mcp = FastMCP("PortalByte")
+mcp = MCPServer("PortalByte")
 _controller: PortalByteControllerClient | None = None
 
 @mcp.tool()
