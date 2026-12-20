@@ -154,8 +154,6 @@ describe("Emulator session API", () => {
     const reused = await app.fetch(request(), env);
     expect(reused.status).toBe(401);
 
-    const socket = (accepted as Response & { webSocket?: WebSocket }).webSocket;
-    socket?.close(1000, "test complete");
   });
 
   it("closes a session for its owner and rejects closure by another account", async () => {
