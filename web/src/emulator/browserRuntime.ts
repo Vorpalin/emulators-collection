@@ -27,11 +27,31 @@ export interface BrowserRuntimeBridgeOptions {
 export class BrowserRuntimeBridge {
   private lastSequence = 0;
   private eventSequence = 0;
+  private commandQueue: Promise<void> = Promise.resolve();
+  private readonly heldActions = new Set<string>();
   private readonly recentCommands = new Map<string, EventEnvelope[]>();
 
   constructor(private readonly options: BrowserRuntimeBridgeOptions) {}
 
-  async handleCommand(envelope: CommandEnvelope): Promise<readonly EventEnvelope[]> {
+  handleCommand(envelope: CommandEnvelope): Promise<readonly EventEnvelope[]> {
+    const result = this.commandQueue.then(() => this.executeCommand(envelope));
+    this.commandQueue = result.then(() => undefined, () => undefined);
+    return result;
+  }
+
+  /** Releases every action pressed by the agent. Call when a lease is revoked or expires. */
+  revokeControl(): void {
+    this.releaseAgentInputs();
+  }
+
+  private releaseAgentInputs(): void {
+    for (const actionId of this.heldActions) {
+      this.options.session.setActionPressed(actionId, false);
+    }
+    this.heldActions.clear();
+  }
+
+  private async executeCommand(envelope: CommandEnvelope): Promise<readonly EventEnvelope[]> {
     const cached = this.recentCommands.get(envelope.command_id);
     if (cached) return cached;
 
@@ -63,6 +83,7 @@ export class BrowserRuntimeBridge {
       !Number.isFinite(Date.parse(lease.expires_at)) ||
       Date.parse(lease.expires_at) <= Date.now()
     ) {
+      this.releaseAgentInputs();
       return reject('control_lease_required', 'A valid, unexpired agent control lease is required.');
     }
 
@@ -98,6 +119,8 @@ export class BrowserRuntimeBridge {
             envelope.command.action_id,
             envelope.command.pressed,
           );
+          if (envelope.command.pressed) this.heldActions.add(envelope.command.action_id);
+          else this.heldActions.delete(envelope.command.action_id);
           events.push(
             this.event({
               kind: 'input.applied',
@@ -108,7 +131,10 @@ export class BrowserRuntimeBridge {
           break;
         }
         case 'set_paused':
-          if (envelope.command.paused) this.options.session.pause();
+          if (envelope.command.paused) {
+            this.releaseAgentInputs();
+            this.options.session.pause();
+          }
           else this.options.session.resume();
           events.push(
             this.event({
@@ -131,6 +157,11 @@ export class BrowserRuntimeBridge {
         }
         case 'request_screenshot': {
           const image = await this.options.session.captureScreenshot();
+          const currentLease = this.options.getControlLease();
+          if (!currentLease || currentLease.lease_id !== lease.lease_id || Date.parse(currentLease.expires_at) <= Date.now()) {
+            this.releaseAgentInputs();
+            throw new Error('The agent control lease expired while capturing the screenshot.');
+          }
           await this.options.onScreenshot(envelope.command_id, image);
           events.push(
             this.event({
