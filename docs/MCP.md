@@ -179,9 +179,10 @@ controller WebSocket uses `portalbyte.controller.v1` and a one-time
 bearer credentials; only SHA-256 hashes are persisted and each ticket is consumed once.
 
 The owner can mint a controller ticket for a named controller, then explicitly grant it
-a 30-second agent control lease after that controller connects. Only one controller and
-one active agent lease are allowed per session. The owner can revoke the lease at any
-time; controller disconnection and lease expiry also revoke it. The Durable Object sends
+a 30-second agent control lease after that controller connects. The owner can renew
+the active lease before expiry or revoke it at any time. Only one controller and one
+active agent lease are allowed per session; controller disconnection and lease expiry
+also revoke it. The Durable Object sends
 lease/revocation notifications to the runtime, validates controller command envelopes,
 enforces monotonically increasing command sequences and bounded frame advancement, and
 relays runtime events to the controller. Binary runtime frames are relayed separately
