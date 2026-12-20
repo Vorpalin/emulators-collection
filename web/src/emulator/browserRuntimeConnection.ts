@@ -106,25 +106,29 @@ export class BrowserRuntimeConnection {
         reject(error);
       };
 
-      socket.addEventListener('open', () => {
-        if (this.closed) {
-          socket.close(1000, 'Runtime connection cancelled');
-          fail(new Error('Runtime connection was cancelled.'));
-          return;
-        }
-        this.sendJson({
-          protocol_version: PROTOCOL_VERSION,
-          message_type: 'event',
-          event_id: crypto.randomUUID(),
-          session_id: created.session.session_id,
-          sequence: 1,
-          occurred_at: new Date().toISOString(),
-          event: { kind: 'runtime.ready', runtime: 'browser' },
-        } satisfies EventEnvelope);
-        settled = true;
-        this.options.onStateChange?.('connected');
-        resolve();
-      }, { once: true });
+      socket.addEventListener(
+        'open',
+        () => {
+          if (this.closed) {
+            socket.close(1000, 'Runtime connection cancelled');
+            fail(new Error('Runtime connection was cancelled.'));
+            return;
+          }
+          this.sendJson({
+            protocol_version: PROTOCOL_VERSION,
+            message_type: 'event',
+            event_id: crypto.randomUUID(),
+            session_id: created.session.session_id,
+            sequence: 1,
+            occurred_at: new Date().toISOString(),
+            event: { kind: 'runtime.ready', runtime: 'browser' },
+          } satisfies EventEnvelope);
+          settled = true;
+          this.options.onStateChange?.('connected');
+          resolve();
+        },
+        { once: true },
+      );
 
       socket.addEventListener('error', () => {
         const error = new Error('Could not connect the browser runtime to PortalByte.');
@@ -133,13 +137,17 @@ export class BrowserRuntimeConnection {
         this.options.onStateChange?.('disconnected');
       });
 
-      socket.addEventListener('close', () => {
-        this.lease = null;
-        this.bridge?.revokeControl();
-        this.options.onStateChange?.('disconnected');
-        fail(new Error('The browser runtime connection closed before it was ready.'));
-        if (!this.closed) void this.close();
-      }, { once: true });
+      socket.addEventListener(
+        'close',
+        () => {
+          this.lease = null;
+          this.bridge?.revokeControl();
+          this.options.onStateChange?.('disconnected');
+          fail(new Error('The browser runtime connection closed before it was ready.'));
+          if (!this.closed) void this.close();
+        },
+        { once: true },
+      );
 
       socket.addEventListener('message', (event) => {
         void this.handleMessage(event.data).catch((error: unknown) => {
