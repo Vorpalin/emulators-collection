@@ -14,7 +14,7 @@
     "APP_ORIGIN": "https://portalbyte.pages.dev",
     "BETTER_AUTH_URL": "https://portalbyte.pages.dev",
     "GOOGLE_CLIENT_ID": "413102612241-mkeuhi89flo2akh7fregcpeucc2neouh.apps.googleusercontent.com",
-    "MCP_RESOURCE_URL": "https://portalbyte-api.example.workers.dev/mcp"
+    "MCP_RESOURCE_URL": "https://portalbyte-api.alexis-mialon69.workers.dev/mcp"
   },
   "d1_databases": [
     {
