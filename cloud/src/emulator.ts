@@ -42,7 +42,7 @@ export function createEmulatorRoutes(authFactory: AuthFactory = createAuth) {
     async (context, next) => {
       const isRuntimeUpgrade =
         context.req.method === "GET" &&
-        /^\/sessions\/[0-9a-f-]+\/runtime$/i.test(context.req.path);
+        /(?:^|\\/)sessions\\/[0-9a-f-]+\\/runtime$/i.test(context.req.path);
 
       if (!isRuntimeUpgrade && !["GET", "HEAD", "OPTIONS"].includes(context.req.method)) {
         if (context.req.header("Origin") !== context.env.APP_ORIGIN) {
