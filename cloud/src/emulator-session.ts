@@ -399,7 +399,11 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     socket: WebSocket,
     message: string | ArrayBuffer,
   ): Promise<void> {
-    const attachment = socket.deserializeAttachment() as { role?: string; session_id?: string } | null;
+    const attachment = socket.deserializeAttachment() as {
+      role?: string;
+      session_id?: string;
+      controller_id?: string | null;
+    } | null;
     if (attachment?.role === "controller") {
       await this.handleControllerMessage(socket, message, attachment.session_id, attachment.controller_id);
       return;
@@ -686,7 +690,7 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
   private async getSession(): Promise<SessionRecord | undefined> {
     const session = await this.ctx.storage.get<SessionRecord>(SESSION_KEY);
     if (!session) return undefined;
-    return {
+    const defaults: Partial<SessionRecord> = {
       controller_ticket_hash: null,
       controller_ticket_expires_at: null,
       controller_ticket_controller_id: null,
@@ -694,8 +698,8 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
       control_lease: null,
       last_controller_command_sequence: 0,
       recent_controller_command_ids: [],
-      ...session,
     };
+    return { ...defaults, ...session } as SessionRecord;
   }
 
   private toPublicSession(session: SessionRecord): PublicSession {
