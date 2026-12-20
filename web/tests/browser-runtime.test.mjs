@@ -13,10 +13,11 @@ function setup() {
   const session = {
     isPaused: false,
     isDestroyed: false,
+    currentFrameNumber: 0,
     pause() { this.isPaused = true; calls.push(['pause']); },
     resume() { this.isPaused = false; calls.push(['resume']); },
     setActionPressed(action, pressed) { calls.push(['input', action, pressed]); },
-    advanceFrames(frames) { calls.push(['frames', frames]); return frames; },
+    advanceFrames(frames) { calls.push(['frames', frames]); this.currentFrameNumber += frames; return frames; },
     async captureScreenshot() { calls.push(['screenshot']); return new Blob(['png'], { type: 'image/png' }); },
   };
   let lease = {
