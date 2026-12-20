@@ -164,6 +164,6 @@ Before running or deploying this endpoint:
 
 1. From `cloud/`, run `bun install` to regenerate `bun.lock` with the new dependencies.
 2. Generate and review the Better Auth OAuth schema migration for D1; do not deploy until all OAuth plugin tables are present.
-3. Implement and verify the OAuth consent screen and signed-query continuation through Google login.
+3. Verify the OAuth consent screen and signed-query continuation through Google login; these pages are now implemented but still need an end-to-end browser test.
 4. Replace the placeholder `MCP_RESOURCE_URL` with the real public Worker URL.
 5. Run `bun run typecheck` and `bun test`, then exercise Authorization Code + PKCE and all tools with MCP Inspector.
