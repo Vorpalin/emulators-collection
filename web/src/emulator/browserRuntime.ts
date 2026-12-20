@@ -1,0 +1,192 @@
+import type { ControlLease, CommandEnvelope, EventEnvelope, EmulatorEvent } from './protocol';
+import { PROTOCOL_VERSION } from './protocol';
+import type { EmulatorSession } from './session';
+
+const MAX_ADVANCE_FRAMES = 300;
+const MAX_RECENT_COMMANDS = 256;
+
+export interface BrowserRuntimeBridgeOptions {
+  sessionId: string;
+  session: Pick<
+    EmulatorSession,
+    'isPaused' | 'isDestroyed' | 'pause' | 'resume' | 'setActionPressed' | 'advanceFrames' | 'captureScreenshot'
+  >;
+  actions: ReadonlySet<string>;
+  getControlLease: () => ControlLease | null;
+  emit: (event: EventEnvelope) => void;
+  /** Screenshot bytes travel out-of-band; only metadata is sent in the event envelope. */
+  onScreenshot: (requestId: string, image: Blob) => void | Promise<void>;
+}
+
+/**
+ * Executes protocol v1 commands against the already-running browser EmulatorSession.
+ *
+ * Authentication and lease issuance remain server responsibilities. The bridge only
+ * accepts commands while the caller supplies a current, unexpired agent lease.
+ */
+export class BrowserRuntimeBridge {
+  private lastSequence = 0;
+  private eventSequence = 0;
+  private frameNumber = 0;
+  private readonly recentCommands = new Map<string, EventEnvelope[]>();
+
+  constructor(private readonly options: BrowserRuntimeBridgeOptions) {}
+
+  async handleCommand(envelope: CommandEnvelope): Promise<readonly EventEnvelope[]> {
+    const cached = this.recentCommands.get(envelope.command_id);
+    if (cached) return cached;
+
+    const reject = (code: string, message: string): readonly EventEnvelope[] =>
+      this.remember(envelope.command_id, [
+        this.event({
+          kind: 'command.rejected',
+          command_id: envelope.command_id,
+          code,
+          message,
+        }),
+      ]);
+
+    if (envelope.protocol_version !== PROTOCOL_VERSION || envelope.message_type !== 'command') {
+      return reject('unsupported_protocol', 'Unsupported command protocol.');
+    }
+    if (envelope.session_id !== this.options.sessionId) {
+      return reject('wrong_session', 'The command targets another browser session.');
+    }
+    if (!Number.isSafeInteger(envelope.sequence) || envelope.sequence !== this.lastSequence + 1) {
+      return reject('invalid_sequence', 'Command sequence must increase by exactly one.');
+    }
+
+    const lease = this.options.getControlLease();
+    if (
+      !lease ||
+      lease.session_id !== this.options.sessionId ||
+      lease.controller_type !== 'agent' ||
+      !Number.isFinite(Date.parse(lease.expires_at)) ||
+      Date.parse(lease.expires_at) <= Date.now()
+    ) {
+      return reject('control_lease_required', 'A valid, unexpired agent control lease is required.');
+    }
+
+    if (this.options.session.isDestroyed) {
+      return reject('runtime_unavailable', 'The browser emulator session is no longer available.');
+    }
+
+    this.lastSequence = envelope.sequence;
+    const events: EventEnvelope[] = [
+      this.event({ kind: 'command.accepted', command_id: envelope.command_id }),
+    ];
+
+    try {
+      switch (envelope.command.kind) {
+        case 'input': {
+          if (!this.options.actions.has(envelope.command.action_id)) {
+            return this.remember(envelope.command_id, [
+              this.event({
+                kind: 'command.rejected',
+                command_id: envelope.command_id,
+                code: 'unknown_action',
+                message: 'The action is not supported by the active emulator system.',
+              }),
+            ]);
+          }
+          this.options.session.setActionPressed(
+            envelope.command.action_id,
+            envelope.command.pressed,
+          );
+          events.push(
+            this.event({
+              kind: 'input.applied',
+              action_id: envelope.command.action_id,
+              pressed: envelope.command.pressed,
+            }),
+          );
+          break;
+        }
+        case 'set_paused':
+          if (envelope.command.paused) this.options.session.pause();
+          else this.options.session.resume();
+          events.push(
+            this.event({
+              kind: 'session.status',
+              status: envelope.command.paused ? 'paused' : 'running',
+            }),
+          );
+          break;
+        case 'advance_frames': {
+          const frames = envelope.command.frames;
+          if (!Number.isInteger(frames) || frames < 1 || frames > MAX_ADVANCE_FRAMES) {
+            return this.remember(envelope.command_id, [
+              this.event({
+                kind: 'command.rejected',
+                command_id: envelope.command_id,
+                code: 'invalid_frame_count',
+                message: `Frame count must be between 1 and ${MAX_ADVANCE_FRAMES}.`,
+              }),
+            ]);
+          }
+          const advanced = this.options.session.advanceFrames(frames);
+          this.frameNumber += advanced;
+          events.push(
+            this.event({
+              kind: 'frames.advanced',
+              frames: advanced,
+              frame_number: this.frameNumber,
+            }),
+          );
+          break;
+        }
+        case 'request_screenshot': {
+          const image = await this.options.session.captureScreenshot();
+          await this.options.onScreenshot(envelope.command_id, image);
+          events.push(
+            this.event({
+              kind: 'screenshot.ready',
+              request_id: envelope.command_id,
+              frame_number: this.frameNumber,
+              content_type: 'image/png',
+            }),
+          );
+          break;
+        }
+        default: {
+          const exhaustive: never = envelope.command;
+          throw new Error(`Unsupported command: ${String(exhaustive)}`);
+        }
+      }
+    } catch (error) {
+      return this.remember(envelope.command_id, [
+        this.event({
+          kind: 'command.rejected',
+          command_id: envelope.command_id,
+          code: 'runtime_command_failed',
+          message: error instanceof Error ? error.message : 'The runtime command failed.',
+        }),
+      ]);
+    }
+
+    return this.remember(envelope.command_id, events);
+  }
+
+  private event(event: EmulatorEvent): EventEnvelope {
+    const envelope: EventEnvelope = {
+      protocol_version: PROTOCOL_VERSION,
+      message_type: 'event',
+      event_id: crypto.randomUUID(),
+      session_id: this.options.sessionId,
+      sequence: ++this.eventSequence,
+      occurred_at: new Date().toISOString(),
+      event,
+    };
+    this.options.emit(envelope);
+    return envelope;
+  }
+
+  private remember(commandId: string, events: EventEnvelope[]): readonly EventEnvelope[] {
+    this.recentCommands.set(commandId, events);
+    if (this.recentCommands.size > MAX_RECENT_COMMANDS) {
+      const oldest = this.recentCommands.keys().next().value;
+      if (oldest) this.recentCommands.delete(oldest);
+    }
+    return events;
+  }
+}
