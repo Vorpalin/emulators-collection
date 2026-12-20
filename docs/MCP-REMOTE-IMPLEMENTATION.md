@@ -23,7 +23,7 @@ in the user's browser.
 The Cloud Worker currently pins `better-auth@1.7.31`. Keep the MCP plugin on the matching
 Better Auth release line: `@better-auth/mcp@1.7.31`.
 
-The Cloudflare Agents SDK documents `agents/mcp/server` as its stateless MCP SDK v2 adapter. The implementation pins `agents@0.20.0` with its documented MCP SDK peer `@modelcontextprotocol/server@2.3.1`, plus `zod`. Keep these aligned if upgrading the Agents SDK. Regenerate `cloud/bun.lock` with Bun rather than editing the lockfile by hand.
+The Cloudflare Agents SDK provides `agents/mcp/server` as its stateless MCP SDK v2 adapter. This branch currently pins `agents@0.20.0`, `@modelcontextprotocol/server@2.0.0-beta.5`, and `zod@^4.6.7`; keep the tested package set aligned when upgrading. The lockfile is generated with Bun 1.5.0 rather than edited by hand.
 
 Do not add `@better-auth/cimd` with its Node-only metadata fetcher to the Worker without first
 providing a Workers-compatible SSRF-safe metadata fetch implementation. Client metadata URL
@@ -43,9 +43,10 @@ disabled unless a deliberate registration strategy is implemented and tested.
 4. Keep the existing Google sign-in configuration. MCP login and consent pages must reuse the
    application's Better Auth browser session and UI; MCP clients never receive the browser
    session cookie.
-5. Generate and review Better Auth's schema migration for the OAuth client, access-token,
+5. Generate and review Better Auth's complete schema migration for the OAuth client, access-token,
    refresh-token, consent, client-assertion and resource tables before applying it to D1.
-   Do not hand-author an incomplete subset of the plugin schema.
+   Do not hand-author an incomplete subset of the plugin schema. The reviewed `0002_better_auth_oauth.sql`
+   migration has now been applied to production D1 and recorded in `d1_migrations`.
 
 ## Initial scopes and tool policy
 
@@ -74,25 +75,24 @@ methods, arbitrary system IDs, unbounded frame counts, or raw storage keys as MC
 
 ## Implementation and validation sequence
 
-1. Add the dependencies and regenerate the Bun lockfile with the repository's pinned Bun version.
-2. Add the Better Auth MCP/JWT plugins and generate the D1 schema migration.
-3. Implement a small authorization helper that converts verified token claims into a typed
-   PortalByte principal and checks exact scopes.
-4. Implement read-only tools: `list_systems`, `get_system_info`,
-   `get_session_status`, and `read_runtime_events`. A `list_sessions` tool is intentionally omitted:
-   sessions are stored in per-session Durable Objects and there is no owner-scoped session index.
-5. Add control tools: `connect_to_session`, `renew_control_lease`, `press_button`,
+1. [x] Add the dependencies and regenerate the Bun lockfile with Bun 1.5.0.
+2. [x] Add the Better Auth MCP/JWT plugins and apply the reviewed OAuth/JWT schema migration to production D1.
+3. [x] Implement the authorization helper using verified token claims and exact scope checks.
+4. [x] Implement read-only tools: `list_systems`, `get_system_info`, `get_session_status`,
+   and `read_runtime_events`. A `list_sessions` tool is intentionally omitted because there is
+   no owner-scoped session index.
+5. [x] Add control tools: `connect_to_session`, `renew_control_lease`, `press_button`,
    `advance_frames`, `set_paused`, `get_screenshot`, and `disconnect_from_session`.
-6. Add Worker route tests for missing, invalid, wrong-audience, expired and insufficient-scope
-   tokens; add tool tests proving that a caller cannot access another user's session.
-7. Validate OAuth discovery, authorization-code + PKCE, consent, token refresh/revocation and
-   MCP Inspector against a local Worker before deploying.
-8. Remove the transitional Python stdio server only after hosted remote MCP E2E tests pass.
+6. [x] Add Worker route and Durable Object ownership/lease tests; local tests and the CI workflow pass.
+7. [ ] Validate OAuth discovery, authorization-code + PKCE, consent, token refresh/revocation
+   and MCP Inspector against a local Worker before deploying.
+8. [ ] Remove the transitional Python stdio server only after hosted remote MCP E2E tests pass.
 
 ## Deployment gate
 
-Do not deploy or advertise `/mcp` until the D1 migration, Better Auth discovery, token audience
-validation, scope enforcement, ownership tests and browser-runtime E2E flow all pass.
+Production D1 schema and canonical `MCP_RESOURCE_URL` are configured. Do not deploy or advertise
+`/mcp` yet: OAuth discovery, a concrete managed-client registration strategy, authorization-code
++ PKCE/consent/refresh validation, MCP Inspector and the browser-runtime E2E flow remain deployment gates.
 
 
 ## Current implementation snapshot
@@ -106,4 +106,4 @@ The Worker now has a first implementation of the OAuth-protected `/mcp` route an
 
 Every tool checks the relevant OAuth scope. Every session operation derives the owner from the verified `sub` claim and relies on the Durable Object's owner/lease checks. The MCP SDK receives the verified OAuth identity through its `authInfo` context. No list-all-sessions operation is exposed because the current storage layout has no owner-scoped index.
 
-Outstanding before this is runnable end-to-end: regenerate `cloud/bun.lock`, generate and commit the OAuth D1 schema migration, complete the OAuth client registration strategy (CIMD with a Workers-safe metadata fetcher or an explicitly managed client registry), replace the example `MCP_RESOURCE_URL` with the actual public endpoint, then run typecheck/tests and MCP Inspector.
+Completed: Bun lockfile regeneration, OAuth D1 schema migration, canonical public `MCP_RESOURCE_URL`, local tests and CI. The production D1 migration `0002_better_auth_oauth.sql` is applied and recorded. Still outstanding: choose and implement a client registration strategy (managed/pre-registered clients are the preferred first phase; DCR/CIMD remain disabled), then validate OAuth discovery, Authorization Code + PKCE, consent, refresh/revocation and MCP Inspector, followed by a browser-session E2E test. The Worker has not been deployed with this MCP implementation.
