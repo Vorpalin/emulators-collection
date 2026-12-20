@@ -1,5 +1,5 @@
 import type { ControlLease, CommandEnvelope, EventEnvelope, EmulatorEvent } from './protocol.ts';
-import { PROTOCOL_VERSION } from './protocol';
+import { PROTOCOL_VERSION } from './protocol.ts';
 import type { EmulatorSession } from './session';
 
 const MAX_ADVANCE_FRAMES = 300;
@@ -9,7 +9,7 @@ export interface BrowserRuntimeBridgeOptions {
   sessionId: string;
   session: Pick<
     EmulatorSession,
-    'isDestroyed' | 'currentFrameNumber' | 'pause' | 'resume' | 'setActionPressed' | 'advanceFrames' | 'captureScreenshot'
+    'isDestroyed' | 'isPaused' | 'currentFrameNumber' | 'pause' | 'resume' | 'setActionPressed' | 'advanceFrames' | 'captureScreenshot'
   >;
   actions: ReadonlySet<string>;
   getControlLease: () => ControlLease | null;
@@ -107,6 +107,13 @@ export class BrowserRuntimeBridge {
     ) {
       return reject('invalid_frame_count', `Frame count must be between 1 and ${MAX_ADVANCE_FRAMES}.`);
     }
+    if (
+      envelope.command.kind === 'input' &&
+      envelope.command.pressed &&
+      this.options.session.isPaused
+    ) {
+      return reject('session_paused', 'Resume the emulator before pressing an action.');
+    }
 
     const events: EventEnvelope[] = [
       this.event({ kind: 'command.accepted', command_id: envelope.command_id }),
@@ -167,7 +174,7 @@ export class BrowserRuntimeBridge {
             this.event({
               kind: 'screenshot.ready',
               request_id: envelope.command_id,
-              frame_number: this.frameNumber,
+              frame_number: this.options.session.currentFrameNumber,
               content_type: 'image/png',
             }),
           );
