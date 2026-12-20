@@ -228,13 +228,6 @@ export function createEmulatorRoutes(authFactory: AuthFactory = createAuth) {
     return context.json({ status: "revoked" });
   });
 
-  routes.get("/sessions/:sessionId/controller", async (context) => {
-    const sessionId = context.req.param("sessionId");
-    if (!isUuid(sessionId)) return context.text("Session not found", 404);
-    const stub = context.env.EMULATOR_SESSIONS.getByName(sessionId);
-    return stub.fetch(context.req.raw);
-  });
-
   routes.delete("/sessions/:sessionId", async (context) => {
     const sessionId = context.req.param("sessionId");
     if (!isUuid(sessionId)) return context.json({ error: "Session not found" }, 404);
