@@ -378,7 +378,13 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
   } | null> {
     const session = await this.getSession();
     if (!session || session.owner_id !== ownerId || !this.isUuid(requestId)) return null;
-    return await this.ctx.storage.get("mcp:screenshot:" + requestId) ?? null;
+    const key = "mcp:screenshot:" + requestId;
+    const screenshot = await this.ctx.storage.get<{
+      bytes: ArrayBuffer; content_type: string; frame_number: number;
+    }>(key);
+    if (!screenshot) return null;
+    await this.ctx.storage.delete(key);
+    return screenshot;
   }
 
   private sendToRuntime(message: unknown): void {
