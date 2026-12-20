@@ -347,6 +347,48 @@ export class EmulatorSession {
   }
 
   /**
+   * Advances an exact, bounded number of frames for deterministic runtime control.
+   * The regular animation loop is paused during the operation and restored afterwards.
+   * @param frames Number of frames to advance (1..300).
+   * @returns The number of frames advanced.
+   */
+  advanceFrames(frames: number): number {
+    if (this.destroyed || !this.emu) {
+      throw new LocalizedError('sessionNotRunning', 'The emulator session is not running.');
+    }
+    if (!Number.isInteger(frames) || frames < 1 || frames > 300) {
+      throw new RangeError('Frame count must be an integer between 1 and 300.');
+    }
+
+    const wasPaused = this.paused;
+    if (!wasPaused) this.pause();
+    try {
+      for (let frame = 0; frame < frames; frame++) this.stepFrame(false);
+      this.draw();
+      return frames;
+    } finally {
+      if (!wasPaused && !this.destroyed) this.resume();
+    }
+  }
+
+  /**
+   * Captures the current rendered frame as a PNG Blob.
+   * @returns A promise resolving to the screenshot image.
+   */
+  captureScreenshot(): Promise<Blob> {
+    if (this.destroyed || !this.emu) {
+      throw new LocalizedError('sessionNotRunning', 'The emulator session is not running.');
+    }
+
+    return new Promise((resolve, reject) => {
+      this.opts.canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new LocalizedError('screenshotFailed', 'Could not capture the emulator frame.'));
+      }, 'image/png');
+    });
+  }
+
+  /**
    * Sets the pressed state of a specific action in the emulator session.
    * @param actionId The ID of the action to set the pressed state for.
    * @param pressed True if the action is pressed, false if it is released.
