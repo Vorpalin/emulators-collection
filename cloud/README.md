@@ -132,9 +132,9 @@ announces runtime readiness and routes validated controller commands through
 `BrowserRuntimeBridge`. The user can disconnect at any time; this closes the socket and
 deletes the server session. Unexpected disconnects also trigger server-side session cleanup.
 
-The Python MCP server does not yet connect to the controller API, so this frontend step
-registers a waiting runtime but does not by itself provide an agent connection or grant an
-agent control lease. ROMs and emulator state remain in the browser and are never uploaded.
+The transitional Python MCP client can connect to the controller API for local stdio use. The
+remote TypeScript MCP endpoint now uses the same browser runtime and Durable Object control plane
+through stateless owner-checked RPCs. ROMs and emulator state remain in the browser and are never uploaded.
 
 ## API surface
 
