@@ -3,6 +3,7 @@
 import json
 
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ResourceError, ToolError
 
 from portalbyte_mcp.catalog import get_system, list_supported_systems
 
@@ -30,7 +31,7 @@ def get_system_info(system_id: str) -> dict[str, object]:
     system = get_system(system_id)
     if system is None:
         supported_ids = [item["id"] for item in list_supported_systems()]
-        raise ValueError(
+        raise ToolError(
             f"Unknown system '{system_id}'. Supported identifiers: {', '.join(supported_ids)}"
         )
     return system
@@ -49,5 +50,5 @@ def system_resource(system_id: str) -> str:
 
     system = get_system(system_id)
     if system is None:
-        raise ValueError(f"Unknown PortalByte system: {system_id}")
+        raise ResourceError(f"Unknown PortalByte system: {system_id}")
     return json.dumps(system, indent=2)
