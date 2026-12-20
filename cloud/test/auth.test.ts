@@ -46,6 +46,7 @@ describe("Better Auth configuration", () => {
       customRules: {
         "/sign-in/social": { window: 60, max: 10 },
         "/callback/:id": { window: 60, max: 20 },
+        "/oauth2/register": { window: 60, max: 10 },
       },
     });
   });
