@@ -41,7 +41,7 @@ uv run mcp dev src/portalbyte_mcp/server.py
 
 ### Tool
 
-- `list_supported_systems`: returns the systems currently supported by PortalByte,
+- `list_systems` and `get_system_info`: return the systems currently supported by PortalByte,
   their identifiers and accepted ROM file extensions.
 
 ### Resources
