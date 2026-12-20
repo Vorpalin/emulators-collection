@@ -106,4 +106,4 @@ The Worker now has a first implementation of the OAuth-protected `/mcp` route an
 
 Every tool checks the relevant OAuth scope. Every session operation derives the owner from the verified `sub` claim and relies on the Durable Object's owner/lease checks. The MCP SDK receives the verified OAuth identity through its `authInfo` context. No list-all-sessions operation is exposed because the current storage layout has no owner-scoped index.
 
-Outstanding before this is runnable end-to-end: regenerate `cloud/bun.lock`, generate and commit the OAuth D1 schema migration, implement the browser consent page (and preserve the signed OAuth query through the existing Google login page), replace the example `MCP_RESOURCE_URL` with the actual public endpoint, then run typecheck/tests and MCP Inspector.
+Outstanding before this is runnable end-to-end: regenerate `cloud/bun.lock`, generate and commit the OAuth D1 schema migration, complete the OAuth client registration strategy (CIMD with a Workers-safe metadata fetcher or an explicitly managed client registry), replace the example `MCP_RESOURCE_URL` with the actual public endpoint, then run typecheck/tests and MCP Inspector.
