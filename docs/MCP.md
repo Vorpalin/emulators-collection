@@ -284,3 +284,26 @@ OAuth access token. The next implementation increment must add the generated D1
 schema migration, the authenticated `/device` approval UI, resource-server scope
 validation on emulator routes, and Python device-code polling before changing the
 rollout flag.
+### Trusted OAuth client provisioning (required before enabling the flow)
+
+Disabling dynamic and unauthenticated registration does not create an OAuth client.
+The device-code endpoint must reject unknown client IDs, so PortalByte needs an
+explicit, server-side bootstrap for its first-party native MCP client. Provision that
+client through Better Auth's server-only client-management API (or an audited
+administrative migration), with a stable client ID, public-client authentication,
+only the PortalByte emulator resource, and the minimum scopes required by the MCP
+features it actually exposes. Never accept a client name or ID supplied by the MCP
+process as proof that it is trusted.
+
+The OAuth Provider and Device Authorization plugins add several tables and extend
+Better Auth's device-code schema. Generate the migration from the exact pinned
+Better Auth version with the Better Auth CLI, review the generated D1 SQL and foreign
+keys against the existing schema, and test it against a fresh local D1 database before
+applying it remotely. Do not hand-author a partial OAuth schema or enable
+`MCP_OAUTH_ENABLED` while the migration and trusted-client bootstrap are absent.
+
+The approval UI must resolve the pending device request for the authenticated browser
+session and display the registered client identity, user code, requested scopes, and
+resource. Approval and denial must be explicit; an unknown client must never receive
+an enabled approval action. The MCP client must poll the OAuth token endpoint
+`/oauth2/token`, not Better Auth's separate `/device/token` session-token endpoint.
