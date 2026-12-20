@@ -97,7 +97,7 @@ function createServer(env: Env, principal: Principal): McpServer {
     "list_systems",
     {
       description: "List emulator systems supported by PortalByte, including their input actions.",
-      inputSchema: {},
+      inputSchema: z.object({}),
     },
     async () => {
       requireScope(principal, SYSTEMS_SCOPE);
@@ -109,7 +109,7 @@ function createServer(env: Env, principal: Principal): McpServer {
     "get_system_info",
     {
       description: "Get metadata and declared controls for one supported emulator system.",
-      inputSchema: { system_id: z.string().min(1).max(64) },
+      inputSchema: z.object({ system_id: z.string().min(1).max(64) }),
     },
     async ({ system_id }) => {
       requireScope(principal, SYSTEMS_SCOPE);
@@ -123,7 +123,7 @@ function createServer(env: Env, principal: Principal): McpServer {
     "get_session_status",
     {
       description: "Read the status of a browser emulator session explicitly exposed by its owner.",
-      inputSchema: { session_id: z.string().uuid() },
+      inputSchema: z.object({ session_id: z.string().uuid() }),
     },
     async ({ session_id }) => {
       requireScope(principal, SESSIONS_READ_SCOPE);
@@ -140,11 +140,11 @@ function createServer(env: Env, principal: Principal): McpServer {
     "read_runtime_events",
     {
       description: "Read buffered runtime events after a sequence cursor for an owned browser session.",
-      inputSchema: {
+      inputSchema: z.object({
         session_id: z.string().uuid(),
         after_sequence: z.number().int().min(0).default(0),
         limit: z.number().int().min(1).max(100).default(50),
-      },
+      }),
     },
     async ({ session_id, after_sequence, limit }) => {
       requireScope(principal, SESSIONS_READ_SCOPE);
@@ -181,15 +181,37 @@ function createServer(env: Env, principal: Principal): McpServer {
   );
 
   server.registerTool(
+    "renew_control_lease",
+    {
+      description: "Renew this OAuth client's active 30-second agent control lease. Call periodically while controlling a game; the lease is not renewed automatically between stateless MCP requests.",
+      inputSchema: z.object({
+        session_id: z.string().uuid(),
+        lease_id: z.string().uuid(),
+      }),
+    },
+    async ({ session_id, lease_id }) => {
+      requireScope(principal, SESSIONS_CONTROL_SCOPE);
+      await ownedSnapshot(env, principal, session_id);
+      const lease = await sessionStub(env, session_id).renewMcpLease(
+        principal.userId,
+        principal.controllerId,
+        lease_id,
+      );
+      if (!lease) throw new Error("The control lease is missing, expired, revoked or no longer owned by this OAuth client.");
+      return jsonResult({ status: "renewed", lease });
+    },
+  );
+
+  server.registerTool(
     "press_button",
     {
       description: "Press or release a declared input action in the currently exposed browser session.",
-      inputSchema: {
+      inputSchema: z.object({
         session_id: z.string().uuid(),
         action_id: z.string().min(1).max(64),
         pressed: z.boolean().default(true),
         lease_id: z.string().uuid(),
-      },
+      }),
     },
     async ({ session_id, action_id, pressed, lease_id }) => {
       requireScope(principal, SESSIONS_CONTROL_SCOPE);
@@ -213,11 +235,11 @@ function createServer(env: Env, principal: Principal): McpServer {
     "advance_frames",
     {
       description: "Advance the browser emulator by 1–300 frames.",
-      inputSchema: {
+      inputSchema: z.object({
         session_id: z.string().uuid(),
         frames: z.number().int().min(1).max(300).default(1),
         lease_id: z.string().uuid(),
-      },
+      }),
     },
     async ({ session_id, frames, lease_id }) => {
       requireScope(principal, SESSIONS_CONTROL_SCOPE);
@@ -237,11 +259,11 @@ function createServer(env: Env, principal: Principal): McpServer {
     "set_paused",
     {
       description: "Pause or resume the browser emulator.",
-      inputSchema: {
+      inputSchema: z.object({
         session_id: z.string().uuid(),
         paused: z.boolean(),
         lease_id: z.string().uuid(),
-      },
+      }),
     },
     async ({ session_id, paused, lease_id }) => {
       requireScope(principal, SESSIONS_CONTROL_SCOPE);
@@ -261,11 +283,11 @@ function createServer(env: Env, principal: Principal): McpServer {
     "get_screenshot",
     {
       description: "Capture the current game screen and return it as an MCP image.",
-      inputSchema: {
+      inputSchema: z.object({
         session_id: z.string().uuid(),
         lease_id: z.string().uuid(),
         timeout_seconds: z.number().min(1).max(15).default(10),
-      },
+      }),
     },
     async ({ session_id, lease_id, timeout_seconds }) => {
       requireScope(principal, SESSIONS_CONTROL_SCOPE);
