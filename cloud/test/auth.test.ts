@@ -30,6 +30,12 @@ describe("Better Auth configuration", () => {
     expect(Object.keys(options.socialProviders)).toEqual(["google"]);
     expect(options).not.toHaveProperty("emailAndPassword");
     expect(options.trustedOrigins).toEqual(["https://portalbyte.pages.dev"]);
+    const mcpPlugin = options.plugins.find((plugin) => plugin.id === "oauth-provider");
+    expect(mcpPlugin).toBeDefined();
+    expect(mcpPlugin?.options).toMatchObject({
+      loginPage: "https://portalbyte.pages.dev/login",
+      consentPage: "https://portalbyte.pages.dev/oauth/consent",
+    });
   });
 
   it("configures the MCP OAuth provider and prevents browser session JWT exposure", () => {
