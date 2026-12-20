@@ -23,7 +23,7 @@ describe("Better Auth configuration", () => {
 
   it("keeps the existing human authentication configuration unchanged by default", () => {
     const options = authOptions();
-    expect(options.plugins ?? []).toHaveLength(0);
+    expect("plugins" in options ? options.plugins : []).toHaveLength(0);
     expect(options).not.toHaveProperty("disabledPaths");
   });
 
@@ -32,8 +32,8 @@ describe("Better Auth configuration", () => {
       ...baseEnv,
       MCP_OAUTH_ENABLED: "true",
     });
-    expect(options.disabledPaths).toEqual(["/token"]);
-    expect(options.plugins).toHaveLength(3);
+    expect("disabledPaths" in options ? options.disabledPaths : []).toEqual(["/token"]);
+    expect("plugins" in options ? options.plugins : []).toHaveLength(3);
   });
 
   it("uses database-backed rate limits for authentication endpoints", () => {
