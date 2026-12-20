@@ -4,11 +4,13 @@ import { createAuth } from "./auth";
 import { createAccount } from "./account";
 import { createEmulatorRoutes } from "./emulator";
 import type { Env } from "./env";
+import { createMcpRoute } from "./mcp";
 
 type AuthFactory = typeof createAuth;
 
 export function createApp(authFactory: AuthFactory = createAuth) {
   const app = new Hono<{ Bindings: Env }>();
+  const mcpRoute = createMcpRoute(authFactory);
 
   const corsMiddleware = cors({
     origin: (origin, context) =>
@@ -49,6 +51,10 @@ export function createApp(authFactory: AuthFactory = createAuth) {
 
   app.route("/api/account", createAccount(authFactory));
   app.route("/api/emulator", createEmulatorRoutes(authFactory));
+
+  app.post("/mcp", (context) =>
+    mcpRoute(context.req.raw, context.env, context.executionCtx),
+  );
 
   app.notFound((context) => context.json({ error: "Not found" }, 404));
 
