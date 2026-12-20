@@ -38,8 +38,10 @@ export class BrowserRuntimeConnection {
   private readonly request: typeof apiRequest;
   private readonly createSocket: (url: string, protocols: string[]) => WebSocket;
   private readonly origin: string;
+  private readonly options: BrowserRuntimeConnectionOptions;
 
-  constructor(private readonly options: BrowserRuntimeConnectionOptions) {
+  constructor(options: BrowserRuntimeConnectionOptions) {
+    this.options = options;
     this.request = options.request ?? apiRequest;
     this.createSocket =
       options.webSocketFactory ??
