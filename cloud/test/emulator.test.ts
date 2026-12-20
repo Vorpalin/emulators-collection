@@ -240,7 +240,8 @@ describe("Emulator session API", () => {
       },
     );
     expect(granted.status).toBe(200);
-    expect(await granted.json()).toMatchObject({
+    const grantedResult = await granted.json<{ lease: { lease_id: string } }>();
+    expect(grantedResult).toMatchObject({
       lease: {
         session_id: created.session.session_id,
         controller_type: "agent",
@@ -248,7 +249,7 @@ describe("Emulator session API", () => {
       },
     });
 
-    const lease = (await granted.json<{ lease: { lease_id: string } }>()).lease;
+    const lease = grantedResult.lease;
     const renewed = await fetchEmulator(
       `/api/emulator/sessions/${created.session.session_id}/control-lease`,
       {
