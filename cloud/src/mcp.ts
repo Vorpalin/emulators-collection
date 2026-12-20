@@ -163,7 +163,7 @@ function createServer(env: Env, principal: Principal): McpServer {
     "connect_to_session",
     {
       description: "Acquire the 30-second agent control lease for a browser session the user explicitly exposed to MCP. The owner must have the game open and its browser runtime connected.",
-      inputSchema: { session_id: z.string().uuid() },
+      inputSchema: z.object({ session_id: z.string().uuid() }),
     },
     async ({ session_id }) => {
       requireScope(principal, SESSIONS_CONTROL_SCOPE);
@@ -321,7 +321,7 @@ function createServer(env: Env, principal: Principal): McpServer {
     "disconnect_from_session",
     {
       description: "Release this OAuth client's agent control lease for an owned browser session.",
-      inputSchema: { session_id: z.string().uuid() },
+      inputSchema: z.object({ session_id: z.string().uuid() }),
     },
     async ({ session_id }) => {
       requireScope(principal, SESSIONS_CONTROL_SCOPE);
