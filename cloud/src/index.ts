@@ -53,7 +53,7 @@ export function createApp(authFactory: AuthFactory = createAuth) {
   app.route("/api/emulator", createEmulatorRoutes(authFactory));
 
   app.post("/mcp", (context) =>
-    mcpRoute(context.req.raw, context.env, context.executionCtx),
+    mcpRoute(context.req.raw, context.env),
   );
 
   app.notFound((context) => context.json({ error: "Not found" }, 404));
