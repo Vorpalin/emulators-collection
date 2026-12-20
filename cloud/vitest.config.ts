@@ -4,6 +4,10 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [
     cloudflareTest(async () => ({
+      // Load the real Worker bindings (including D1) from Wrangler.
+      wrangler: {
+        configPath: "./wrangler.jsonc",
+      },
       miniflare: {
         bindings: {
           TEST_MIGRATIONS: await readD1Migrations("./migrations"),
