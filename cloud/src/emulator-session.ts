@@ -60,6 +60,7 @@ export type PublicSession = Omit<
   | "controller_ticket_expires_at"
   | "controller_ticket_controller_id"
   | "last_controller_command_sequence"
+  | "control_lease"
 > & {
   expires_at: string;
   control_lease: Omit<ControlLeaseRecord, "expires_at"> & { expires_at: string } | null;
@@ -238,6 +239,7 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     session.controller_ticket_hash = null;
     session.controller_ticket_expires_at = null;
     session.control_lease = null;
+    session.controller_connected = false;
     session.updated_at = new Date().toISOString();
     await this.ctx.storage.put(SESSION_KEY, session);
     for (const socket of [...this.ctx.getWebSockets("runtime"), ...this.ctx.getWebSockets("controller")]) {
