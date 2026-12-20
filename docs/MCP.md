@@ -268,8 +268,10 @@ The target authorization contract is:
 
 - RFC 8628 device authorization for local MCP clients; the user approves the request
   in an already-authenticated PortalByte browser.
-- Public native OAuth clients, with registration constrained to the PortalByte
-  emulator API resource and the scopes below.
+- Public native OAuth clients registered through a PortalByte-managed flow; dynamic
+  and unauthenticated client registration are deliberately disabled. This keeps the
+  approval UI from trusting arbitrary client names or IDs.
+- Clients are bound to the PortalByte emulator API resource and the scopes below.
 - `systems:read`, `sessions:read`, `sessions:control`, and
   `sessions:screenshot`, plus `offline_access` for refresh-token issuance.
 - 15-minute access tokens and 30-day refresh-token lifetime.
