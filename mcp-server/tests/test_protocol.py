@@ -72,8 +72,14 @@ def test_session_descriptor_and_control_lease_conform_to_schema() -> None:
         expires_at="2026-12-20T10:01:00Z",
     )
 
-    VALIDATOR.validate(session.model_dump(mode="json"), schema=SCHEMA["$defs"]["SessionDescriptor"])
-    VALIDATOR.validate(lease.model_dump(mode="json"), schema=SCHEMA["$defs"]["ControlLease"])
+    session_schema = {"$defs": SCHEMA["$defs"], "$ref": "#/$defs/SessionDescriptor"}
+    lease_schema = {"$defs": SCHEMA["$defs"], "$ref": "#/$defs/ControlLease"}
+    Draft202012Validator(session_schema, format_checker=FormatChecker()).validate(
+        session.model_dump(mode="json")
+    )
+    Draft202012Validator(lease_schema, format_checker=FormatChecker()).validate(
+        lease.model_dump(mode="json")
+    )
 
 
 @pytest.mark.parametrize("frames", [0, -1, 301])
