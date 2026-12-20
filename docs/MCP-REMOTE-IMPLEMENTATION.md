@@ -23,12 +23,7 @@ in the user's browser.
 The Cloud Worker currently pins `better-auth@1.7.31`. Keep the MCP plugin on the matching
 Better Auth release line: `@better-auth/mcp@1.7.31`.
 
-The Cloudflare Agents SDK documents `agents/mcp/server` as its stateless MCP SDK v2 adapter.
-Its MCP SDK peer dependency must be an explicit dependency. Use the exact SDK version required
-by the selected `agents` release (the current Cloudflare guide documents
-`@modelcontextprotocol/server@2.4.0`). Keep `agents`, the MCP server SDK and `zod` in
-`cloud/package.json`; regenerate `cloud/bun.lock` with Bun rather than editing the lockfile
-by hand.
+The Cloudflare Agents SDK documents `agents/mcp/server` as its stateless MCP SDK v2 adapter. The implementation pins `agents@0.20.0` with its documented MCP SDK peer `@modelcontextprotocol/server@2.3.1`, plus `zod`. Keep these aligned if upgrading the Agents SDK. Regenerate `cloud/bun.lock` with Bun rather than editing the lockfile by hand.
 
 Do not add `@better-auth/cimd` with its Node-only metadata fetcher to the Worker without first
 providing a Workers-compatible SSRF-safe metadata fetch implementation. Client metadata URL
@@ -43,7 +38,7 @@ disabled unless a deliberate registration strategy is implemented and tested.
 2. Configure the JWT plugin in OAuth-provider mode: disable its standalone `/token` route and
    disable the session JWT response header. This prevents a normal browser session JWT from
    being mistaken for an OAuth access token.
-3. Use `requireMcpAuth(auth, handler, { resource, scopes })` at the `POST /mcp` boundary.
+3. Use `requireMcpAuth(auth, handler, { resource })` at the `POST /mcp` boundary.
    The requested resource must exactly match the canonical resource used by `mcp()`.
 4. Keep the existing Google sign-in configuration. MCP login and consent pages must reuse the
    application's Better Auth browser session and UI; MCP clients never receive the browser
@@ -83,11 +78,11 @@ methods, arbitrary system IDs, unbounded frame counts, or raw storage keys as MC
 2. Add the Better Auth MCP/JWT plugins and generate the D1 schema migration.
 3. Implement a small authorization helper that converts verified token claims into a typed
    PortalByte principal and checks exact scopes.
-4. Implement read-only tools first: `list_systems`, `get_system_info`,
-   `list_sessions`, `get_session_status`, and `read_runtime_events`.
-5. Add control tools only after read-only tests pass: `connect_to_session`,
-   `press_button`, `advance_frames`, `set_paused`, `get_screenshot`, and
-   `disconnect_from_session`.
+4. Implement read-only tools: `list_systems`, `get_system_info`,
+   `get_session_status`, and `read_runtime_events`. A `list_sessions` tool is intentionally omitted:
+   sessions are stored in per-session Durable Objects and there is no owner-scoped session index.
+5. Add control tools: `connect_to_session`, `renew_control_lease`, `press_button`,
+   `advance_frames`, `set_paused`, `get_screenshot`, and `disconnect_from_session`.
 6. Add Worker route tests for missing, invalid, wrong-audience, expired and insufficient-scope
    tokens; add tool tests proving that a caller cannot access another user's session.
 7. Validate OAuth discovery, authorization-code + PKCE, consent, token refresh/revocation and
@@ -98,3 +93,17 @@ methods, arbitrary system IDs, unbounded frame counts, or raw storage keys as MC
 
 Do not deploy or advertise `/mcp` until the D1 migration, Better Auth discovery, token audience
 validation, scope enforcement, ownership tests and browser-runtime E2E flow all pass.
+
+
+## Current implementation snapshot
+
+The Worker now has a first implementation of the OAuth-protected `/mcp` route and stateless tools:
+
+- `list_systems`, `get_system_info`: supported system catalogue and controls.
+- `get_session_status`, `read_runtime_events`: owner-scoped session reads.
+- `connect_to_session`, `renew_control_lease`, `disconnect_from_session`: lease lifecycle.
+- `press_button`, `advance_frames`, `set_paused`, `get_screenshot`: bounded gameplay operations.
+
+Every tool checks the relevant OAuth scope. Every session operation derives the owner from the verified `sub` claim and relies on the Durable Object's owner/lease checks. The MCP SDK receives the verified OAuth identity through its `authInfo` context. No list-all-sessions operation is exposed because the current storage layout has no owner-scoped index.
+
+Outstanding before this is runnable end-to-end: regenerate `cloud/bun.lock`, generate and commit the OAuth D1 schema migration, implement the browser consent page (and preserve the signed OAuth query through the existing Google login page), replace the example `MCP_RESOURCE_URL` with the actual public endpoint, then run typecheck/tests and MCP Inspector.
