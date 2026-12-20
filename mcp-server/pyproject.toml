@@ -20,6 +20,7 @@ portalbyte-mcp = "portalbyte_mcp.__main__:main"
 dev = [
   "pytest>=8,<10",
   "ruff>=0.14,<1",
+  "jsonschema>=4.23,<5",
 ]
 
 [tool.hatch.build.targets.wheel]

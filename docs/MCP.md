@@ -15,6 +15,59 @@ The initial MCP increment exposes only public, read-only emulator metadata:
 The catalogue mirrors `web/src/emulator/systems.ts`. Changes to supported systems
 must update both catalogues until a shared generated manifest is introduced.
 
+## Shared runtime control protocol
+
+The normative, language-neutral contract is `protocol/schema.json` (JSON Schema
+2020-12). Its current version is `1.0`.
+
+Language bindings:
+- TypeScript wire types: `web/src/emulator/protocol.ts`.
+- Python validation models: `mcp-server/src/portalbyte_mcp/protocol.py`.
+
+The protocol deliberately separates **commands** (sent to a runtime) from **events**
+(emitted by a runtime). Both Browser Runtime and Remote Runtime must implement the
+same contract; neither the MCP server nor the transport should contain emulator-
+specific input mappings.
+
+### Command envelope
+
+Each command includes a protocol version, unique command ID, session ID, per-session
+sequence number and timestamp. The command payload is one of:
+
+- `input`: press or release a system action by its stable action identifier.
+- `advance_frames`: advance a bounded batch of 1–300 frames.
+- `set_paused`: pause or resume execution.
+- `request_screenshot`: request a frame capture. The resulting event carries
+  metadata only; image bytes are delivered separately by the future transport/API.
+
+### Event envelope
+
+Runtime events include a unique event ID, session ID, sequence number and timestamp.
+The event payload reports readiness, session status, command acceptance/rejection,
+applied input, frame advancement, screenshot availability, runtime errors or closure.
+
+### Session and control ownership
+
+`SessionDescriptor` identifies the selected runtime (`browser` or `remote`), its
+lifecycle status, system and nominal frame rate. `ControlLease` represents temporary
+control ownership by a user or an agent and includes an expiry time.
+
+These are data contracts only. This increment does not create sessions, grant leases,
+open WebSockets, or execute commands. Authentication, ownership checks, lease
+arbitration, sequence enforcement and runtime lifecycle remain responsibilities of
+the future Session Manager.
+
+### Protocol safety invariants
+
+- Runtime adapters reject unknown protocol versions and unknown fields.
+- Sequence numbers are monotonically increasing per session and sender.
+- Duplicate command IDs are idempotently rejected or return the original result.
+- Frame advancement is bounded to 300 frames per command.
+- Action identifiers are validated against the active system's declared actions.
+- A runtime must not accept control without a valid, unexpired control lease.
+- Screenshot bytes are not embedded in event messages.
+- User input can revoke agent control; lease expiry must release all held inputs.
+
 ## Target architecture
 
 The long-term design supports two execution modes behind one session abstraction:
@@ -44,7 +97,7 @@ PortalByte API / session manager
 ## Required contracts before gameplay tools
 
 The following capabilities do not exist in the current Cloud API and are intentionally
-not simulated by this first increment:
+not simulated by this implementation:
 
 - Creating, listing, pausing and closing emulator sessions.
 - Associating a browser runtime with an authenticated user session.
@@ -75,8 +128,8 @@ separately from the existing local-first/free-tier deployment.
 ## Planned increments
 
 1. **MCP foundation** — Python package, stdio transport, catalogue tools/resources and CI.
-2. **Shared control protocol** — typed command/event schemas and runtime-neutral session
-   contracts.
+2. **Shared control protocol** — versioned JSON Schema, TypeScript wire types, Python
+   validation models and conformance tests.
 3. **Browser runtime bridge** — authenticated browser registration, WebSocket control,
    screenshot retrieval and user/agent control arbitration.
 4. **Remote runtime** — isolated emulator host, lifecycle management and durable save

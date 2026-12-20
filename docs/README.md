@@ -1,6 +1,5 @@
 # Documentation
 
-- [MCP integration](MCP.md) — Python MCP server, current read-only capabilities and the planned browser/remote gameplay architecture.
 - [Technical architecture](ARCHITECTURE.md) — layers, component responsibilities, C++/WASM contracts, browser storage and lifecycle.
 - [User guide](USER_GUIDE.md) — importing games, playing, saves and controls.
 - [System compatibility and ROM formats](COMPATIBILITY.md) — accepted extensions, implementation scope and known limitations.

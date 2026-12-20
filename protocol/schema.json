@@ -1,0 +1,524 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://portalbyte.dev/schemas/emulator-protocol-v1.json",
+  "title": "PortalByte Emulator Control Protocol",
+  "description": "Versioned, runtime-neutral messages shared by PortalByte browser and remote emulator runtimes.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/CommandEnvelope"
+    },
+    {
+      "$ref": "#/$defs/EventEnvelope"
+    }
+  ],
+  "$defs": {
+    "RuntimeKind": {
+      "type": "string",
+      "enum": [
+        "browser",
+        "remote"
+      ]
+    },
+    "SessionStatus": {
+      "type": "string",
+      "enum": [
+        "created",
+        "waiting_for_runtime",
+        "ready",
+        "running",
+        "paused",
+        "stopping",
+        "stopped",
+        "failed",
+        "expired"
+      ]
+    },
+    "Command": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/InputCommand"
+        },
+        {
+          "$ref": "#/$defs/AdvanceFramesCommand"
+        },
+        {
+          "$ref": "#/$defs/SetPausedCommand"
+        },
+        {
+          "$ref": "#/$defs/RequestScreenshotCommand"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "kind"
+      }
+    },
+    "InputCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "action_id",
+        "pressed"
+      ],
+      "properties": {
+        "kind": {
+          "const": "input"
+        },
+        "action_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "pressed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "AdvanceFramesCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "frames"
+      ],
+      "properties": {
+        "kind": {
+          "const": "advance_frames"
+        },
+        "frames": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        }
+      }
+    },
+    "SetPausedCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "paused"
+      ],
+      "properties": {
+        "kind": {
+          "const": "set_paused"
+        },
+        "paused": {
+          "type": "boolean"
+        }
+      }
+    },
+    "RequestScreenshotCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "const": "request_screenshot"
+        }
+      }
+    },
+    "Event": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RuntimeReadyEvent"
+        },
+        {
+          "$ref": "#/$defs/SessionStatusEvent"
+        },
+        {
+          "$ref": "#/$defs/CommandAcceptedEvent"
+        },
+        {
+          "$ref": "#/$defs/CommandRejectedEvent"
+        },
+        {
+          "$ref": "#/$defs/InputAppliedEvent"
+        },
+        {
+          "$ref": "#/$defs/FramesAdvancedEvent"
+        },
+        {
+          "$ref": "#/$defs/ScreenshotReadyEvent"
+        },
+        {
+          "$ref": "#/$defs/RuntimeErrorEvent"
+        },
+        {
+          "$ref": "#/$defs/SessionClosedEvent"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "kind"
+      }
+    },
+    "RuntimeReadyEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "runtime"
+      ],
+      "properties": {
+        "kind": {
+          "const": "runtime.ready"
+        },
+        "runtime": {
+          "$ref": "#/$defs/RuntimeKind"
+        }
+      }
+    },
+    "SessionStatusEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "status"
+      ],
+      "properties": {
+        "kind": {
+          "const": "session.status"
+        },
+        "status": {
+          "$ref": "#/$defs/SessionStatus"
+        }
+      }
+    },
+    "CommandAcceptedEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "command_id"
+      ],
+      "properties": {
+        "kind": {
+          "const": "command.accepted"
+        },
+        "command_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "CommandRejectedEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "command_id",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "kind": {
+          "const": "command.rejected"
+        },
+        "command_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      }
+    },
+    "InputAppliedEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "action_id",
+        "pressed"
+      ],
+      "properties": {
+        "kind": {
+          "const": "input.applied"
+        },
+        "action_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "pressed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "FramesAdvancedEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "frames",
+        "frame_number"
+      ],
+      "properties": {
+        "kind": {
+          "const": "frames.advanced"
+        },
+        "frames": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "frame_number": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ScreenshotReadyEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "request_id",
+        "frame_number",
+        "content_type"
+      ],
+      "properties": {
+        "kind": {
+          "const": "screenshot.ready"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "frame_number": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "content_type": {
+          "type": "string",
+          "enum": [
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+          ]
+        }
+      }
+    },
+    "RuntimeErrorEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "code",
+        "message",
+        "retryable"
+      ],
+      "properties": {
+        "kind": {
+          "const": "runtime.error"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "SessionClosedEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "reason"
+      ],
+      "properties": {
+        "kind": {
+          "const": "session.closed"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      }
+    },
+    "CommandEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol_version",
+        "message_type",
+        "command_id",
+        "session_id",
+        "sequence",
+        "sent_at",
+        "command"
+      ],
+      "properties": {
+        "protocol_version": {
+          "const": "1.0"
+        },
+        "message_type": {
+          "const": "command"
+        },
+        "command_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "session_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sent_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "command": {
+          "$ref": "#/$defs/Command"
+        }
+      }
+    },
+    "EventEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol_version",
+        "message_type",
+        "event_id",
+        "session_id",
+        "sequence",
+        "occurred_at",
+        "event"
+      ],
+      "properties": {
+        "protocol_version": {
+          "const": "1.0"
+        },
+        "message_type": {
+          "const": "event"
+        },
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "session_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "event": {
+          "$ref": "#/$defs/Event"
+        }
+      }
+    },
+    "SessionDescriptor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol_version",
+        "session_id",
+        "runtime",
+        "status",
+        "system_id",
+        "frame_rate",
+        "created_at",
+        "updated_at"
+      ],
+      "properties": {
+        "protocol_version": {
+          "const": "1.0"
+        },
+        "session_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "runtime": {
+          "$ref": "#/$defs/RuntimeKind"
+        },
+        "status": {
+          "$ref": "#/$defs/SessionStatus"
+        },
+        "system_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "frame_rate": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 240
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "ControlLease": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lease_id",
+        "session_id",
+        "controller_type",
+        "controller_id",
+        "expires_at"
+      ],
+      "properties": {
+        "lease_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "session_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "controller_type": {
+          "type": "string",
+          "enum": [
+            "user",
+            "agent"
+          ]
+        },
+        "controller_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}
