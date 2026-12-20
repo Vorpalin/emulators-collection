@@ -26,6 +26,10 @@ async def test_catalogue_tool_is_available_and_returns_systems() -> None:
         assert not result.is_error
         assert "CHIP-8" in result.content[0].text
 
+        missing = await client.call_tool("get_system_info", {"system_id": "unknown"})
+        assert missing.is_error
+        assert "Unknown system" in missing.content[0].text
+
 
 @pytest.mark.anyio
 async def test_catalogue_resources_are_available() -> None:
