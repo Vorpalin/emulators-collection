@@ -1,5 +1,8 @@
+import type { EmulatorSessionCoordinator } from "./emulator-session";
+
 export interface Env {
   DB: D1Database;
+  EMULATOR_SESSIONS: DurableObjectNamespace<EmulatorSessionCoordinator>;
   BETTER_AUTH_SECRET: string;
   BETTER_AUTH_URL: string;
   GOOGLE_CLIENT_ID: string;
