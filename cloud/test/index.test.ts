@@ -64,8 +64,9 @@ describe("Worker HTTP surface", () => {
   });
 
   it("routes MCP GET requests through the authenticated Streamable HTTP transport", async () => {
-    // The MCP resource has its own Worker origin, distinct from the frontend origin.
-    const response = await app.fetch(new Request(env.MCP_RESOURCE_URL), env);
+    // Use the real Better Auth instance here: requireMcpAuth needs its initialized auth context.
+    const mcpApp = createApp();
+    const response = await mcpApp.fetch(new Request(env.MCP_RESOURCE_URL), env);
     expect(response.status).toBe(401);
     expect(response.headers.get("WWW-Authenticate")).toContain("oauth-protected-resource");
   });
