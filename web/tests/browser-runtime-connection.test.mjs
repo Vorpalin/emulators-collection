@@ -70,11 +70,22 @@ function setup() {
     isPaused: false,
     isDestroyed: false,
     currentFrameNumber: 0,
-    pause() { this.isPaused = true; },
-    resume() { this.isPaused = false; },
-    setActionPressed(action, pressed) { calls.push(['input', action, pressed]); },
-    advanceFrames(frames) { this.currentFrameNumber += frames; return frames; },
-    async captureScreenshot() { return new Blob(['png'], { type: 'image/png' }); },
+    pause() {
+      this.isPaused = true;
+    },
+    resume() {
+      this.isPaused = false;
+    },
+    setActionPressed(action, pressed) {
+      calls.push(['input', action, pressed]);
+    },
+    advanceFrames(frames) {
+      this.currentFrameNumber += frames;
+      return frames;
+    },
+    async captureScreenshot() {
+      return new Blob(['png'], { type: 'image/png' });
+    },
   };
   const states = [];
   const errors = [];
@@ -98,7 +109,10 @@ test('creates an authenticated browser runtime socket and announces readiness', 
   const socket = FakeWebSocket.instances[0];
   assert.ok(socket);
   assert.equal(socket.url, 'wss://portalbyte.example/api/emulator/sessions/session-1/runtime');
-  assert.deepEqual(socket.protocols, ['portalbyte.runtime.v1', `portalbyte.ticket.${'a'.repeat(64)}`]);
+  assert.deepEqual(
+    socket.protocols,
+    ['portalbyte.runtime.v1', `portalbyte.ticket.${'a'.repeat(64)}`],
+  );
 
   socket.open();
   await connecting;
@@ -148,7 +162,11 @@ test('applies leased controller commands and releases agent input on revocation'
   }));
   await flush();
   assert.ok(ctx.calls.some((call) => call[0] === 'input' && call[1] === 'A' && call[2] === false));
-  assert.ok(socket.sent.some((item) => typeof item === 'string' && JSON.parse(item).event?.kind === 'input.applied'));
+  assert.ok(
+    socket.sent.some(
+      (item) => typeof item === 'string' && JSON.parse(item).event?.kind === 'input.applied',
+    ),
+  );
 });
 
 test('sends screenshot bytes before the matching screenshot metadata event', async () => {
