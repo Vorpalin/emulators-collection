@@ -1,4 +1,6 @@
-# PortalByte MCP architecture
+# PortalByte MCP
+
+Remote HTTP implementation contract: [MCP remote implementation](./MCP-REMOTE-IMPLEMENTATION.md). architecture
 
 PortalByte's MCP integration is an independent Python package in `mcp-server/`. It is an
 adapter to PortalByte's session API, not another emulator implementation: it never reaches
