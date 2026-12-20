@@ -72,6 +72,28 @@ npm run deploy
 
 Do not commit `.dev.vars`, API keys, auth secrets, real account data or Cloudflare credentials.
 
+## Worker API tests
+
+The Worker test suite runs against the Cloudflare Workers runtime with an isolated local D1 database. It applies the committed D1 migrations and never connects to the production database or Google OAuth.
+
+Install dependencies and run the checks from this directory:
+
+```sh
+npm install --no-package-lock
+npm run typecheck
+npm test
+```
+
+The suite covers:
+
+- Worker health, routing, JSON error handling and CORS/preflight behavior.
+- Better Auth configuration: Google-only social sign-in, D1 adapter, trusted origin, secure cookies and database-backed rate-limit configuration.
+- Account authentication gates, profile creation, default settings and partial updates.
+- Rejection of missing/foreign origins, malformed JSON and invalid or oversized settings.
+- Isolation between users and D1 constraints, migrations and cascading deletes.
+
+OAuth is not completed against Google's live servers in CI. The auth handler/session boundary is isolated in API tests; the live Google redirect/callback remains a deployment smoke test.
+
 ## API surface
 
 - `GET /api/health`: liveness endpoint.
@@ -87,4 +109,4 @@ Keep the account on Workers Free and D1 Free. Do not enable paid overages or add
 
 ## Current implementation status
 
-This is the initial backend foundation. Frontend Google sign-in integration, account settings integration, automated tests and end-to-end flows still need to be completed. Do not merge until the acceptance checklist in `docs/CLOUDFLARE_MIGRATION.md` passes.
+The Worker API now has automated runtime tests for its HTTP surface, Better Auth configuration, account routes and D1 schema. Live Google OAuth and the deployed Pages-to-Worker cookie flow still require a smoke test against the Cloudflare preview before merging. Do not merge until the acceptance checklist in `docs/CLOUDFLARE_MIGRATION.md` passes.

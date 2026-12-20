@@ -8,6 +8,8 @@
     "dev:docker": "wrangler dev --ip 0.0.0.0",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "db:migrate:local": "wrangler d1 migrations apply portalbyte-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply portalbyte-db --remote"
   },
@@ -17,8 +19,10 @@
     "hono": "^5.0.3"
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.4.3",
     "@cloudflare/workers-types": "5.20261217.1",
     "typescript": "5.9.3",
+    "vitest": "5.0.0",
     "wrangler": "4.176.0"
   }
 }

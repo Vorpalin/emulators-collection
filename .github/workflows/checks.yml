@@ -53,6 +53,35 @@ jobs:
       - name: Generate Web API documentation
         working-directory: web
         run: npm run docs
+
+  cloud-api-tests:
+    name: Cloud API Tests
+    runs-on: ubuntu-24.04
+
+    defaults:
+      run:
+        working-directory: cloud
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install Worker dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+
+      - name: Type-check Worker
+        run: npm run typecheck
+
+      - name: Run Cloudflare Worker API tests
+        run: npm test
   commit-messages:
     name: Commit messages
     if: github.event_name == 'pull_request'
