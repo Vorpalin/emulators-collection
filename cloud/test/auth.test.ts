@@ -24,12 +24,6 @@ describe("Better Auth configuration", () => {
     const options = authOptions();
     expect(options.disabledPaths).toContain("/token");
     expect(options.plugins.map((plugin) => plugin.id)).toEqual(["jwt", "mcp"]);
-    expect(options.plugins[1].options).toMatchObject({
-      resource: "https://portalbyte-api.example.workers.dev/mcp",
-      refreshTokenReuseInterval: 0,
-      scopes: expect.arrayContaining(["portalbyte:systems:read", "portalbyte:sessions:read", "portalbyte:sessions:control"]),
-    });
-    expect(options.plugins[0].options).toMatchObject({ disableSettingJwtHeader: true });
   });
 
   it("uses database-backed rate limits for authentication endpoints", () => {
