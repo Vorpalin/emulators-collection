@@ -10,6 +10,7 @@ describe("Better Auth configuration", () => {
     GOOGLE_CLIENT_ID: "google-client-id",
     GOOGLE_CLIENT_SECRET: "google-client-secret",
     APP_ORIGIN: "https://portalbyte.pages.dev",
+    MCP_RESOURCE_URL: "https://portalbyte-api.example.workers.dev/mcp",
   });
 
   it("configures Google as the only social sign-in provider", () => {
@@ -17,6 +18,18 @@ describe("Better Auth configuration", () => {
     expect(Object.keys(options.socialProviders)).toEqual(["google"]);
     expect(options).not.toHaveProperty("emailAndPassword");
     expect(options.trustedOrigins).toEqual(["https://portalbyte.pages.dev"]);
+  });
+
+  it("configures the MCP OAuth provider and prevents browser session JWT exposure", () => {
+    const options = authOptions();
+    expect(options.disabledPaths).toContain("/token");
+    expect(options.plugins.map((plugin) => plugin.id)).toEqual(["jwt", "mcp"]);
+    expect(options.plugins[1].options).toMatchObject({
+      resource: "https://portalbyte-api.example.workers.dev/mcp",
+      refreshTokenReuseInterval: 0,
+      scopes: expect.arrayContaining(["portalbyte:systems:read", "portalbyte:sessions:read", "portalbyte:sessions:control"]),
+    });
+    expect(options.plugins[0].options).toMatchObject({ disableSettingJwtHeader: true });
   });
 
   it("uses database-backed rate limits for authentication endpoints", () => {
@@ -42,6 +55,7 @@ describe("Better Auth configuration", () => {
       GOOGLE_CLIENT_ID: "google-client-id",
       GOOGLE_CLIENT_SECRET: "google-client-secret",
       APP_ORIGIN: "http://localhost:5173",
+      MCP_RESOURCE_URL: "http://localhost:8787/mcp",
     });
     expect(options.advanced.useSecureCookies).toBe(false);
   });
