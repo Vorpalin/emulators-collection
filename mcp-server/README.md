@@ -22,7 +22,7 @@ PortalByte Cloud API; those are separate implementation steps.
 From this directory:
 
 ```sh
-uv sync --group dev
+uv sync --extra dev
 ```
 
 ## Run locally (stdio)
