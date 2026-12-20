@@ -343,9 +343,25 @@ function createServer(env: Env, principal: Principal): McpServer {
  * lease checks are repeated inside the Durable Object.
  */
 export function createMcpRoute(authFactory: typeof createAuth = createAuth) {
-  return async (request: Request, env: Env, executionCtx: ExecutionContext): Promise<Response> => {
+  return async (request: Request, env: Env): Promise<Response> => {
     if (!env.MCP_RESOURCE_URL) {
       return new Response("MCP_RESOURCE_URL is not configured.", { status: 503 });
+    }
+    let resourceUrl: URL;
+    try {
+      resourceUrl = new URL(env.MCP_RESOURCE_URL);
+    } catch {
+      return new Response("MCP_RESOURCE_URL must be an absolute URL.", { status: 503 });
+    }
+    const requestUrl = new URL(request.url);
+    if (
+      requestUrl.origin !== resourceUrl.origin ||
+      requestUrl.pathname !== resourceUrl.pathname ||
+      resourceUrl.pathname !== "/mcp" ||
+      resourceUrl.search || resourceUrl.hash || resourceUrl.username || resourceUrl.password ||
+      (resourceUrl.protocol !== "https:" && resourceUrl.hostname !== "localhost" && resourceUrl.hostname !== "127.0.0.1")
+    ) {
+      return new Response("MCP request host does not match the configured resource URL.", { status: 421 });
     }
     const auth = authFactory(env);
     const protectedHandler = requireMcpAuth(
