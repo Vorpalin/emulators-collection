@@ -218,3 +218,39 @@ written to local storage, URLs, analytics or logs. ROMs and save states remain l
 9. **Gameplay tools** — MCP tools for starting, controlling and observing a game.
 10. **Agent gameplay validation** — bounded perception/action loop against a homebrew or
     freely distributable test ROM.
+
+
+## Python MCP controller client (phase 6)
+
+The Python package now includes an asynchronous client for the authenticated controller
+API in `mcp-server/src/portalbyte_mcp/client.py`. It:
+
+- Uses the Better Auth session cookie only for server-to-server HTTP requests.
+- Exchanges that authenticated session for a one-time controller ticket.
+- Opens the controller WebSocket using the ticket as a short-lived subprotocol.
+- Requests an explicit agent lease and renews the 30-second lease periodically.
+- Sends protocol v1 input, pause/resume, frame-advance and screenshot commands.
+- Receives runtime event envelopes and binary screenshot payloads (maximum 4 MiB).
+- Releases the lease on disconnect; server-side expiry remains the fallback if release fails.
+
+The MCP server exposes `connect_to_session`, `press_button`, `advance_frames`,
+`set_paused`, `get_screenshot` and `disconnect_from_session`, alongside the
+read-only system catalogue tools. The screenshot tool returns an MCP image rather than
+embedding binary data in JSON.
+
+### Authentication configuration
+
+The MCP process currently requires `PORTALBYTE_API_URL` and
+`PORTALBYTE_SESSION_COOKIE` in its server-side environment. The cookie is never
+forwarded to the browser or placed in a WebSocket URL. It is an account session
+credential, however, so it must be protected like a password and should only be
+configured in a trusted, local MCP host. A scoped OAuth/device authorization flow
+is preferable before recommending hosted or multi-user MCP deployments.
+
+The user must first enable **Expose to MCP** in the running player. The MCP client
+cannot create a browser runtime, read ROMs, or access save data. The owner can revoke
+the agent lease from PortalByte at any time.
+
+The client and tools are implemented, but end-to-end gameplay still requires a live
+PortalByte deployment, a browser session exposed from the player, and integration
+testing with an MCP host. CI validates the Python package independently.
