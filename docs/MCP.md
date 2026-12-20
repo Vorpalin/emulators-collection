@@ -188,11 +188,16 @@ enforces monotonically increasing command sequences and bounded frame advancemen
 relays runtime events to the controller. Binary runtime frames are relayed separately
 from JSON event envelopes and are limited to 4 MiB.
 
-The control plane is not yet end-to-end gameplay: the browser player does not yet register
-a runtime automatically, consume lease notifications or connect the BrowserRuntimeBridge
-to this socket; the Python MCP server does not yet call these authenticated endpoints.
-Tickets must be kept in memory, never written to local storage, URLs, analytics or logs.
-ROMs and save states remain local.
+The player now offers an explicit **Expose to MCP** action while a game is running.
+This creates an authenticated browser session, registers the runtime over its one-time
+ticket, announces readiness and routes validated commands through `BrowserRuntimeBridge`.
+The user can disconnect at any time; unexpected socket closure also cleans up the server
+session. The browser consumes lease/revocation messages and releases agent-held inputs when
+control is revoked.
+
+The Python MCP server does not yet connect to the controller API, so this is a registered
+waiting runtime, not yet end-to-end AI gameplay. Tickets stay in memory and are never
+written to local storage, URLs, analytics or logs. ROMs and save states remain local.
 
 ## Planned increments
 
@@ -205,10 +210,10 @@ ROMs and save states remain local.
    session, short-lived one-time runtime tickets and hibernatable WebSocket registration.
 5. **Control plane foundation** — one-time controller tickets, owner-granted agent leases,
    command validation/relay and runtime event/binary-frame relay.
-6. **Frontend integration** — connect player lifecycle to the runtime socket, consume lease
-   notifications and implement explicit user/agent control handoff.
-7. **MCP session client** — securely connect the Python MCP server to the authenticated
+6. **MCP session client** — securely connect the Python MCP server to the authenticated
    PortalByte controller API without exposing long-lived credentials to the browser.
+7. **Explicit control handoff UI** — let the user grant, renew and revoke the agent lease
+   from the player, with clear indication of who currently controls the game.
 8. **Remote runtime** — isolated emulator host and lifecycle management.
 9. **Gameplay tools** — MCP tools for starting, controlling and observing a game.
 10. **Agent gameplay validation** — bounded perception/action loop against a homebrew or
