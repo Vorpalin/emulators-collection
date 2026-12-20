@@ -9,7 +9,7 @@ export interface BrowserRuntimeBridgeOptions {
   sessionId: string;
   session: Pick<
     EmulatorSession,
-    'isDestroyed' | 'pause' | 'resume' | 'setActionPressed' | 'advanceFrames' | 'captureScreenshot'
+    'isDestroyed' | 'currentFrameNumber' | 'pause' | 'resume' | 'setActionPressed' | 'advanceFrames' | 'captureScreenshot'
   >;
   actions: ReadonlySet<string>;
   getControlLease: () => ControlLease | null;
@@ -27,7 +27,6 @@ export interface BrowserRuntimeBridgeOptions {
 export class BrowserRuntimeBridge {
   private lastSequence = 0;
   private eventSequence = 0;
-  private frameNumber = 0;
   private readonly recentCommands = new Map<string, EventEnvelope[]>();
 
   constructor(private readonly options: BrowserRuntimeBridgeOptions) {}
@@ -121,12 +120,11 @@ export class BrowserRuntimeBridge {
         case 'advance_frames': {
           const frames = envelope.command.frames;
           const advanced = this.options.session.advanceFrames(frames);
-          this.frameNumber += advanced;
           events.push(
             this.event({
               kind: 'frames.advanced',
               frames: advanced,
-              frame_number: this.frameNumber,
+              frame_number: this.options.session.currentFrameNumber,
             }),
           );
           break;
