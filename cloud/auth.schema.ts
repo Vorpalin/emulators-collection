@@ -125,7 +125,7 @@ export const oauthClient = sqliteTable(
     softwareId: text("softwareId"),
     softwareVersion: text("softwareVersion"),
     softwareStatement: text("softwareStatement"),
-    redirectUris: text("redirect_uris", { mode: "json" }).notNull(),
+    redirectUris: text("redirectUris", { mode: "json" }).notNull(),
     postLogoutRedirectUris: text("postLogoutRedirectUris", { mode: "json" }),
     backchannelLogoutUri: text("backchannelLogoutUri"),
     backchannelLogoutSessionRequired: integer(
@@ -138,7 +138,7 @@ export const oauthClient = sqliteTable(
     jwksUri: text("jwksUri"),
     grantTypes: text("grantTypes", { mode: "json" }),
     responseTypes: text("responseTypes", { mode: "json" }),
-    requirePKCE: integer("requirePkce", { mode: "boolean" }),
+    requirePKCE: integer("requirePKCE", { mode: "boolean" }),
     dpopBoundAccessTokens: integer("dpopBoundAccessTokens", {
       mode: "boolean",
     }).default(false),
