@@ -252,6 +252,135 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     return true;
   }
 
+  /** Read-only MCP snapshot. Ownership is checked inside the Durable Object. */
+  async getMcpSnapshot(ownerId: string): Promise<{
+    session: PublicSession;
+    runtime_connected: boolean;
+    active_lease: boolean;
+  } | null> {
+    const session = await this.getSession();
+    if (!session || session.owner_id !== ownerId || session.expires_at <= Date.now()) return null;
+    return {
+      session: this.toPublicSession(session),
+      runtime_connected: session.runtime_connected,
+      active_lease: Boolean(session.control_lease && session.control_lease.expires_at > Date.now()),
+    };
+  }
+
+  /** MCP leases do not require a controller WebSocket: HTTP requests are stateless. */
+  async grantMcpLease(ownerId: string, controllerId: string): Promise<{
+    lease_id: string; session_id: string; controller_type: "agent";
+    controller_id: string; expires_at: string;
+  } | null> {
+    const session = await this.getSession();
+    if (
+      !session || session.owner_id !== ownerId || !session.runtime_connected ||
+      session.expires_at <= Date.now() ||
+      ["stopped", "expired", "failed"].includes(session.status) ||
+      (session.control_lease && session.control_lease.expires_at > Date.now())
+    ) return null;
+    const lease: ControlLeaseRecord = {
+      lease_id: crypto.randomUUID(),
+      controller_type: "agent",
+      controller_id: controllerId,
+      expires_at: Math.min(Date.now() + CONTROL_LEASE_TTL_MS, session.expires_at),
+    };
+    session.control_lease = lease;
+    session.updated_at = new Date().toISOString();
+    await this.ctx.storage.put(SESSION_KEY, session);
+    await this.ctx.storage.setAlarm(lease.expires_at);
+    this.sendToRuntime({
+      message_type: "control.lease", session_id: session.session_id,
+      lease: { ...lease, expires_at: new Date(lease.expires_at).toISOString() },
+    });
+    return { ...lease, session_id: session.session_id, expires_at: new Date(lease.expires_at).toISOString() };
+  }
+
+  async renewMcpLease(ownerId: string, controllerId: string, leaseId: string): Promise<{
+    lease_id: string; session_id: string; controller_type: "agent";
+    controller_id: string; expires_at: string;
+  } | null> {
+    const session = await this.getSession();
+    const lease = session?.control_lease;
+    if (
+      !session || session.owner_id !== ownerId || !lease ||
+      lease.lease_id !== leaseId || lease.controller_id !== controllerId ||
+      lease.expires_at <= Date.now() || session.expires_at <= Date.now() ||
+      !session.runtime_connected
+    ) return null;
+    lease.expires_at = Math.min(Date.now() + CONTROL_LEASE_TTL_MS, session.expires_at);
+    session.updated_at = new Date().toISOString();
+    await this.ctx.storage.put(SESSION_KEY, session);
+    await this.ctx.storage.setAlarm(lease.expires_at);
+    this.sendToRuntime({
+      message_type: "control.lease", session_id: session.session_id,
+      lease: { ...lease, expires_at: new Date(lease.expires_at).toISOString() },
+    });
+    return { ...lease, session_id: session.session_id, expires_at: new Date(lease.expires_at).toISOString() };
+  }
+
+  async revokeMcpLease(ownerId: string, controllerId?: string): Promise<boolean> {
+    const session = await this.getSession();
+    if (!session || session.owner_id !== ownerId) return false;
+    const lease = session.control_lease;
+    if (!lease || (controllerId && lease.controller_id !== controllerId)) return true;
+    session.control_lease = null;
+    session.updated_at = new Date().toISOString();
+    await this.ctx.storage.put(SESSION_KEY, session);
+    await this.ctx.storage.setAlarm(session.expires_at);
+    const notice = { message_type: "control.revoked", session_id: session.session_id, lease_id: lease.lease_id };
+    this.sendToRuntime(notice);
+    this.sendToController(notice);
+    return true;
+  }
+
+  /** Send a validated command without opening a per-request controller socket. */
+  async sendMcpCommand(
+    ownerId: string, controllerId: string, leaseId: string,
+    command: Record<string, unknown>,
+  ): Promise<{ command_id: string; sequence: number } | null> {
+    const session = await this.getSession();
+    const lease = session?.control_lease;
+    if (
+      !session || session.owner_id !== ownerId || !session.runtime_connected ||
+      !lease || lease.lease_id !== leaseId || lease.controller_id !== controllerId ||
+      lease.expires_at <= Date.now() || session.expires_at <= Date.now() ||
+      !this.isValidCommand(command) || this.ctx.getWebSockets("runtime").length === 0
+    ) return null;
+    const commandId = crypto.randomUUID();
+    const sequence = session.last_controller_command_sequence + 1;
+    const envelope = {
+      protocol_version: "1.0", message_type: "command", command_id: commandId,
+      session_id: session.session_id, sequence, sent_at: new Date().toISOString(), command,
+    };
+    session.last_controller_command_sequence = sequence;
+    session.recent_controller_command_ids.push(commandId);
+    if (session.recent_controller_command_ids.length > 256) session.recent_controller_command_ids.shift();
+    session.updated_at = new Date().toISOString();
+    await this.ctx.storage.put(SESSION_KEY, session);
+    this.sendToRuntime(envelope);
+    return { command_id: commandId, sequence };
+  }
+
+  /** Events are retained in a bounded per-session buffer for stateless MCP polling. */
+  async readMcpEvents(ownerId: string, afterSequence = 0, limit = 50): Promise<{
+    events: Array<Record<string, unknown>>; latest_sequence: number;
+  } | null> {
+    const session = await this.getSession();
+    if (!session || session.owner_id !== ownerId) return null;
+    const events = await this.ctx.storage.get<Array<Record<string, unknown>>>("mcp:events") ?? [];
+    const selected = events.filter((item) => Number(item.sequence) > afterSequence).slice(0, Math.min(100, Math.max(1, limit)));
+    return { events: selected, latest_sequence: events.reduce((max, item) => Math.max(max, Number(item.sequence) || 0), afterSequence) };
+  }
+
+  async getMcpScreenshot(ownerId: string, requestId: string): Promise<{
+    bytes: ArrayBuffer; content_type: string; frame_number: number;
+  } | null> {
+    const session = await this.getSession();
+    if (!session || session.owner_id !== ownerId || !this.isUuid(requestId)) return null;
+    return await this.ctx.storage.get("mcp:screenshot:" + requestId) ?? null;
+  }
+
   private sendToRuntime(message: unknown): void {
     for (const socket of this.ctx.getWebSockets("runtime")) {
       try {
@@ -417,6 +546,7 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
         socket.close(1009, "Screenshot payload too large");
         return;
       }
+      await this.ctx.storage.put("mcp:screenshot:pending", message);
       const session = await this.getSession();
       if (session?.control_lease && session.control_lease.expires_at > Date.now()) {
         for (const controller of this.ctx.getWebSockets("controller")) {
@@ -526,6 +656,21 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
         break;
     }
     await this.ctx.storage.put(SESSION_KEY, session);
+    const retainedEvents = await this.ctx.storage.get<Array<Record<string, unknown>>>("mcp:events") ?? [];
+    retainedEvents.push(JSON.parse(raw) as Record<string, unknown>);
+    if (retainedEvents.length > 256) retainedEvents.splice(0, retainedEvents.length - 256);
+    await this.ctx.storage.put("mcp:events", retainedEvents);
+    if (envelope.event.kind === "screenshot.ready" && envelope.event.request_id) {
+      const screenshotBytes = await this.ctx.storage.get<ArrayBuffer>("mcp:screenshot:pending");
+      if (screenshotBytes) {
+        await this.ctx.storage.put("mcp:screenshot:" + envelope.event.request_id, {
+          bytes: screenshotBytes,
+          content_type: envelope.event.content_type,
+          frame_number: envelope.event.frame_number,
+        });
+        await this.ctx.storage.delete("mcp:screenshot:pending");
+      }
+    }
     for (const controller of this.ctx.getWebSockets("controller")) {
       try { controller.send(raw); } catch { /* disconnected controller */ }
     }
