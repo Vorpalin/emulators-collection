@@ -275,9 +275,7 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
   async closeForOwner(ownerId: string): Promise<boolean> {
     const session = await this.getSession();
     if (!session || session.owner_id !== ownerId) return false;
-    if (session.status === "stopped" || session.status === "expired") return true;
-
-    session.status = "stopped";
+    if (session.status !== "expired") session.status = "stopped";
     session.runtime_ticket_hash = null;
     session.runtime_ticket_expires_at = null;
     session.controller_ticket_hash = null;
