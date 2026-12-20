@@ -9,13 +9,13 @@ class SystemInfo(TypedDict):
     actions: list[str]
 
 _SYSTEMS: tuple[SystemInfo, ...] = (
-    {"id": "chip8", "name": "CHIP-8", "description": "CHIP-8 virtual machine.", "frame_rate": "60 Hz", "actions": ["UP", "DOWN", "LEFT", "RIGHT", "A", "B", "C", "D", "E", "F"]},
-    {"id": "atari2600", "name": "Atari 2600", "description": "Atari 2600 console.", "frame_rate": "59.92 Hz", "actions": ["UP", "DOWN", "LEFT", "RIGHT", "FIRE"]},
+    {"id": "chip8", "name": "CHIP-8", "description": "CHIP-8 virtual machine.", "frame_rate": "60 Hz", "actions": list("0123456789ABCDEF")},
+    {"id": "atari2600", "name": "Atari 2600", "description": "Atari 2600 console.", "frame_rate": "59.92 Hz", "actions": ["RIGHT", "LEFT", "DOWN", "UP", "FIRE", "RESET", "SELECT"]},
     {"id": "gameboy", "name": "Game Boy", "description": "Original Nintendo Game Boy.", "frame_rate": "59.7275 Hz", "actions": ["UP", "DOWN", "LEFT", "RIGHT", "A", "B", "START", "SELECT"]},
     {"id": "nes", "name": "Nintendo Entertainment System", "description": "Nintendo Entertainment System.", "frame_rate": "60.0988 Hz", "actions": ["UP", "DOWN", "LEFT", "RIGHT", "A", "B", "START", "SELECT"]},
     {"id": "mastersystem", "name": "Sega Master System", "description": "Sega Master System.", "frame_rate": "59.92 Hz", "actions": ["UP", "DOWN", "LEFT", "RIGHT", "1", "2"]},
     {"id": "gamegear", "name": "Sega Game Gear", "description": "Sega Game Gear.", "frame_rate": "59.92 Hz", "actions": ["UP", "DOWN", "LEFT", "RIGHT", "1", "2"]},
-    {"id": "megadrive", "name": "Sega Mega Drive", "description": "Sega Mega Drive.", "frame_rate": "59.92 Hz", "actions": ["UP", "DOWN", "LEFT", "RIGHT", "A", "B", "C", "START"]},
+    {"id": "megadrive", "name": "Sega Mega Drive", "description": "Sega Mega Drive.", "frame_rate": "59.92 Hz", "actions": ["RIGHT", "LEFT", "UP", "DOWN", "A", "B", "C", "START", "X", "Y", "Z", "MODE"]},
 )
 
 def list_systems() -> list[SystemInfo]:
