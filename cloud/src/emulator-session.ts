@@ -61,6 +61,7 @@ export type PublicSession = Omit<
   | "controller_ticket_expires_at"
   | "controller_ticket_controller_id"
   | "last_controller_command_sequence"
+  | "recent_controller_command_ids"
   | "control_lease"
 > & {
   expires_at: string;
