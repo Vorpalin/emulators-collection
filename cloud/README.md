@@ -104,8 +104,14 @@ or save data:
 - `GET /api/emulator/sessions/:sessionId` returns the session only to its owning account.
 - `POST /api/emulator/sessions/:sessionId/runtime-ticket` rotates the short-lived,
   one-time browser connection ticket.
-- `GET /api/emulator/sessions/:sessionId/runtime` upgrades to a WebSocket using the
-  `portalbyte.runtime.v1` and `portalbyte.ticket.<ticket>` subprotocols.
+- `GET /api/emulator/sessions/:sessionId/runtime` upgrades to the browser runtime WebSocket
+  using `portalbyte.runtime.v1` and `portalbyte.ticket.<ticket>`.
+- `POST /api/emulator/sessions/:sessionId/controller-ticket` mints a one-time controller
+  ticket for a named agent, after the browser runtime is connected.
+- `GET /api/emulator/sessions/:sessionId/controller` upgrades to the controller WebSocket
+  using `portalbyte.controller.v1` and `portalbyte.controller-ticket.<ticket>`.
+- `POST /api/emulator/sessions/:sessionId/control-lease` grants the connected agent a
+  30-second control lease; `DELETE` revokes it immediately.
 - `DELETE /api/emulator/sessions/:sessionId` closes the session.
 
 A per-session Durable Object stores ownership, status, expiry and the SHA-256 hash of the
@@ -113,10 +119,17 @@ pending runtime ticket. Tickets expire after 60 seconds and are consumed on succ
 WebSocket upgrade; reconnecting requires an authenticated ticket rotation. The Durable
 Object uses the WebSocket Hibernation API and an alarm to expire abandoned sessions.
 
-The runtime WebSocket currently accepts runtime lifecycle events only. It does not yet
-relay agent commands or screenshots, and the frontend does not yet create/connect sessions
-automatically. Controller leases, the agent socket and MCP-to-session routing are follow-up
-work. The browser remains the only place where ROMs and emulator state are loaded.
+The controller socket accepts versioned command envelopes only while the matching
+controller holds the active lease. The Durable Object validates command IDs, session IDs,
+sequence numbers, command payloads and frame bounds before relaying to the runtime.
+Runtime event envelopes are relayed back to the controller; binary screenshot payloads
+travel separately and are capped at 4 MiB. Lease expiry, controller disconnect and explicit
+owner revocation notify the runtime so its adapter can release held input.
+
+The browser player is not yet wired to create sessions, connect either socket or bind
+lease notifications to `BrowserRuntimeBridge`; the Python MCP server also does not yet
+connect to the controller API. The browser remains the only place where ROMs and emulator
+state are loaded.
 
 ## API surface
 
