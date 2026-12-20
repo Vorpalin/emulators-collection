@@ -391,7 +391,8 @@ export class EmulatorSession {
     return new Promise((resolve, reject) => {
       this.opts.canvas.toBlob((blob) => {
         if (blob) resolve(blob);
-        else reject(new LocalizedError('screenshotFailed', 'Could not capture the emulator frame.'));
+        else
+          reject(new LocalizedError('screenshotFailed', 'Could not capture the emulator frame.'));
       }, 'image/png');
     });
   }

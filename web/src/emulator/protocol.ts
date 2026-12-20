@@ -42,10 +42,7 @@ export interface RequestScreenshotCommand {
 }
 
 export type EmulatorCommand =
-  | InputCommand
-  | AdvanceFramesCommand
-  | SetPausedCommand
-  | RequestScreenshotCommand;
+  InputCommand | AdvanceFramesCommand | SetPausedCommand | RequestScreenshotCommand;
 
 export interface CommandEnvelope {
   protocol_version: typeof PROTOCOL_VERSION;

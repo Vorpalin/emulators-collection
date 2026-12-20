@@ -9,7 +9,14 @@ export interface BrowserRuntimeBridgeOptions {
   sessionId: string;
   session: Pick<
     EmulatorSession,
-    'isDestroyed' | 'isPaused' | 'currentFrameNumber' | 'pause' | 'resume' | 'setActionPressed' | 'advanceFrames' | 'captureScreenshot'
+    | 'isDestroyed'
+    | 'isPaused'
+    | 'currentFrameNumber'
+    | 'pause'
+    | 'resume'
+    | 'setActionPressed'
+    | 'advanceFrames'
+    | 'captureScreenshot'
   >;
   actions: ReadonlySet<string>;
   getControlLease: () => ControlLease | null;
@@ -35,7 +42,10 @@ export class BrowserRuntimeBridge {
 
   handleCommand(envelope: CommandEnvelope): Promise<readonly EventEnvelope[]> {
     const result = this.commandQueue.then(() => this.executeCommand(envelope));
-    this.commandQueue = result.then(() => undefined, () => undefined);
+    this.commandQueue = result.then(
+      () => undefined,
+      () => undefined,
+    );
     return result;
   }
 
@@ -84,7 +94,10 @@ export class BrowserRuntimeBridge {
       Date.parse(lease.expires_at) <= Date.now()
     ) {
       this.releaseAgentInputs();
-      return reject('control_lease_required', 'A valid, unexpired agent control lease is required.');
+      return reject(
+        'control_lease_required',
+        'A valid, unexpired agent control lease is required.',
+      );
     }
 
     if (this.options.session.isDestroyed) {
@@ -105,7 +118,10 @@ export class BrowserRuntimeBridge {
         envelope.command.frames < 1 ||
         envelope.command.frames > MAX_ADVANCE_FRAMES)
     ) {
-      return reject('invalid_frame_count', `Frame count must be between 1 and ${MAX_ADVANCE_FRAMES}.`);
+      return reject(
+        'invalid_frame_count',
+        `Frame count must be between 1 and ${MAX_ADVANCE_FRAMES}.`,
+      );
     }
     if (
       envelope.command.kind === 'input' &&
@@ -141,8 +157,7 @@ export class BrowserRuntimeBridge {
           if (envelope.command.paused) {
             this.releaseAgentInputs();
             this.options.session.pause();
-          }
-          else this.options.session.resume();
+          } else this.options.session.resume();
           events.push(
             this.event({
               kind: 'session.status',
@@ -165,7 +180,11 @@ export class BrowserRuntimeBridge {
         case 'request_screenshot': {
           const image = await this.options.session.captureScreenshot();
           const currentLease = this.options.getControlLease();
-          if (!currentLease || currentLease.lease_id !== lease.lease_id || Date.parse(currentLease.expires_at) <= Date.now()) {
+          if (
+            !currentLease ||
+            currentLease.lease_id !== lease.lease_id ||
+            Date.parse(currentLease.expires_at) <= Date.now()
+          ) {
             this.releaseAgentInputs();
             throw new Error('The agent control lease expired while capturing the screenshot.');
           }

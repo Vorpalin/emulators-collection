@@ -14,11 +14,26 @@ function setup() {
     isPaused: false,
     isDestroyed: false,
     currentFrameNumber: 0,
-    pause() { this.isPaused = true; calls.push(['pause']); },
-    resume() { this.isPaused = false; calls.push(['resume']); },
-    setActionPressed(action, pressed) { calls.push(['input', action, pressed]); },
-    advanceFrames(frames) { calls.push(['frames', frames]); this.currentFrameNumber += frames; return frames; },
-    async captureScreenshot() { calls.push(['screenshot']); return new Blob(['png'], { type: 'image/png' }); },
+    pause() {
+      this.isPaused = true;
+      calls.push(['pause']);
+    },
+    resume() {
+      this.isPaused = false;
+      calls.push(['resume']);
+    },
+    setActionPressed(action, pressed) {
+      calls.push(['input', action, pressed]);
+    },
+    advanceFrames(frames) {
+      calls.push(['frames', frames]);
+      this.currentFrameNumber += frames;
+      return frames;
+    },
+    async captureScreenshot() {
+      calls.push(['screenshot']);
+      return new Blob(['png'], { type: 'image/png' });
+    },
   };
   let lease = {
     lease_id: 'lease-1',
@@ -44,27 +59,44 @@ function setup() {
     sent_at: new Date().toISOString(),
     command,
   });
-  return { bridge, session, calls, emitted, screenshots, command, setLease: (value) => (lease = value) };
+  return {
+    bridge,
+    session,
+    calls,
+    emitted,
+    screenshots,
+    command,
+    setLease: (value) => (lease = value),
+  };
 }
 
 test('applies declared input actions and emits protocol events', async () => {
   const ctx = setup();
-  const result = await ctx.bridge.handleCommand(ctx.command(1, { kind: 'input', action_id: 'A', pressed: true }));
+  const result = await ctx.bridge.handleCommand(
+    ctx.command(1, { kind: 'input', action_id: 'A', pressed: true }),
+  );
   assert.deepEqual(ctx.calls, [['input', 'A', true]]);
-  assert.deepEqual(result.map((event) => event.event.kind), ['command.accepted', 'input.applied']);
+  assert.deepEqual(
+    result.map((event) => event.event.kind),
+    ['command.accepted', 'input.applied'],
+  );
   assert.equal(ctx.emitted.length, 2);
 });
 
 test('rejects unknown actions without touching the emulator', async () => {
   const ctx = setup();
-  const result = await ctx.bridge.handleCommand(ctx.command(1, { kind: 'input', action_id: 'CHEAT', pressed: true }));
+  const result = await ctx.bridge.handleCommand(
+    ctx.command(1, { kind: 'input', action_id: 'CHEAT', pressed: true }),
+  );
   assert.equal(result.at(-1).event.code, 'unknown_action');
   assert.deepEqual(ctx.calls, []);
 });
 
 test('bounds deterministic frame advancement', async () => {
   const ctx = setup();
-  const result = await ctx.bridge.handleCommand(ctx.command(1, { kind: 'advance_frames', frames: 301 }));
+  const result = await ctx.bridge.handleCommand(
+    ctx.command(1, { kind: 'advance_frames', frames: 301 }),
+  );
   assert.equal(result[0].event.code, 'invalid_frame_count');
   assert.deepEqual(ctx.calls, []);
 });
@@ -90,7 +122,9 @@ test('sends screenshot bytes out of band and emits metadata', async () => {
 test('requires a valid, unexpired agent lease', async () => {
   const ctx = setup();
   ctx.setLease(null);
-  const result = await ctx.bridge.handleCommand(ctx.command(1, { kind: 'set_paused', paused: true }));
+  const result = await ctx.bridge.handleCommand(
+    ctx.command(1, { kind: 'set_paused', paused: true }),
+  );
   assert.equal(result[0].event.code, 'control_lease_required');
   assert.deepEqual(ctx.calls, []);
 });
