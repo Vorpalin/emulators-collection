@@ -135,9 +135,8 @@ describe("Emulator session API", () => {
 
   it("authenticates the runtime WebSocket with a one-time ticket", async () => {
     const created = await createSession();
-    const stub = env.EMULATOR_SESSIONS.getByName(created.session.session_id);
     const request = () => new Request(
-      `https://portalbyte.test/api/emulator/sessions/${created.session.session_id}/runtime`,
+      new URL(`/api/emulator/sessions/${created.session.session_id}/runtime`, env.APP_ORIGIN),
       {
         headers: {
           Upgrade: "websocket",
@@ -147,10 +146,12 @@ describe("Emulator session API", () => {
       },
     );
 
-    const accepted = await stub.fetch(request());
+    // A one-time runtime ticket is sufficient; the socket handshake does not need
+    // the browser's Better Auth cookie.
+    const accepted = await app.fetch(request(), env);
     expect(accepted.status).toBe(101);
 
-    const reused = await stub.fetch(request());
+    const reused = await app.fetch(request(), env);
     expect(reused.status).toBe(401);
 
     const socket = (accepted as Response & { webSocket?: WebSocket }).webSocket;
