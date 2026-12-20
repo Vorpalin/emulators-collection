@@ -1,6 +1,6 @@
 import { apiRequest } from '../lib/api.ts';
 import type { ControlLease, CommandEnvelope, EventEnvelope } from './protocol.ts';
-import { PROTOCOL_VERSION } from './protocol';
+import { PROTOCOL_VERSION } from './protocol.ts';
 import { BrowserRuntimeBridge } from './browserRuntime.ts';
 import type { EmulatorSession } from './session.ts';
 
