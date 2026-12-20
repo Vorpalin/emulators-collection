@@ -63,6 +63,12 @@ describe("Worker HTTP surface", () => {
     expect(await response.json()).toEqual({ error: "Not found" });
   });
 
+  it("routes MCP GET requests through the authenticated Streamable HTTP transport", async () => {
+    const response = await fetchApi("/mcp");
+    expect(response.status).toBe(401);
+    expect(response.headers.get("WWW-Authenticate")).toContain("oauth-protected-resource");
+  });
+
   it("publishes RFC 9728 protected-resource metadata on both standard paths", async () => {
     for (const path of [
       "/.well-known/oauth-protected-resource",
