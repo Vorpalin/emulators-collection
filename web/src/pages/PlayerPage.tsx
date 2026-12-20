@@ -313,7 +313,7 @@ export default function PlayerPage() {
       },
       onError: (runtimeError) => {
         if (runtimeConnectionRef.current === connection) {
-          setStateMessage(runtimeError.message);
+          setError(runtimeError.message);
         }
       },
     });
@@ -328,7 +328,7 @@ export default function PlayerPage() {
       if (runtimeConnectionRef.current === connection) {
         runtimeConnectionRef.current = null;
         setRuntimeEnabled(false);
-        setStateMessage(
+        setError(
           runtimeError instanceof Error ? runtimeError.message : String(runtimeError),
         );
       }
