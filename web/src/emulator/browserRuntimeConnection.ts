@@ -62,6 +62,11 @@ export class BrowserRuntimeConnection {
       body: JSON.stringify({ system_id: this.options.systemId }),
     });
     this.sessionId = created.session.session_id;
+    if (this.closed) {
+      await this.request<void>(`emulator/sessions/${this.sessionId}`, { method: 'DELETE' });
+      this.sessionId = null;
+      throw new Error('Runtime connection was cancelled.');
+    }
 
     const socketUrl = new URL(created.runtime_websocket_path, this.origin);
     socketUrl.protocol = socketUrl.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -83,7 +88,7 @@ export class BrowserRuntimeConnection {
         if (image.size > 4 * 1024 * 1024) {
           throw new Error('Screenshot exceeds the 4 MiB transport limit.');
         }
-        if (socket.readyState !== WebSocket.OPEN) {
+        if (socket.readyState !== 1) {
           throw new Error('Runtime connection is not open.');
         }
         socket.send(image);
@@ -154,7 +159,7 @@ export class BrowserRuntimeConnection {
 
     const socket = this.socket;
     this.socket = null;
-    if (socket && socket.readyState < WebSocket.CLOSING) {
+    if (socket && socket.readyState < 2) {
       socket.close(1000, 'User disabled remote control');
     }
 
