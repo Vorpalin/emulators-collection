@@ -214,7 +214,7 @@ describe("Emulator session API", () => {
       },
     );
     const ticket = await ticketResponse.json<{ controller_ticket: string }>();
-    const controller = await app.fetch(
+    const controllerRequest = (origin?: string) =>
       new Request(
         new URL(
           `/api/emulator/sessions/${created.session.session_id}/controller`,
@@ -222,13 +222,19 @@ describe("Emulator session API", () => {
         ),
         {
           headers: {
+            ...(origin ? { Origin: origin } : {}),
             Upgrade: "websocket",
             "Sec-WebSocket-Protocol": `portalbyte.controller.v1, portalbyte.controller-ticket.${ticket.controller_ticket}`,
           },
         },
-      ),
+      );
+    const foreignOrigin = await app.fetch(
+      controllerRequest("https://attacker.example"),
       env,
     );
+    expect(foreignOrigin.status).toBe(403);
+
+    const controller = await app.fetch(controllerRequest(), env);
     expect(controller.status).toBe(101);
 
     const granted = await fetchEmulator(
