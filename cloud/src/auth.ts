@@ -27,8 +27,10 @@ export function createAuthOptions(env: Env) {
       jwt({ disableSettingJwtHeader: true }),
       mcp({
         resource: env.MCP_RESOURCE_URL,
-        loginPage: "/login",
-        consentPage: "/oauth/consent",
+        // These are frontend routes, not Worker API routes. Keep them absolute:
+        // Better Auth otherwise resolves relative paths against BETTER_AUTH_URL.
+        loginPage: new URL("/login", env.APP_ORIGIN).toString(),
+        consentPage: new URL("/oauth/consent", env.APP_ORIGIN).toString(),
         scopes: [...MCP_OAUTH_SCOPES],
         refreshTokenReuseInterval: 0,
         // DCR is the interoperable fallback for clients that do not use CIMD.
