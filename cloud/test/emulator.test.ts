@@ -248,6 +248,18 @@ describe("Emulator session API", () => {
       },
     });
 
+    const lease = (await granted.json<{ lease: { lease_id: string } }>()).lease;
+    const renewed = await fetchEmulator(
+      `/api/emulator/sessions/${created.session.session_id}/control-lease`,
+      {
+        method: "PUT",
+        userId: "user-a",
+        body: JSON.stringify({ controller_id: "agent-test", lease_id: lease.lease_id }),
+      },
+    );
+    expect(renewed.status).toBe(200);
+    expect(await renewed.json()).toMatchObject({ lease: { lease_id: lease.lease_id } });
+
     const revoked = await fetchEmulator(
       `/api/emulator/sessions/${created.session.session_id}/control-lease`,
       { method: "DELETE", userId: "user-a" },
