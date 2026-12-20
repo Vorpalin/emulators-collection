@@ -45,6 +45,23 @@ async function createSession(userId = "user-a") {
   }>();
 }
 
+async function connectRuntime(created: Awaited<ReturnType<typeof createSession>>) {
+  const response = await app.fetch(
+    new Request(
+      new URL(created.runtime_websocket_path, env.APP_ORIGIN),
+      {
+        headers: {
+          Upgrade: "websocket",
+          Origin: env.APP_ORIGIN,
+          "Sec-WebSocket-Protocol": `portalbyte.runtime.v1, portalbyte.ticket.${created.runtime_ticket}`,
+        },
+      },
+    ),
+    env,
+  );
+  expect(response.status).toBe(101);
+}
+
 describe("Emulator session API", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -154,6 +171,89 @@ describe("Emulator session API", () => {
     const reused = await app.fetch(request(), env);
     expect(reused.status).toBe(401);
 
+  });
+
+  it("issues a controller ticket only to the session owner", async () => {
+    const created = await createSession();
+    await connectRuntime(created);
+
+    const denied = await fetchEmulator(
+      `/api/emulator/sessions/${created.session.session_id}/controller-ticket`,
+      {
+        method: "POST",
+        userId: "user-b",
+        body: JSON.stringify({ controller_id: "agent-test" }),
+      },
+    );
+    expect(denied.status).toBe(404);
+
+    const issued = await fetchEmulator(
+      `/api/emulator/sessions/${created.session.session_id}/controller-ticket`,
+      {
+        method: "POST",
+        userId: "user-a",
+        body: JSON.stringify({ controller_id: "agent-test" }),
+      },
+    );
+    expect(issued.status).toBe(200);
+    expect(await issued.json()).toMatchObject({
+      controller_websocket_path: `/api/emulator/sessions/${created.session.session_id}/controller`,
+    });
+  });
+
+  it("grants and revokes an agent lease only after its controller connects", async () => {
+    const created = await createSession();
+    await connectRuntime(created);
+
+    const ticketResponse = await fetchEmulator(
+      `/api/emulator/sessions/${created.session.session_id}/controller-ticket`,
+      {
+        method: "POST",
+        userId: "user-a",
+        body: JSON.stringify({ controller_id: "agent-test" }),
+      },
+    );
+    const ticket = await ticketResponse.json<{ controller_ticket: string }>();
+    const controller = await app.fetch(
+      new Request(
+        new URL(
+          `/api/emulator/sessions/${created.session.session_id}/controller`,
+          env.APP_ORIGIN,
+        ),
+        {
+          headers: {
+            Upgrade: "websocket",
+            "Sec-WebSocket-Protocol": `portalbyte.controller.v1, portalbyte.controller-ticket.${ticket.controller_ticket}`,
+          },
+        },
+      ),
+      env,
+    );
+    expect(controller.status).toBe(101);
+
+    const granted = await fetchEmulator(
+      `/api/emulator/sessions/${created.session.session_id}/control-lease`,
+      {
+        method: "POST",
+        userId: "user-a",
+        body: JSON.stringify({ controller_id: "agent-test" }),
+      },
+    );
+    expect(granted.status).toBe(200);
+    expect(await granted.json()).toMatchObject({
+      lease: {
+        session_id: created.session.session_id,
+        controller_type: "agent",
+        controller_id: "agent-test",
+      },
+    });
+
+    const revoked = await fetchEmulator(
+      `/api/emulator/sessions/${created.session.session_id}/control-lease`,
+      { method: "DELETE", userId: "user-a" },
+    );
+    expect(revoked.status).toBe(200);
+    expect(await revoked.json()).toEqual({ status: "revoked" });
   });
 
   it("closes a session for its owner and rejects closure by another account", async () => {
