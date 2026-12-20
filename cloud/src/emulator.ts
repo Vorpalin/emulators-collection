@@ -6,6 +6,7 @@ import type { EmulatorSessionCoordinator } from "./emulator-session";
 
 const SESSION_TTL_MS = 60 * 60 * 1000;
 const RUNTIME_TICKET_TTL_MS = 60 * 1000;
+const CONTROLLER_TICKET_TTL_MS = 60 * 1000;
 
 const SYSTEM_FRAME_RATES: Record<string, number> = {
   chip8: 60,
@@ -40,17 +41,17 @@ export function createEmulatorRoutes(authFactory: AuthFactory = createAuth) {
 
   const authenticated = createMiddleware<{ Bindings: Env; Variables: Variables }>(
     async (context, next) => {
-      const isRuntimeUpgrade =
+      const isSocketUpgrade =
         context.req.method === "GET" &&
-        /(?:^|[/])sessions[/][0-9a-f-]+[/]runtime$/i.test(context.req.path);
+        /(?:^|[/])sessions[/][0-9a-f-]+[\/](?:runtime|controller)$/i.test(context.req.path);
 
-      if (!isRuntimeUpgrade && !["GET", "HEAD", "OPTIONS"].includes(context.req.method)) {
+      if (!isSocketUpgrade && !["GET", "HEAD", "OPTIONS"].includes(context.req.method)) {
         if (context.req.header("Origin") !== context.env.APP_ORIGIN) {
           return context.json({ error: "Origin not allowed" }, 403);
         }
       }
 
-      if (isRuntimeUpgrade) {
+      if (isSocketUpgrade) {
         await next();
         return;
       }
@@ -156,6 +157,84 @@ export function createEmulatorRoutes(authFactory: AuthFactory = createAuth) {
     });
   });
 
+
+  routes.post("/sessions/:sessionId/controller-ticket", async (context) => {
+    const sessionId = context.req.param("sessionId");
+    if (!isUuid(sessionId)) return context.json({ error: "Session not found" }, 404);
+    let body: unknown;
+    try {
+      body = await context.req.json();
+    } catch {
+      return context.json({ error: "Invalid JSON body" }, 400);
+    }
+    if (
+      typeof body !== "object" ||
+      body === null ||
+      Array.isArray(body) ||
+      Object.keys(body).length !== 1 ||
+      !("controller_id" in body) ||
+      typeof body.controller_id !== "string" ||
+      !/^[a-zA-Z0-9._:-]{1,128}$/.test(body.controller_id)
+    ) return context.json({ error: "Invalid controller identity" }, 400);
+
+    const ticket = createTicket();
+    const expiresAt = Date.now() + CONTROLLER_TICKET_TTL_MS;
+    const stub = context.env.EMULATOR_SESSIONS.getByName(sessionId);
+    const issued = await stub.issueControllerTicket(
+      context.get("userId"),
+      body.controller_id,
+      await hashTicket(ticket),
+      expiresAt,
+    );
+    if (!issued) return context.json({ error: "Session unavailable or controller already connected" }, 409);
+    return context.json({
+      controller_ticket: ticket,
+      controller_ticket_expires_at: new Date(expiresAt).toISOString(),
+      controller_websocket_path: `/api/emulator/sessions/${sessionId}/controller`,
+    });
+  });
+
+  routes.post("/sessions/:sessionId/control-lease", async (context) => {
+    const sessionId = context.req.param("sessionId");
+    if (!isUuid(sessionId)) return context.json({ error: "Session not found" }, 404);
+    let body: unknown;
+    try {
+      body = await context.req.json();
+    } catch {
+      return context.json({ error: "Invalid JSON body" }, 400);
+    }
+    if (
+      typeof body !== "object" ||
+      body === null ||
+      Array.isArray(body) ||
+      Object.keys(body).length !== 1 ||
+      !("controller_id" in body) ||
+      typeof body.controller_id !== "string" ||
+      !/^[a-zA-Z0-9._:-]{1,128}$/.test(body.controller_id)
+    ) return context.json({ error: "Invalid controller identity" }, 400);
+
+    const stub = context.env.EMULATOR_SESSIONS.getByName(sessionId);
+    const lease = await stub.grantAgentLease(context.get("userId"), body.controller_id);
+    if (!lease) return context.json({ error: "Controller is not connected or control is already leased" }, 409);
+    return context.json({ lease });
+  });
+
+  routes.delete("/sessions/:sessionId/control-lease", async (context) => {
+    const sessionId = context.req.param("sessionId");
+    if (!isUuid(sessionId)) return context.json({ error: "Session not found" }, 404);
+    const stub = context.env.EMULATOR_SESSIONS.getByName(sessionId);
+    const revoked = await stub.revokeAgentLease(context.get("userId"));
+    if (!revoked) return context.json({ error: "Session not found" }, 404);
+    return context.json({ status: "revoked" });
+  });
+
+  routes.get("/sessions/:sessionId/controller", async (context) => {
+    const sessionId = context.req.param("sessionId");
+    if (!isUuid(sessionId)) return context.text("Session not found", 404);
+    const stub = context.env.EMULATOR_SESSIONS.getByName(sessionId);
+    return stub.fetch(context.req.raw);
+  });
+
   routes.delete("/sessions/:sessionId", async (context) => {
     const sessionId = context.req.param("sessionId");
     if (!isUuid(sessionId)) return context.json({ error: "Session not found" }, 404);
@@ -164,6 +243,13 @@ export function createEmulatorRoutes(authFactory: AuthFactory = createAuth) {
     const closed = await stub.closeForOwner(context.get("userId"));
     if (!closed) return context.json({ error: "Session not found" }, 404);
     return context.json({ status: "stopped" });
+  });
+
+  routes.get("/sessions/:sessionId/controller", async (context) => {
+    const sessionId = context.req.param("sessionId");
+    if (!isUuid(sessionId)) return context.text("Session not found", 404);
+    const stub = context.env.EMULATOR_SESSIONS.getByName(sessionId);
+    return stub.fetch(context.req.raw);
   });
 
   routes.get("/sessions/:sessionId/runtime", async (context) => {
