@@ -152,3 +152,18 @@ Keep the account on Workers Free and D1 Free. Do not enable paid overages or add
 ## Current implementation status
 
 The Worker API now has automated runtime tests for its HTTP surface, Better Auth configuration, account routes and D1 schema. Live Google OAuth and the deployed Pages-to-Worker cookie flow still require a smoke test against the Cloudflare preview before merging. Do not merge until the acceptance checklist in `docs/CLOUDFLARE_MIGRATION.md` passes.
+
+
+## Remote MCP endpoint (initial implementation)
+
+The Worker exposes an OAuth-protected Streamable HTTP endpoint at `POST /mcp`. Better Auth is the OAuth 2.1 authorization server through `@better-auth/mcp`; the Cloudflare Agents SDK serves the stateless MCP protocol. The resource URL is `MCP_RESOURCE_URL` and must be the exact public HTTPS `/mcp` URL clients connect to. Replace the example value in `wrangler.jsonc` before deploying.
+
+The initial tools cover system metadata, owner-scoped session status/events, explicit agent lease acquisition/renewal/release, bounded input/frame/pause commands, and screenshots. Sessions and ROMs remain in the browser; the Worker stores only control-plane metadata and transient screenshot data.
+
+Before running or deploying this endpoint:
+
+1. From `cloud/`, run `bun install` to regenerate `bun.lock` with the new dependencies.
+2. Generate and review the Better Auth OAuth schema migration for D1; do not deploy until all OAuth plugin tables are present.
+3. Implement and verify the OAuth consent screen and signed-query continuation through Google login.
+4. Replace the placeholder `MCP_RESOURCE_URL` with the real public Worker URL.
+5. Run `bun run typecheck` and `bun test`, then exercise Authorization Code + PKCE and all tools with MCP Inspector.
