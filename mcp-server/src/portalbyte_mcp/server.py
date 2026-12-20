@@ -8,7 +8,7 @@ from mcp.server.fastmcp import FastMCP, Image
 
 from portalbyte_mcp.catalog import get_system_info as catalog_system_info
 from portalbyte_mcp.catalog import list_systems as catalog_systems
-from portalbyte_mcp.client import PortalByteControllerClient, PortalByteClientError
+from portalbyte_mcp.client import PortalByteClientError, PortalByteControllerClient
 
 mcp = FastMCP("PortalByte")
 _controller: PortalByteControllerClient | None = None
@@ -46,7 +46,12 @@ def _require_controller() -> PortalByteControllerClient:
 async def press_button(action_id: str, pressed: bool = True) -> dict[str, str]:
     """Press or release a system action, such as UP, LEFT, A or START."""
     command_id = await _require_controller().press(action_id, pressed)
-    return {"status": "sent", "command_id": command_id, "action_id": action_id, "pressed": str(pressed)}
+    return {
+        "status": "sent",
+        "command_id": command_id,
+        "action_id": action_id,
+        "pressed": str(pressed),
+    }
 
 @mcp.tool()
 async def advance_frames(frames: int = 1) -> dict[str, str]:
