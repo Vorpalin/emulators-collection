@@ -21,11 +21,6 @@ interface BrowserRuntimeConnectionOptions {
   origin?: string;
 }
 
-type RuntimeMessage =
-  | { message_type: 'control.lease'; session_id: string; lease: ControlLease }
-  | { message_type: 'control.revoked'; session_id: string; lease_id?: string }
-  | CommandEnvelope;
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -135,6 +130,7 @@ export class BrowserRuntimeConnection {
         this.bridge?.revokeControl();
         this.options.onStateChange?.('disconnected');
         fail(new Error('The browser runtime connection closed before it was ready.'));
+        if (!this.closed) void this.close();
       }, { once: true });
 
       socket.addEventListener('message', (event) => {
@@ -179,7 +175,7 @@ export class BrowserRuntimeConnection {
 
   private sendJson(message: unknown): void {
     const socket = this.socket;
-    if (!socket || socket.readyState !== WebSocket.OPEN) return;
+    if (!socket || socket.readyState !== 1) return;
     socket.send(JSON.stringify(message));
   }
 
