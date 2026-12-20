@@ -141,7 +141,7 @@ test('applies leased controller commands and releases agent input on revocation'
         controller_id: 'agent-1',
         expires_at: new Date(Date.now() + 30_000).toISOString(),
       },
-  
+
     }),
   );
   await flush();
@@ -155,7 +155,7 @@ test('applies leased controller commands and releases agent input on revocation'
       sequence: 1,
       sent_at: new Date().toISOString(),
       command: { kind: 'input', action_id: 'A', pressed: true },
-  
+
     }),
   );
   await flush();
@@ -166,7 +166,7 @@ test('applies leased controller commands and releases agent input on revocation'
       message_type: 'control.revoked',
       session_id: 'session-1',
       lease_id: 'lease-1',
-  
+
     }),
   );
   await flush();
@@ -197,7 +197,7 @@ test('sends screenshot bytes before the matching screenshot metadata event', asy
         controller_id: 'agent-1',
         expires_at: new Date(Date.now() + 30_000).toISOString(),
       },
-  
+
     }),
   );
   await flush();
@@ -210,7 +210,7 @@ test('sends screenshot bytes before the matching screenshot metadata event', asy
       sequence: 1,
       sent_at: new Date().toISOString(),
       command: { kind: 'request_screenshot' },
-  
+
     }),
   );
   await flush();
