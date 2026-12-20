@@ -437,6 +437,7 @@ The Dockerfile uses BuildKit cache mounts to speed up dependency installation. A
 ./scripts/run.sh --open          # same, and open the browser once the server is ready
 ./scripts/run.sh --port 3000     # publish on another host port
 ./scripts/run.sh prod            # production image (nginx) on http://localhost:8080
+./scripts/run.sh --no-worker     # dev mode: do not start the Worker API
 ./scripts/run.sh --remove-image  # also delete the Docker image on exit
 ```
 
