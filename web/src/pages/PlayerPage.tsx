@@ -328,9 +328,7 @@ export default function PlayerPage() {
       if (runtimeConnectionRef.current === connection) {
         runtimeConnectionRef.current = null;
         setRuntimeEnabled(false);
-        setError(
-          runtimeError instanceof Error ? runtimeError.message : String(runtimeError),
-        );
+        setError(runtimeError instanceof Error ? runtimeError.message : String(runtimeError));
       }
     } finally {
       if (runtimeConnectionRef.current === connection) setRuntimeConnecting(false);
