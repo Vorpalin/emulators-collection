@@ -8,4 +8,6 @@ export interface Env {
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET: string;
   APP_ORIGIN: string;
+  /** Canonical HTTPS URL identifying the protected MCP resource, including /mcp. */
+  MCP_RESOURCE_URL: string;
 }
