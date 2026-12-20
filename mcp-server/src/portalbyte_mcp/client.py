@@ -56,7 +56,9 @@ class PortalByteControllerClient:
             raise ValueError("api_url must be an absolute HTTP(S) URL.")
         self.api_origin = f"{parsed_url.scheme}://{parsed_url.netloc}"
         api_path = parsed_url.path.rstrip("/")
-        self.api_prefix = api_path if api_path.endswith("/api/emulator") else f"{api_path}/api/emulator"
+        self.api_prefix = (
+            api_path if api_path.endswith("/api/emulator") else f"{api_path}/api/emulator"
+        )
         self.api_url = self.api_origin + self.api_prefix
         self.session_cookie = session_cookie
         self.controller_id = controller_id
@@ -128,7 +130,9 @@ class PortalByteControllerClient:
                 ping_timeout=20,
             )
             if self._socket.subprotocol != CONTROLLER_PROTOCOL:
-                raise PortalByteClientError("PortalByte negotiated an unexpected WebSocket protocol.")
+                raise PortalByteClientError(
+                    "PortalByte negotiated an unexpected WebSocket protocol."
+                )
 
             lease_data = await self._request(
                 "POST",
@@ -189,8 +193,13 @@ class PortalByteControllerClient:
                 screenshot_event_received = True
                 if screenshot_data is not None:
                     return screenshot_data
-            if item.get("command_id") == command_id and item.get("message_type") == "command.rejected":
-                raise PortalByteClientError(f"Screenshot command rejected: {item.get('code', 'unknown')}")
+            if (
+                item.get("command_id") == command_id
+                and item.get("message_type") == "command.rejected"
+            ):
+                raise PortalByteClientError(
+                    f"Screenshot command rejected: {item.get('code', 'unknown')}"
+                )
 
     async def next_event(self, timeout: float | None = None) -> dict[str, Any] | bytes:
         """Read the next runtime event or binary screenshot frame."""
@@ -248,7 +257,10 @@ class PortalByteControllerClient:
                     payload = json.loads(message)
                 except json.JSONDecodeError as error:
                     raise PortalByteClientError("PortalByte sent invalid JSON.") from error
-                if not isinstance(payload, dict) or payload.get("session_id") != str(self._session_id):
+                if (
+                    not isinstance(payload, dict)
+                    or payload.get("session_id") != str(self._session_id)
+                ):
                     raise PortalByteClientError("PortalByte sent a message for another session.")
                 if payload.get("message_type") == "control.revoked":
                     self._lease_id = None
