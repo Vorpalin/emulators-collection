@@ -36,6 +36,7 @@ export function createAuthOptions(env: Env) {
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,
         clientRegistrationDefaultApplicationType: "infer",
+        clientRegistrationRequirePKCE: true,
         // New clients may request identity + systems-read by default.
         // Session-read and session-control are additional opt-in capabilities.
         clientRegistrationDefaultScopes: [
@@ -65,7 +66,7 @@ export function createAuthOptions(env: Env) {
       customRules: {
         "/sign-in/social": { window: 60, max: 10 },
         "/callback/:id": { window: 60, max: 20 },
-        "/oauth2/register": { window: 60, max: 20 },
+        "/oauth2/register": { window: 60, max: 10 },
       },
     },
     advanced: {
