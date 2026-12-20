@@ -94,3 +94,13 @@ test('requires a valid, unexpired agent lease', async () => {
   assert.equal(result[0].event.code, 'control_lease_required');
   assert.deepEqual(ctx.calls, []);
 });
+
+test('releases agent-held actions when control is revoked', async () => {
+  const ctx = setup();
+  await ctx.bridge.handleCommand(ctx.command(1, { kind: 'input', action_id: 'A', pressed: true }));
+  ctx.bridge.revokeControl();
+  assert.deepEqual(ctx.calls, [
+    ['input', 'A', true],
+    ['input', 'A', false],
+  ]);
+});
