@@ -36,7 +36,10 @@ export default function App() {
       >
         <Routes>
           <Route path="/login" element={GUEST_MODE ? <Navigate to="/" replace /> : <LoginPage />} />
-          <Route path="/oauth/consent" element={GUEST_MODE ? <Navigate to="/" replace /> : <OAuthConsentPage />} />
+          <Route
+            path="/oauth/consent"
+            element={GUEST_MODE ? <Navigate to="/" replace /> : <OAuthConsentPage />}
+          />
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
               <Route index element={<LibraryPage />} />

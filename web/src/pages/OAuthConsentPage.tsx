@@ -32,7 +32,9 @@ export default function OAuthConsentPage() {
 
   const submit = async (accept: boolean) => {
     if (!oauthQuery) {
-      setError('The authorization request is missing its signed continuation data. Restart the connection from your MCP client.');
+      setError(
+        'The authorization request is missing its signed continuation data. Restart the connection from your MCP client.',
+      );
       return;
     }
     setBusy(true);
@@ -42,7 +44,8 @@ export default function OAuthConsentPage() {
         method: 'POST',
         body: JSON.stringify({ accept, oauth_query: oauthQuery }),
       });
-      if (!result.url) throw new Error('The authorization server did not return a continuation URL.');
+      if (!result.url)
+        throw new Error('The authorization server did not return a continuation URL.');
       window.location.assign(result.url);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not submit your consent.');
@@ -51,17 +54,27 @@ export default function OAuthConsentPage() {
   };
 
   if (loading) {
-    return <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-200" aria-busy="true">Loading…</main>;
+    return (
+      <main
+        className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-200"
+        aria-busy="true"
+      >
+        Loading…
+      </main>
+    );
   }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 p-4 text-slate-100">
       <section className="ec-panel w-full max-w-lg space-y-5 p-6">
         <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-widest text-cyan-400">PortalByte authorization</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-cyan-400">
+            PortalByte authorization
+          </p>
           <h1 className="text-xl font-semibold">Allow this MCP client?</h1>
           <p className="text-sm text-slate-300">
-            The client <span className="break-all font-mono text-slate-100">{clientId}</span> is requesting access to your PortalByte account.
+            The client <span className="break-all font-mono text-slate-100">{clientId}</span> is
+            requesting access to your PortalByte account.
           </p>
         </div>
 
@@ -71,27 +84,46 @@ export default function OAuthConsentPage() {
             <ul className="space-y-2">
               {scopes.map((scope) => (
                 <li key={scope} className="rounded border border-slate-700 bg-slate-900/70 p-3">
-                  <p className="text-sm font-medium">{SCOPE_LABELS[scope] ?? 'Additional OAuth permission'}</p>
+                  <p className="text-sm font-medium">
+                    {SCOPE_LABELS[scope] ?? 'Additional OAuth permission'}
+                  </p>
                   <p className="mt-1 break-all font-mono text-xs text-slate-400">{scope}</p>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-slate-400">No scopes were included in the displayed request.</p>
+            <p className="text-sm text-slate-400">
+              No scopes were included in the displayed request.
+            </p>
           )}
         </div>
 
         <p className="text-xs text-slate-400">
-          Emulator control is available only for sessions you explicitly expose to MCP. You can revoke an active control lease from PortalByte.
+          Emulator control is available only for sessions you explicitly expose to MCP. You can
+          revoke an active control lease from PortalByte.
         </p>
 
-        {error && <p role="alert" className="ec-notice ec-notice--error px-3 py-2 text-sm">{error}</p>}
+        {error && (
+          <p role="alert" className="ec-notice ec-notice--error px-3 py-2 text-sm">
+            {error}
+          </p>
+        )}
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <button type="button" className="ec-button-secondary px-4 py-2" disabled={busy} onClick={() => void submit(false)}>
+          <button
+            type="button"
+            className="ec-button-secondary px-4 py-2"
+            disabled={busy}
+            onClick={() => void submit(false)}
+          >
             Deny
           </button>
-          <button type="button" className="ec-button-primary px-4 py-2" disabled={busy} onClick={() => void submit(true)}>
+          <button
+            type="button"
+            className="ec-button-primary px-4 py-2"
+            disabled={busy}
+            onClick={() => void submit(true)}
+          >
             {busy ? 'Continuing…' : 'Allow access'}
           </button>
         </div>
