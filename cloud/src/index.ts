@@ -10,17 +10,23 @@ type AuthFactory = typeof createAuth;
 export function createApp(authFactory: AuthFactory = createAuth) {
   const app = new Hono<{ Bindings: Env }>();
 
-  app.use(
-    "/api/*",
-    cors({
-      origin: (origin, context) =>
-        origin === context.env.APP_ORIGIN ? origin : "",
-      allowHeaders: ["Content-Type"],
-      allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      credentials: true,
-      maxAge: 600,
-    }),
-  );
+  const corsMiddleware = cors({
+    origin: (origin, context) =>
+      origin === context.env.APP_ORIGIN ? origin : "",
+    allowHeaders: ["Content-Type"],
+    allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    credentials: true,
+    maxAge: 600,
+  });
+
+  app.use("/api/*", (context, next) => {
+    // WebSocket upgrades have their own strict Origin check in the Durable Object.
+    // Avoid wrapping a 101 response in the regular HTTP CORS middleware.
+    if (context.req.header("Upgrade")?.toLowerCase() === "websocket") {
+      return next();
+    }
+    return corsMiddleware(context, next);
+  });
 
   app.onError((error, context) => {
     console.error("Unhandled API error", {
