@@ -72,6 +72,22 @@ export class BrowserRuntimeBridge {
     }
 
     this.lastSequence = envelope.sequence;
+
+    if (
+      envelope.command.kind === 'input' &&
+      !this.options.actions.has(envelope.command.action_id)
+    ) {
+      return reject('unknown_action', 'The action is not supported by the active emulator system.');
+    }
+    if (
+      envelope.command.kind === 'advance_frames' &&
+      (!Number.isInteger(envelope.command.frames) ||
+        envelope.command.frames < 1 ||
+        envelope.command.frames > MAX_ADVANCE_FRAMES)
+    ) {
+      return reject('invalid_frame_count', `Frame count must be between 1 and ${MAX_ADVANCE_FRAMES}.`);
+    }
+
     const events: EventEnvelope[] = [
       this.event({ kind: 'command.accepted', command_id: envelope.command_id }),
     ];
@@ -79,16 +95,6 @@ export class BrowserRuntimeBridge {
     try {
       switch (envelope.command.kind) {
         case 'input': {
-          if (!this.options.actions.has(envelope.command.action_id)) {
-            return this.remember(envelope.command_id, [
-              this.event({
-                kind: 'command.rejected',
-                command_id: envelope.command_id,
-                code: 'unknown_action',
-                message: 'The action is not supported by the active emulator system.',
-              }),
-            ]);
-          }
           this.options.session.setActionPressed(
             envelope.command.action_id,
             envelope.command.pressed,
@@ -114,16 +120,6 @@ export class BrowserRuntimeBridge {
           break;
         case 'advance_frames': {
           const frames = envelope.command.frames;
-          if (!Number.isInteger(frames) || frames < 1 || frames > MAX_ADVANCE_FRAMES) {
-            return this.remember(envelope.command_id, [
-              this.event({
-                kind: 'command.rejected',
-                command_id: envelope.command_id,
-                code: 'invalid_frame_count',
-                message: `Frame count must be between 1 and ${MAX_ADVANCE_FRAMES}.`,
-              }),
-            ]);
-          }
           const advanced = this.options.session.advanceFrames(frames);
           this.frameNumber += advanced;
           events.push(
