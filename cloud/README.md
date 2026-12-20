@@ -94,6 +94,30 @@ The suite covers:
 
 OAuth is not completed against Google's live servers in CI. The auth handler/session boundary is isolated in API tests; the live Google redirect/callback remains a deployment smoke test.
 
+## Emulator runtime sessions
+
+The authenticated emulator session API coordinates a browser runtime without uploading ROMs
+or save data:
+
+- `POST /api/emulator/sessions` creates a one-hour browser session for a supported
+  `system_id` and returns a one-time runtime ticket.
+- `GET /api/emulator/sessions/:sessionId` returns the session only to its owning account.
+- `POST /api/emulator/sessions/:sessionId/runtime-ticket` rotates the short-lived,
+  one-time browser connection ticket.
+- `GET /api/emulator/sessions/:sessionId/runtime` upgrades to a WebSocket using the
+  `portalbyte.runtime.v1` and `portalbyte.ticket.<ticket>` subprotocols.
+- `DELETE /api/emulator/sessions/:sessionId` closes the session.
+
+A per-session Durable Object stores ownership, status, expiry and the SHA-256 hash of the
+pending runtime ticket. Tickets expire after 60 seconds and are consumed on successful
+WebSocket upgrade; reconnecting requires an authenticated ticket rotation. The Durable
+Object uses the WebSocket Hibernation API and an alarm to expire abandoned sessions.
+
+The runtime WebSocket currently accepts runtime lifecycle events only. It does not yet
+relay agent commands or screenshots, and the frontend does not yet create/connect sessions
+automatically. Controller leases, the agent socket and MCP-to-session routing are follow-up
+work. The browser remains the only place where ROMs and emulator state are loaded.
+
 ## API surface
 
 - `GET /api/health`: liveness endpoint.
