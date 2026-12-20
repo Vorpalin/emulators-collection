@@ -188,14 +188,21 @@ class PortalByteControllerClient:
                     return screenshot_data
                 continue
             event = item.get("event")
-            if (
-                isinstance(event, dict)
-                and event.get("kind") == "screenshot.ready"
-                and event.get("request_id") == command_id
-            ):
-                screenshot_event_received = True
-                if screenshot_data is not None:
-                    return screenshot_data
+            if isinstance(event, dict):
+                if (
+                    event.get("kind") == "command.rejected"
+                    and event.get("command_id") == command_id
+                ):
+                    raise PortalByteClientError(
+                        f"Screenshot command rejected: {event.get('code', 'unknown')}"
+                    )
+                if (
+                    event.get("kind") == "screenshot.ready"
+                    and event.get("request_id") == command_id
+                ):
+                    screenshot_event_received = True
+                    if screenshot_data is not None:
+                        return screenshot_data
             if (
                 item.get("command_id") == command_id
                 and item.get("message_type") == "command.rejected"
