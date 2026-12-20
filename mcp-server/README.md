@@ -1,63 +1,94 @@
 # PortalByte MCP server
 
-PortalByte provides a Python Model Context Protocol server for emulator metadata and
-explicitly authorized browser-session control.
+A Python [Model Context Protocol](https://modelcontextprotocol.io) server (stdio) for
+PortalByte. It exposes emulator metadata and, when the owner explicitly allows it, control
+of a running browser emulator session. See [`docs/MCP.md`](../docs/MCP.md) for the
+architecture and security model.
 
 ## Requirements
 
-- Python 3.11+
-- uv
-- A PortalByte account and a running browser emulator session
-- A session exposed through the player UI
+- Python 3.11+ and [uv](https://docs.astral.sh/uv/)
+- For gameplay tools: a PortalByte account and a running game in the web player
 
 ## Install and run
 
-~~~bash
+```bash
 cd mcp-server
-uv sync
+uv sync --locked
 uv run portalbyte-mcp
-~~~
+```
 
-## Configure the controller client
+Catalogue tools and resources work without any configuration.
 
-The MCP process needs the PortalByte API URL and the Better Auth session cookie:
+## Use with an MCP host
 
-~~~bash
-export PORTALBYTE_API_URL="https://your-portalbyte-host.example"
-export PORTALBYTE_SESSION_COOKIE="better-auth.session_token=..."
-uv run portalbyte-mcp
-~~~
+Add the server to your host's MCP configuration, for example:
 
-Keep the cookie secret. Configure it in the MCP host's server environment; do not
-paste it into prompts, commit it, expose it to browser JavaScript, or add it to
-WebSocket URLs. The client exchanges it for a short-lived, single-use controller
-ticket and then connects with a renewable 30-second control lease.
+```json
+{
+  "mcpServers": {
+    "portalbyte": {
+      "command": "uv",
+      "args": ["run", "--directory", "/absolute/path/to/emulators-collection/mcp-server", "portalbyte-mcp"],
+      "env": {
+        "PORTALBYTE_API_URL": "https://your-portalbyte-host.example",
+        "PORTALBYTE_SESSION_COOKIE": "better-auth.session_token=..."
+      }
+    }
+  }
+}
+```
+
+To try it interactively:
+
+```bash
+npx @modelcontextprotocol/inspector uv run --directory mcp-server portalbyte-mcp
+```
+
+## Configure gameplay control
+
+| Variable | Meaning |
+| --- | --- |
+| `PORTALBYTE_API_URL` | Origin of the PortalByte site/API (the `/api/emulator` prefix is added) |
+| `PORTALBYTE_SESSION_COOKIE` | Your Better Auth session cookie, `name=value` |
+
+The cookie is an **account credential**: keep it only in the MCP host's server-side
+environment. Do not paste it into prompts, commit it, expose it to browser JavaScript or put
+it in URLs. It is exchanged for a short-lived, single-use controller ticket, and control
+runs under a renewable 30-second lease. Scoped OAuth/device authorization is planned and
+should replace this before any hosted or multi-user use.
 
 ## Tools
 
-Read-only tools:
+Catalogue (also available as resources `portalbyte://systems` and
+`portalbyte://systems/{system_id}`):
 
-- list_systems
-- get_system_info
+- `list_systems`, `get_system_info(system_id)`
 
-Gameplay tools:
+Gameplay:
 
-- connect_to_session(session_id)
-- press_button(action_id, pressed)
-- advance_frames(frames), bounded to 1–300
-- set_paused(paused)
-- read_runtime_event(timeout), for command acknowledgements and frame events
-- get_screenshot(), returned as an MCP image
-- disconnect_from_session()
+- `connect_to_session(session_id)`, `disconnect_from_session()`
+- `press_button(action_id, pressed)`
+- `advance_frames(frames)`, bounded to 1–300
+- `set_paused(paused)`
+- `read_runtime_event(timeout)`: command acknowledgements, frame events and notices such as
+  `control.revoked` or `runtime.disconnected`; returns `status: "timeout"` when idle
+- `get_screenshot(timeout)`, returned as an MCP image
 
-The user must first expose the running browser session from the player UI. The
-MCP server cannot create a browser runtime or access ROMs and save files. The
-user can revoke control at any time.
+First open a game in the player and press **Expose to MCP**; the session ID is then used
+with `connect_to_session`. The server cannot create a browser runtime or read ROMs and
+saves. To cut control at any time, press **Stop exposing to MCP** in the player. After a
+revocation, disconnect or lost connection the server stops accepting commands until you call
+`connect_to_session` again.
 
 ## Development
 
-~~~bash
-uv sync --extra dev
+```bash
+uv sync --locked --extra dev
 uv run pytest
 uv run ruff check .
-~~~
+uv lock --check
+```
+
+`tests/test_catalog.py` fails if `src/portalbyte_mcp/catalog.py` and
+`web/src/emulator/systems.ts` disagree; update both when adding a system.
