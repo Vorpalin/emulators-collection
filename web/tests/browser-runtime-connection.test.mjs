@@ -151,6 +151,45 @@ test('applies leased controller commands and releases agent input on revocation'
   assert.ok(socket.sent.some((item) => typeof item === 'string' && JSON.parse(item).event?.kind === 'input.applied'));
 });
 
+test('sends screenshot bytes before the matching screenshot metadata event', async () => {
+  const ctx = setup();
+  const connecting = ctx.connection.connect();
+  await flush();
+  const socket = FakeWebSocket.instances[0];
+  socket.open();
+  await connecting;
+
+  socket.receive(JSON.stringify({
+    message_type: 'control.lease',
+    session_id: 'session-1',
+    lease: {
+      lease_id: 'lease-1',
+      session_id: 'session-1',
+      controller_type: 'agent',
+      controller_id: 'agent-1',
+      expires_at: new Date(Date.now() + 30_000).toISOString(),
+    },
+  }));
+  await flush();
+  socket.receive(JSON.stringify({
+    protocol_version: '1.0',
+    message_type: 'command',
+    command_id: crypto.randomUUID(),
+    session_id: 'session-1',
+    sequence: 1,
+    sent_at: new Date().toISOString(),
+    command: { kind: 'request_screenshot' },
+  }));
+  await flush();
+
+  const binaryIndex = socket.sent.findIndex((item) => item instanceof Blob);
+  const metadataIndex = socket.sent.findIndex(
+    (item) => typeof item === 'string' && JSON.parse(item).event?.kind === 'screenshot.ready',
+  );
+  assert.ok(binaryIndex >= 0);
+  assert.ok(metadataIndex > binaryIndex);
+});
+
 test('closes the socket and deletes the server session when access is disabled', async () => {
   const ctx = setup();
   const connecting = ctx.connection.connect();
