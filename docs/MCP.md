@@ -172,15 +172,26 @@ valid for 60 seconds and consumed on WebSocket connection. Reconnection requires
 authenticated ticket rotation. The Durable Object uses hibernatable WebSockets and an
 alarm to expire sessions.
 
-The browser WebSocket handshake checks the configured frontend origin and requires both
-the `portalbyte.runtime.v1` and `portalbyte.ticket.<ticket>` subprotocols. Runtime lifecycle
-events are checked for protocol version, session identity and monotonically increasing
-event sequence before session status is updated.
+The browser runtime WebSocket checks the configured frontend origin and requires both
+the `portalbyte.runtime.v1` and `portalbyte.ticket.<ticket>` subprotocols. The separate
+controller WebSocket uses `portalbyte.controller.v1` and a one-time
+`portalbyte.controller-ticket.<ticket>` credential. Both tickets are random, short-lived
+bearer credentials; only SHA-256 hashes are persisted and each ticket is consumed once.
 
-This increment deliberately does not yet relay agent commands or screenshots. There is
-not yet a controller socket, agent lease arbitration, MCP-to-session authorization, or
-automatic frontend wiring. The ticket is a bearer credential and must be kept in memory,
-never written to local storage, URLs, analytics or logs. ROMs and save states remain local.
+The owner can mint a controller ticket for a named controller, then explicitly grant it
+a 30-second agent control lease after that controller connects. Only one controller and
+one active agent lease are allowed per session. The owner can revoke the lease at any
+time; controller disconnection and lease expiry also revoke it. The Durable Object sends
+lease/revocation notifications to the runtime, validates controller command envelopes,
+enforces monotonically increasing command sequences and bounded frame advancement, and
+relays runtime events to the controller. Binary runtime frames are relayed separately
+from JSON event envelopes and are limited to 4 MiB.
+
+The control plane is not yet end-to-end gameplay: the browser player does not yet register
+a runtime automatically, consume lease notifications or connect the BrowserRuntimeBridge
+to this socket; the Python MCP server does not yet call these authenticated endpoints.
+Tickets must be kept in memory, never written to local storage, URLs, analytics or logs.
+ROMs and save states remain local.
 
 ## Planned increments
 
@@ -191,11 +202,13 @@ never written to local storage, URLs, analytics or logs. ROMs and save states re
    frame stepping and screenshot capture.
 4. **Browser session lifecycle** — authenticated Worker API, one Durable Object per
    session, short-lived one-time runtime tickets and hibernatable WebSocket registration.
-5. **Control plane** — controller authentication, leases, command relay and screenshot
-   delivery between MCP and the browser runtime.
-6. **Frontend integration** — connect player lifecycle to the runtime socket and implement
-   explicit user/agent control handoff.
-7. **Remote runtime** — isolated emulator host and lifecycle management.
-8. **Gameplay tools** — MCP tools for starting, controlling and observing a game.
-9. **Agent gameplay validation** — bounded perception/action loop against a homebrew or
-   freely distributable test ROM.
+5. **Control plane foundation** — one-time controller tickets, owner-granted agent leases,
+   command validation/relay and runtime event/binary-frame relay.
+6. **Frontend integration** — connect player lifecycle to the runtime socket, consume lease
+   notifications and implement explicit user/agent control handoff.
+7. **MCP session client** — securely connect the Python MCP server to the authenticated
+   PortalByte controller API without exposing long-lived credentials to the browser.
+8. **Remote runtime** — isolated emulator host and lifecycle management.
+9. **Gameplay tools** — MCP tools for starting, controlling and observing a game.
+10. **Agent gameplay validation** — bounded perception/action loop against a homebrew or
+    freely distributable test ROM.
