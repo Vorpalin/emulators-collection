@@ -164,21 +164,31 @@ class PortalByteControllerClient:
         """Request a screenshot and return its binary image payload."""
         command_id = await self._send_command(RequestScreenshotCommand(kind="request_screenshot"))
         deadline = asyncio.get_running_loop().time() + timeout
-        saw_screenshot_event = False
+        screenshot_event_received = False
+        screenshot_data: bytes | None = None
         while True:
             remaining = deadline - asyncio.get_running_loop().time()
             if remaining <= 0:
                 raise TimeoutError("Timed out waiting for the PortalByte screenshot.")
             item = await asyncio.wait_for(self._events.get(), timeout=remaining)
             if isinstance(item, bytes):
-                if saw_screenshot_event:
-                    if len(item) > MAX_SCREENSHOT_BYTES:
-                        raise PortalByteClientError("Screenshot exceeds the 4 MiB limit.")
-                    return item
+                if len(item) > MAX_SCREENSHOT_BYTES:
+                    raise PortalByteClientError("Screenshot exceeds the 4 MiB limit.")
+                # The browser bridge currently sends the binary frame before its
+                # screenshot.ready JSON event. Buffer it until the matching event.
+                screenshot_data = item
+                if screenshot_event_received:
+                    return screenshot_data
                 continue
             event = item.get("event")
-            if isinstance(event, dict) and event.get("kind") == "screenshot.ready":
-                saw_screenshot_event = True
+            if (
+                isinstance(event, dict)
+                and event.get("kind") == "screenshot.ready"
+                and event.get("request_id") == command_id
+            ):
+                screenshot_event_received = True
+                if screenshot_data is not None:
+                    return screenshot_data
             if item.get("command_id") == command_id and item.get("message_type") == "command.rejected":
                 raise PortalByteClientError(f"Screenshot command rejected: {item.get('code', 'unknown')}")
 
