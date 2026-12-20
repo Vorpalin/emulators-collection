@@ -285,12 +285,14 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     if (session.status === "stopped" || session.status === "expired" || session.status === "failed") {
       return new Response("Session is not active", { status: 409 });
     }
-    if (
-      !session.runtime_ticket_hash ||
-      !session.runtime_ticket_expires_at ||
-      session.runtime_ticket_expires_at <= Date.now()
-    ) {
-      return new Response("Runtime ticket expired", { status: 401 });
+    const pendingTicketHash = isRuntime
+      ? session.runtime_ticket_hash
+      : session.controller_ticket_hash;
+    const pendingTicketExpiry = isRuntime
+      ? session.runtime_ticket_expires_at
+      : session.controller_ticket_expires_at;
+    if (!pendingTicketHash || !pendingTicketExpiry || pendingTicketExpiry <= Date.now()) {
+      return new Response("Connection ticket expired", { status: 401 });
     }
     if (isRuntime) {
       if (session.runtime_connected || this.ctx.getWebSockets("runtime").length > 0) {
