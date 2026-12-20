@@ -98,6 +98,8 @@ export class EmulatorSession {
 
   /** The requestAnimationFrame ID for the main loop. */
   private raf = 0;
+  /** Number of emulated frames since the current session/reset. */
+  private frameNumber = 0;
   /** Indicates whether the emulator session is paused. */
   private paused = false;
   /** Runs two emulated frames per animation frame while fast-forward is active. */
@@ -295,6 +297,11 @@ export class EmulatorSession {
     return this.destroyed;
   }
 
+  /** Number of frames executed since the session started or was last reset. */
+  get currentFrameNumber(): number {
+    return this.frameNumber;
+  }
+
   /**
    * Resets the emulator session, clearing the current state and returning to the initial state of the loaded ROM.
    */
@@ -302,6 +309,7 @@ export class EmulatorSession {
     if (this.destroyed || !this.emu) return;
 
     this.emu.reset();
+    this.frameNumber = 0;
     this.queuedFrames = 0;
   }
 
@@ -603,6 +611,7 @@ export class EmulatorSession {
    */
   private stepFrame(withAudio: boolean): void {
     this.emu.stepFrame();
+    this.frameNumber++;
     this.trackBattery();
     if (withAudio) this.pushAudio();
   }
