@@ -1,4 +1,4 @@
-import type { ControlLease, CommandEnvelope, EventEnvelope, EmulatorEvent } from './protocol';
+import type { ControlLease, CommandEnvelope, EventEnvelope, EmulatorEvent } from './protocol.ts';
 import { PROTOCOL_VERSION } from './protocol';
 import type { EmulatorSession } from './session';
 
@@ -9,7 +9,7 @@ export interface BrowserRuntimeBridgeOptions {
   sessionId: string;
   session: Pick<
     EmulatorSession,
-    'isPaused' | 'isDestroyed' | 'pause' | 'resume' | 'setActionPressed' | 'advanceFrames' | 'captureScreenshot'
+    'isDestroyed' | 'pause' | 'resume' | 'setActionPressed' | 'advanceFrames' | 'captureScreenshot'
   >;
   actions: ReadonlySet<string>;
   getControlLease: () => ControlLease | null;
@@ -150,14 +150,15 @@ export class BrowserRuntimeBridge {
         }
       }
     } catch (error) {
-      return this.remember(envelope.command_id, [
+      events.push(
         this.event({
-          kind: 'command.rejected',
-          command_id: envelope.command_id,
+          kind: 'runtime.error',
           code: 'runtime_command_failed',
           message: error instanceof Error ? error.message : 'The runtime command failed.',
+          retryable: false,
         }),
-      ]);
+      );
+      return this.remember(envelope.command_id, events);
     }
 
     return this.remember(envelope.command_id, events);
