@@ -25,11 +25,18 @@ Better Auth release line: `@better-auth/mcp@1.7.31`.
 
 The Cloudflare Agents SDK provides `agents/mcp/server` as its stateless MCP SDK v2 adapter. This branch currently pins `agents@0.20.0`, `@modelcontextprotocol/server@2.0.0-beta.5`, and `zod@^4.6.7`; keep the tested package set aligned when upgrading. The lockfile is generated with Bun 1.5.0 rather than edited by hand.
 
-Do not add `@better-auth/cimd` with its Node-only metadata fetcher to the Worker without first
-providing a Workers-compatible SSRF-safe metadata fetch implementation. Client metadata URL
-fetching must reject loopback, private, link-local and other special-use IP ranges, pin the
-validated DNS result for the request, and reject redirects. Dynamic Client Registration remains
-disabled unless a deliberate registration strategy is implemented and tested.
+CIMD is not enabled in the Worker yet. Better Auth's Node transport is not suitable for this
+runtime, and a DNS check followed by ordinary `fetch()` would remain vulnerable to DNS rebinding.
+A correct Workers transport must resolve once, reject every special-use address, pin the approved
+peer while preserving the original TLS hostname, and refuse redirects. Cloudflare Workers' standard
+Fetch API does not expose the connected peer, and the TCP socket API does not provide a supported
+way to pin an IP while independently setting the TLS verification hostname.
+
+For immediate Claude and ChatGPT compatibility, the authorization server enables RFC 7591 DCR as
+a fallback. Open registration is rate-limited, requires PKCE, and gives new clients identity and
+systems-read scopes by default; session-read and session-control are additional opt-in scopes.
+Every authorization still requires the user's consent. Do not advertise CIMD support until a
+Workers-safe metadata transport is implemented and tested.
 
 ## Better Auth requirements
 
@@ -65,11 +72,16 @@ methods, arbitrary system IDs, unbounded frame counts, or raw storage keys as MC
 ## HTTP and protocol behavior
 
 - Mount the handler only at `POST /mcp`; do not expose a parallel unauthenticated route.
+- Publish RFC 9728 protected-resource metadata on the MCP origin at
+  `/.well-known/oauth-protected-resource` and its path-inserted alias.
+- Publish RFC 8414 and OpenID discovery for the `https://portalbyte.pages.dev/api/auth` issuer,
+  including the path-inserted metadata aliases proxied through Pages.
+- Advertise each tool's OAuth policy in `_meta.securitySchemes`. A tool missing an additional
+  scope returns an MCP error result with `_meta["mcp/www_authenticate"]` for step-up consent.
+- Keep the initial unauthenticated challenge limited to systems-read; session scopes are requested
+  only when the corresponding tools need them.
 - Use `legacy: "reject"` unless compatibility with session-oriented legacy MCP clients is
   explicitly required.
-- Return OAuth challenges from Better Auth unchanged, including `WWW-Authenticate`.
-- Do not apply browser-cookie CORS assumptions to bearer-token MCP clients. If browser-based MCP
-  clients are supported later, add a narrowly scoped origin policy separately.
 - Keep MCP server construction request-local; do not share an `McpServer` instance across
   concurrent requests.
 
@@ -84,7 +96,8 @@ methods, arbitrary system IDs, unbounded frame counts, or raw storage keys as MC
 5. [x] Add control tools: `connect_to_session`, `renew_control_lease`, `press_button`,
    `advance_frames`, `set_paused`, `get_screenshot`, and `disconnect_from_session`.
 6. [x] Add Worker route and Durable Object ownership/lease tests; local tests and the CI workflow pass.
-7. [ ] Validate OAuth discovery, authorization-code + PKCE, consent, token refresh/revocation
+7. [x] Add resource metadata, issuer discovery aliases, DCR fallback and per-tool OAuth metadata.
+8. [ ] Validate OAuth discovery, DCR, authorization-code + PKCE, consent, token refresh/revocation
    and MCP Inspector against a local Worker before deploying.
 8. [ ] Remove the transitional Python stdio server only after hosted remote MCP E2E tests pass.
 
@@ -106,4 +119,10 @@ The Worker now has a first implementation of the OAuth-protected `/mcp` route an
 
 Every tool checks the relevant OAuth scope. Every session operation derives the owner from the verified `sub` claim and relies on the Durable Object's owner/lease checks. The MCP SDK receives the verified OAuth identity through its `authInfo` context. No list-all-sessions operation is exposed because the current storage layout has no owner-scoped index.
 
-Completed: Bun lockfile regeneration, OAuth D1 schema migration, canonical public `MCP_RESOURCE_URL`, local tests and CI. The production D1 migration `0002_better_auth_oauth.sql` is applied and recorded. Still outstanding: choose and implement a client registration strategy (managed/pre-registered clients are the preferred first phase; DCR/CIMD remain disabled), then validate OAuth discovery, Authorization Code + PKCE, consent, refresh/revocation and MCP Inspector, followed by a browser-session E2E test. The Worker has not been deployed with this MCP implementation.
+Completed in source: resource metadata on the MCP origin, issuer-path OAuth/OIDC discovery aliases,
+public DCR fallback with PKCE and narrowed scope ceilings, per-tool `securitySchemes`, and MCP
+step-up challenges. CIMD remains deliberately disabled until a Workers-safe SSRF-resistant fetch
+transport is available. The production D1 migration `0002_better_auth_oauth.sql` is applied and
+recorded. Still outstanding: local typecheck and tests for these changes, live discovery and DCR /
+Authorization Code + PKCE / consent / refresh-revocation validation, MCP Inspector, and browser-session
+E2E testing. The Worker has not been deployed with this MCP implementation.

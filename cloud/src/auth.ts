@@ -4,6 +4,16 @@ import { mcp } from "@better-auth/mcp";
 import { withCloudflare } from "better-auth-cloudflare";
 import type { Env } from "./env";
 
+export const MCP_OAUTH_SCOPES = [
+  "openid",
+  "profile",
+  "email",
+  "offline_access",
+  "portalbyte:systems:read",
+  "portalbyte:sessions:read",
+  "portalbyte:sessions:control",
+] as const;
+
 export function createAuthOptions(env: Env) {
   return {
     appName: "PortalByte",
@@ -19,16 +29,26 @@ export function createAuthOptions(env: Env) {
         resource: env.MCP_RESOURCE_URL,
         loginPage: "/login",
         consentPage: "/oauth/consent",
-        scopes: [
+        scopes: [...MCP_OAUTH_SCOPES],
+        refreshTokenReuseInterval: 0,
+        // DCR is the interoperable fallback for clients that do not use CIMD.
+        // Registration alone grants no account access; authorization still requires consent.
+        allowDynamicClientRegistration: true,
+        allowUnauthenticatedClientRegistration: true,
+        clientRegistrationDefaultApplicationType: "infer",
+        // New clients may request identity + systems-read by default.
+        // Session-read and session-control are additional opt-in capabilities.
+        clientRegistrationDefaultScopes: [
           "openid",
           "profile",
           "email",
           "offline_access",
           "portalbyte:systems:read",
+        ],
+        clientRegistrationAllowedScopes: [
           "portalbyte:sessions:read",
           "portalbyte:sessions:control",
         ],
-        refreshTokenReuseInterval: 0,
       }),
     ],
     socialProviders: {
@@ -45,6 +65,7 @@ export function createAuthOptions(env: Env) {
       customRules: {
         "/sign-in/social": { window: 60, max: 10 },
         "/callback/:id": { window: 60, max: 20 },
+        "/oauth2/register": { window: 60, max: 20 },
       },
     },
     advanced: {

@@ -63,6 +63,46 @@ describe("Worker HTTP surface", () => {
     expect(await response.json()).toEqual({ error: "Not found" });
   });
 
+  it("publishes RFC 9728 protected-resource metadata on both standard paths", async () => {
+    for (const path of [
+      "/.well-known/oauth-protected-resource",
+      "/.well-known/oauth-protected-resource/mcp",
+    ]) {
+      const response = await fetchApi(path);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(await response.json()).toEqual({
+        resource: env.MCP_RESOURCE_URL,
+        authorization_servers: [new URL("/api/auth", env.BETTER_AUTH_URL).toString()],
+        scopes_supported: [
+          "openid",
+          "profile",
+          "email",
+          "offline_access",
+          "portalbyte:systems:read",
+          "portalbyte:sessions:read",
+          "portalbyte:sessions:control",
+        ],
+        bearer_methods_supported: ["header"],
+      });
+    }
+  });
+
+  it("forwards issuer-path OAuth discovery aliases to Better Auth", async () => {
+    for (const [path, expectedPath] of [
+      ["/.well-known/oauth-authorization-server/api/auth", "/api/auth/.well-known/oauth-authorization-server"],
+      ["/.well-known/openid-configuration/api/auth", "/api/auth/.well-known/openid-configuration"],
+    ]) {
+      authHandlerMock.mockClear();
+      const response = await fetchApi(path);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(authHandlerMock).toHaveBeenCalledOnce();
+      const forwardedRequest = authHandlerMock.mock.calls[0]?.[0] as Request;
+      expect(new URL(forwardedRequest.url).pathname).toBe(expectedPath);
+    }
+  });
+
   it("forwards Better Auth requests to its handler", async () => {
     const response = await fetchApi("/api/auth/get-session");
     expect(response.status).toBe(200);

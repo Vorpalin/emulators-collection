@@ -1,6 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { requireMcpAuth } from "@better-auth/mcp";
-import { createInsufficientScopeError } from "better-auth/oauth2";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 import type { Env } from "./env";
@@ -68,9 +67,16 @@ function principalFromClaims(claims: AccessClaims): Principal {
   };
 }
 
+class MissingScopeError extends Error {
+  constructor(readonly scope: string) {
+    super(`This operation requires the ${scope} OAuth scope. Re-authorize PortalByte with this permission.`);
+    this.name = "MissingScopeError";
+  }
+}
+
 function requireScope(principal: Principal, scope: string): void {
   if (!principal.scopes.has(scope)) {
-    throw new Error(`This operation requires the ${scope} OAuth scope. Re-authorize PortalByte with this permission.`);
+    throw new MissingScopeError(scope);
   }
 }
 
@@ -108,6 +114,50 @@ function createServer(env: Env, principal: Principal): McpServer {
     name: "PortalByte",
     version: "1.0.0",
   });
+
+  // Attach OpenAI's per-tool OAuth declaration and return MCP step-up challenges
+  // when a valid token lacks the scope required by a specific tool.
+  const registerTool = server.registerTool.bind(server) as unknown as (
+    name: string,
+    config: Record<string, unknown>,
+    handler: (...args: unknown[]) => unknown,
+  ) => unknown;
+  server.registerTool = ((name: string, config: Record<string, unknown>, handler: (...args: unknown[]) => unknown) => {
+    const scope = TOOL_SCOPES[name];
+    const existingMeta = typeof config._meta === "object" && config._meta !== null
+      ? config._meta as Record<string, unknown>
+      : {};
+    return registerTool(
+      name,
+      {
+        ...config,
+        _meta: {
+          ...existingMeta,
+          securitySchemes: scope
+            ? [{ type: "oauth2", scopes: [scope] }]
+            : [],
+        },
+      },
+      async (...args: unknown[]) => {
+        try {
+          return await handler(...args);
+        } catch (error) {
+          if (!(error instanceof MissingScopeError)) throw error;
+          const resourceMetadataUrl = new URL(
+            "/.well-known/oauth-protected-resource",
+            new URL(env.MCP_RESOURCE_URL).origin,
+          ).toString();
+          const challenge =
+            `Bearer resource_metadata="${resourceMetadataUrl}", error="insufficient_scope", scope="${error.scope}", error_description="Additional PortalByte permission is required"`;
+          return {
+            content: [{ type: "text" as const, text: error.message }],
+            isError: true,
+            _meta: { "mcp/www_authenticate": [challenge] },
+          };
+        }
+      },
+    );
+  }) as typeof server.registerTool;
 
   server.registerTool(
     "list_systems",
@@ -390,20 +440,6 @@ export function createMcpRoute(authFactory: typeof createAuth = createAuth) {
           return new Response("Invalid OAuth access-token claims.", { status: 401 });
         }
         const parsedBody = await authenticatedRequest.clone().json().catch(() => undefined);
-        const rpcRequests = Array.isArray(parsedBody) ? parsedBody : [parsedBody];
-        for (const rpcRequest of rpcRequests) {
-          if (
-            typeof rpcRequest === "object" &&
-            rpcRequest !== null &&
-            rpcRequest.method === "tools/call" &&
-            typeof rpcRequest.params?.name === "string"
-          ) {
-            const requiredScope = TOOL_SCOPES[rpcRequest.params.name];
-            if (requiredScope && !principal.scopes.has(requiredScope)) {
-              throw createInsufficientScopeError([requiredScope]);
-            }
-          }
-        }
         const handler = createMcpHandler(
           () => createServer(env, principal),
           { route: "/mcp", legacy: "reject" },
@@ -419,7 +455,7 @@ export function createMcpRoute(authFactory: typeof createAuth = createAuth) {
           parsedBody,
         });
       },
-      { resource: env.MCP_RESOURCE_URL, challengeScopes: [SYSTEMS_SCOPE, SESSIONS_READ_SCOPE, SESSIONS_CONTROL_SCOPE] },
+      { resource: env.MCP_RESOURCE_URL, challengeScopes: [SYSTEMS_SCOPE] },
     );
     return protectedHandler(request);
   };

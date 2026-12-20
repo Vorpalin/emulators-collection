@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { createAuthOptions } from "../src/auth";
+import { createAuthOptions, MCP_OAUTH_SCOPES } from "../src/auth";
 
 describe("Better Auth configuration", () => {
   const authOptions = () => createAuthOptions({
@@ -11,6 +11,18 @@ describe("Better Auth configuration", () => {
     GOOGLE_CLIENT_SECRET: "google-client-secret",
     APP_ORIGIN: "https://portalbyte.pages.dev",
     MCP_RESOURCE_URL: "https://portalbyte-api.example.workers.dev/mcp",
+  });
+
+  it("declares the scopes supported by the MCP authorization server", () => {
+    expect([...MCP_OAUTH_SCOPES]).toEqual([
+      "openid",
+      "profile",
+      "email",
+      "offline_access",
+      "portalbyte:systems:read",
+      "portalbyte:sessions:read",
+      "portalbyte:sessions:control",
+    ]);
   });
 
   it("configures Google as the only social sign-in provider", () => {
