@@ -39,6 +39,7 @@ import TouchControls, {
 } from '../components/TouchControls';
 import { useGamepadName } from '../emulator/gamepad';
 import { EmulatorSession } from '../emulator/session';
+import { BrowserRuntimeConnection } from '../emulator/browserRuntimeConnection';
 import { SYSTEMS } from '../emulator/systems';
 import type { Game } from '../types';
 import { useI18n } from '../i18n/I18nProvider';
@@ -95,6 +96,9 @@ export default function PlayerPage() {
   }, []);
   const frameRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<EmulatorSession | null>(null);
+  const runtimeConnectionRef = useRef<BrowserRuntimeConnection | null>(null);
+  const [runtimeEnabled, setRuntimeEnabled] = useState(false);
+  const [runtimeConnecting, setRuntimeConnecting] = useState(false);
   const startRequestRef = useRef(0);
   const stateInputRef = useRef<HTMLInputElement>(null);
 
@@ -111,6 +115,8 @@ export default function PlayerPage() {
     setError(null);
     setGame(null);
     setRom(null);
+    setRuntimeEnabled(false);
+    setRuntimeConnecting(false);
     setStatus('loading');
 
     (async () => {
@@ -147,6 +153,8 @@ export default function PlayerPage() {
   useEffect(
     () => () => {
       startRequestRef.current++;
+      void runtimeConnectionRef.current?.close();
+      runtimeConnectionRef.current = null;
       sessionRef.current?.destroy();
       sessionRef.current = null;
     },
@@ -275,6 +283,56 @@ export default function PlayerPage() {
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, [status]);
+
+  const toggleRuntimeAccess = async () => {
+    const current = runtimeConnectionRef.current;
+    if (current) {
+      runtimeConnectionRef.current = null;
+      setRuntimeEnabled(false);
+      setRuntimeConnecting(false);
+      await current.close();
+      return;
+    }
+    if (!game || !sessionRef.current || !playing) return;
+
+    const activeSession = sessionRef.current;
+    const activeSystem = SYSTEMS[game.system];
+    if (!activeSystem) return;
+
+    const connection = new BrowserRuntimeConnection({
+      session: activeSession,
+      systemId: game.system,
+      actions: new Set(activeSystem.actions.map((action) => action.id)),
+      onStateChange: (state) => {
+        if (runtimeConnectionRef.current !== connection) return;
+        setRuntimeEnabled(state === 'connected');
+        if (state === 'disconnected') setRuntimeConnecting(false);
+      },
+      onError: (runtimeError) => {
+        if (runtimeConnectionRef.current === connection) {
+          setStateMessage(runtimeError.message);
+        }
+      },
+    });
+
+    runtimeConnectionRef.current = connection;
+    setRuntimeConnecting(true);
+    setStateMessage(null);
+    try {
+      await connection.connect();
+      if (runtimeConnectionRef.current === connection) setRuntimeEnabled(true);
+    } catch (runtimeError) {
+      if (runtimeConnectionRef.current === connection) {
+        runtimeConnectionRef.current = null;
+        setRuntimeEnabled(false);
+        setStateMessage(
+          runtimeError instanceof Error ? runtimeError.message : String(runtimeError),
+        );
+      }
+    } finally {
+      if (runtimeConnectionRef.current === connection) setRuntimeConnecting(false);
+    }
+  };
 
   const pressAction = (actionId: string, pressed: boolean) =>
     sessionRef.current?.setActionPressed(actionId, pressed);
@@ -590,6 +648,21 @@ export default function PlayerPage() {
               </span>
             )}
           </div>
+          {playing && (
+            <button
+              type="button"
+              onClick={() => void toggleRuntimeAccess()}
+              disabled={runtimeConnecting}
+              aria-pressed={runtimeEnabled}
+              className="ml-3 shrink-0 rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-amber-500 hover:text-amber-300 disabled:cursor-wait disabled:opacity-60"
+            >
+              {runtimeConnecting
+                ? t('runtimeConnecting')
+                : runtimeEnabled
+                  ? t('disableRuntimeAccess')
+                  : t('enableRuntimeAccess')}
+            </button>
+          )}
         </div>
 
         {/* Game screen and optional desktop controller. On wide screens the
@@ -1121,6 +1194,10 @@ export default function PlayerPage() {
           </div>
         ) : null}
       </dialog>
+
+      {stateMessage && (
+        <p role="status" className="text-xs text-slate-400">{stateMessage}</p>
+      )}
 
       {!immersive && (
         <p className="text-xs text-slate-400">{isTouch ? t('touchHelp') : t('keyboardHelp')}</p>
