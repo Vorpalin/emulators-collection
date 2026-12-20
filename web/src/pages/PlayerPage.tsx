@@ -306,7 +306,10 @@ export default function PlayerPage() {
       onStateChange: (state) => {
         if (runtimeConnectionRef.current !== connection) return;
         setRuntimeEnabled(state === 'connected');
-        if (state === 'disconnected') setRuntimeConnecting(false);
+        if (state === 'disconnected') {
+          setRuntimeConnecting(false);
+          runtimeConnectionRef.current = null;
+        }
       },
       onError: (runtimeError) => {
         if (runtimeConnectionRef.current === connection) {
