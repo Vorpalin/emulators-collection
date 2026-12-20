@@ -8,5 +8,4 @@ export interface Env {
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET: string;
   APP_ORIGIN: string;
-  MCP_OAUTH_ENABLED?: string;
 }
