@@ -154,6 +154,13 @@ start_worker() {
   command -v npm >/dev/null 2>&1 || die "npm is required to start the Worker (or use --no-worker)"
   [[ -f cloud/.dev.vars ]] ||
     die "cloud/.dev.vars is missing: cp cloud/.dev.vars.example cloud/.dev.vars and fill in the secrets"
+  local key value
+  for key in BETTER_AUTH_SECRET APP_ORIGIN BETTER_AUTH_URL GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
+    value="$(sed -n "s/^${key}=//p" cloud/.dev.vars | tail -n 1 | tr -d "\"' \r")"
+    if [[ -z "$value" || "$value" == replace-with-* ]]; then
+      die "cloud/.dev.vars: ${key} is missing, empty or still a placeholder"
+    fi
+  done
   if [[ ! -d cloud/node_modules ]]; then
     log "Installing the Worker dependencies"
     npm --prefix cloud install --no-audit --no-fund
