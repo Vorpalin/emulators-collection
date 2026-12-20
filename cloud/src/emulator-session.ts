@@ -4,6 +4,9 @@ import type { Env } from "./env";
 const SESSION_KEY = "session";
 const RUNTIME_PROTOCOL = "portalbyte.runtime.v1";
 const TICKET_PROTOCOL_PREFIX = "portalbyte.ticket.";
+const CONTROLLER_PROTOCOL = "portalbyte.controller.v1";
+const CONTROLLER_TICKET_PREFIX = "portalbyte.controller-ticket.";
+const CONTROL_LEASE_TTL_MS = 30 * 1000;
 
 type SessionStatus =
   | "created"
@@ -15,6 +18,13 @@ type SessionStatus =
   | "stopped"
   | "failed"
   | "expired";
+
+interface ControlLeaseRecord {
+  lease_id: string;
+  controller_type: "agent";
+  controller_id: string;
+  expires_at: number;
+}
 
 interface SessionRecord {
   protocol_version: "1.0";
@@ -31,6 +41,12 @@ interface SessionRecord {
   runtime_ticket_expires_at: number | null;
   runtime_connected: boolean;
   last_runtime_event_sequence: number;
+  controller_ticket_hash: string | null;
+  controller_ticket_expires_at: number | null;
+  controller_ticket_controller_id: string | null;
+  controller_connected: boolean;
+  control_lease: ControlLeaseRecord | null;
+  last_controller_command_sequence: number;
 }
 
 export type PublicSession = Omit<
@@ -40,14 +56,33 @@ export type PublicSession = Omit<
   | "runtime_ticket_hash"
   | "runtime_ticket_expires_at"
   | "last_runtime_event_sequence"
-> & { expires_at: string };
+  | "controller_ticket_hash"
+  | "controller_ticket_expires_at"
+  | "controller_ticket_controller_id"
+  | "last_controller_command_sequence"
+> & {
+  expires_at: string;
+  control_lease: Omit<ControlLeaseRecord, "expires_at"> & { expires_at: string } | null;
+};
 
 export class EmulatorSessionCoordinator extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
   }
 
-  async initialize(record: Omit<SessionRecord, "runtime_connected" | "last_runtime_event_sequence">): Promise<PublicSession> {
+  async initialize(
+    record: Omit<
+      SessionRecord,
+      | "runtime_connected"
+      | "last_runtime_event_sequence"
+      | "controller_ticket_hash"
+      | "controller_ticket_expires_at"
+      | "controller_ticket_controller_id"
+      | "controller_connected"
+      | "control_lease"
+      | "last_controller_command_sequence"
+    >,
+  ): Promise<PublicSession> {
     const existing = await this.ctx.storage.get<SessionRecord>(SESSION_KEY);
     if (existing) throw new Error("Session already exists");
 
@@ -55,6 +90,12 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
       ...record,
       runtime_connected: false,
       last_runtime_event_sequence: 0,
+      controller_ticket_hash: null,
+      controller_ticket_expires_at: null,
+      controller_ticket_controller_id: null,
+      controller_connected: false,
+      control_lease: null,
+      last_controller_command_sequence: 0,
     };
     await this.ctx.storage.put(SESSION_KEY, session);
     await this.ctx.storage.setAlarm(session.expires_at);
@@ -83,6 +124,109 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     return true;
   }
 
+
+  async issueControllerTicket(
+    ownerId: string,
+    controllerId: string,
+    ticketHash: string,
+    ticketExpiresAt: number,
+  ): Promise<boolean> {
+    const session = await this.getSession();
+    if (
+      !session ||
+      session.owner_id !== ownerId ||
+      session.expires_at <= Date.now() ||
+      !session.runtime_connected ||
+      session.controller_connected ||
+      ["stopped", "expired", "failed"].includes(session.status)
+    ) return false;
+
+    session.controller_ticket_hash = ticketHash;
+    session.controller_ticket_expires_at = ticketExpiresAt;
+    session.controller_ticket_controller_id = controllerId;
+    session.updated_at = new Date().toISOString();
+    await this.ctx.storage.put(SESSION_KEY, session);
+    return true;
+  }
+
+  async grantAgentLease(ownerId: string, controllerId: string): Promise<{
+    lease_id: string;
+    session_id: string;
+    controller_type: "agent";
+    controller_id: string;
+    expires_at: string;
+  } | null> {
+    const session = await this.getSession();
+    if (
+      !session ||
+      session.owner_id !== ownerId ||
+      !session.runtime_connected ||
+      !session.controller_connected ||
+      session.controller_ticket_controller_id !== controllerId ||
+      session.expires_at <= Date.now() ||
+      ["stopped", "expired", "failed"].includes(session.status)
+    ) return null;
+
+    if (session.control_lease && session.control_lease.expires_at > Date.now()) return null;
+
+    const lease: ControlLeaseRecord = {
+      lease_id: crypto.randomUUID(),
+      controller_type: "agent",
+      controller_id: controllerId,
+      expires_at: Math.min(Date.now() + CONTROL_LEASE_TTL_MS, session.expires_at),
+    };
+    session.control_lease = lease;
+    session.updated_at = new Date().toISOString();
+    await this.ctx.storage.put(SESSION_KEY, session);
+    await this.ctx.storage.setAlarm(lease.expires_at);
+
+    this.sendToRuntime({
+      message_type: "control.lease",
+      session_id: session.session_id,
+      lease: { ...lease, expires_at: new Date(lease.expires_at).toISOString() },
+    });
+    return {
+      ...lease,
+      session_id: session.session_id,
+      expires_at: new Date(lease.expires_at).toISOString(),
+    };
+  }
+
+  async revokeAgentLease(ownerId: string): Promise<boolean> {
+    const session = await this.getSession();
+    if (!session || session.owner_id !== ownerId) return false;
+    if (!session.control_lease) return true;
+
+    const leaseId = session.control_lease.lease_id;
+    session.control_lease = null;
+    session.updated_at = new Date().toISOString();
+    await this.ctx.storage.put(SESSION_KEY, session);
+    await this.ctx.storage.setAlarm(session.expires_at);
+    this.sendToRuntime({ message_type: "control.revoked", session_id: session.session_id, lease_id: leaseId });
+    this.sendToController({ message_type: "control.revoked", session_id: session.session_id, lease_id: leaseId });
+    return true;
+  }
+
+  private sendToRuntime(message: unknown): void {
+    for (const socket of this.ctx.getWebSockets("runtime")) {
+      try {
+        socket.send(JSON.stringify(message));
+      } catch {
+        // A runtime that disconnected concurrently will reconnect with a fresh ticket.
+      }
+    }
+  }
+
+  private sendToController(message: unknown): void {
+    for (const socket of this.ctx.getWebSockets("controller")) {
+      try {
+        socket.send(JSON.stringify(message));
+      } catch {
+        // A controller that disconnected concurrently will request a new ticket.
+      }
+    }
+  }
+
   async closeForOwner(ownerId: string): Promise<boolean> {
     const session = await this.getSession();
     if (!session || session.owner_id !== ownerId) return false;
@@ -91,9 +235,12 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     session.status = "stopped";
     session.runtime_ticket_hash = null;
     session.runtime_ticket_expires_at = null;
+    session.controller_ticket_hash = null;
+    session.controller_ticket_expires_at = null;
+    session.control_lease = null;
     session.updated_at = new Date().toISOString();
     await this.ctx.storage.put(SESSION_KEY, session);
-    for (const socket of this.ctx.getWebSockets("runtime")) {
+    for (const socket of [...this.ctx.getWebSockets("runtime"), ...this.ctx.getWebSockets("controller")]) {
       try {
         socket.close(1000, "Session closed");
       } catch {
@@ -106,25 +253,27 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    if (!url.pathname.endsWith("/runtime")) {
-      return new Response("Not found", { status: 404 });
-    }
+    const isRuntime = url.pathname.endsWith("/runtime");
+    const isController = url.pathname.endsWith("/controller");
+    if (!isRuntime && !isController) return new Response("Not found", { status: 404 });
     if (request.method !== "GET" || request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return new Response("WebSocket upgrade required", { status: 426 });
     }
-    if (request.headers.get("Origin") !== this.env.APP_ORIGIN) {
+    if (isRuntime && request.headers.get("Origin") !== this.env.APP_ORIGIN) {
       return new Response("Origin not allowed", { status: 403 });
     }
 
     const protocols = (request.headers.get("Sec-WebSocket-Protocol") ?? "")
       .split(",")
       .map((value) => value.trim());
-    const ticketProtocol = protocols.find((value) => value.startsWith(TICKET_PROTOCOL_PREFIX));
-    if (!protocols.includes(RUNTIME_PROTOCOL) || !ticketProtocol) {
-      return new Response("Runtime ticket required", { status: 401 });
+    const protocol = isRuntime ? RUNTIME_PROTOCOL : CONTROLLER_PROTOCOL;
+    const prefix = isRuntime ? TICKET_PROTOCOL_PREFIX : CONTROLLER_TICKET_PREFIX;
+    const ticketProtocol = protocols.find((value) => value.startsWith(prefix));
+    if (!protocols.includes(protocol) || !ticketProtocol) {
+      return new Response("Connection ticket required", { status: 401 });
     }
 
-    const ticket = ticketProtocol.slice(TICKET_PROTOCOL_PREFIX.length);
+    const ticket = ticketProtocol.slice(prefix.length);
     if (!/^[a-f0-9]{64}$/.test(ticket)) {
       return new Response("Invalid runtime ticket", { status: 401 });
     }
@@ -143,45 +292,75 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     ) {
       return new Response("Runtime ticket expired", { status: 401 });
     }
-    if (session.runtime_connected || this.ctx.getWebSockets("runtime").length > 0) {
-      return new Response("A browser runtime is already connected", { status: 409 });
+    if (isRuntime) {
+      if (session.runtime_connected || this.ctx.getWebSockets("runtime").length > 0) {
+        return new Response("A browser runtime is already connected", { status: 409 });
+      }
+      const suppliedHash = await this.hashTicket(ticket);
+      if (!session.runtime_ticket_hash || !this.constantTimeEqual(suppliedHash, session.runtime_ticket_hash)) {
+        return new Response("Invalid runtime ticket", { status: 401 });
+      }
+      session.runtime_ticket_hash = null;
+      session.runtime_ticket_expires_at = null;
+      session.runtime_connected = true;
+    } else {
+      if (session.controller_connected || this.ctx.getWebSockets("controller").length > 0) {
+        return new Response("A controller is already connected", { status: 409 });
+      }
+      const suppliedHash = await this.hashTicket(ticket);
+      if (
+        !session.controller_ticket_hash ||
+        !this.constantTimeEqual(suppliedHash, session.controller_ticket_hash) ||
+        !session.controller_ticket_controller_id
+      ) return new Response("Invalid controller ticket", { status: 401 });
+      session.controller_ticket_hash = null;
+      session.controller_ticket_expires_at = null;
+      session.controller_connected = true;
     }
-
-    const suppliedHash = await this.hashTicket(ticket);
-    if (!this.constantTimeEqual(suppliedHash, session.runtime_ticket_hash)) {
-      return new Response("Invalid runtime ticket", { status: 401 });
-    }
-
-    // Consume the one-time ticket before accepting the socket. Reconnects require
-    // an authenticated call to issueRuntimeTicket() for a fresh short-lived ticket.
-    session.runtime_ticket_hash = null;
-    session.runtime_ticket_expires_at = null;
-    session.runtime_connected = true;
     session.updated_at = new Date().toISOString();
     await this.ctx.storage.put(SESSION_KEY, session);
 
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
-    server.serializeAttachment({ role: "runtime", session_id: session.session_id });
-    this.ctx.acceptWebSocket(server, ["runtime"]);
+    server.serializeAttachment({
+      role: isRuntime ? "runtime" : "controller",
+      session_id: session.session_id,
+      controller_id: isController ? session.controller_ticket_controller_id : null,
+    });
+    this.ctx.acceptWebSocket(server, [isRuntime ? "runtime" : "controller"]);
 
     return new Response(null, {
       status: 101,
       webSocket: client,
-      headers: { "Sec-WebSocket-Protocol": RUNTIME_PROTOCOL },
+      headers: { "Sec-WebSocket-Protocol": protocol },
     });
   }
 
   async webSocketMessage(socket: WebSocket, message: string | ArrayBuffer): Promise<void> {
     const attachment = socket.deserializeAttachment() as { role?: string; session_id?: string } | null;
+    if (attachment?.role === "controller") {
+      await this.handleControllerMessage(socket, message, attachment.session_id, attachment.controller_id);
+      return;
+    }
     if (attachment?.role !== "runtime") {
       socket.close(1008, "Unknown connection role");
       return;
     }
+    if (typeof message !== "string") {
+      if (message.byteLength > 4 * 1024 * 1024) {
+        socket.close(1009, "Screenshot payload too large");
+        return;
+      }
+      const session = await this.getSession();
+      if (session?.control_lease && session.control_lease.expires_at > Date.now()) {
+        for (const controller of this.ctx.getWebSockets("controller")) {
+          try { controller.send(message); } catch { /* disconnected controller */ }
+        }
+      }
+      return;
+    }
 
-    const raw = typeof message === "string"
-      ? message
-      : new TextDecoder().decode(message);
+    const raw = message;
     if (raw.length > 64 * 1024) {
       socket.close(1009, "Message too large");
       return;
@@ -219,7 +398,17 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
       !Number.isFinite(Date.parse(envelope.occurred_at ?? "")) ||
       !Number.isSafeInteger(envelope.sequence) ||
       !envelope.event ||
-      !["runtime.ready", "session.status", "runtime.error", "session.closed"].includes(envelope.event.kind ?? "") ||
+      ![
+        "runtime.ready",
+        "session.status",
+        "command.accepted",
+        "command.rejected",
+        "input.applied",
+        "frames.advanced",
+        "screenshot.ready",
+        "runtime.error",
+        "session.closed",
+      ].includes(envelope.event.kind ?? "") ||
       (envelope.event.kind === "runtime.ready" && envelope.event.runtime !== "browser") ||
       (envelope.event.kind === "session.status" && !["created", "waiting_for_runtime", "ready", "running", "paused", "stopping", "stopped", "failed", "expired"].includes(envelope.event.status ?? "")) ||
       (envelope.event.kind === "runtime.error" && (typeof envelope.event.code !== "string" || typeof envelope.event.message !== "string" || typeof envelope.event.retryable !== "boolean")) ||
@@ -259,15 +448,110 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
         break;
     }
     await this.ctx.storage.put(SESSION_KEY, session);
+    for (const controller of this.ctx.getWebSockets("controller")) {
+      try { controller.send(raw); } catch { /* disconnected controller */ }
+    }
+  }
+
+  private async handleControllerMessage(
+    socket: WebSocket,
+    message: string | ArrayBuffer,
+    sessionId?: string,
+    controllerId?: string | null,
+  ): Promise<void> {
+    if (typeof message !== "string" || message.length > 64 * 1024) {
+      socket.close(1009, "Invalid controller message");
+      return;
+    }
+    let envelope: {
+      protocol_version?: string;
+      message_type?: string;
+      command_id?: string;
+      session_id?: string;
+      sequence?: number;
+      sent_at?: string;
+      command?: Record<string, unknown>;
+    };
+    try {
+      envelope = JSON.parse(message);
+    } catch {
+      socket.close(1007, "Invalid JSON");
+      return;
+    }
+    const session = await this.getSession();
+    const lease = session?.control_lease;
+    if (
+      !session ||
+      session.session_id !== sessionId ||
+      !lease ||
+      lease.expires_at <= Date.now() ||
+      lease.controller_id !== controllerId ||
+      envelope.protocol_version !== "1.0" ||
+      envelope.message_type !== "command" ||
+      envelope.session_id !== sessionId ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(envelope.command_id ?? "") ||
+      !Number.isSafeInteger(envelope.sequence) ||
+      envelope.sequence !== session.last_controller_command_sequence + 1 ||
+      !Number.isFinite(Date.parse(envelope.sent_at ?? "")) ||
+      !envelope.command ||
+      !this.isValidCommand(envelope.command) ||
+      this.ctx.getWebSockets("runtime").length === 0
+    ) {
+      socket.send(JSON.stringify({
+        message_type: "command.rejected",
+        session_id: sessionId,
+        command_id: envelope.command_id ?? null,
+        code: "invalid_or_unauthorized_command",
+      }));
+      return;
+    }
+
+    session.last_controller_command_sequence = envelope.sequence!;
+    session.updated_at = new Date().toISOString();
+    await this.ctx.storage.put(SESSION_KEY, session);
+    this.sendToRuntime(envelope);
+  }
+
+  private isValidCommand(command: Record<string, unknown>): boolean {
+    const keys = Object.keys(command);
+    if (command.kind === "input") {
+      return keys.length === 3 &&
+        typeof command.action_id === "string" &&
+        /^[a-zA-Z0-9_-]{1,64}$/.test(command.action_id) &&
+        typeof command.pressed === "boolean";
+    }
+    if (command.kind === "advance_frames") {
+      return keys.length === 2 &&
+        Number.isInteger(command.frames) &&
+        Number(command.frames) >= 1 &&
+        Number(command.frames) <= 300;
+    }
+    if (command.kind === "set_paused") {
+      return keys.length === 2 && typeof command.paused === "boolean";
+    }
+    return command.kind === "request_screenshot" && keys.length === 1;
   }
 
   async webSocketClose(socket: WebSocket): Promise<void> {
     const attachment = socket.deserializeAttachment() as { role?: string; session_id?: string } | null;
-    if (attachment?.role !== "runtime") return;
     const session = await this.getSession();
-    if (!session || session.session_id !== attachment.session_id || !session.runtime_connected) return;
+    if (!session || session.session_id !== attachment.session_id) return;
+    if (attachment?.role === "controller") {
+      session.controller_connected = false;
+      session.control_lease = null;
+      session.updated_at = new Date().toISOString();
+      await this.ctx.storage.put(SESSION_KEY, session);
+      this.sendToRuntime({
+        message_type: "control.revoked",
+        session_id: session.session_id,
+      });
+      return;
+    }
+    if (attachment?.role !== "runtime" || !session.runtime_connected) return;
 
     session.runtime_connected = false;
+    session.control_lease = null;
+    this.sendToController({ message_type: "runtime.disconnected", session_id: session.session_id });
     if (!["stopped", "expired", "failed"].includes(session.status)) {
       session.status = "waiting_for_runtime";
     }
@@ -285,14 +569,30 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
 
   async alarm(): Promise<void> {
     const session = await this.getSession();
-    if (!session || session.expires_at > Date.now()) return;
+    if (!session) return;
+    if (session.expires_at > Date.now()) {
+      if (session.control_lease && session.control_lease.expires_at <= Date.now()) {
+        const leaseId = session.control_lease.lease_id;
+        session.control_lease = null;
+        session.updated_at = new Date().toISOString();
+        await this.ctx.storage.put(SESSION_KEY, session);
+        this.sendToRuntime({ message_type: "control.revoked", session_id: session.session_id, lease_id: leaseId });
+        this.sendToController({ message_type: "control.revoked", session_id: session.session_id, lease_id: leaseId });
+      }
+      await this.ctx.storage.setAlarm(session.expires_at);
+      return;
+    }
     session.status = "expired";
     session.runtime_connected = false;
     session.runtime_ticket_hash = null;
     session.runtime_ticket_expires_at = null;
+    session.controller_ticket_hash = null;
+    session.controller_ticket_expires_at = null;
+    session.control_lease = null;
+    session.controller_connected = false;
     session.updated_at = new Date().toISOString();
     await this.ctx.storage.put(SESSION_KEY, session);
-    for (const socket of this.ctx.getWebSockets("runtime")) {
+    for (const socket of [...this.ctx.getWebSockets("runtime"), ...this.ctx.getWebSockets("controller")]) {
       try {
         socket.close(4000, "Session expired");
       } catch {
@@ -311,10 +611,21 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
       runtime_ticket_hash: _ticketHash,
       runtime_ticket_expires_at: _ticketExpiresAt,
       last_runtime_event_sequence: _sequence,
+      controller_ticket_hash: _controllerTicketHash,
+      controller_ticket_expires_at: _controllerTicketExpiresAt,
+      controller_ticket_controller_id: _controllerTicketControllerId,
+      last_controller_command_sequence: _commandSequence,
       expires_at,
+      control_lease,
       ...publicSession
     } = session;
-    return { ...publicSession, expires_at: new Date(expires_at).toISOString() };
+    return {
+      ...publicSession,
+      control_lease: control_lease
+        ? { ...control_lease, expires_at: new Date(control_lease.expires_at).toISOString() }
+        : null,
+      expires_at: new Date(expires_at).toISOString(),
+    };
   }
 
   private async hashTicket(ticket: string): Promise<string> {
