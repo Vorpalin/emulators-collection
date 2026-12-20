@@ -46,14 +46,14 @@ _SYSTEMS: tuple[SystemInfo, ...] = (
         "name": "Sega Master System",
         "description": "Sega Master System.",
         "frame_rate": "59.92 Hz",
-        "actions": ["UP", "DOWN", "LEFT", "RIGHT", "1", "2"],
+        "actions": ["RIGHT", "LEFT", "UP", "DOWN", "A", "B", "START"],
     },
     {
         "id": "gamegear",
         "name": "Sega Game Gear",
         "description": "Sega Game Gear.",
         "frame_rate": "59.92 Hz",
-        "actions": ["UP", "DOWN", "LEFT", "RIGHT", "1", "2"],
+        "actions": ["RIGHT", "LEFT", "UP", "DOWN", "A", "B", "START"],
     },
     {
         "id": "megadrive",
