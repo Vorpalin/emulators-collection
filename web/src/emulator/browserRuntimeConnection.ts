@@ -44,8 +44,7 @@ export class BrowserRuntimeConnection {
     this.options = options;
     this.request = options.request ?? apiRequest;
     this.createSocket =
-      options.webSocketFactory ??
-      ((url, protocols) => new WebSocket(url, protocols));
+      options.webSocketFactory ?? ((url, protocols) => new WebSocket(url, protocols));
     this.origin = options.origin ?? window.location.origin;
   }
 
@@ -216,7 +215,8 @@ export class BrowserRuntimeConnection {
         typeof lease.lease_id !== 'string' ||
         !Number.isFinite(Date.parse(lease.expires_at)) ||
         Date.parse(lease.expires_at) <= Date.now()
-      ) throw new Error('PortalByte sent an invalid or expired control lease.');
+      )
+        throw new Error('PortalByte sent an invalid or expired control lease.');
       this.lease = lease;
       return;
     }

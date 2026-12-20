@@ -109,10 +109,10 @@ test('creates an authenticated browser runtime socket and announces readiness', 
   const socket = FakeWebSocket.instances[0];
   assert.ok(socket);
   assert.equal(socket.url, 'wss://portalbyte.example/api/emulator/sessions/session-1/runtime');
-  assert.deepEqual(
-    socket.protocols,
-    ['portalbyte.runtime.v1', `portalbyte.ticket.${'a'.repeat(64)}`],
-  );
+  assert.deepEqual(socket.protocols, [
+    'portalbyte.runtime.v1',
+    `portalbyte.ticket.${'a'.repeat(64)}`,
+  ]);
 
   socket.open();
   await connecting;
