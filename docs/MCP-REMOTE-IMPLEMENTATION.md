@@ -33,8 +33,9 @@ Fetch API does not expose the connected peer, and the TCP socket API does not pr
 way to pin an IP while independently setting the TLS verification hostname.
 
 For immediate Claude and ChatGPT compatibility, the authorization server enables RFC 7591 DCR as
-a fallback. Open registration is rate-limited, requires PKCE, and gives new clients identity and
-systems-read scopes by default; session-read and session-control are additional opt-in scopes.
+a fallback. Open registration is rate-limited and requires PKCE. New clients are permitted to request
+identity and systems-read scopes; session-read and session-control are also permitted but should
+only be requested when the corresponding tools are needed. User consent remains mandatory.
 Every authorization still requires the user's consent. Do not advertise CIMD support until a
 Workers-safe metadata transport is implemented and tested.
 
