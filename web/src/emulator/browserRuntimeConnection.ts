@@ -65,10 +65,16 @@ export class BrowserRuntimeConnection {
 
     const socketUrl = new URL(created.runtime_websocket_path, this.origin);
     socketUrl.protocol = socketUrl.protocol === 'https:' ? 'wss:' : 'ws:';
-    const socket = this.createSocket(socketUrl.toString(), [
-      'portalbyte.runtime.v1',
-      `portalbyte.ticket.${created.runtime_ticket}`,
-    ]);
+    let socket: WebSocket;
+    try {
+      socket = this.createSocket(socketUrl.toString(), [
+        'portalbyte.runtime.v1',
+        `portalbyte.ticket.${created.runtime_ticket}`,
+      ]);
+    } catch (error) {
+      await this.close();
+      throw error;
+    }
     this.socket = socket;
     socket.binaryType = 'arraybuffer';
 
