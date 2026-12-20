@@ -149,6 +149,16 @@ if [[ -t 0 && -t 1 ]]; then
   TTY_FLAGS=(-it)
 fi
 
+# In dev mode Vite runs inside the container, so "localhost" there is not the host. Point the
+# /api proxy at the Worker running on the host (`npm run dev:docker` in cloud/).
+DEV_FLAGS=()
+if [[ "$MODE" == "dev" ]]; then
+  DEV_FLAGS=(
+    --add-host=host.docker.internal:host-gateway
+    -e "VITE_DEV_API_ORIGIN=${VITE_DEV_API_ORIGIN:-http://host.docker.internal:8787}"
+  )
+fi
+
 if ((OPEN_BROWSER)); then
   wait_then_open &
   OPENER_PID=$!
@@ -157,5 +167,6 @@ fi
 log "Running on ${URL} (Ctrl+C to stop, the container is removed afterwards)"
 docker run --rm ${TTY_FLAGS[@]+"${TTY_FLAGS[@]}"} \
   --name "$CONTAINER_NAME" \
+  ${DEV_FLAGS[@]+"${DEV_FLAGS[@]}"} \
   -p "${PORT}:${CONTAINER_PORT}" \
   "$IMAGE"
