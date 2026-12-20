@@ -219,6 +219,38 @@ export function createEmulatorRoutes(authFactory: AuthFactory = createAuth) {
     return context.json({ lease });
   });
 
+  routes.put("/sessions/:sessionId/control-lease", async (context) => {
+    const sessionId = context.req.param("sessionId");
+    if (!isUuid(sessionId)) return context.json({ error: "Session not found" }, 404);
+    let body: unknown;
+    try {
+      body = await context.req.json();
+    } catch {
+      return context.json({ error: "Invalid JSON body" }, 400);
+    }
+    if (
+      typeof body !== "object" ||
+      body === null ||
+      Array.isArray(body) ||
+      Object.keys(body).length !== 2 ||
+      !("controller_id" in body) ||
+      !("lease_id" in body) ||
+      typeof body.controller_id !== "string" ||
+      !/^[a-zA-Z0-9._:-]{1,128}$/.test(body.controller_id) ||
+      typeof body.lease_id !== "string" ||
+      !isUuid(body.lease_id)
+    ) return context.json({ error: "Invalid lease identity" }, 400);
+
+    const stub = context.env.EMULATOR_SESSIONS.getByName(sessionId);
+    const lease = await stub.renewAgentLease(
+      context.get("userId"),
+      body.controller_id,
+      body.lease_id,
+    );
+    if (!lease) return context.json({ error: "Lease is not active or no longer owned" }, 409);
+    return context.json({ lease });
+  });
+
   routes.delete("/sessions/:sessionId/control-lease", async (context) => {
     const sessionId = context.req.param("sessionId");
     if (!isUuid(sessionId)) return context.json({ error: "Session not found" }, 404);
