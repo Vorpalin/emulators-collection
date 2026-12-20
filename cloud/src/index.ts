@@ -51,3 +51,5 @@ export function createApp(authFactory: AuthFactory = createAuth) {
 
 const app = createApp();
 export default app;
+
+export { EmulatorSessionCoordinator } from "./emulator-session";
