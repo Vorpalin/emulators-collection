@@ -73,7 +73,7 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     ticketExpiresAt: number,
   ): Promise<boolean> {
     const session = await this.getSession();
-    if (!session || session.owner_id !== ownerId || session.expires_at <= Date.now()) return false;
+    if (!session || session.owner_id !== ownerId || session.expires_at <= Date.now() || session.runtime_connected) return false;
     if (session.status === "stopped" || session.status === "expired" || session.status === "failed") return false;
 
     session.runtime_ticket_hash = ticketHash;
@@ -143,6 +143,9 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     ) {
       return new Response("Runtime ticket expired", { status: 401 });
     }
+    if (session.runtime_connected || this.ctx.getWebSockets("runtime").length > 0) {
+      return new Response("A browser runtime is already connected", { status: 409 });
+    }
 
     const suppliedHash = await this.hashTicket(ticket);
     if (!this.constantTimeEqual(suppliedHash, session.runtime_ticket_hash)) {
@@ -156,14 +159,6 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
     session.runtime_connected = true;
     session.updated_at = new Date().toISOString();
     await this.ctx.storage.put(SESSION_KEY, session);
-
-    for (const socket of this.ctx.getWebSockets("runtime")) {
-      try {
-        socket.close(4001, "Runtime connection replaced");
-      } catch {
-        // Ignore sockets that closed concurrently.
-      }
-    }
 
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
@@ -210,9 +205,15 @@ export class EmulatorSessionCoordinator extends DurableObject<Env> {
       envelope.protocol_version !== "1.0" ||
       envelope.message_type !== "event" ||
       envelope.session_id !== attachment.session_id ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(envelope.event_id ?? "") ||
+      !Number.isFinite(Date.parse(envelope.occurred_at ?? "")) ||
       !Number.isSafeInteger(envelope.sequence) ||
       !envelope.event ||
-      !["runtime.ready", "session.status", "runtime.error", "session.closed"].includes(envelope.event.kind ?? "")
+      !["runtime.ready", "session.status", "runtime.error", "session.closed"].includes(envelope.event.kind ?? "") ||
+      (envelope.event.kind === "runtime.ready" && envelope.event.runtime !== "browser") ||
+      (envelope.event.kind === "session.status" && !["created", "waiting_for_runtime", "ready", "running", "paused", "stopping", "stopped", "failed", "expired"].includes(envelope.event.status ?? "")) ||
+      (envelope.event.kind === "runtime.error" && (typeof envelope.event.code !== "string" || typeof envelope.event.message !== "string" || typeof envelope.event.retryable !== "boolean")) ||
+      (envelope.event.kind === "session.closed" && typeof envelope.event.reason !== "string")
     ) {
       socket.close(1008, "Invalid runtime event");
       return;
