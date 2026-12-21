@@ -381,7 +381,7 @@ export default function ControlsPage() {
                 className="ec-card flex items-center justify-between gap-3 rounded-xl p-3"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-slate-400">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg controls-action-icon">
                     <Keyboard className="h-4 w-4" />
                   </div>
                   <span className="controls-action-label truncate text-sm font-medium">
