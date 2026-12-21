@@ -2,25 +2,17 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
+import { CATALOG } from "./catalog";
 import type { Env } from "./env";
 import { createAuth } from "./auth";
 
-const SYSTEMS = [
-  { id: "chip8", name: "CHIP-8", description: "CHIP-8 virtual machine with a 16-key hexadecimal keypad and a 64x32 monochrome display.", frame_rate_hz: 60, extensions: [".ch8"], actions: [..."0123456789ABCDEF"] },
-  { id: "atari2600", name: "Atari 2600", description: "Atari 2600 console with a single-button joystick and console switches.", frame_rate_hz: 59.92, extensions: [".a26", ".bin"], actions: ["RIGHT", "LEFT", "DOWN", "UP", "FIRE", "RESET", "SELECT"] },
-  { id: "gameboy", name: "Game Boy", description: "Nintendo Game Boy (Game Boy Color ROMs included) with a 160x144 screen.", frame_rate_hz: 59.7275, extensions: [".gb", ".gbc"], actions: ["RIGHT", "LEFT", "UP", "DOWN", "A", "B", "SELECT", "START"] },
-  { id: "nes", name: "NES", description: "Nintendo Entertainment System with a 256x240 picture and 8:7 pixels.", frame_rate_hz: 60.0988, extensions: [".nes"], actions: ["RIGHT", "LEFT", "UP", "DOWN", "A", "B", "SELECT", "START"] },
-  { id: "mastersystem", name: "Master System", description: "Sega Master System with two action buttons. START is the console's Pause button.", frame_rate_hz: 59.92, extensions: [".sms"], actions: ["RIGHT", "LEFT", "UP", "DOWN", "A", "B", "START"] },
-  { id: "megadrive", name: "Sega Mega Drive", description: "Sega Mega Drive / Genesis with a six-button pad.", frame_rate_hz: 59.92, extensions: [".md", ".gen", ".bin", ".smd"], actions: ["RIGHT", "LEFT", "UP", "DOWN", "A", "B", "C", "START", "X", "Y", "Z", "MODE"] },
-  { id: "gamegear", name: "Game Gear", description: "Sega Game Gear handheld with a 160x144 visible screen.", frame_rate_hz: 59.92, extensions: [".gg"], actions: ["RIGHT", "LEFT", "UP", "DOWN", "A", "B", "START"] },
-] as const;
 
 const SYSTEMS_SCOPE = "portalbyte:systems:read";
 const SESSIONS_READ_SCOPE = "portalbyte:sessions:read";
 const SESSIONS_CONTROL_SCOPE = "portalbyte:sessions:control";
 const SESSION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const TOOL_SCOPES: Record<string, string> = {
+export const TOOL_SCOPES: Record<string, string> = {
   list_systems: SYSTEMS_SCOPE,
   get_system_info: SYSTEMS_SCOPE,
   get_session_status: SESSIONS_READ_SCOPE,
@@ -48,7 +40,7 @@ type Principal = {
   scopes: Set<string>;
 };
 
-function principalFromClaims(claims: AccessClaims): Principal {
+export function principalFromClaims(claims: AccessClaims): Principal {
   if (typeof claims.sub !== "string" || !claims.sub) {
     throw new Error("The access token has no subject.");
   }
@@ -109,7 +101,7 @@ function encodeBase64(bytes: ArrayBuffer): string {
   return btoa(binary);
 }
 
-function createServer(env: Env, principal: Principal): McpServer {
+export function createServer(env: Env, principal: Principal): McpServer {
   const server = new McpServer({
     name: "PortalByte",
     version: "1.0.0",
@@ -167,7 +159,7 @@ function createServer(env: Env, principal: Principal): McpServer {
     },
     async () => {
       requireScope(principal, SYSTEMS_SCOPE);
-      return jsonResult(SYSTEMS);
+      return jsonResult(CATALOG);
     },
   );
 
@@ -179,7 +171,7 @@ function createServer(env: Env, principal: Principal): McpServer {
     },
     async ({ system_id }) => {
       requireScope(principal, SYSTEMS_SCOPE);
-      const system = SYSTEMS.find((item) => item.id === system_id);
+      const system = CATALOG.find((item) => item.id === system_id);
       if (!system) throw new Error(`Unsupported emulator system: ${system_id}.`);
       return jsonResult(system);
     },
@@ -282,8 +274,8 @@ function createServer(env: Env, principal: Principal): McpServer {
     async ({ session_id, action_id, pressed, lease_id }) => {
       requireScope(principal, SESSIONS_CONTROL_SCOPE);
       const snapshot = await ownedSnapshot(env, principal, session_id);
-      const system = SYSTEMS.find((item) => item.id === snapshot.session.system_id);
-      if (!system || !(system.actions as readonly string[]).includes(action_id)) {
+      const system = CATALOG.find((item) => item.id === snapshot.session.system_id);
+      if (!system || !system.actions.includes(action_id)) {
         throw new Error(`Action ${action_id} is not available for ${snapshot.session.system_id}.`);
       }
       const result = await sessionStub(env, session_id).sendMcpCommand(
@@ -442,10 +434,15 @@ export function createMcpRoute(authFactory: typeof createAuth = createAuth) {
         const parsedBody = await authenticatedRequest.clone().json().catch(() => undefined);
         const handler = createMcpHandler(
           () => createServer(env, principal),
-          { route: "/mcp", legacy: "reject" },
+          {
+            route: "/mcp",
+            // Serve 2025-era clients (still the majority of hosted MCP clients) statelessly
+            // next to the 2026-07-28 revision. Our tools carry all state in their arguments.
+            legacy: "stateless",
+          },
         );
         const authorization = authenticatedRequest.headers.get("Authorization") ?? "";
-        const token = authorization.replace(/^(?:Bearer|DPoP)\\s+/i, "");
+        const token = authorization.replace(/^(?:Bearer|DPoP)\s+/i, "");
         return handler.fetch(authenticatedRequest, {
           authInfo: {
             token,
