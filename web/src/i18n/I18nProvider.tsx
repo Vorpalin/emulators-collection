@@ -14,7 +14,8 @@ const messages: Record<Language, Record<string, string>> = {
     oauthScopeSessionsRead: 'Read the status and runtime events of sessions you own',
     oauthScopeSessionsControl: 'Control an emulator session you explicitly exposed to MCP',
     oauthScopeOther: 'Additional OAuth permission',
-    oauthMissingContinuation: 'The authorization request is missing its signed continuation data. Restart the connection from your MCP client.',
+    oauthMissingContinuation:
+      'The authorization request is missing its signed continuation data. Restart the connection from your MCP client.',
     oauthMissingRedirect: 'The authorization server did not return a continuation URL.',
     oauthSubmitFailed: 'Could not submit your consent.',
     oauthLoading: 'Loading…',
@@ -24,10 +25,12 @@ const messages: Record<Language, Record<string, string>> = {
     oauthCallingItself: 'An application calling itself',
     oauthTheClient: 'The client',
     oauthReturnTo: 'After you decide, you will be sent back to',
-    oauthUnverifiedWarning: 'PortalByte has not verified this application. The name above is chosen by the application itself. Only continue if you just started this connection from that application.',
+    oauthUnverifiedWarning:
+      'PortalByte has not verified this application. The name above is chosen by the application itself. Only continue if you just started this connection from that application.',
     oauthPermissions: 'Requested permissions',
     oauthNoScopes: 'No scopes were included in the displayed request.',
-    oauthControlNotice: 'Emulator control is available only for sessions you explicitly expose to MCP. While an agent is in control, the player shows a banner with a button to revoke it immediately.',
+    oauthControlNotice:
+      'Emulator control is available only for sessions you explicitly expose to MCP. While an agent is in control, the player shows a banner with a button to revoke it immediately.',
     oauthDeny: 'Deny',
     oauthContinuing: 'Continuing…',
     oauthAllowAccess: 'Allow access',
@@ -279,7 +282,8 @@ const messages: Record<Language, Record<string, string>> = {
     oauthScopeSessionsRead: 'Lire l’état et les événements des sessions qui vous appartiennent',
     oauthScopeSessionsControl: 'Contrôler une session que vous avez explicitement exposée à MCP',
     oauthScopeOther: 'Autorisation OAuth supplémentaire',
-    oauthMissingContinuation: 'La demande d’autorisation ne contient pas les données signées nécessaires pour continuer. Relancez la connexion depuis votre client MCP.',
+    oauthMissingContinuation:
+      'La demande d’autorisation ne contient pas les données signées nécessaires pour continuer. Relancez la connexion depuis votre client MCP.',
     oauthMissingRedirect: 'Le serveur d’autorisation n’a pas fourni d’URL de redirection.',
     oauthSubmitFailed: 'Impossible d’envoyer votre décision.',
     oauthLoading: 'Chargement…',
@@ -289,10 +293,12 @@ const messages: Record<Language, Record<string, string>> = {
     oauthCallingItself: 'Une application se présentant sous le nom',
     oauthTheClient: 'Le client',
     oauthReturnTo: 'Après votre décision, vous serez redirigé vers',
-    oauthUnverifiedWarning: 'PortalByte n’a pas vérifié cette application. Le nom affiché est choisi par l’application elle-même. Continuez uniquement si vous venez de démarrer cette connexion depuis cette application.',
+    oauthUnverifiedWarning:
+      'PortalByte n’a pas vérifié cette application. Le nom affiché est choisi par l’application elle-même. Continuez uniquement si vous venez de démarrer cette connexion depuis cette application.',
     oauthPermissions: 'Autorisations demandées',
     oauthNoScopes: 'Aucune autorisation n’est incluse dans la demande affichée.',
-    oauthControlNotice: 'Le contrôle d’un émulateur est limité aux sessions que vous exposez explicitement à MCP. Lorsqu’un agent prend le contrôle, le lecteur affiche une bannière avec un bouton permettant de le révoquer immédiatement.',
+    oauthControlNotice:
+      'Le contrôle d’un émulateur est limité aux sessions que vous exposez explicitement à MCP. Lorsqu’un agent prend le contrôle, le lecteur affiche une bannière avec un bouton permettant de le révoquer immédiatement.',
     oauthDeny: 'Refuser',
     oauthContinuing: 'Redirection…',
     oauthAllowAccess: 'Autoriser l’accès',

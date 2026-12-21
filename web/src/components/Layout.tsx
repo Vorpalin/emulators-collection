@@ -214,19 +214,19 @@ export default function Layout() {
             </nav>
             <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-800 pt-3">
               <button
-              id="mobile-theme-toggle"
-              type="button"
-              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-              aria-label={resolvedTheme === 'dark' ? t('lightTheme') : t('darkTheme')}
-              title={resolvedTheme === 'dark' ? t('lightTheme') : t('darkTheme')}
-              className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-            >
-              {resolvedTheme === 'dark' ? (
-                <Moon className="h-[22px] w-[22px]" aria-hidden="true" />
-              ) : (
-                <Sun className="h-[22px] w-[22px]" aria-hidden="true" />
-              )}
-            </button>
+                id="mobile-theme-toggle"
+                type="button"
+                onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                aria-label={resolvedTheme === 'dark' ? t('lightTheme') : t('darkTheme')}
+                title={resolvedTheme === 'dark' ? t('lightTheme') : t('darkTheme')}
+                className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+              >
+                {resolvedTheme === 'dark' ? (
+                  <Moon className="h-[22px] w-[22px]" aria-hidden="true" />
+                ) : (
+                  <Sun className="h-[22px] w-[22px]" aria-hidden="true" />
+                )}
+              </button>
               <label className="sr-only" htmlFor="mobile-language-preference">
                 {t('language')}
               </label>

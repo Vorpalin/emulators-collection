@@ -24,7 +24,7 @@ test('controls page uses shared brand surfaces and accessible active key states'
   assert.ok(page.includes('aria-pressed={active}'));
   assert.ok(css.includes('.controls-page-heading'));
   assert.ok(css.includes('.controls-system-button.is-active'));
-  assert.ok(css.includes('.controller-control[aria-pressed=\'true\']'));
+  assert.ok(css.includes(".controller-control[aria-pressed='true']"));
   assert.ok(css.includes("html[data-theme='light'] .controls-page .controller-control"));
   assert.ok(css.includes('.controls-page button.controls-system-button[aria-pressed='));
   assert.ok(controller.includes('controller-keycap-active'));

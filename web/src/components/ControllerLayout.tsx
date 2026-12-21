@@ -38,7 +38,6 @@ function Control({
   const keys = bindings[id] ?? [];
   const isDirectional = ['UP', 'DOWN', 'LEFT', 'RIGHT'].includes(id);
 
-
   return (
     <button
       type="button"
@@ -83,9 +82,7 @@ function Control({
               key={code}
               className={
                 'controller-keycap rounded-md border px-1 py-0.5 text-[10px] leading-4 font-mono font-bold whitespace-nowrap transition-all duration-100 ' +
-                (active
-                  ? 'controller-keycap-active scale-105'
-                  : 'controller-keycap-idle')
+                (active ? 'controller-keycap-active scale-105' : 'controller-keycap-idle')
               }
             >
               {keyLabel(code)}

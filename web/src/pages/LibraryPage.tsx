@@ -286,9 +286,7 @@ export default function LibraryPage() {
           aria-label={t('filterBySystem')}
         >
           <div className="mb-3 flex items-center justify-between gap-3">
-            <span className="text-sm font-semibold text-slate-200">
-              {t('filterBySystem')}
-            </span>
+            <span className="text-sm font-semibold text-slate-200">{t('filterBySystem')}</span>
             <span className="text-xs font-medium text-slate-400">
               {filter === 'all'
                 ? t('allSystems')

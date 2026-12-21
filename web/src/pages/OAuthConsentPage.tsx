@@ -60,9 +60,7 @@ export default function OAuthConsentPage() {
 
   const submit = async (accept: boolean) => {
     if (!oauthQuery) {
-      setError(
-        t('oauthMissingContinuation'),
-      );
+      setError(t('oauthMissingContinuation'));
       return;
     }
     setBusy(true);
@@ -72,8 +70,7 @@ export default function OAuthConsentPage() {
         method: 'POST',
         body: JSON.stringify({ accept, oauth_query: oauthQuery }),
       });
-      if (!result.url)
-        throw new Error(t('oauthMissingRedirect'));
+      if (!result.url) throw new Error(t('oauthMissingRedirect'));
       window.location.assign(result.url);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t('oauthSubmitFailed'));
@@ -141,15 +138,11 @@ export default function OAuthConsentPage() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-slate-400">
-              {t('oauthNoScopes')}
-            </p>
+            <p className="text-sm text-slate-400">{t('oauthNoScopes')}</p>
           )}
         </div>
 
-        <p className="text-xs text-slate-400">
-          {t('oauthControlNotice')}
-        </p>
+        <p className="text-xs text-slate-400">{t('oauthControlNotice')}</p>
 
         {error && (
           <p role="alert" className="ec-notice ec-notice--error px-3 py-2 text-sm">

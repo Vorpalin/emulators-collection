@@ -1056,7 +1056,6 @@ html[data-theme='light'] .ec-library-skeleton {
   display: none;
 }
 
-
 /* Controls settings — PortalByte semantic surfaces and Arcade Amber interactions. */
 .controls-page {
   color: var(--ec-copy);
@@ -1168,7 +1167,6 @@ html[data-theme='light'] .ec-library-skeleton {
     transition: none;
   }
 }
-
 
 /* Keep the Controls page insulated from the older system-accent overrides. */
 .controls-page button.controls-system-button[aria-pressed='true'] {

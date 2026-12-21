@@ -71,9 +71,7 @@ export default function GameCard({
       data-arcade-system={game.system}
       className={`ec-card group flex min-w-0 flex-col transition duration-300 motion-safe:hover:-translate-y-1 hover:shadow-xl hover:shadow-black/20 ${accent.glow}`}
     >
-      <div
-        className="relative flex h-40 items-center justify-center overflow-hidden bg-surface"
-      >
+      <div className="relative flex h-40 items-center justify-center overflow-hidden bg-surface">
         <Link
           to={`/play/${game.id}`}
           aria-label={`${t('playGame')} ${game.title}`}
