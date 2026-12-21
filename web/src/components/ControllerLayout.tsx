@@ -37,9 +37,7 @@ function Control({
 }: ControlProps) {
   const keys = bindings[id] ?? [];
   const isDirectional = ['UP', 'DOWN', 'LEFT', 'RIGHT'].includes(id);
-  const stateClass = active
-    ? 'border-emerald-400 bg-emerald-400/20 text-emerald-200 shadow-lg shadow-emerald-500/10'
-    : 'border-slate-700 bg-slate-800 text-slate-200';
+
 
   return (
     <button
@@ -70,8 +68,7 @@ function Control({
           ? 'h-16 w-full min-w-0 px-1 py-1 '
           : compact
             ? 'h-16 w-full min-w-0 px-1 py-2 '
-            : 'min-w-12 px-2 py-2 ') +
-        stateClass
+            : 'min-w-12 px-2 py-2 ')
       }
       title={id + ': ' + (keys.map(keyLabel).join(' / ') || '—')}
       aria-label={(label ?? id) + ': ' + (keys.map(keyLabel).join(', ') || 'unassigned')}
@@ -87,15 +84,15 @@ function Control({
               className={
                 'controller-keycap rounded-md border px-1 py-0.5 text-[10px] leading-4 font-mono font-bold whitespace-nowrap transition-all duration-100 ' +
                 (active
-                  ? 'scale-105 border-emerald-200 bg-emerald-400 text-slate-950 shadow-[0_0_12px_rgba(52,211,153,0.85)] ring-2 ring-emerald-300/60'
-                  : 'border-slate-600 bg-slate-950 text-amber-300')
+                  ? 'controller-keycap-active scale-105'
+                  : 'controller-keycap-idle')
               }
             >
               {keyLabel(code)}
             </span>
           ))
         ) : (
-          <span className="text-[10px] font-mono text-slate-500">—</span>
+          <span className="controller-keycap-empty text-[10px] font-mono">—</span>
         )}
       </span>
     </button>
@@ -135,7 +132,7 @@ export default function ControllerLayout({
       {control('UP', '↑')}
       <span />
       {control('LEFT', '←')}
-      <div className="controller-dpad-center rounded-lg bg-slate-800/80" />
+      <div className="controller-dpad-center rounded-lg" />
       {control('RIGHT', '→')}
       <span />
       {control('DOWN', '↓')}
@@ -215,10 +212,10 @@ export default function ControllerLayout({
   return (
     <section className="ec-player-panel controller-side-panel space-y-3 rounded-2xl p-5">
       <div>
-        <h2 className="font-semibold text-white">
+        <h2 className="controls-panel-title font-semibold">
           {system.label} · {title}
         </h2>
-        <p className="mt-1 text-xs text-slate-400">{hint}</p>
+        <p className="controls-panel-description mt-1 text-xs">{hint}</p>
       </div>
 
       <div className="ec-player-well controller-well mx-auto flex min-h-40 max-w-xl items-center justify-between gap-5 rounded-[2rem] px-5 py-6 shadow-inner sm:px-10">
@@ -239,9 +236,9 @@ export default function ControllerLayout({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2 text-[11px] text-slate-400">
-        <span className="rounded-md border border-slate-700 px-2 py-1">{pressedLabel}</span>
-        <span className="rounded-md border border-slate-700 px-2 py-1">{layoutLabel}</span>
+      <div className="controller-legend flex flex-wrap gap-2 text-[11px]">
+        <span className="rounded-md border px-2 py-1">{pressedLabel}</span>
+        <span className="rounded-md border px-2 py-1">{layoutLabel}</span>
       </div>
     </section>
   );
