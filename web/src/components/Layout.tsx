@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, Link } from 'react-router-dom';
-import { FolderOpen, Gamepad2, LogOut, Menu, X, ChevronRight } from 'lucide-react';
+import { FolderOpen, Gamepad2, LogIn, LogOut, Menu, X, ChevronRight } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
+import { ACCOUNTS_ENABLED } from '../lib/config';
 import { useProfile } from '../hooks/useProfile';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nProvider';
@@ -129,6 +130,14 @@ export default function Layout() {
             >
               <GithubMark className="h-4 w-4" />
             </a>
+            {guest && ACCOUNTS_ENABLED && (
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-400/20"
+              >
+                <LogIn className="h-3.5 w-3.5" /> {t('signIn')}
+              </Link>
+            )}
             {!guest && (
               <>
                 <div className="h-6 w-px bg-slate-800" />
@@ -166,6 +175,15 @@ export default function Layout() {
           <div id="mobile-navigation" className="border-t border-slate-800 py-3 md:hidden">
             <nav className="flex flex-col gap-1" aria-label={t('mobileNavigation')}>
               {navigation}
+              {guest && ACCOUNTS_ENABLED && (
+                <Link
+                  to="/login"
+                  className={tabClass({ isActive: false })}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <LogIn className="h-4 w-4" /> {t('signIn')}
+                </Link>
+              )}
               <a
                 href="https://github.com/Vorpalin/emulators-collection"
                 target="_blank"
@@ -232,6 +250,7 @@ export default function Layout() {
       <footer className="border-t border-slate-800/70 bg-slate-950 px-4 py-5 sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 text-xs text-slate-400 sm:flex-row">
           <span>© {new Date().getFullYear()} PortalByte</span>
+          <span className="text-center text-[11px] text-slate-500">{t('localStorageNotice')}</span>
           <span className="flex items-center gap-1.5">
             {t('builtForRetro')} <ChevronRight className="h-3 w-3 text-teal-400" /> React ·
             WebAssembly

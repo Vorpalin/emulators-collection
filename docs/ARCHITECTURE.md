@@ -94,7 +94,7 @@ The browser database is defined in `web/src/lib/emulatorDatabase.ts` (currently 
 
 The storage adapters in `web/src/lib/` own validation and IndexedDB transactions. UI components should use these adapters rather than opening IndexedDB directly.
 
-ROM binaries, game metadata, battery RAM and save-state payloads are local to the browser. Cloudflare is used for account authentication and account-backed settings; in guest mode settings are stored in localStorage. Display preferences are also stored in localStorage per system.
+ROM binaries, game metadata, battery RAM and save-state payloads are local to the browser and remain there before and after sign-in. Visitors start as guests; Google authentication is optional and Cloudflare provides account sessions and account-backed settings. Guest settings are stored in localStorage and are migrated to the account on first sign-in only when no server settings row exists. Display preferences are also stored in localStorage per system.
 
 **Battery saves and save states are different data.** Battery RAM is produced by a cartridge while playing and is restored when the game starts. A save state is an explicit snapshot of the entire emulated machine and can be created/restored from the player UI. Deleting a game removes its local ROM and metadata and attempts to remove its battery save; save-state slots are managed separately.
 

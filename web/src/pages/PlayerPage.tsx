@@ -28,6 +28,7 @@ import { loadLocalGame, loadRom } from '../hooks/useGames';
 import { loadBattery, saveBattery } from '../lib/batteryStore';
 import { restoreSaveState } from '../lib/restoreSaveState';
 import { useSettings } from '../hooks/useSettings';
+import { useAuth } from '../auth/AuthProvider';
 import { useWakeLock } from '../hooks/useWakeLock';
 import ControllerLayout from '../components/ControllerLayout';
 import DisplayPanel from '../components/DisplayPanel';
@@ -54,6 +55,7 @@ type Status = 'loading' | 'ready' | 'playing' | 'error';
 export default function PlayerPage() {
   const { gameId } = useParams();
   const { settings, loading: settingsLoading, update, bindingsFor } = useSettings();
+  const { guest } = useAuth();
   const isTouch = useIsTouchDevice();
   const isLandscape = useMediaQuery('(orientation: landscape)');
   const compactLandscape = useMediaQuery(COMPACT_LANDSCAPE_QUERY);
@@ -686,7 +688,7 @@ export default function PlayerPage() {
               </span>
             )}
           </div>
-          {playing && (
+          {playing && !guest && (
             <button
               type="button"
               onClick={() => void toggleRuntimeAccess()}

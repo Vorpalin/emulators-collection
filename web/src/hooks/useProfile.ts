@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { apiRequest } from '../lib/api';
-import { GUEST_MODE } from '../lib/config';
 
 type ProfileResponse = { profile: { username: string } | null };
 
 /** Loads the authenticated user's profile from the Cloudflare account API. */
 export function useProfile() {
-  const { user } = useAuth();
+  const { user, guest } = useAuth();
   const [username, setUsername] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user || GUEST_MODE) {
+    if (!user || guest) {
       setUsername(null);
       return;
     }
@@ -30,7 +29,7 @@ export function useProfile() {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, guest]);
 
   return { username };
 }

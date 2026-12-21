@@ -1,4 +1,5 @@
 import { VitePWA } from 'vite-plugin-pwa';
+import { NAVIGATE_FALLBACK_DENYLIST } from './src/lib/pwaRoutes';
 
 /**
  * Configure the Vite PWA plugin for the PortalByte web application. This function sets up the PWA manifest, including app name, description, theme colors, icons, and workbox settings for caching assets.
@@ -42,6 +43,8 @@ export function pwaPlugin() {
       maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       cleanupOutdatedCaches: true,
       navigateFallback: 'index.html',
+      // Keep API, MCP and OAuth metadata requests out of the SPA fallback.
+      navigateFallbackDenylist: NAVIGATE_FALLBACK_DENYLIST,
     },
   });
 }

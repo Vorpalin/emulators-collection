@@ -186,6 +186,8 @@ const messages: Record<Language, Record<string, string>> = {
     googleSignIn: 'Continue with Google',
     googleSignInDescription:
       'Sign in securely with your Google account to access your profile and settings.',
+    continueWithoutAccount: 'Continue without an account',
+    localStorageNotice: 'Games and saves stay in this browser, whether you are signed in or not.',
     signUp: 'Sign up',
     createAccount: 'Create an account',
     resetPassword: 'Reset your password',
@@ -424,6 +426,8 @@ const messages: Record<Language, Record<string, string>> = {
     googleSignIn: 'Continuer avec Google',
     googleSignInDescription:
       'Connectez-vous avec votre compte Google pour accéder à votre profil et à vos paramètres.',
+    continueWithoutAccount: 'Continuer sans compte',
+    localStorageNotice: 'Les jeux et sauvegardes restent dans ce navigateur, connecté ou non.',
     signUp: 'Créer un compte',
     createAccount: 'Créer un compte',
     resetPassword: 'Réinitialiser le mot de passe',

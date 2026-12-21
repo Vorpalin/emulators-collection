@@ -45,7 +45,7 @@ ROM files and library metadata are stored in the browser's **IndexedDB** on the 
 - Browser storage is quota-limited. If an import fails because storage is full, remove unused games or free browser storage, then import again.
 - Keep the original ROM files somewhere safe. The library is not a backup service.
 
-The account service is used for authentication and account-backed settings. In guest mode, settings are stored locally instead.
+You can use PortalByte immediately as a guest; signing in with Google is optional. Game ROMs, metadata, battery saves and save states stay in this browser before and after sign-in. Settings are stored locally for guests and are migrated to your account on the first sign-in when no account settings exist.
 
 ## Play a game
 
