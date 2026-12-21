@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { AlertCircle, Plus, Search, Sparkles, X, SlidersHorizontal } from 'lucide-react';
+import { AlertCircle, Plus, Search, X, SlidersHorizontal } from 'lucide-react';
 import AddGameForm from '../components/AddGameForm';
 import GameCard from '../components/GameCard';
 import { useGames } from '../hooks/useGames';
@@ -96,13 +96,8 @@ export default function LibraryPage() {
   return (
     <div className="space-y-8">
       <section className="arcade-hero relative isolate overflow-hidden rounded-3xl border border-amber-400/15 bg-[var(--brand-midnight)] p-6 shadow-2xl shadow-black/10 sm:p-8 lg:p-10">
-        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-amber-500/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-1/4 h-56 w-56 rounded-full bg-teal-500/15 blur-3xl" />
         <div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div className="max-w-2xl">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-amber-300">
-              <Sparkles className="h-3.5 w-3.5" /> {t('Collection')}
-            </div>
             <h1 className="text-3xl font-bold tracking-tight text-[#E9E0CC] sm:text-4xl lg:text-5xl">
               {t('gameLibrary')}
             </h1>
@@ -291,7 +286,7 @@ export default function LibraryPage() {
           aria-label={t('filterBySystem')}
         >
           <div className="mb-3 flex items-center justify-between gap-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+            <span className="text-sm font-semibold text-slate-200">
               {t('filterBySystem')}
             </span>
             <span className="text-xs font-medium text-slate-400">
