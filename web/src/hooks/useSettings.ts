@@ -66,7 +66,7 @@ export function useSettings() {
     return () => {
       active = false;
     };
-  }, [authLoading, guest, user?.id]);
+  }, [authLoading, guest, user]);
 
   useEffect(() => {
     if (!guest) return;
