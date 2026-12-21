@@ -25,6 +25,37 @@ const GithubMark = ({ className }: { className?: string }) => (
 );
 
 
+function FlagIcon({
+  country,
+  className,
+}: {
+  country: 'en' | 'fr';
+  className?: string;
+}) {
+  if (country === 'fr') {
+    return (
+      <svg viewBox="0 0 24 18" className={className} aria-hidden="true" focusable="false">
+        <rect width="8" height="18" fill="#1B3F8B" />
+        <rect x="8" width="8" height="18" fill="#FFFFFF" />
+        <rect x="16" width="8" height="18" fill="#ED2939" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 60 30" className={className} aria-hidden="true" focusable="false">
+      <clipPath id="uk-flag-clip"><path d="M0 0h60v30H0z" /></clipPath>
+      <g clipPath="url(#uk-flag-clip)">
+        <path fill="#012169" d="M0 0h60v30H0z" />
+        <path stroke="#FFFFFF" strokeWidth="6" d="M0 0l60 30M60 0L0 30" />
+        <path stroke="#C8102E" strokeWidth="2.5" d="M0 0l60 30M60 0L0 30" />
+        <path stroke="#FFFFFF" strokeWidth="10" d="M30 0v30M0 15h60" />
+        <path stroke="#C8102E" strokeWidth="6" d="M30 0v30M0 15h60" />
+      </g>
+    </svg>
+  );
+}
+
 function LanguageSelector({
   id,
   language,
@@ -56,8 +87,8 @@ function LanguageSelector({
   }, [open]);
 
   const options = [
-    { value: 'fr' as const, label: t('french'), flag: '🇫🇷' },
-    { value: 'en' as const, label: t('english'), flag: '🇬🇧' },
+    { value: 'fr' as const, label: t('french') },
+    { value: 'en' as const, label: t('english') },
   ];
 
   return (
@@ -72,7 +103,7 @@ function LanguageSelector({
         onClick={() => setOpen((value) => !value)}
         className="flex size-10 items-center justify-center rounded-full text-[27px] leading-none transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
       >
-        <span aria-hidden="true">{language === 'fr' ? '🇫🇷' : '🇬🇧'}</span>
+        <FlagIcon country={language} className="h-[18px] w-6 rounded-[2px] shadow-sm" />
       </button>
       {open && (
         <div
@@ -100,7 +131,7 @@ function LanguageSelector({
                     : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100')
                 }
               >
-                <span className="text-2xl leading-none" aria-hidden="true">{option.flag}</span>
+                <FlagIcon country={option.value} className="h-[18px] w-6 shrink-0 rounded-[2px] shadow-sm" />
                 <span className="flex-1">{option.label}</span>
                 {selected && <Check className="h-5 w-5 shrink-0 text-slate-200" aria-hidden="true" />}
               </button>
