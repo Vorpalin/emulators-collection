@@ -52,9 +52,14 @@ try {
   assert.equal(await desktopLogo.evaluate((image) => image.naturalWidth), 1000);
   assert.equal(await compactLogo.evaluate((image) => image.naturalWidth), 64);
   await page.locator('#theme-preference-dark').click();
+  assert.equal(await page.locator('#theme-preference-dark').getAttribute('aria-pressed'), 'true');
   assert.match(await desktopLogo.getAttribute('src'), /logo-horizontal-transparent\.svg/);
   await page.locator('#theme-preference-light').click();
+  assert.equal(await page.locator('#theme-preference-light').getAttribute('aria-pressed'), 'true');
   assert.match(await desktopLogo.getAttribute('src'), /logo-horizontal-light\.svg/);
+  await page.locator('#language-preference').selectOption('fr');
+  assert.equal(await page.locator('#language-preference').inputValue(), 'fr');
+  await page.locator('#language-preference').selectOption('en');
 
   const platformImageDimensions = await page.evaluate(async () => {
     const dimensions = async (path) => {
@@ -111,6 +116,8 @@ try {
   await mobileNavigation.waitFor({ state: 'visible' });
   assert.equal(await mobileNavigation.locator('#mobile-theme-preference-dark').isVisible(), true);
   assert.equal(await mobileNavigation.locator('#mobile-language-preference').isVisible(), true);
+  await mobileNavigation.locator('#mobile-theme-preference-dark').click();
+  assert.equal(await mobileNavigation.locator('#mobile-theme-preference-dark').getAttribute('aria-pressed'), 'true');
   await mobilePage.setViewportSize({ width: 844, height: 390 });
   assert.equal(
     await mobileMenuButton.isVisible(),
