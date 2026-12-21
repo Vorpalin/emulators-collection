@@ -24,14 +24,7 @@ const GithubMark = ({ className }: { className?: string }) => (
   </svg>
 );
 
-
-function FlagIcon({
-  country,
-  className,
-}: {
-  country: 'en' | 'fr';
-  className?: string;
-}) {
+function FlagIcon({ country, className }: { country: 'en' | 'fr'; className?: string }) {
   if (country === 'fr') {
     return (
       <svg viewBox="0 0 24 18" className={className} aria-hidden="true" focusable="false">
@@ -128,9 +121,14 @@ function LanguageSelector({
                     : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100')
                 }
               >
-                <FlagIcon country={option.value} className="h-[18px] w-6 shrink-0 rounded-[2px] shadow-sm" />
+                <FlagIcon
+                  country={option.value}
+                  className="h-[18px] w-6 shrink-0 rounded-[2px] shadow-sm"
+                />
                 <span className="flex-1">{option.label}</span>
-                {selected && <Check className="h-5 w-5 shrink-0 text-slate-200" aria-hidden="true" />}
+                {selected && (
+                  <Check className="h-5 w-5 shrink-0 text-slate-200" aria-hidden="true" />
+                )}
               </button>
             );
           })}
