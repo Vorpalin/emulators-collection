@@ -90,7 +90,9 @@ export default function GameCard({
           <div className="arcade-cartridge">
             <div className="arcade-cartridge-ridge" />
             <div className="arcade-cartridge-label">
-              <span className="arcade-cartridge-index">PORTALBYTE / {game.system.toUpperCase()}</span>
+              <span className="arcade-cartridge-index">
+                PORTALBYTE / {game.system.toUpperCase()}
+              </span>
               <strong>{system?.label?.toUpperCase() ?? 'ROM'}</strong>
               <span className="arcade-cartridge-edition">GAME ARCHIVE</span>
             </div>

@@ -38,11 +38,21 @@ html[data-theme='light'] body {
 }
 
 /* Light mode adapts Tailwind's neutral utilities without overriding utility declarations. */
-html[data-theme='light'] :is(.bg-slate-950, .bg-slate-950\/50, .bg-slate-950\/60, .bg-slate-950\/70, .bg-slate-950\/85) {
+html[data-theme='light']
+  :is(.bg-slate-950, .bg-slate-950\/50, .bg-slate-950\/60, .bg-slate-950\/70, .bg-slate-950\/85) {
   background-color: #f8fafc;
 }
 
-html[data-theme='light'] :is(.bg-slate-900, .bg-slate-900\/30, .bg-slate-900\/50, .bg-slate-900\/60, .bg-slate-900\/70, .bg-slate-900\/80, .bg-slate-900\/90) {
+html[data-theme='light']
+  :is(
+    .bg-slate-900,
+    .bg-slate-900\/30,
+    .bg-slate-900\/50,
+    .bg-slate-900\/60,
+    .bg-slate-900\/70,
+    .bg-slate-900\/80,
+    .bg-slate-900\/90
+  ) {
   background-color: #ffffff;
 }
 
@@ -78,11 +88,13 @@ html[data-theme='light'] .text-violet-300 {
   color: #376f69;
 }
 
-html[data-theme='light'] :is(.border-slate-800, .border-slate-800\/70, .border-slate-800\/80, .border-slate-700) {
+html[data-theme='light']
+  :is(.border-slate-800, .border-slate-800\/70, .border-slate-800\/80, .border-slate-700) {
   border-color: #cbd5e1;
 }
 
-html[data-theme='light'] :is(.hover\:bg-slate-800:hover, .hover\:bg-slate-800\/70:hover, .hover\:bg-slate-700:hover) {
+html[data-theme='light']
+  :is(.hover\:bg-slate-800:hover, .hover\:bg-slate-800\/70:hover, .hover\:bg-slate-700:hover) {
   background-color: #e2e8f0;
 }
 
@@ -90,7 +102,8 @@ html[data-theme='light'] .hover\:text-white:hover {
   color: #0f172a;
 }
 
-html[data-theme='light'] :is(.placeholder\:text-slate-400, .placeholder\:text-slate-500)::placeholder {
+html[data-theme='light']
+  :is(.placeholder\:text-slate-400, .placeholder\:text-slate-500)::placeholder {
   color: #64748b;
 }
 
@@ -479,15 +492,11 @@ html[data-theme='light'] .arcade-player {
 
 /* Signature identity: a curated archive of real retro hardware. */
 
-
 .arcade-hero {
   isolation: isolate;
   min-height: 270px;
 }
 
-
- 0.45);
-}
 .arcade-cartridge-label {
   display: flex;
   min-height: 66px;
@@ -556,7 +565,6 @@ article[data-arcade-system]:hover .arcade-cartridge {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  
 }
 
 html[data-theme='light'] .arcade-cartridge {
@@ -655,11 +663,9 @@ html[data-theme='light'] select {
 
 /* Light theme: keep the hardware archive's specimen annotation legible. */
 
-
-
 /* The mascot is the site's recognizable brand mark. */
 
-
+html[data-theme='dark'] {
   --ec-surface: #202438;
   --ec-surface-raised: #292d40;
   --ec-field: #101525;
