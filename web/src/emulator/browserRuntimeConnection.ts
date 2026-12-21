@@ -15,6 +15,8 @@ interface BrowserRuntimeConnectionOptions {
   systemId: string;
   actions: ReadonlySet<string>;
   onStateChange?: (state: 'connecting' | 'connected' | 'disconnected') => void;
+  /** Called with the active agent lease, or null when control ends (revoked, expired, closed). */
+  onLeaseChange?: (lease: ControlLease | null) => void;
   onError?: (error: Error) => void;
   request?: typeof apiRequest;
   webSocketFactory?: (url: string, protocols: string[]) => WebSocket;
@@ -33,6 +35,7 @@ export class BrowserRuntimeConnection {
   private socket: WebSocket | null = null;
   private sessionId: string | null = null;
   private lease: ControlLease | null = null;
+  private leaseExpiryTimer: ReturnType<typeof setTimeout> | null = null;
   private bridge: BrowserRuntimeBridge | null = null;
   private closed = false;
   private readonly request: typeof apiRequest;
@@ -139,7 +142,7 @@ export class BrowserRuntimeConnection {
       socket.addEventListener(
         'close',
         () => {
-          this.lease = null;
+          this.setLease(null);
           this.bridge?.revokeControl();
           this.options.onStateChange?.('disconnected');
           fail(new Error('The browser runtime connection closed before it was ready.'));
@@ -164,7 +167,7 @@ export class BrowserRuntimeConnection {
   async close(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
-    this.lease = null;
+    this.setLease(null);
     this.bridge?.revokeControl();
     this.bridge = null;
 
@@ -186,6 +189,47 @@ export class BrowserRuntimeConnection {
       }
     }
     this.options.onStateChange?.('disconnected');
+  }
+
+  /** ID the owner gives to an MCP client so it can attach to this browser session. */
+  get currentSessionId(): string | null {
+    return this.sessionId;
+  }
+
+  /** The lease an agent currently holds on this session, if any. */
+  get activeLease(): ControlLease | null {
+    return this.lease;
+  }
+
+  /**
+   * Owner-initiated revocation: the server releases the lease, tells the runtime to drop
+   * any input the agent is holding, and the agent's next command is refused.
+   */
+  async revokeLease(): Promise<void> {
+    const sessionId = this.sessionId;
+    if (!sessionId) throw new Error('The browser runtime is not connected.');
+    await this.request<void>(`emulator/sessions/${sessionId}/control-lease`, {
+      method: 'DELETE',
+    });
+    this.bridge?.revokeControl();
+    this.setLease(null);
+  }
+
+  private setLease(lease: ControlLease | null): void {
+    if (this.leaseExpiryTimer) {
+      clearTimeout(this.leaseExpiryTimer);
+      this.leaseExpiryTimer = null;
+    }
+    const previous = this.lease;
+    this.lease = lease;
+    if (lease) {
+      // The agent renews while it is in control; if renewals stop, the lease simply lapses.
+      const remaining = Math.max(0, Date.parse(lease.expires_at) - Date.now());
+      this.leaseExpiryTimer = setTimeout(() => {
+        if (this.lease?.lease_id === lease.lease_id) this.setLease(null);
+      }, remaining);
+    }
+    if (previous?.lease_id !== lease?.lease_id) this.options.onLeaseChange?.(lease);
   }
 
   private sendJson(message: unknown): void {
@@ -217,12 +261,12 @@ export class BrowserRuntimeConnection {
         Date.parse(lease.expires_at) <= Date.now()
       )
         throw new Error('PortalByte sent an invalid or expired control lease.');
-      this.lease = lease;
+      this.setLease(lease);
       return;
     }
 
     if (message.message_type === 'control.revoked') {
-      this.lease = null;
+      this.setLease(null);
       this.bridge?.revokeControl();
       return;
     }

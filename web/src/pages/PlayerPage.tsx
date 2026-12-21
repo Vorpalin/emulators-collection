@@ -41,6 +41,7 @@ import { useGamepadName } from '../emulator/gamepad';
 import { EmulatorSession } from '../emulator/session';
 import { BrowserRuntimeConnection } from '../emulator/browserRuntimeConnection';
 import { SYSTEMS } from '../emulator/systems';
+import type { ControlLease } from '../emulator/protocol';
 import type { Game } from '../types';
 import { useI18n } from '../i18n/I18nProvider';
 
@@ -99,6 +100,10 @@ export default function PlayerPage() {
   const runtimeConnectionRef = useRef<BrowserRuntimeConnection | null>(null);
   const [runtimeEnabled, setRuntimeEnabled] = useState(false);
   const [runtimeConnecting, setRuntimeConnecting] = useState(false);
+  const [agentLease, setAgentLease] = useState<ControlLease | null>(null);
+  const [revokingLease, setRevokingLease] = useState(false);
+  const [runtimeSessionId, setRuntimeSessionId] = useState<string | null>(null);
+  const [sessionIdCopied, setSessionIdCopied] = useState(false);
   const startRequestRef = useRef(0);
   const stateInputRef = useRef<HTMLInputElement>(null);
 
@@ -290,6 +295,8 @@ export default function PlayerPage() {
       runtimeConnectionRef.current = null;
       setRuntimeEnabled(false);
       setRuntimeConnecting(false);
+      setAgentLease(null);
+      setRuntimeSessionId(null);
       await current.close();
       return;
     }
@@ -306,10 +313,16 @@ export default function PlayerPage() {
       onStateChange: (state) => {
         if (runtimeConnectionRef.current !== connection) return;
         setRuntimeEnabled(state === 'connected');
+        if (state === 'connected') setRuntimeSessionId(connection.currentSessionId);
         if (state === 'disconnected') {
           setRuntimeConnecting(false);
+          setAgentLease(null);
+          setRuntimeSessionId(null);
           runtimeConnectionRef.current = null;
         }
+      },
+      onLeaseChange: (lease) => {
+        if (runtimeConnectionRef.current === connection) setAgentLease(lease);
       },
       onError: (runtimeError) => {
         if (runtimeConnectionRef.current === connection) {
@@ -332,6 +345,30 @@ export default function PlayerPage() {
       }
     } finally {
       if (runtimeConnectionRef.current === connection) setRuntimeConnecting(false);
+    }
+  };
+
+  const copySessionId = async () => {
+    if (!runtimeSessionId) return;
+    try {
+      await navigator.clipboard.writeText(runtimeSessionId);
+      setSessionIdCopied(true);
+      window.setTimeout(() => setSessionIdCopied(false), 2000);
+    } catch {
+      // Clipboard access can be denied; the ID stays visible and selectable.
+    }
+  };
+
+  const revokeAgentControl = async () => {
+    const current = runtimeConnectionRef.current;
+    if (!current || revokingLease) return;
+    setRevokingLease(true);
+    try {
+      await current.revokeLease();
+    } catch (revokeError) {
+      setError(revokeError instanceof Error ? revokeError.message : String(revokeError));
+    } finally {
+      setRevokingLease(false);
     }
   };
 
@@ -665,6 +702,47 @@ export default function PlayerPage() {
             </button>
           )}
         </div>
+
+        {runtimeEnabled && runtimeSessionId && (
+          <div className="flex items-center justify-between gap-3 border-b border-slate-800 bg-slate-900/60 px-4 py-2 text-xs text-slate-300">
+            <span className="min-w-0">
+              {t('mcpSessionId')}{' '}
+              <code className="select-all break-all font-mono text-slate-100">
+                {runtimeSessionId}
+              </code>
+            </span>
+            <button
+              type="button"
+              onClick={() => void copySessionId()}
+              className="shrink-0 rounded-md border border-slate-700 px-2 py-1 font-medium text-slate-200 transition hover:border-amber-500 hover:text-amber-300"
+            >
+              {sessionIdCopied ? t('sessionIdCopied') : t('copySessionId')}
+            </button>
+          </div>
+        )}
+
+        {runtimeEnabled && agentLease && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center justify-between gap-3 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-200"
+          >
+            <span className="min-w-0 truncate">
+              {t('agentControlActive')}
+              <span className="ml-1 font-mono text-amber-300/70" title={agentLease.controller_id}>
+                ({agentLease.controller_id.replace(/^mcp-client:/, '').slice(0, 8)})
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => void revokeAgentControl()}
+              disabled={revokingLease}
+              className="shrink-0 rounded-md border border-amber-500/50 px-2 py-1 font-medium text-amber-100 transition hover:bg-amber-500/20 disabled:cursor-wait disabled:opacity-60"
+            >
+              {revokingLease ? t('agentControlRevoking') : t('revokeAgentControl')}
+            </button>
+          </div>
+        )}
 
         {/* Game screen and optional desktop controller. On wide screens the
             controller sits beside the game instead of pushing it below. */}
