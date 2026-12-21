@@ -8,10 +8,8 @@ import {
   Menu,
   X,
   ChevronRight,
-  ChevronDown,
   Sun,
   Moon,
-  Languages,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { ACCOUNTS_ENABLED } from '../lib/config';
@@ -125,20 +123,16 @@ export default function Layout() {
             <label className="sr-only" htmlFor="language-preference">
               {t('language')}
             </label>
-            <div className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3 transition-colors focus-within:ring-2 focus-within:ring-amber-400">
-              <Languages className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-              <select
-                id="language-preference"
-                value={language}
-                onChange={(event) => setLanguage(event.target.value as typeof language)}
-                aria-label={t('language')}
-                className="w-8 cursor-pointer appearance-none bg-transparent py-1 text-xs font-semibold text-muted outline-none"
-              >
-                <option value="en">EN</option>
-                <option value="fr">FR</option>
-              </select>
-              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
-            </div>
+            <select
+              id="language-preference"
+              value={language}
+              onChange={(event) => setLanguage(event.target.value as typeof language)}
+              aria-label={t('language')}
+              className="w-auto cursor-pointer appearance-none rounded-md bg-transparent px-1 py-2 text-xs font-medium text-muted outline-none transition-colors hover:text-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              <option value="en">EN</option>
+              <option value="fr">FR</option>
+            </select>
             <a
               href="https://github.com/Vorpalin/emulators-collection"
               target="_blank"
@@ -230,20 +224,16 @@ export default function Layout() {
               <label className="sr-only" htmlFor="mobile-language-preference">
                 {t('language')}
               </label>
-              <div className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3 focus-within:ring-2 focus-within:ring-amber-400">
-                <Languages className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-                <select
-                  id="mobile-language-preference"
-                  value={language}
-                  onChange={(event) => setLanguage(event.target.value as typeof language)}
-                  aria-label={t('language')}
-                  className="w-[4.25rem] cursor-pointer appearance-none bg-transparent py-1 text-xs font-semibold text-muted outline-none"
-                >
-                  <option value="en">EN</option>
-                  <option value="fr">FR</option>
-                </select>
-                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
-              </div>
+              <select
+                id="mobile-language-preference"
+                value={language}
+                onChange={(event) => setLanguage(event.target.value as typeof language)}
+                aria-label={t('language')}
+                className="w-auto cursor-pointer appearance-none rounded-md bg-transparent px-1 py-2 text-xs font-medium text-muted outline-none transition-colors hover:text-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400"
+              >
+                <option value="en">EN</option>
+                <option value="fr">FR</option>
+              </select>
               {!guest && (
                 <>
                   <span className="max-w-[70%] truncate text-xs text-slate-400">
