@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, Link } from 'react-router-dom';
-import { FolderOpen, Gamepad2, LogIn, LogOut, Menu, X, ChevronRight } from 'lucide-react';
+import { FolderOpen, Gamepad2, LogIn, LogOut, Menu, X, ChevronRight, Sun, Moon, Monitor, Languages } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { ACCOUNTS_ENABLED } from '../lib/config';
 import { useProfile } from '../hooks/useProfile';
@@ -96,31 +96,61 @@ export default function Layout() {
           </nav>
 
           <div className="hidden items-center gap-3 md:flex">
-            <label className="sr-only" htmlFor="theme-preference">
-              {t('theme')}
-            </label>
-            <select
-              id="theme-preference"
-              value={theme}
-              onChange={(event) => setTheme(event.target.value as typeof theme)}
-              className="ec-field min-h-9 w-auto px-2 py-1 text-xs font-medium"
+            <div
+              className="inline-flex items-center gap-0.5 rounded-xl border border-line bg-surface p-1"
+              role="group"
+              aria-label={t('theme')}
             >
-              <option value="system">{t('systemTheme')}</option>
-              <option value="light">{t('lightTheme')}</option>
-              <option value="dark">{t('darkTheme')}</option>
-            </select>
+              <button
+                id="theme-preference-system"
+                type="button"
+                onClick={() => setTheme('system')}
+                aria-label={t('systemTheme')}
+                aria-pressed={theme === 'system'}
+                title={t('systemTheme')}
+                className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'system' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-black/5 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white'}`}
+              >
+                <Monitor className="h-4 w-4" />
+              </button>
+              <button
+                id="theme-preference-light"
+                type="button"
+                onClick={() => setTheme('light')}
+                aria-label={t('lightTheme')}
+                aria-pressed={theme === 'light'}
+                title={t('lightTheme')}
+                className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'light' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-black/5 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white'}`}
+              >
+                <Sun className="h-4 w-4" />
+              </button>
+              <button
+                id="theme-preference-dark"
+                type="button"
+                onClick={() => setTheme('dark')}
+                aria-label={t('darkTheme')}
+                aria-pressed={theme === 'dark'}
+                title={t('darkTheme')}
+                className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'dark' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-black/5 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white'}`}
+              >
+                <Moon className="h-4 w-4" />
+              </button>
+            </div>
             <label className="sr-only" htmlFor="language-preference">
               {t('language')}
             </label>
-            <select
-              id="language-preference"
-              value={language}
-              onChange={(event) => setLanguage(event.target.value as typeof language)}
-              className="ec-field min-h-9 w-auto px-2 py-1 text-xs font-medium"
-            >
-              <option value="en">{t('english')}</option>
-              <option value="fr">{t('french')}</option>
-            </select>
+            <div className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3 transition-colors focus-within:ring-2 focus-within:ring-amber-400">
+              <Languages className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+              <select
+                id="language-preference"
+                value={language}
+                onChange={(event) => setLanguage(event.target.value as typeof language)}
+                aria-label={t('language')}
+                className="w-[4.25rem] cursor-pointer appearance-none bg-transparent py-1 text-xs font-semibold text-slate-700 outline-none dark:text-slate-200"
+              >
+                <option value="en">EN</option>
+                <option value="fr">FR</option>
+              </select>
+            </div>
             <a
               href="https://github.com/Vorpalin/emulators-collection"
               target="_blank"
@@ -195,31 +225,61 @@ export default function Layout() {
               </a>
             </nav>
             <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-800 pt-3">
-              <label className="sr-only" htmlFor="mobile-theme-preference">
-                {t('theme')}
-              </label>
-              <select
-                id="mobile-theme-preference"
-                value={theme}
-                onChange={(event) => setTheme(event.target.value as typeof theme)}
-                className="ec-field min-h-9 w-auto px-2 py-1 text-xs font-medium"
+              <div
+                className="inline-flex items-center gap-0.5 rounded-xl border border-line bg-surface p-1"
+                role="group"
+                aria-label={t('theme')}
               >
-                <option value="system">{t('systemTheme')}</option>
-                <option value="light">{t('lightTheme')}</option>
-                <option value="dark">{t('darkTheme')}</option>
-              </select>
+                <button
+                  id="mobile-theme-preference-system"
+                  type="button"
+                  onClick={() => setTheme('system')}
+                  aria-label={t('systemTheme')}
+                  aria-pressed={theme === 'system'}
+                  title={t('systemTheme')}
+                  className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'system' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-black/5 dark:hover:bg-white/10'}`}
+                >
+                  <Monitor className="h-4 w-4" />
+                </button>
+                <button
+                  id="mobile-theme-preference-light"
+                  type="button"
+                  onClick={() => setTheme('light')}
+                  aria-label={t('lightTheme')}
+                  aria-pressed={theme === 'light'}
+                  title={t('lightTheme')}
+                  className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'light' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-black/5 dark:hover:bg-white/10'}`}
+                >
+                  <Sun className="h-4 w-4" />
+                </button>
+                <button
+                  id="mobile-theme-preference-dark"
+                  type="button"
+                  onClick={() => setTheme('dark')}
+                  aria-label={t('darkTheme')}
+                  aria-pressed={theme === 'dark'}
+                  title={t('darkTheme')}
+                  className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'dark' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-black/5 dark:hover:bg-white/10'}`}
+                >
+                  <Moon className="h-4 w-4" />
+                </button>
+              </div>
               <label className="sr-only" htmlFor="mobile-language-preference">
                 {t('language')}
               </label>
-              <select
-                id="mobile-language-preference"
-                value={language}
-                onChange={(event) => setLanguage(event.target.value as typeof language)}
-                className="ec-field min-h-9 w-auto px-2 py-1 text-xs font-medium"
-              >
-                <option value="en">{t('english')}</option>
-                <option value="fr">{t('french')}</option>
-              </select>
+              <div className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-surface px-3 focus-within:ring-2 focus-within:ring-amber-400">
+                <Languages className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                <select
+                  id="mobile-language-preference"
+                  value={language}
+                  onChange={(event) => setLanguage(event.target.value as typeof language)}
+                  aria-label={t('language')}
+                  className="w-[4.25rem] cursor-pointer appearance-none bg-transparent py-1 text-xs font-semibold text-slate-700 outline-none dark:text-slate-200"
+                >
+                  <option value="en">EN</option>
+                  <option value="fr">FR</option>
+                </select>
+              </div>
               {!guest && (
                 <>
                   <span className="max-w-[70%] truncate text-xs text-slate-400">
