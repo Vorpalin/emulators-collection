@@ -35,7 +35,7 @@ const tabClass = ({ isActive }: { isActive: boolean }) =>
 export default function Layout() {
   const { user, signOut, guest } = useAuth();
   const { username } = useProfile();
-  const { theme, resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const { language, setLanguage, t } = useI18n();
   const horizontalLogo =
     resolvedTheme === 'light' ? 'logo-horizontal-light.svg' : 'logo-horizontal-transparent.svg';
