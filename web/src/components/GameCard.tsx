@@ -74,22 +74,17 @@ export default function GameCard({
       <div
         className="relative flex h-40 items-center justify-center overflow-hidden bg-surface"
       >
-        <div
-          className="absolute inset-0 opacity-[0.08]"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(255,255,255,.3) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.3) 1px, transparent 1px)',
-            backgroundSize: '18px 18px',
-          }}
-        />
         <Link
           to={`/play/${game.id}`}
           aria-label={`${t('playGame')} ${game.title}`}
-          className="arcade-cartridge-wrap relative rounded-xl transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"\n          data-console={game.system}
+          className="arcade-cartridge-wrap relative rounded-xl transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          data-console={game.system}
         >
           <div className="arcade-cartridge">
             <div className="arcade-cartridge-ridge" />
-            <div className="arcade-cartridge-label">\n              <strong>{system?.label ?? 'ROM'}</strong>\n            </div>
+            <div className="arcade-cartridge-label">
+              <strong>{system?.label ?? 'ROM'}</strong>
+            </div>
             <div className="arcade-cartridge-teeth">
               <i />
               <i />
