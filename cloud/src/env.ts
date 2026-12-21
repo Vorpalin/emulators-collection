@@ -10,4 +10,6 @@ export interface Env {
   APP_ORIGIN: string;
   /** Canonical HTTPS URL identifying the protected MCP resource, including /mcp. */
   MCP_RESOURCE_URL: string;
+  /** Optional comma-separated extra HTTPS redirect URIs allowed for dynamic MCP clients. */
+  MCP_EXTRA_REDIRECT_URIS?: string;
 }

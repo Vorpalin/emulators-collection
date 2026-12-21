@@ -5,3 +5,5 @@ BETTER_AUTH_URL="http://localhost:8787"
 MCP_RESOURCE_URL="http://localhost:8787/mcp"
 GOOGLE_CLIENT_ID="413102612241-mkeuhi89flo2akh7fregcpeucc2neouh.apps.googleusercontent.com"
 GOOGLE_CLIENT_SECRET="replace-with-your-google-oauth-client-secret"
+# Optional: extra HTTPS redirect URIs (comma-separated) for dynamic MCP clients.
+# MCP_EXTRA_REDIRECT_URIS="https://example.com/oauth/callback"

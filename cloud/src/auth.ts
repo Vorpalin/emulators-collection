@@ -3,6 +3,7 @@ import { jwt } from "better-auth/plugins";
 import { mcp } from "@better-auth/mcp";
 import { withCloudflare } from "better-auth-cloudflare";
 import type { Env } from "./env";
+import { createRegistrationGuard } from "./oauth-clients";
 
 export const MCP_OAUTH_SCOPES = [
   "openid",
@@ -23,6 +24,8 @@ export function createAuthOptions(env: Env) {
     // OAuth clients obtain access tokens from Better Auth's OAuth provider.
     // Never expose the JWT plugin's browser-session token endpoint/header.
     disabledPaths: ["/token"],
+    // Open dynamic client registration is restricted to known MCP client redirect URIs.
+    hooks: { before: createRegistrationGuard(env.MCP_EXTRA_REDIRECT_URIS) },
     plugins: [
       jwt({ disableSettingJwtHeader: true }),
       mcp({

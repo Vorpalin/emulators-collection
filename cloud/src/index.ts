@@ -5,6 +5,7 @@ import { createAccount } from "./account";
 import { createEmulatorRoutes } from "./emulator";
 import type { Env } from "./env";
 import { createMcpRoute } from "./mcp";
+import { pruneUnusedDynamicClients } from "./oauth-clients";
 
 type AuthFactory = typeof createAuth;
 
@@ -123,6 +124,14 @@ export function createApp(authFactory: AuthFactory = createAuth) {
 }
 
 const app = createApp();
-export default app;
+
+export default {
+  fetch: (request: Request, env: Env, context: ExecutionContext) =>
+    app.fetch(request, env, context),
+  // Daily cron (see wrangler.jsonc): drop dynamic OAuth clients that were never used.
+  scheduled: (_controller: ScheduledController, env: Env, context: ExecutionContext) => {
+    context.waitUntil(pruneUnusedDynamicClients(env.DB));
+  },
+} satisfies ExportedHandler<Env>;
 
 export { EmulatorSessionCoordinator } from "./emulator-session";
