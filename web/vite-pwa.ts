@@ -42,6 +42,8 @@ export function pwaPlugin() {
       maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       cleanupOutdatedCaches: true,
       navigateFallback: 'index.html',
+      // Keep API, MCP and OAuth metadata requests out of the SPA fallback.
+      navigateFallbackDenylist: [/^\/api\//, /^\/mcp(?:\/|$)/, /^\/\.well-known\//],
     },
   });
 }
