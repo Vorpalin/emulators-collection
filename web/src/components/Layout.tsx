@@ -117,9 +117,9 @@ export default function Layout() {
               className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               {resolvedTheme === 'dark' ? (
-                <Sun className="h-[22px] w-[22px]" aria-hidden="true" />
-              ) : (
                 <Moon className="h-[22px] w-[22px]" aria-hidden="true" />
+              ) : (
+                <Sun className="h-[22px] w-[22px]" aria-hidden="true" />
               )}
             </button>
             <label className="sr-only" htmlFor="language-preference">
@@ -222,9 +222,9 @@ export default function Layout() {
               className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               {resolvedTheme === 'dark' ? (
-                <Sun className="h-[22px] w-[22px]" aria-hidden="true" />
-              ) : (
                 <Moon className="h-[22px] w-[22px]" aria-hidden="true" />
+              ) : (
+                <Sun className="h-[22px] w-[22px]" aria-hidden="true" />
               )}
             </button>
               <label className="sr-only" htmlFor="mobile-language-preference">
