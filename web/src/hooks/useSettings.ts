@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { apiRequest } from '../lib/api';
-import { GUEST_MODE } from '../lib/config';
+import { ACCOUNTS_ENABLED } from '../lib/config';
 import { SYSTEMS, type SystemId } from '../emulator/systems';
 import type { Settings } from '../types';
 
 const DEFAULTS: Settings = { key_bindings: {}, crt_filter: true, volume: 80 };
 const GUEST_SETTINGS_KEY = 'emulators-collection:settings';
+
+type RemoteSettings = Settings & { updated_at?: string };
 
 function readGuestSettings(): Settings {
   try {
@@ -19,24 +21,43 @@ function readGuestSettings(): Settings {
 }
 
 export function useSettings() {
-  const { user } = useAuth();
-  const [settings, setSettings] = useState<Settings>(() =>
-    GUEST_MODE ? readGuestSettings() : DEFAULTS,
-  );
-  const [loading, setLoading] = useState(!GUEST_MODE);
+  const { user, guest, loading: authLoading } = useAuth();
+  const [settings, setSettings] = useState<Settings>(readGuestSettings);
+  const [loading, setLoading] = useState(ACCOUNTS_ENABLED);
 
   useEffect(() => {
-    if (!user || GUEST_MODE) {
+    if (authLoading) return;
+
+    if (!ACCOUNTS_ENABLED || guest || !user) {
+      setSettings(readGuestSettings());
       setLoading(false);
       return;
     }
+
     let active = true;
-    void apiRequest<Settings>('account/settings')
-      .then((data) => {
-        if (active) setSettings({ ...DEFAULTS, ...data });
+    setLoading(true);
+    const localSettings = readGuestSettings();
+
+    void apiRequest<RemoteSettings>('account/settings')
+      .then(async (data) => {
+        if (!active) return;
+        if (!data.updated_at) {
+          // No server row exists yet: migrate the guest's local preferences once.
+          const migrated = await apiRequest<Settings>('account/settings', {
+            method: 'PUT',
+            body: JSON.stringify(localSettings),
+          });
+          if (active) setSettings({ ...DEFAULTS, ...migrated });
+          return;
+        }
+        setSettings({ ...DEFAULTS, ...data });
       })
       .catch((error: unknown) => {
-        if (active) console.error('Could not load user settings:', error);
+        if (active) {
+          console.error('Could not load or migrate user settings:', error);
+          // Keep the local copy available if the account API is temporarily unavailable.
+          setSettings(localSettings);
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -45,32 +66,30 @@ export function useSettings() {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [authLoading, guest, user?.id]);
 
   useEffect(() => {
-    if (!GUEST_MODE) return;
+    if (!guest) return;
     try {
       localStorage.setItem(GUEST_SETTINGS_KEY, JSON.stringify(settings));
     } catch (error) {
       console.warn('Could not save the local settings:', error);
     }
-  }, [settings]);
+  }, [guest, settings]);
 
   const update = useCallback(
     async (patch: Partial<Settings>): Promise<void> => {
-      if (GUEST_MODE) {
+      if (guest || !user) {
         setSettings((previous) => ({ ...previous, ...patch }));
         return;
       }
-      if (!user) return;
-
       const updated = await apiRequest<Settings>('account/settings', {
         method: 'PUT',
         body: JSON.stringify(patch),
       });
       setSettings({ ...DEFAULTS, ...updated });
     },
-    [user],
+    [guest, user],
   );
 
   const defaultsFor = useCallback(
