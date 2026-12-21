@@ -1,13 +1,17 @@
-# Emulator platforms
-Atari 2600:
-  - changed-files:
-      - any-glob-to-any-file:
-          - 'src/emulators/console/Atari2600/**'
-
+# Emulator systems
 CHIP-8:
   - changed-files:
       - any-glob-to-any-file:
           - 'src/emulators/console/chip_8/**'
+          - 'src/emulators/console/chip8/**'
+          - 'src/emulators/console/CHIP8/**'
+
+Atari 2600:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/emulators/console/Atari2600/**'
+          - 'src/emulators/console/atari2600/**'
+          - 'src/emulators/console/atari_2600/**'
 
 Game Boy:
   - changed-files:
@@ -16,7 +20,30 @@ Game Boy:
           - 'src/emulators/console/game_boy/**'
           - 'src/emulators/console/gameboy/**'
 
-# Shared emulator architecture
+NES:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/emulators/console/NES/**'
+          - 'src/emulators/console/nes/**'
+
+Sega Mega Drive:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/emulators/console/MegaDrive/**'
+          - 'src/emulators/console/mega_drive/**'
+          - 'src/emulators/console/megadrive/**'
+
+Sega Master System / Game Gear:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/emulators/console/MasterSystem/**'
+          - 'src/emulators/console/master_system/**'
+          - 'src/emulators/console/mastersystem/**'
+          - 'src/emulators/console/GameGear/**'
+          - 'src/emulators/console/game_gear/**'
+          - 'src/emulators/console/gamegear/**'
+
+# Shared emulator architecture and hardware components
 Emulator Core:
   - changed-files:
       - any-glob-to-any-file:
@@ -32,6 +59,20 @@ Processor:
       - any-glob-to-any-file:
           - 'src/emulators/processor/**'
 
+PPU / Video:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/emulators/ppu/**'
+          - 'src/emulators/video/**'
+
+Audio:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/emulators/audio/**'
+          - 'src/emulators/apu/**'
+          - 'web/src/audio/**'
+          - 'web/src/emulator/**/*audio*'
+
 Cartridge:
   - changed-files:
       - any-glob-to-any-file:
@@ -42,22 +83,81 @@ Bus:
       - any-glob-to-any-file:
           - 'src/emulators/bus/**'
 
-# Web application: broad ownership label plus focused concern labels.
+Input:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/emulators/controller/**'
+          - 'src/emulators/input/**'
+          - 'web/src/emulator/**/*input*'
+          - 'web/src/emulator/**/*gamepad*'
+          - 'web/src/components/**/*control*'
+
+# PortalByte web application
+PortalByte:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'web/**'
+          - 'web/public/**'
+          - 'web/index.html'
+          - 'web/vite.config.*'
+
 Web UI:
   - changed-files:
       - any-glob-to-any-file:
-          - 'src/web/**'
-          - 'src/ui/**'
-          - 'src/components/**'
-          - 'src/pages/**'
-          - 'src/hooks/**'
-          - 'src/styles/**'
-          - 'web/**'
-          - 'public/**'
-          - 'index.html'
-          - 'vite.config.*'
+          - 'web/src/components/**'
+          - 'web/src/pages/**'
+          - 'web/src/hooks/**'
+          - 'web/src/styles/**'
+          - 'web/src/i18n/**'
+          - 'web/src/theme/**'
 
-# Frontend language and runtime files.
+WebAssembly:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/wasm/**'
+          - 'web/src/wasm/**'
+          - 'web/src/emulator/**'
+          - 'emscripten/**'
+
+Authentication:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'cloud/**'
+          - 'web/src/auth/**'
+          - 'web/src/hooks/**/*profile*'
+          - 'web/src/pages/**/*login*'
+          - 'web/src/pages/**/*password*'
+
+Cloudflare:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'cloud/**'
+          - 'functions/**'
+          - 'web/functions/**'
+          - 'wrangler.toml'
+          - 'wrangler.json'
+          - 'wrangler.jsonc'
+
+PWA / Mobile:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'web/public/manifest*'
+          - 'web/public/icons/**'
+          - 'web/src/**/*service-worker*'
+          - 'web/src/**/*registerSW*'
+          - 'capacitor.config.*'
+          - 'web/capacitor.config.*'
+
+Branding:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'web/public/brand/**'
+          - 'web/public/icons/**'
+          - 'docs/brand/**'
+          - 'docs/BRAND.md'
+          - 'docs/DESIGN_SYSTEM.md'
+
+# Frontend language and runtime files
 javascript:
   - changed-files:
       - any-glob-to-any-file:
@@ -69,12 +169,8 @@ javascript:
           - 'web/**/*.tsx'
           - 'web/**/*.mts'
           - 'web/**/*.cts'
-          - 'src/web/**/*.js'
-          - 'src/web/**/*.jsx'
-          - 'src/web/**/*.ts'
-          - 'src/web/**/*.tsx'
 
-# UI accessibility work (explicitly named audits, helpers, and test suites).
+# Accessibility and automated tests
 accessibility:
   - changed-files:
       - any-glob-to-any-file:
@@ -85,7 +181,6 @@ accessibility:
           - 'web/**/*keyboard*'
           - 'web/**/*focus*'
 
-# Frontend tests are also marked with the shared Tests label.
 Tests:
   - changed-files:
       - any-glob-to-any-file:
@@ -99,7 +194,7 @@ Tests:
           - 'web/tests/**'
           - 'web/e2e/**'
 
-# Web build, package management, and delivery.
+# Build, packaging and dependencies
 Build System:
   - changed-files:
       - any-glob-to-any-file:
@@ -107,24 +202,25 @@ Build System:
           - '**/CMakeLists.txt'
           - 'cmake/**'
           - 'Dockerfile'
+          - 'docker/**'
           - 'docker-compose.yml'
           - 'docker-compose.*.yml'
           - 'emscripten/**'
+          - 'scripts/**'
 
 Dependencies:
   - changed-files:
       - any-glob-to-any-file:
           - 'package.json'
           - 'package-lock.json'
-          - 'npm-shrinkwrap.json'
           - '**/package.json'
           - '**/package-lock.json'
-          - '**/npm-shrinkwrap.json'
           - 'vcpkg.json'
           - 'conanfile.*'
           - 'Cargo.toml'
           - 'Cargo.lock'
 
+# Repository automation, security and documentation
 CI/CD:
   - changed-files:
       - any-glob-to-any-file:
@@ -136,10 +232,11 @@ Security:
   - changed-files:
       - any-glob-to-any-file:
           - 'SECURITY.md'
+          - '**/SECURITY.md'
           - '.github/dependabot.yml'
           - '.github/codeql/**'
           - '.github/workflows/security.yml'
-          - '**/SECURITY.md'
+          - 'cloud/**'
 
 Documentation:
   - changed-files:
