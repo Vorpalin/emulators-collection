@@ -214,7 +214,9 @@ export default function ControlsPage() {
             <p className="controls-page-eyebrow text-xs font-semibold uppercase tracking-[0.16em]">
               {t('personalSetup')}
             </p>
-            <h1 className="controls-page-title mt-1 text-3xl font-bold tracking-tight">{t('controls')}</h1>
+            <h1 className="controls-page-title mt-1 text-3xl font-bold tracking-tight">
+              {t('controls')}
+            </h1>
             <p className="controls-page-description mt-2 max-w-xl text-sm leading-6">
               {t('controlsDescription')}
             </p>
