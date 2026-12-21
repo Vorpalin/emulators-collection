@@ -167,7 +167,10 @@ OAuth Authorization Server Metadata and OpenID Connect discovery under the
 well-known aliases to the Worker.
 
 RFC 7591 Dynamic Client Registration is enabled as an interoperability fallback for MCP clients
-that do not use CIMD. Anonymous registration is rate-limited, PKCE remains required, and the
+that do not use CIMD. Redirect URIs are restricted to the Claude and ChatGPT callbacks and
+loopback URLs (add others with `MCP_EXTRA_REDIRECT_URIS`), and a daily cron trigger deletes
+anonymous clients that were never authorized after 7 days. Anonymous registration is
+rate-limited, PKCE remains required, and the
 registered client scope ceiling includes identity and systems-read plus the separately declared
 session-read and session-control permissions. Registration does not grant account access: the user
 must still authenticate and consent. CIMD is not enabled until a Workers-safe SSRF-resistant
@@ -183,14 +186,10 @@ The tools cover system metadata, owner-scoped session status/events, explicit ag
 acquisition/renewal/release, bounded input/frame/pause commands, and screenshots. Sessions and ROMs
 remain in the browser; the Worker stores only control-plane metadata and transient screenshot data.
 
-Before deployment:
-
-1. From `cloud/`, run `bun install` with Bun 1.5.0 and verify `bun.lock` remains unchanged.
-2. Run `bun run typecheck` and `bun test`.
-3. Verify OAuth discovery, DCR, Authorization Code + PKCE, Google login continuation, consent,
-   refresh/revocation and per-tool scope step-up with MCP Inspector.
-4. Test Claude and ChatGPT connections against a local or preview Worker.
-5. Complete a browser-session E2E test using a freely distributable test ROM.
+Clients using protocol revision 2025-11-25 or earlier are served statelessly alongside
+2026-07-28. The full architecture, security model and the manual end-to-end checklist required
+before deployment are in [`docs/MCP.md`](../docs/MCP.md). Note that preview URLs cannot serve
+`/mcp`: the route only accepts the canonical `MCP_RESOURCE_URL` host.
 
 The production D1 OAuth migration is already applied and verified. Do not deploy the Worker or
 advertise the hosted MCP endpoint until the OAuth and browser-runtime acceptance tests pass.
