@@ -132,8 +132,7 @@ announces runtime readiness and routes validated controller commands through
 `BrowserRuntimeBridge`. The user can disconnect at any time; this closes the socket and
 deletes the server session. Unexpected disconnects also trigger server-side session cleanup.
 
-The transitional Python MCP client can connect to the controller API for local stdio use. The
-remote TypeScript MCP endpoint now uses the same browser runtime and Durable Object control plane
+The remote TypeScript MCP endpoint uses the same browser runtime and Durable Object control plane
 through stateless owner-checked RPCs. ROMs and emulator state remain in the browser and are never uploaded.
 
 ## API surface

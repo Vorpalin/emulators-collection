@@ -16,7 +16,6 @@ in [`cloud/README.md`](../cloud/README.md).
 | Dynamic client registration with a redirect-URI allowlist and daily cleanup | Implemented |
 | Browser runtime bridge, **Expose to MCP**, session ID display, lease banner and revoke | Implemented |
 | Durable Object control plane (leases, command relay, events, screenshots) | Implemented |
-| Local stdio Python server (`mcp-server/`) | Transitional, to be removed after the E2E checklist below passes |
 | Client ID Metadata Documents (CIMD) | Deliberately disabled (see [Authentication](#authentication-and-authorization)) |
 | Validation with MCP Inspector and real hosted clients | **Pending** (manual, see [Testing](#testing)) |
 | Remote (server-side) emulator runtime | Not planned: Workers cannot host it for free |
@@ -125,7 +124,7 @@ the pending runtime ticket, and uses hibernatable WebSockets plus an alarm for e
 | --- | --- |
 | `POST /sessions`, `GET /sessions/:id`, `DELETE /sessions/:id` | Create, read, close a browser session |
 | `POST /sessions/:id/runtime-ticket`, `GET /sessions/:id/runtime` | One-time ticket and runtime WebSocket |
-| `POST /sessions/:id/controller-ticket`, `GET /sessions/:id/controller` | Transitional Python controller socket |
+| `POST /sessions/:id/controller-ticket`, `GET /sessions/:id/controller` | Controller WebSocket (no first-party client) |
 | `POST` / `PUT` / `DELETE /sessions/:id/control-lease` | Owner/transitional lease grant, renew, revoke |
 
 Tickets are random, short-lived and single-use; only their SHA-256 hash is stored.
@@ -169,7 +168,6 @@ screenshot in flight, 4 MiB maximum.
   identity never taken from arguments, both protocol eras.
 - `web/tests`: runtime connection (tickets, leases, revocation, expiry, session ID), runtime
   bridge, OAuth helpers.
-- `mcp-server/`: transitional Python server tests.
 
 ### Manual end-to-end (before merging or deploying)
 
@@ -219,16 +217,9 @@ Do not advertise `/mcp` publicly until steps 2–7 pass locally, production secr
 `MCP_RESOURCE_URL` are configured, and the D1 migrations are applied
 (`npm run db:migrate:remote`).
 
-## Transitional Python server
-
-`mcp-server/` (stdio, session-cookie authentication) is kept only until the checklist above
-passes. It duplicates the tools and relies on an account cookie, so it is not a supported
-long-term path. Removing it deletes `mcp-server/`, the *Python MCP Server* CI job, the `uv`
-Dependabot entry and the Python protocol bindings.
-
 ## Roadmap
 
-1. Run the manual E2E checklist, then remove the Python server.
+1. Remove the unused controller WebSocket routes.
 2. Hosted-client validation (Claude, ChatGPT) on a protected deployment.
 3. Workers-safe CIMD transport, then deprecate open DCR.
 4. A verified application name on the lease banner.
