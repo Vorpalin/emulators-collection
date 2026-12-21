@@ -51,12 +51,17 @@ try {
   await compactLogo.evaluate((image) => image.decode());
   assert.equal(await desktopLogo.evaluate((image) => image.naturalWidth), 1000);
   assert.equal(await compactLogo.evaluate((image) => image.naturalWidth), 64);
-  await page.locator('#theme-preference-dark').click();
-  assert.equal(await page.locator('#theme-preference-dark').getAttribute('aria-pressed'), 'true');
-  assert.match(await desktopLogo.getAttribute('src'), /logo-horizontal-transparent\.svg/);
-  await page.locator('#theme-preference-light').click();
-  assert.equal(await page.locator('#theme-preference-light').getAttribute('aria-pressed'), 'true');
-  assert.match(await desktopLogo.getAttribute('src'), /logo-horizontal-light\.svg/);
+  const themeToggle = page.locator('#theme-toggle');
+  const initialTheme = await page.locator('html').getAttribute('data-theme');
+  await themeToggle.click();
+  const toggledTheme = initialTheme === 'dark' ? 'light' : 'dark';
+  assert.equal(await page.locator('html').getAttribute('data-theme'), toggledTheme);
+  assert.match(
+    await desktopLogo.getAttribute('src'),
+    toggledTheme === 'dark' ? /logo-horizontal-transparent\.svg/ : /logo-horizontal-light\.svg/,
+  );
+  await themeToggle.click();
+  assert.equal(await page.locator('html').getAttribute('data-theme'), initialTheme);
   await page.locator('#language-preference').selectOption('fr');
   assert.equal(await page.locator('#language-preference').inputValue(), 'fr');
   await page.locator('#language-preference').selectOption('en');
@@ -114,10 +119,15 @@ try {
   await mobileMenuButton.click();
   const mobileNavigation = mobilePage.locator('#mobile-navigation');
   await mobileNavigation.waitFor({ state: 'visible' });
-  assert.equal(await mobileNavigation.locator('#mobile-theme-preference-dark').isVisible(), true);
+  const mobileThemeToggle = mobileNavigation.locator('#mobile-theme-toggle');
+  assert.equal(await mobileThemeToggle.isVisible(), true);
   assert.equal(await mobileNavigation.locator('#mobile-language-preference').isVisible(), true);
-  await mobileNavigation.locator('#mobile-theme-preference-dark').click();
-  assert.equal(await mobileNavigation.locator('#mobile-theme-preference-dark').getAttribute('aria-pressed'), 'true');
+  const mobileInitialTheme = await mobilePage.locator('html').getAttribute('data-theme');
+  await mobileThemeToggle.click();
+  assert.equal(
+    await mobilePage.locator('html').getAttribute('data-theme'),
+    mobileInitialTheme === 'dark' ? 'light' : 'dark',
+  );
   await mobilePage.setViewportSize({ width: 844, height: 390 });
   assert.equal(
     await mobileMenuButton.isVisible(),
