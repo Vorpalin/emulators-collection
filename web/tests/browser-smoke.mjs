@@ -53,9 +53,19 @@ try {
   assert.equal(await compactLogo.evaluate((image) => image.naturalWidth), 64);
   const themeToggle = page.locator('#theme-toggle');
   const initialTheme = await page.locator('html').getAttribute('data-theme');
+  assert.equal(
+    await themeToggle.locator('svg').getAttribute('class').then((value) => value?.includes(initialTheme === 'dark' ? 'lucide-moon' : 'lucide-sun')),
+    true,
+    'theme icon should represent the active appearance',
+  );
   await themeToggle.click();
   const toggledTheme = initialTheme === 'dark' ? 'light' : 'dark';
   assert.equal(await page.locator('html').getAttribute('data-theme'), toggledTheme);
+  assert.equal(
+    await themeToggle.locator('svg').getAttribute('class').then((value) => value?.includes(toggledTheme === 'dark' ? 'lucide-moon' : 'lucide-sun')),
+    true,
+    'theme icon should update with the active appearance',
+  );
   assert.match(
     await desktopLogo.getAttribute('src'),
     toggledTheme === 'dark' ? /logo-horizontal-transparent\.svg/ : /logo-horizontal-light\.svg/,
@@ -123,10 +133,21 @@ try {
   assert.equal(await mobileThemeToggle.isVisible(), true);
   assert.equal(await mobileNavigation.locator('#mobile-language-preference').isVisible(), true);
   const mobileInitialTheme = await mobilePage.locator('html').getAttribute('data-theme');
+  assert.equal(
+    await mobileThemeToggle.locator('svg').getAttribute('class').then((value) => value?.includes(mobileInitialTheme === 'dark' ? 'lucide-moon' : 'lucide-sun')),
+    true,
+    'mobile theme icon should represent the active appearance',
+  );
   await mobileThemeToggle.click();
+  const mobileToggledTheme = mobileInitialTheme === 'dark' ? 'light' : 'dark';
   assert.equal(
     await mobilePage.locator('html').getAttribute('data-theme'),
-    mobileInitialTheme === 'dark' ? 'light' : 'dark',
+    mobileToggledTheme,
+  );
+  assert.equal(
+    await mobileThemeToggle.locator('svg').getAttribute('class').then((value) => value?.includes(mobileToggledTheme === 'dark' ? 'lucide-moon' : 'lucide-sun')),
+    true,
+    'mobile theme icon should update with the active appearance',
   );
   await mobilePage.setViewportSize({ width: 844, height: 390 });
   assert.equal(
