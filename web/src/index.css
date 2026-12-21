@@ -324,11 +324,7 @@ article[data-arcade-system] > div:first-child {
   background-color: rgba(var(--arcade-accent-rgb), 0.08);
   background-image: none;
 }
-article[data-arcade-system] > div:first-child > div:nth-child(2) > div:first-child {
-  letter-spacing: 0.12em;
-  text-shadow: none;
-}
-article[data-arcade-system] a {
+article[data-arcade-system] a.ec-button-primary {
   background: var(--arcade-accent) !important;
   box-shadow: none;
 }
