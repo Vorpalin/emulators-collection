@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, Link } from 'react-router-dom';
-import { FolderOpen, Gamepad2, LogIn, LogOut, Menu, X, ChevronRight, Sun, Moon, Monitor, Languages } from 'lucide-react';
+import {
+  FolderOpen,
+  Gamepad2,
+  LogIn,
+  LogOut,
+  Menu,
+  X,
+  ChevronRight,
+  Sun,
+  Moon,
+  Monitor,
+  Languages,
+} from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { ACCOUNTS_ENABLED } from '../lib/config';
 import { useProfile } from '../hooks/useProfile';
@@ -108,7 +120,7 @@ export default function Layout() {
                 aria-label={t('systemTheme')}
                 aria-pressed={theme === 'system'}
                 title={t('systemTheme')}
-                className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'system' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-black/5 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white'}`}
+                className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'system' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-amber-400/10 hover:text-amber-500'}`}
               >
                 <Monitor className="h-4 w-4" />
               </button>
@@ -119,7 +131,7 @@ export default function Layout() {
                 aria-label={t('lightTheme')}
                 aria-pressed={theme === 'light'}
                 title={t('lightTheme')}
-                className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'light' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-black/5 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white'}`}
+                className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'light' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-amber-400/10 hover:text-amber-500'}`}
               >
                 <Sun className="h-4 w-4" />
               </button>
@@ -130,7 +142,7 @@ export default function Layout() {
                 aria-label={t('darkTheme')}
                 aria-pressed={theme === 'dark'}
                 title={t('darkTheme')}
-                className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'dark' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-black/5 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white'}`}
+                className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'dark' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-amber-400/10 hover:text-amber-500'}`}
               >
                 <Moon className="h-4 w-4" />
               </button>
@@ -145,7 +157,7 @@ export default function Layout() {
                 value={language}
                 onChange={(event) => setLanguage(event.target.value as typeof language)}
                 aria-label={t('language')}
-                className="w-[4.25rem] cursor-pointer appearance-none bg-transparent py-1 text-xs font-semibold text-slate-700 outline-none dark:text-slate-200"
+                className="w-[4.25rem] cursor-pointer appearance-none bg-transparent py-1 text-xs font-semibold text-muted outline-none"
               >
                 <option value="en">EN</option>
                 <option value="fr">FR</option>
@@ -237,7 +249,7 @@ export default function Layout() {
                   aria-label={t('systemTheme')}
                   aria-pressed={theme === 'system'}
                   title={t('systemTheme')}
-                  className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'system' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-black/5 dark:hover:bg-white/10'}`}
+                  className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'system' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-amber-400/10 hover:text-amber-500'}`}
                 >
                   <Monitor className="h-4 w-4" />
                 </button>
@@ -248,7 +260,7 @@ export default function Layout() {
                   aria-label={t('lightTheme')}
                   aria-pressed={theme === 'light'}
                   title={t('lightTheme')}
-                  className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'light' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-black/5 dark:hover:bg-white/10'}`}
+                  className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'light' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-amber-400/10 hover:text-amber-500'}`}
                 >
                   <Sun className="h-4 w-4" />
                 </button>
@@ -259,7 +271,7 @@ export default function Layout() {
                   aria-label={t('darkTheme')}
                   aria-pressed={theme === 'dark'}
                   title={t('darkTheme')}
-                  className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'dark' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-black/5 dark:hover:bg-white/10'}`}
+                  className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'dark' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-amber-400/10 hover:text-amber-500'}`}
                 >
                   <Moon className="h-4 w-4" />
                 </button>
@@ -274,7 +286,7 @@ export default function Layout() {
                   value={language}
                   onChange={(event) => setLanguage(event.target.value as typeof language)}
                   aria-label={t('language')}
-                  className="w-[4.25rem] cursor-pointer appearance-none bg-transparent py-1 text-xs font-semibold text-slate-700 outline-none dark:text-slate-200"
+                  className="w-[4.25rem] cursor-pointer appearance-none bg-transparent py-1 text-xs font-semibold text-muted outline-none"
                 >
                   <option value="en">EN</option>
                   <option value="fr">FR</option>
