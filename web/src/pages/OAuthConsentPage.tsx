@@ -1,8 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { apiRequest } from '../lib/api';
-import { getSignedOAuthQuery } from '../lib/oauth';
+import {
+  displayClientName,
+  getRedirectHost,
+  getSignedOAuthQuery,
+  type PublicOAuthClient,
+} from '../lib/oauth';
 
 const SCOPE_LABELS: Record<string, string> = {
   openid: 'Verify your PortalByte account identity',
@@ -13,6 +18,8 @@ const SCOPE_LABELS: Record<string, string> = {
   'portalbyte:sessions:read': 'Read the status and runtime events of sessions you own',
   'portalbyte:sessions:control': 'Control an emulator session you explicitly exposed to MCP',
 };
+
+const CONTROL_SCOPE = 'portalbyte:sessions:control';
 
 type ConsentResponse = { redirect?: boolean; url?: string };
 
@@ -25,6 +32,25 @@ export default function OAuthConsentPage() {
   const oauthQuery = useMemo(() => getSignedOAuthQuery(location.search), [location.search]);
   const clientId = params.get('client_id') ?? 'Unknown OAuth client';
   const scopes = (params.get('scope') ?? '').split(/\s+/).filter(Boolean);
+  const redirectHost = useMemo(() => getRedirectHost(location.search), [location.search]);
+  const [client, setClient] = useState<PublicOAuthClient | null>(null);
+  const clientName = displayClientName(client);
+
+  useEffect(() => {
+    const id = params.get('client_id');
+    if (!id || !user) return;
+    let cancelled = false;
+    apiRequest<PublicOAuthClient>(`auth/oauth2/public-client?client_id=${encodeURIComponent(id)}`)
+      .then((result) => {
+        if (!cancelled) setClient(result);
+      })
+      .catch(() => {
+        // The consent decision still works without the display name.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [params, user]);
 
   if (!loading && !user) {
     return <Navigate to={{ pathname: '/login', search: location.search }} replace />;
@@ -73,8 +99,27 @@ export default function OAuthConsentPage() {
           </p>
           <h1 className="text-xl font-semibold">Allow this MCP client?</h1>
           <p className="text-sm text-slate-300">
-            The client <span className="break-all font-mono text-slate-100">{clientId}</span> is
+            {clientName ? (
+              <>
+                An application calling itself{' '}
+                <span className="break-words font-semibold text-slate-100">“{clientName}”</span>
+              </>
+            ) : (
+              <>The client</>
+            )}{' '}
+            <span className="break-all font-mono text-xs text-slate-400">({clientId})</span> is
             requesting access to your PortalByte account.
+          </p>
+          {redirectHost && (
+            <p className="text-sm text-slate-300">
+              After you decide, you will be sent back to{' '}
+              <span className="break-all font-mono text-slate-100">{redirectHost}</span>.
+            </p>
+          )}
+          <p role="note" className="ec-notice px-3 py-2 text-xs text-amber-200">
+            PortalByte has not verified this application. The name above is chosen by the
+            application itself. Only continue if you just started this connection from that
+            application.
           </p>
         </div>
 
@@ -83,7 +128,13 @@ export default function OAuthConsentPage() {
           {scopes.length > 0 ? (
             <ul className="space-y-2">
               {scopes.map((scope) => (
-                <li key={scope} className="rounded border border-slate-700 bg-slate-900/70 p-3">
+                <li
+                  key={scope}
+                  className={
+                    'rounded border bg-slate-900/70 p-3 ' +
+                    (scope === CONTROL_SCOPE ? 'border-amber-500/60' : 'border-slate-700')
+                  }
+                >
                   <p className="text-sm font-medium">
                     {SCOPE_LABELS[scope] ?? 'Additional OAuth permission'}
                   </p>
@@ -99,8 +150,8 @@ export default function OAuthConsentPage() {
         </div>
 
         <p className="text-xs text-slate-400">
-          Emulator control is available only for sessions you explicitly expose to MCP. You can
-          revoke an active control lease from PortalByte.
+          Emulator control is available only for sessions you explicitly expose to MCP. While an
+          agent is in control, the player shows a banner with a button to revoke it immediately.
         </p>
 
         {error && (
