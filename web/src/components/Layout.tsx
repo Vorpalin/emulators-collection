@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, Link } from 'react-router-dom';
 import { FolderOpen, Gamepad2, LogIn, LogOut, Menu, X, ChevronRight } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
+import { ACCOUNTS_ENABLED } from '../lib/config';
 import { useProfile } from '../hooks/useProfile';
 import { useTheme } from '../theme/ThemeProvider';
 import { useI18n } from '../i18n/I18nProvider';
@@ -129,7 +130,7 @@ export default function Layout() {
             >
               <GithubMark className="h-4 w-4" />
             </a>
-            {guest && (
+            {guest && ACCOUNTS_ENABLED && (
               <Link
                 to="/login"
                 className="inline-flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-400/20"
