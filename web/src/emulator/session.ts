@@ -98,6 +98,8 @@ export class EmulatorSession {
 
   /** The requestAnimationFrame ID for the main loop. */
   private raf = 0;
+  /** Number of emulated frames since the current session/reset. */
+  private frameNumber = 0;
   /** Indicates whether the emulator session is paused. */
   private paused = false;
   /** Runs two emulated frames per animation frame while fast-forward is active. */
@@ -295,6 +297,11 @@ export class EmulatorSession {
     return this.destroyed;
   }
 
+  /** Number of frames executed since the session started or was last reset. */
+  get currentFrameNumber(): number {
+    return this.frameNumber;
+  }
+
   /**
    * Resets the emulator session, clearing the current state and returning to the initial state of the loaded ROM.
    */
@@ -302,6 +309,7 @@ export class EmulatorSession {
     if (this.destroyed || !this.emu) return;
 
     this.emu.reset();
+    this.frameNumber = 0;
     this.queuedFrames = 0;
   }
 
@@ -344,6 +352,49 @@ export class EmulatorSession {
    */
   updateBindings(bindings: Record<string, KeyBinding>): void {
     this.rebuildKeyMap(this.opts.system, bindings);
+  }
+
+  /**
+   * Advances an exact, bounded number of frames for deterministic runtime control.
+   * The regular animation loop is paused during the operation and restored afterwards.
+   * @param frames Number of frames to advance (1..300).
+   * @returns The number of frames advanced.
+   */
+  advanceFrames(frames: number): number {
+    if (this.destroyed || !this.emu) {
+      throw new LocalizedError('sessionNotRunning', 'The emulator session is not running.');
+    }
+    if (!Number.isInteger(frames) || frames < 1 || frames > 300) {
+      throw new RangeError('Frame count must be an integer between 1 and 300.');
+    }
+
+    const wasPaused = this.paused;
+    if (!wasPaused) this.pause();
+    try {
+      for (let frame = 0; frame < frames; frame++) this.stepFrame(false);
+      this.draw();
+      return frames;
+    } finally {
+      if (!wasPaused && !this.destroyed) this.resume();
+    }
+  }
+
+  /**
+   * Captures the current rendered frame as a PNG Blob.
+   * @returns A promise resolving to the screenshot image.
+   */
+  captureScreenshot(): Promise<Blob> {
+    if (this.destroyed || !this.emu) {
+      throw new LocalizedError('sessionNotRunning', 'The emulator session is not running.');
+    }
+
+    return new Promise((resolve, reject) => {
+      this.opts.canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else
+          reject(new LocalizedError('screenshotFailed', 'Could not capture the emulator frame.'));
+      }, 'image/png');
+    });
   }
 
   /**
@@ -561,6 +612,7 @@ export class EmulatorSession {
    */
   private stepFrame(withAudio: boolean): void {
     this.emu.stepFrame();
+    this.frameNumber++;
     this.trackBattery();
     if (withAudio) this.pushAudio();
   }

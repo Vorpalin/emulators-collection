@@ -19,10 +19,28 @@ describe("D1 schema and migrations", () => {
         "account",
         "verification",
         "rateLimit",
+        "jwks",
+        "oauthClient",
+        "oauthResource",
+        "oauthClientResource",
+        "oauthRefreshToken",
+        "oauthAccessToken",
+        "oauthConsent",
+        "oauthClientAssertion",
         "profiles",
         "user_settings",
       ]),
     );
+  });
+
+  it("uses Better Auth native OAuth table and column names", async () => {
+    const refreshTokenColumns = await env.DB.prepare(
+      "PRAGMA table_info(oauthRefreshToken)",
+    ).all<{ name: string }>();
+    const columnNames = refreshTokenColumns.results.map((column) => column.name);
+
+    expect(columnNames).toContain("rotatedAt");
+    expect(columnNames).not.toContain("rotated_at");
   });
 
   it("enforces case-insensitive profile username uniqueness", async () => {

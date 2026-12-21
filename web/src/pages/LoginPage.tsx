@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { apiRequest } from '../lib/api';
 import { appUrl } from '../lib/redirect';
+import { getSignedOAuthQuery } from '../lib/oauth';
 import { useI18n } from '../i18n/I18nProvider';
 import { useTheme } from '../theme/ThemeProvider';
 import LanguageSwitcher from '../components/LanguageSwitcher';
@@ -26,9 +27,14 @@ export default function LoginPage() {
     setBusy(true);
     setError(null);
     try {
+      const oauthQuery = getSignedOAuthQuery(location.search);
       const result = await apiRequest<{ url?: string }>('auth/sign-in/social', {
         method: 'POST',
-        body: JSON.stringify({ provider: 'google', callbackURL: appUrl(from) }),
+        body: JSON.stringify({
+          provider: 'google',
+          callbackURL: appUrl(from),
+          ...(oauthQuery ? { oauth_query: oauthQuery } : {}),
+        }),
       });
       if (!result.url) throw new Error('Google sign-in could not be started.');
       window.location.assign(result.url);

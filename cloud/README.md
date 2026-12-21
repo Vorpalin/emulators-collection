@@ -94,6 +94,47 @@ The suite covers:
 
 OAuth is not completed against Google's live servers in CI. The auth handler/session boundary is isolated in API tests; the live Google redirect/callback remains a deployment smoke test.
 
+## Emulator runtime sessions
+
+The authenticated emulator session API coordinates a browser runtime without uploading ROMs
+or save data:
+
+- `POST /api/emulator/sessions` creates a one-hour browser session for a supported
+  `system_id` and returns a one-time runtime ticket.
+- `GET /api/emulator/sessions/:sessionId` returns the session only to its owning account.
+- `POST /api/emulator/sessions/:sessionId/runtime-ticket` rotates the short-lived,
+  one-time browser connection ticket.
+- `GET /api/emulator/sessions/:sessionId/runtime` upgrades to the browser runtime WebSocket
+  using `portalbyte.runtime.v1` and `portalbyte.ticket.<ticket>`.
+- `POST /api/emulator/sessions/:sessionId/controller-ticket` mints a one-time controller
+  ticket for a named agent, after the browser runtime is connected.
+- `GET /api/emulator/sessions/:sessionId/controller` upgrades to the controller WebSocket
+  using `portalbyte.controller.v1` and `portalbyte.controller-ticket.<ticket>`.
+- `POST /api/emulator/sessions/:sessionId/control-lease` grants the connected agent a
+  30-second control lease; `PUT` renews the active lease and `DELETE` revokes it immediately.
+- `DELETE /api/emulator/sessions/:sessionId` closes the session.
+
+A per-session Durable Object stores ownership, status, expiry and the SHA-256 hash of the
+pending runtime ticket. Tickets expire after 60 seconds and are consumed on successful
+WebSocket upgrade; reconnecting requires an authenticated ticket rotation. The Durable
+Object uses the WebSocket Hibernation API and an alarm to expire abandoned sessions.
+
+The controller socket accepts versioned command envelopes only while the matching
+controller holds the active lease. The Durable Object validates command IDs, session IDs,
+sequence numbers, command payloads and frame bounds before relaying to the runtime.
+Runtime event envelopes are relayed back to the controller; binary screenshot payloads
+travel separately and are capped at 4 MiB. Lease expiry, controller disconnect and explicit
+owner revocation notify the runtime so its adapter can release held input.
+
+The player now exposes an explicit **Expose to MCP** opt-in while a game is
+running. It creates an authenticated browser session, connects the runtime WebSocket,
+announces runtime readiness and routes validated controller commands through
+`BrowserRuntimeBridge`. The user can disconnect at any time; this closes the socket and
+deletes the server session. Unexpected disconnects also trigger server-side session cleanup.
+
+The remote TypeScript MCP endpoint uses the same browser runtime and Durable Object control plane
+through stateless owner-checked RPCs. ROMs and emulator state remain in the browser and are never uploaded.
+
 ## API surface
 
 - `GET /api/health`: liveness endpoint.
@@ -110,3 +151,44 @@ Keep the account on Workers Free and D1 Free. Do not enable paid overages or add
 ## Current implementation status
 
 The Worker API now has automated runtime tests for its HTTP surface, Better Auth configuration, account routes and D1 schema. Live Google OAuth and the deployed Pages-to-Worker cookie flow still require a smoke test against the Cloudflare preview before merging. Do not merge until the acceptance checklist in `docs/CLOUDFLARE_MIGRATION.md` passes.
+
+
+## Remote MCP endpoint
+
+The Worker exposes an OAuth-protected Streamable HTTP endpoint at `POST /mcp`. Better Auth is the
+OAuth 2.1 authorization server through `@better-auth/mcp`; the Cloudflare Agents SDK serves the
+stateless MCP protocol. `MCP_RESOURCE_URL` is the exact public HTTPS `/mcp` resource identifier.
+
+The Worker publishes RFC 9728 Protected Resource Metadata at
+`/.well-known/oauth-protected-resource` (and the path-inserted alias). Better Auth publishes
+OAuth Authorization Server Metadata and OpenID Connect discovery under the
+`https://portalbyte.pages.dev/api/auth` issuer. Cloudflare Pages also proxies the issuer-path-inserted
+well-known aliases to the Worker.
+
+RFC 7591 Dynamic Client Registration is enabled as an interoperability fallback for MCP clients
+that do not use CIMD. Redirect URIs are restricted to the Claude and ChatGPT callbacks and
+loopback URLs (add others with `MCP_EXTRA_REDIRECT_URIS`), and a daily cron trigger deletes
+anonymous clients that were never authorized after 7 days. Anonymous registration is
+rate-limited, PKCE remains required, and the
+registered client scope ceiling includes identity and systems-read plus the separately declared
+session-read and session-control permissions. Registration does not grant account access: the user
+must still authenticate and consent. CIMD is not enabled until a Workers-safe SSRF-resistant
+metadata fetch transport can resolve once, reject special-use IP addresses, pin the approved peer
+with correct TLS hostname verification, and refuse redirects.
+
+Every MCP tool declares its OAuth requirements in `_meta.securitySchemes`. When a valid token
+lacks a tool's additional scope, the tool returns an MCP error result with
+`_meta["mcp/www_authenticate"]` so clients can request step-up authorization. The initial
+unauthenticated challenge asks only for systems-read; session scopes are requested when needed.
+
+The tools cover system metadata, owner-scoped session status/events, explicit agent lease
+acquisition/renewal/release, bounded input/frame/pause commands, and screenshots. Sessions and ROMs
+remain in the browser; the Worker stores only control-plane metadata and transient screenshot data.
+
+Clients using protocol revision 2025-11-25 or earlier are served statelessly alongside
+2026-07-28. The full architecture, security model and the manual end-to-end checklist required
+before deployment are in [`docs/MCP.md`](../docs/MCP.md). Note that preview URLs cannot serve
+`/mcp`: the route only accepts the canonical `MCP_RESOURCE_URL` host.
+
+The production D1 OAuth migration is already applied and verified. Do not deploy the Worker or
+advertise the hosted MCP endpoint until the OAuth and browser-runtime acceptance tests pass.

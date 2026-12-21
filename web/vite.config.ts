@@ -5,14 +5,17 @@ import { pwaPlugin } from './vite-pwa.ts';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', 'VITE_');
+  const apiOrigin = env.VITE_DEV_API_ORIGIN || 'http://localhost:8787';
+
   return {
     base: env.VITE_BASE || '/',
     plugins: [react(), tailwindcss(), pwaPlugin()],
     server: {
-      // Forward /api to the local Worker (`npm run dev` in cloud/) so that
-      // authentication requests do not fall back to index.html.
+      // Forward API/authentication and OAuth discovery requests to the local
+      // Worker instead of letting Vite serve the frontend fallback page.
       proxy: {
-        '/api': { target: env.VITE_DEV_API_ORIGIN || 'http://localhost:8787' },
+        '/api': { target: apiOrigin },
+        '/.well-known': { target: apiOrigin },
       },
     },
   };
