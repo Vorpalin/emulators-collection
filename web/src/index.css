@@ -1168,3 +1168,53 @@ html[data-theme='light'] .ec-library-skeleton {
     transition: none;
   }
 }
+
+
+/* Keep the Controls page insulated from the older system-accent overrides. */
+.controls-page button.controls-system-button[aria-pressed='true'] {
+  border-color: var(--ec-primary) !important;
+  background: var(--ec-primary) !important;
+  color: var(--ec-on-primary) !important;
+  box-shadow: none !important;
+}
+.controls-page button.controller-control[aria-pressed='true'] {
+  border-color: var(--ec-primary) !important;
+  background: color-mix(in srgb, var(--ec-primary) 18%, var(--ec-surface)) !important;
+  color: var(--ec-copy) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ec-primary) 35%, transparent) !important;
+}
+html[data-theme='light'] .controls-page .controller-side-panel {
+  background: var(--ec-surface) !important;
+  border-color: var(--ec-border) !important;
+}
+html[data-theme='light'] .controls-page .controller-well {
+  background: var(--ec-field) !important;
+  border-color: var(--ec-border) !important;
+}
+html[data-theme='light'] .controls-page .controller-control {
+  border-color: var(--ec-border) !important;
+  background: var(--ec-surface-raised) !important;
+  color: var(--ec-copy) !important;
+}
+html[data-theme='light'] .controls-page button.controller-control[aria-pressed='true'] {
+  border-color: var(--ec-primary) !important;
+  background: color-mix(in srgb, var(--ec-primary) 18%, var(--ec-surface)) !important;
+  color: var(--ec-copy) !important;
+}
+html[data-theme='light'] .controls-page .controller-keycap {
+  border-color: var(--ec-border) !important;
+  background: var(--ec-field) !important;
+  color: var(--ec-primary-hover) !important;
+}
+html[data-theme='light'] .controls-page .controller-keycap-active {
+  border-color: var(--ec-primary) !important;
+  background: var(--ec-primary) !important;
+  color: var(--ec-on-primary) !important;
+}
+html[data-theme='light'] .controls-page .controller-dpad-center {
+  background: var(--ec-surface-raised) !important;
+  border-color: var(--ec-border) !important;
+}
+html[data-theme='light'] .controls-page .controls-panel-title {
+  color: var(--ec-copy) !important;
+}
