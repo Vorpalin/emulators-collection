@@ -62,8 +62,12 @@ test('platform metadata points to raster-compatible Apple and social preview exp
   assert.match(html, /og:image:secure_url[\s\S]*?og-image\.png/);
   assert.match(html, /twitter:image[\s\S]*?og-image\.png/);
   assert.match(html, /twitter:image:alt/);
-  assert.match(pwa, /apple-touch-icon\.png/);
-  assert.match(pwa, /sizes: '180x180',\s*type: 'image\/png'/);
+  // Apple touch icons are linked from index.html and precached as an asset;
+  // the PWA manifest uses its dedicated any-purpose and maskable exports.
+  assert.match(pwa, /'icons\/apple-touch-icon\.png'/);
+  assert.match(pwa, /src: 'icons\/pwa-192x192\.png'[\s\S]*?sizes: '192x192'[\s\S]*?purpose: 'any'/);
+  assert.match(pwa, /src: 'icons\/pwa-512x512\.png'[\s\S]*?sizes: '512x512'[\s\S]*?purpose: 'any'/);
+  assert.match(pwa, /src: 'icons\/pwa-maskable-512x512\.png'[\s\S]*?sizes: '512x512'[\s\S]*?purpose: 'maskable'/);
   assert.match(pwa, /og-image\.png/);
 });
 
