@@ -11,7 +11,6 @@ import {
   ChevronDown,
   Sun,
   Moon,
-  Monitor,
   Languages,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
@@ -109,45 +108,20 @@ export default function Layout() {
           </nav>
 
           <div className="hidden items-center gap-3 md:flex">
-            <div
-              className="inline-flex items-center gap-0.5 rounded-xl border border-line bg-surface p-1"
-              role="group"
-              aria-label={t('theme')}
+            <button
+              id="theme-toggle"
+              type="button"
+              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+              aria-label={resolvedTheme === 'dark' ? t('lightTheme') : t('darkTheme')}
+              title={resolvedTheme === 'dark' ? t('lightTheme') : t('darkTheme')}
+              className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
-              <button
-                id="theme-preference-system"
-                type="button"
-                onClick={() => setTheme('system')}
-                aria-label={t('systemTheme')}
-                aria-pressed={theme === 'system'}
-                title={t('systemTheme')}
-                className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'system' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-amber-400/10 hover:text-amber-500'}`}
-              >
-                <Monitor className="h-4 w-4" />
-              </button>
-              <button
-                id="theme-preference-light"
-                type="button"
-                onClick={() => setTheme('light')}
-                aria-label={t('lightTheme')}
-                aria-pressed={theme === 'light'}
-                title={t('lightTheme')}
-                className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'light' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-amber-400/10 hover:text-amber-500'}`}
-              >
-                <Sun className="h-4 w-4" />
-              </button>
-              <button
-                id="theme-preference-dark"
-                type="button"
-                onClick={() => setTheme('dark')}
-                aria-label={t('darkTheme')}
-                aria-pressed={theme === 'dark'}
-                title={t('darkTheme')}
-                className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'dark' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-amber-400/10 hover:text-amber-500'}`}
-              >
-                <Moon className="h-4 w-4" />
-              </button>
-            </div>
+              {resolvedTheme === 'dark' ? (
+                <Sun className="h-[22px] w-[22px]" aria-hidden="true" />
+              ) : (
+                <Moon className="h-[22px] w-[22px]" aria-hidden="true" />
+              )}
+            </button>
             <label className="sr-only" htmlFor="language-preference">
               {t('language')}
             </label>
@@ -239,45 +213,20 @@ export default function Layout() {
               </a>
             </nav>
             <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-800 pt-3">
-              <div
-                className="inline-flex items-center gap-0.5 rounded-xl border border-line bg-surface p-1"
-                role="group"
-                aria-label={t('theme')}
-              >
-                <button
-                  id="mobile-theme-preference-system"
-                  type="button"
-                  onClick={() => setTheme('system')}
-                  aria-label={t('systemTheme')}
-                  aria-pressed={theme === 'system'}
-                  title={t('systemTheme')}
-                  className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'system' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-amber-400/10 hover:text-amber-500'}`}
-                >
-                  <Monitor className="h-4 w-4" />
-                </button>
-                <button
-                  id="mobile-theme-preference-light"
-                  type="button"
-                  onClick={() => setTheme('light')}
-                  aria-label={t('lightTheme')}
-                  aria-pressed={theme === 'light'}
-                  title={t('lightTheme')}
-                  className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'light' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-amber-400/10 hover:text-amber-500'}`}
-                >
-                  <Sun className="h-4 w-4" />
-                </button>
-                <button
-                  id="mobile-theme-preference-dark"
-                  type="button"
-                  onClick={() => setTheme('dark')}
-                  aria-label={t('darkTheme')}
-                  aria-pressed={theme === 'dark'}
-                  title={t('darkTheme')}
-                  className={`rounded-lg p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${theme === 'dark' ? 'bg-amber-400/15 text-amber-500 shadow-sm' : 'text-muted hover:bg-amber-400/10 hover:text-amber-500'}`}
-                >
-                  <Moon className="h-4 w-4" />
-                </button>
-              </div>
+              <button
+              id="mobile-theme-toggle"
+              type="button"
+              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+              aria-label={resolvedTheme === 'dark' ? t('lightTheme') : t('darkTheme')}
+              title={resolvedTheme === 'dark' ? t('lightTheme') : t('darkTheme')}
+              className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            >
+              {resolvedTheme === 'dark' ? (
+                <Sun className="h-[22px] w-[22px]" aria-hidden="true" />
+              ) : (
+                <Moon className="h-[22px] w-[22px]" aria-hidden="true" />
+              )}
+            </button>
               <label className="sr-only" htmlFor="mobile-language-preference">
                 {t('language')}
               </label>
