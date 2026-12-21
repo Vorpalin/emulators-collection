@@ -8,6 +8,12 @@
 @import '@fontsource/space-grotesk/700.css';
 @import 'tailwindcss';
 
+@theme inline {
+  --color-surface: var(--ec-surface);
+  --color-muted: var(--ec-muted);
+  --color-line: var(--ec-border);
+}
+
 :root {
   color-scheme: dark;
   --brand-midnight: #171a2b;
@@ -234,9 +240,7 @@ body {
 }
 body {
   color: var(--arcade-text);
-  background-image:
-    radial-gradient(ellipse at 12% 0%, rgba(240, 164, 75, 0.09), transparent 34rem),
-    radial-gradient(ellipse at 92% 18%, rgba(77, 155, 145, 0.07), transparent 30rem);
+  background-image: none;
   font-family:
     'Inter',
     ui-sans-serif,
@@ -285,21 +289,7 @@ h3,
     rgba(32, 36, 56, 0.96) 58%,
     rgba(23, 26, 43, 0.92)
   ) !important;
-  box-shadow:
-    0 24px 70px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.045);
-}
-.arcade-hero::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.14;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px);
-  background-size: 34px 34px;
-  mask-image: linear-gradient(90deg, black, transparent 82%);
+  box-shadow: none;
 }
 .arcade-hero h1 {
   letter-spacing: -0.045em;
@@ -328,16 +318,12 @@ article[data-arcade-system] {
 }
 article[data-arcade-system]:hover {
   border-color: rgba(var(--arcade-accent-rgb), 0.55) !important;
-  box-shadow:
-    0 18px 48px rgba(0, 0, 0, 0.28),
-    0 0 28px var(--arcade-glow);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
 }
 article[data-arcade-system] > div:first-child {
   min-height: 176px;
   background-color: rgba(var(--arcade-accent-rgb), 0.08);
-  background-image:
-    linear-gradient(145deg, rgba(var(--arcade-accent-rgb), 0.15), transparent 62%),
-    repeating-linear-gradient(0deg, transparent 0 3px, rgba(255, 255, 255, 0.018) 3px 4px);
+  background-image: none;
 }
 article[data-arcade-system] > div:first-child > div:nth-child(2) > div:first-child {
   letter-spacing: 0.12em;
@@ -425,7 +411,7 @@ html[data-theme='light'] body {
   --arcade-text: #182033;
   --arcade-muted: #58647b;
   background: #f5f2ea;
-  background-image: radial-gradient(ellipse at 12% 0%, rgba(240, 164, 75, 0.08), transparent 34rem);
+  background-image: none;
 }
 html[data-theme='light'] .arcade-topbar {
   background: rgba(245, 242, 234, 0.94) !important;
@@ -497,6 +483,48 @@ html[data-theme='light'] .arcade-player {
   min-height: 270px;
 }
 
+.arcade-cartridge-wrap {
+  z-index: 1;
+  display: block;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(145deg, #48536a, #252d40 70%);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+.arcade-cartridge {
+  width: 112px;
+  padding: 8px 7px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: linear-gradient(145deg, #66748a, #39445a 58%, #222b3d);
+  clip-path: polygon(8% 0, 92% 0, 100% 10%, 100% 100%, 0 100%, 0 10%);
+}
+.arcade-cartridge-ridge {
+  height: 7px;
+  margin: 0 4px 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.25);
+}
+.arcade-cartridge-wrap[data-console='gameboy'] .arcade-cartridge {
+  clip-path: polygon(6% 0, 94% 0, 100% 8%, 100% 100%, 0 100%, 0 8%);
+}
+.arcade-cartridge-wrap[data-console='nes'] .arcade-cartridge {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  border-radius: 2px;
+}
+.arcade-cartridge-wrap[data-console='atari2600'] .arcade-cartridge {
+  clip-path: polygon(4% 0, 96% 0, 100% 14%, 100% 100%, 0 100%, 0 14%);
+}
+.arcade-cartridge-wrap[data-console='mastersystem'] .arcade-cartridge {
+  clip-path: polygon(10% 0, 90% 0, 100% 8%, 100% 92%, 90% 100%, 10% 100%, 0 92%, 0 8%);
+}
+.arcade-cartridge-wrap[data-console='gamegear'] .arcade-cartridge {
+  border-radius: 12px 12px 5px 5px;
+  clip-path: none;
+}
+.arcade-cartridge-wrap[data-console='megadrive'] .arcade-cartridge {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  border-radius: 4px;
+}
 .arcade-cartridge-label {
   display: flex;
   min-height: 66px;
@@ -513,13 +541,6 @@ html[data-theme='light'] .arcade-player {
   );
   box-shadow: inset 0 0 16px rgba(var(--arcade-accent-rgb), 0.08);
   text-align: center;
-}
-.arcade-cartridge-index,
-.arcade-cartridge-edition {
-  color: rgba(226, 232, 240, 0.62);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 6px;
-  letter-spacing: 0.13em;
 }
 .arcade-cartridge-label strong {
   max-width: 90px;
@@ -547,11 +568,8 @@ html[data-theme='light'] .arcade-player {
 article[data-arcade-system] > div:first-child {
   min-height: 190px;
 }
-article[data-arcade-system]:hover .arcade-cartridge {
-  box-shadow:
-    0 18px 30px rgba(0, 0, 0, 0.5),
-    0 0 24px var(--arcade-glow),
-    inset 1px 1px 1px rgba(255, 255, 255, 0.22);
+article[data-arcade-system]:hover .arcade-cartridge-wrap {
+  transform: translateY(-3px);
 }
 @media (max-width: 640px) {
   .arcade-hero {
@@ -563,8 +581,6 @@ article[data-arcade-system]:hover .arcade-cartridge {
   .arcade-cartridge {
     transform: scale(0.92);
   }
-}
-@media (prefers-reduced-motion: reduce) {
 }
 
 html[data-theme='light'] .arcade-cartridge {
