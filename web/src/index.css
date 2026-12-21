@@ -294,14 +294,6 @@ h3,
   letter-spacing: -0.045em;
   text-shadow: none;
 }
-.arcade-page-heading {
-  border-color: rgba(var(--arcade-accent-rgb), 0.22) !important;
-  background: linear-gradient(
-    135deg,
-    rgba(var(--arcade-accent-rgb), 0.09),
-    rgba(17, 22, 37, 0.96) 55%
-  ) !important;
-}
 article[data-arcade-system] {
   --arcade-accent: #f0a44b;
   --arcade-accent-rgb: 240, 164, 75;
@@ -605,13 +597,6 @@ html[data-theme='light'] .arcade-topbar select {
   color: #334155 !important;
   background-color: #fff !important;
   border-color: #cbd5e1 !important;
-}
-html[data-theme='light'] .arcade-page-heading {
-  background: linear-gradient(135deg, #f7f1e7, #fff 58%, #edf4f2) !important;
-}
-html[data-theme='light'] .arcade-page-heading h1,
-html[data-theme='light'] .arcade-page-heading p {
-  color: #172033 !important;
 }
 html[data-theme='light'] .controller-side-panel {
   background: #f1f5f9 !important;
@@ -1069,4 +1054,117 @@ html[data-theme='light'] .ec-library-skeleton {
 }
 .ec-field--search::-ms-clear {
   display: none;
+}
+
+
+/* Controls settings — PortalByte semantic surfaces and Arcade Amber interactions. */
+.controls-page {
+  color: var(--ec-copy);
+}
+.controls-page-heading {
+  border-color: var(--ec-border);
+  background: var(--ec-surface);
+  box-shadow: none;
+}
+.controls-page-icon {
+  color: var(--ec-primary);
+  background: color-mix(in srgb, var(--ec-primary) 12%, transparent);
+}
+.controls-page-eyebrow {
+  color: var(--ec-primary);
+}
+.controls-page-title,
+.controls-panel-title {
+  color: var(--ec-copy);
+}
+.controls-page-description,
+.controls-panel-description,
+.controls-section-title,
+.controls-action-label,
+.controls-keyboard-status,
+.controller-legend {
+  color: var(--ec-muted);
+}
+.controls-system-button {
+  border: 1px solid var(--ec-border);
+  background: var(--ec-surface);
+  color: var(--ec-muted);
+}
+.controls-system-button:hover {
+  border-color: var(--ec-primary);
+  color: var(--ec-copy);
+}
+.controls-system-button.is-active {
+  border-color: var(--ec-primary);
+  background: var(--ec-primary);
+  color: var(--ec-on-primary);
+  box-shadow: none;
+}
+.controls-system-button:focus-visible {
+  outline: 2px solid var(--brand-focus);
+  outline-offset: 2px;
+}
+.controls-bindings-header,
+.controls-keyboard-status {
+  border-color: var(--ec-border);
+}
+.controls-action-icon {
+  background: var(--ec-surface-raised);
+  color: var(--ec-muted);
+}
+.controls-page .ec-card {
+  border-color: var(--ec-border);
+  background: var(--ec-surface-raised);
+  box-shadow: none;
+}
+.controller-control {
+  border-color: var(--ec-border) !important;
+  background: var(--ec-surface-raised) !important;
+  color: var(--ec-copy) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.controller-control[aria-pressed='true'] {
+  border-color: var(--ec-primary) !important;
+  background: color-mix(in srgb, var(--ec-primary) 18%, var(--ec-surface)) !important;
+  color: var(--ec-copy) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ec-primary) 35%, transparent);
+}
+.controller-keycap {
+  border-color: var(--ec-border) !important;
+  background: var(--ec-field) !important;
+  color: var(--ec-primary-hover) !important;
+  box-shadow: none !important;
+}
+.controller-keycap-active {
+  border-color: var(--ec-primary) !important;
+  background: var(--ec-primary) !important;
+  color: var(--ec-on-primary) !important;
+  box-shadow: none !important;
+}
+.controller-keycap-empty {
+  color: var(--ec-muted);
+}
+.controller-dpad-center {
+  background: var(--ec-surface-raised);
+  border: 1px solid var(--ec-border);
+}
+.controller-legend span {
+  border-color: var(--ec-border);
+  background: var(--ec-surface-raised);
+}
+.controls-page .controller-side-panel {
+  background: var(--ec-surface);
+  border-color: var(--ec-border);
+}
+.controls-page .controller-well {
+  background: var(--ec-field);
+  border-color: var(--ec-border);
+  box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.08);
+}
+@media (prefers-reduced-motion: reduce) {
+  .controls-system-button,
+  .controller-control,
+  .controller-keycap {
+    transition: none;
+  }
 }
