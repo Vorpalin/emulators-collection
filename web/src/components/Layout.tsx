@@ -8,6 +8,7 @@ import {
   Menu,
   X,
   ChevronRight,
+  ChevronDown,
   Sun,
   Moon,
   Monitor,
@@ -157,11 +158,12 @@ export default function Layout() {
                 value={language}
                 onChange={(event) => setLanguage(event.target.value as typeof language)}
                 aria-label={t('language')}
-                className="w-[4.25rem] cursor-pointer appearance-none bg-transparent py-1 text-xs font-semibold text-muted outline-none"
+                className="w-8 cursor-pointer appearance-none bg-transparent py-1 text-xs font-semibold text-muted outline-none"
               >
                 <option value="en">EN</option>
                 <option value="fr">FR</option>
               </select>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
             </div>
             <a
               href="https://github.com/Vorpalin/emulators-collection"
@@ -291,6 +293,7 @@ export default function Layout() {
                   <option value="en">EN</option>
                   <option value="fr">FR</option>
                 </select>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
               </div>
               {!guest && (
                 <>
