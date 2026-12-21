@@ -231,7 +231,6 @@ body {
   --arcade-muted: #a9adbb;
   --arcade-accent: #f0a44b;
   --arcade-accent-rgb: 240, 164, 75;
-  --arcade-glow: rgba(var(--arcade-accent-rgb), 0.18);
   color-scheme: dark;
 }
 html,
@@ -293,7 +292,7 @@ h3,
 }
 .arcade-hero h1 {
   letter-spacing: -0.045em;
-  text-shadow: 0 0 34px rgba(240, 164, 75, 0.14);
+  text-shadow: none;
 }
 .arcade-page-heading {
   border-color: rgba(var(--arcade-accent-rgb), 0.22) !important;
@@ -327,11 +326,11 @@ article[data-arcade-system] > div:first-child {
 }
 article[data-arcade-system] > div:first-child > div:nth-child(2) > div:first-child {
   letter-spacing: 0.12em;
-  text-shadow: 0 0 28px var(--arcade-glow);
+  text-shadow: none;
 }
 article[data-arcade-system] a {
   background: var(--arcade-accent) !important;
-  box-shadow: 0 0 24px var(--arcade-glow);
+  box-shadow: none;
 }
 article[data-arcade-system='chip8'],
 [data-arcade-system='chip8'] {
@@ -379,7 +378,7 @@ article[data-arcade-system='megadrive'],
   border-color: rgba(var(--arcade-accent-rgb), 0.34) !important;
   box-shadow:
     0 22px 70px rgba(0, 0, 0, 0.32),
-    0 0 34px var(--arcade-glow);
+    0 10px 24px rgba(0, 0, 0, 0.2);
 }
 .arcade-player > div:first-child {
   background: linear-gradient(
@@ -451,7 +450,7 @@ html[data-theme='light'] .arcade-player {
   background: var(--arcade-accent) !important;
   color: #111522 !important;
   border-color: var(--arcade-accent) !important;
-  box-shadow: 0 0 22px var(--arcade-glow);
+  box-shadow: none;
 }
 [data-arcade-system] section {
   border-color: rgba(var(--arcade-accent-rgb), 0.2);
@@ -460,7 +459,7 @@ html[data-theme='light'] .arcade-player {
   border-color: rgba(var(--arcade-accent-rgb), 0.62) !important;
   box-shadow:
     0 0 0 5px rgba(var(--arcade-accent-rgb), 0.08),
-    0 0 38px var(--arcade-glow),
+    0 10px 24px rgba(0, 0, 0, 0.18),
     inset 0 0 24px rgba(0, 0, 0, 0.4);
 }
 [data-arcade-system='gameboy'] .arcade-screen {
@@ -550,7 +549,7 @@ html[data-theme='light'] .arcade-player {
   font-weight: 900;
   letter-spacing: 0.08em;
   text-overflow: ellipsis;
-  text-shadow: 0 0 12px rgba(var(--arcade-accent-rgb), 0.35);
+  text-shadow: none;
   white-space: nowrap;
 }
 .arcade-cartridge-teeth {
