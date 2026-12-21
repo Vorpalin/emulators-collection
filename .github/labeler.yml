@@ -138,6 +138,27 @@ Cloudflare:
           - 'wrangler.json'
           - 'wrangler.jsonc'
 
+API:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'api/**'
+          - 'src/api/**'
+          - 'cloud/api/**'
+          - 'functions/api/**'
+          - 'web/functions/api/**'
+          - 'web/src/api/**'
+          - 'web/src/services/api/**'
+          - '**/*openapi*'
+          - '**/*swagger*'
+
+MCP:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'mcp/**'
+          - '**/mcp/**'
+          - '**/*mcp*'
+          - '**/*model-context-protocol*'
+
 PWA / Mobile:
   - changed-files:
       - any-glob-to-any-file:
