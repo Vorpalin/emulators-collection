@@ -175,7 +175,7 @@ export default function Layout() {
           <div id="mobile-navigation" className="border-t border-slate-800 py-3 md:hidden">
             <nav className="flex flex-col gap-1" aria-label={t('mobileNavigation')}>
               {navigation}
-              {guest && (
+              {guest && ACCOUNTS_ENABLED && (
                 <Link
                   to="/login"
                   className={tabClass({ isActive: false })}
