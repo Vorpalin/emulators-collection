@@ -9,7 +9,7 @@ const config: CapacitorConfig = {
   appId: 'io.github.vorpalin.emulatorscollection',
   appName: 'PortalByte',
   webDir: 'dist',
-  backgroundColor: '#020617',
+  backgroundColor: '#171A2B',
 };
 
 export default config;

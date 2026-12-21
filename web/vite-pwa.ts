@@ -14,6 +14,7 @@ export function pwaPlugin() {
       'icons/favicon.svg',
       'icons/apple-touch-icon.svg',
       'icons/apple-touch-icon.png',
+      'icons/pwa-maskable-512x512.png',
       'og-image.svg',
       'og-image.png',
     ],
@@ -30,10 +31,22 @@ export function pwaPlugin() {
       icons: [
         { src: 'icons/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
         {
-          src: 'icons/apple-touch-icon.png',
-          sizes: '180x180',
+          src: 'icons/pwa-192x192.png',
+          sizes: '192x192',
           type: 'image/png',
-          purpose: 'any maskable',
+          purpose: 'any',
+        },
+        {
+          src: 'icons/pwa-512x512.png',
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'any',
+        },
+        {
+          src: 'icons/pwa-maskable-512x512.png',
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'maskable',
         },
       ],
     },
