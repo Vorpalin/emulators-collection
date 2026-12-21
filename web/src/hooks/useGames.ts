@@ -4,7 +4,6 @@ import { GUEST_USER_ID } from '../lib/config';
 import { deleteRom, getRom, saveRom } from '../lib/romStore';
 import { deleteBattery } from '../lib/batteryStore';
 import { deleteGame, getGame, listGames, saveGame } from '../lib/gameStore';
-import { LocalizedError } from '../lib/errors';
 import { validateRomFile } from '../lib/romValidation';
 import { normalizeGameTitle } from '../lib/gameMetadata';
 import type { SystemId } from '../emulator/systems';
@@ -46,10 +45,6 @@ export function useGames() {
       if (fileError) throw new Error(fileError);
 
       const ownerId = user?.id ?? GUEST_USER_ID;
-      if (!ownerId) {
-        throw new LocalizedError('sessionExpired', 'Your session has expired. Sign in again.');
-      }
-
       const game: Game = {
         id: crypto.randomUUID(),
         owner_id: ownerId,
