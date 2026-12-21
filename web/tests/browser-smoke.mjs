@@ -78,9 +78,17 @@ try {
   );
   await themeToggle.click();
   assert.equal(await page.locator('html').getAttribute('data-theme'), initialTheme);
-  await page.locator('#language-preference').selectOption('fr');
-  assert.equal(await page.locator('#language-preference').inputValue(), 'fr');
-  await page.locator('#language-preference').selectOption('en');
+  const languageButton = page.locator('#language-preference');
+  await languageButton.click();
+  const languageMenu = page.locator('#language-preference-menu');
+  await languageMenu.waitFor({ state: 'visible' });
+  const languageOptions = languageMenu.getByRole('menuitemradio');
+  assert.equal(await languageOptions.count(), 2, 'both supported languages are available');
+  await languageOptions.nth(0).click();
+  assert.equal(await languageButton.getAttribute('aria-expanded'), 'false');
+  await languageButton.click();
+  await languageOptions.nth(1).click();
+  assert.equal(await languageButton.getAttribute('aria-expanded'), 'false');
 
   const platformImageDimensions = await page.evaluate(async () => {
     const dimensions = async (path) => {
