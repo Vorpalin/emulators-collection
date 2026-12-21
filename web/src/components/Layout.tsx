@@ -43,15 +43,12 @@ function FlagIcon({
   }
 
   return (
-    <svg viewBox="0 0 60 30" className={className} aria-hidden="true" focusable="false">
-      <clipPath id="uk-flag-clip"><path d="M0 0h60v30H0z" /></clipPath>
-      <g clipPath="url(#uk-flag-clip)">
-        <path fill="#012169" d="M0 0h60v30H0z" />
-        <path stroke="#FFFFFF" strokeWidth="6" d="M0 0l60 30M60 0L0 30" />
-        <path stroke="#C8102E" strokeWidth="2.5" d="M0 0l60 30M60 0L0 30" />
-        <path stroke="#FFFFFF" strokeWidth="10" d="M30 0v30M0 15h60" />
-        <path stroke="#C8102E" strokeWidth="6" d="M30 0v30M0 15h60" />
-      </g>
+    <svg viewBox="0 0 24 18" className={className} aria-hidden="true" focusable="false">
+      <rect width="24" height="18" fill="#012169" />
+      <path stroke="#FFFFFF" strokeWidth="4.5" d="M0 0l24 18M24 0L0 18" />
+      <path stroke="#C8102E" strokeWidth="1.8" d="M0 0l24 18M24 0L0 18" />
+      <path stroke="#FFFFFF" strokeWidth="7" d="M12 0v18M0 9h24" />
+      <path stroke="#C8102E" strokeWidth="4" d="M12 0v18M0 9h24" />
     </svg>
   );
 }
