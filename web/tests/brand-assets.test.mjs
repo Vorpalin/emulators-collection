@@ -67,7 +67,10 @@ test('platform metadata points to raster-compatible Apple and social preview exp
   assert.match(pwa, /'icons\/apple-touch-icon\.png'/);
   assert.match(pwa, /src: 'icons\/pwa-192x192\.png'[\s\S]*?sizes: '192x192'[\s\S]*?purpose: 'any'/);
   assert.match(pwa, /src: 'icons\/pwa-512x512\.png'[\s\S]*?sizes: '512x512'[\s\S]*?purpose: 'any'/);
-  assert.match(pwa, /src: 'icons\/pwa-maskable-512x512\.png'[\s\S]*?sizes: '512x512'[\s\S]*?purpose: 'maskable'/);
+  assert.match(
+    pwa,
+    /src: 'icons\/pwa-maskable-512x512\.png'[\s\S]*?sizes: '512x512'[\s\S]*?purpose: 'maskable'/,
+  );
   assert.match(pwa, /og-image\.png/);
 });
 
