@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
-import { GUEST_MODE, GUEST_USER_ID } from '../lib/config';
+import { GUEST_USER_ID } from '../lib/config';
 import { deleteRom, getRom, saveRom } from '../lib/romStore';
 import { deleteBattery } from '../lib/batteryStore';
 import { deleteGame, getGame, listGames, saveGame } from '../lib/gameStore';
@@ -45,7 +45,7 @@ export function useGames() {
       const fileError = validateRomFile(file, system);
       if (fileError) throw new Error(fileError);
 
-      const ownerId = GUEST_MODE ? GUEST_USER_ID : user?.id;
+      const ownerId = user?.id ?? GUEST_USER_ID;
       if (!ownerId) {
         throw new LocalizedError('sessionExpired', 'Your session has expired. Sign in again.');
       }
