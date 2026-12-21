@@ -84,7 +84,7 @@ export default function OAuthConsentPage() {
   if (loading) {
     return (
       <main
-        className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-200"
+        className="flex min-h-screen items-center justify-center bg-surface text-muted"
         aria-busy="true"
       >
         {t('oauthLoading')}
@@ -93,7 +93,7 @@ export default function OAuthConsentPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 p-4 text-slate-100">
+    <main className="flex min-h-screen items-center justify-center bg-surface p-4 text-slate-100">
       <section className="ec-panel w-full max-w-lg space-y-5 p-6">
         <div className="space-y-2">
           <p className="text-sm font-semibold text-muted">{t('oauthAuthorization')}</p>
@@ -107,7 +107,7 @@ export default function OAuthConsentPage() {
             ) : (
               <>{t('oauthTheClient')}</>
             )}{' '}
-            <span className="break-all font-mono text-xs text-slate-400">({clientId})</span> is
+            <span className="break-all font-mono text-xs text-slate-400">({clientId})</span>{' '}
             {t('oauthClientRequest')}
           </p>
           {redirectHost && (
@@ -129,14 +129,14 @@ export default function OAuthConsentPage() {
                 <li
                   key={scope}
                   className={
-                    'rounded border bg-slate-900/70 p-3 ' +
-                    (scope === CONTROL_SCOPE ? 'border-amber-500/60' : 'border-slate-700')
+                    'rounded border border-line bg-surface p-3 ' +
+                    (scope === CONTROL_SCOPE ? 'border-amber-500/60' : '')
                   }
                 >
                   <p className="text-sm font-medium">
                     {t(SCOPE_LABELS[scope] ?? 'oauthScopeOther')}
                   </p>
-                  <p className="mt-1 break-all font-mono text-xs text-slate-400">{scope}</p>
+                  <p className="mt-1 break-all font-mono text-xs text-muted">{scope}</p>
                 </li>
               ))}
             </ul>
