@@ -109,7 +109,7 @@ try {
   await mobileMenuButton.click();
   const mobileNavigation = mobilePage.locator('#mobile-navigation');
   await mobileNavigation.waitFor({ state: 'visible' });
-  assert.equal(await mobileNavigation.locator('#mobile-theme-preference').isVisible(), true);
+  assert.equal(await mobileNavigation.locator('#mobile-theme-preference-dark').isVisible(), true);
   assert.equal(await mobileNavigation.locator('#mobile-language-preference').isVisible(), true);
   await mobilePage.setViewportSize({ width: 844, height: 390 });
   assert.equal(
