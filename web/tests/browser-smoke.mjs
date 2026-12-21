@@ -51,9 +51,9 @@ try {
   await compactLogo.evaluate((image) => image.decode());
   assert.equal(await desktopLogo.evaluate((image) => image.naturalWidth), 1000);
   assert.equal(await compactLogo.evaluate((image) => image.naturalWidth), 64);
-  await page.locator('#theme-preference').selectOption('dark');
+  await page.locator('#theme-preference-dark').click();
   assert.match(await desktopLogo.getAttribute('src'), /logo-horizontal-transparent\.svg/);
-  await page.locator('#theme-preference').selectOption('light');
+  await page.locator('#theme-preference-light').click();
   assert.match(await desktopLogo.getAttribute('src'), /logo-horizontal-light\.svg/);
 
   const platformImageDimensions = await page.evaluate(async () => {
