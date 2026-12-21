@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { apiRequest } from '../lib/api';
 import { appUrl } from '../lib/redirect';
@@ -14,6 +14,7 @@ export default function LoginPage() {
   const { t } = useI18n();
   const { resolvedTheme } = useTheme();
   const location = useLocation();
+  const navigate = useNavigate();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
   const horizontalLogo =
     resolvedTheme === 'light' ? 'logo-horizontal-light.svg' : 'logo-horizontal-transparent.svg';
@@ -86,6 +87,13 @@ export default function LoginPage() {
             G
           </span>
           {busy ? '…' : t('googleSignIn')}
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="w-full rounded-xl border border-slate-700 px-4 py-3 text-sm font-semibold text-slate-300 transition hover:border-slate-500 hover:bg-slate-800/60 hover:text-white"
+        >
+          {t('continueWithoutAccount')}
         </button>
       </section>
     </main>
