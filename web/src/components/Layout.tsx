@@ -10,7 +10,6 @@ import {
   ChevronRight,
   Sun,
   Moon,
-  Check,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { ACCOUNTS_ENABLED } from '../lib/config';
