@@ -29,7 +29,10 @@ test('desktop and mobile theme toggles expose the same accessible behavior', asy
   for (const id of ['theme-toggle', 'mobile-theme-toggle']) {
     const buttonStart = layout.indexOf(`id="${id}"`);
     assert.notEqual(buttonStart, -1, `${id} should exist`);
-    const button = layout.slice(layout.lastIndexOf('<button', buttonStart), layout.indexOf('</button>', buttonStart) + '</button>'.length);
+    const button = layout.slice(
+      layout.lastIndexOf('<button', buttonStart),
+      layout.indexOf('</button>', buttonStart) + '</button>'.length,
+    );
 
     assert.match(button, /type="button"/);
     assert.match(button, /aria-label=\{resolvedTheme === 'dark'/);
