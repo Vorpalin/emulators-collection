@@ -121,12 +121,7 @@ export default function Layout() {
                 <Sun className="h-[22px] w-[22px]" aria-hidden="true" />
               )}
             </button>
-            <LanguageSelector
-              id="language-preference"
-              language={language}
-              setLanguage={setLanguage}
-              t={t}
-            />
+            <LanguageSelector id="language-preference" />
             <a
               href="https://github.com/Vorpalin/emulators-collection"
               target="_blank"
@@ -215,12 +210,7 @@ export default function Layout() {
                   <Sun className="h-[22px] w-[22px]" aria-hidden="true" />
                 )}
               </button>
-              <LanguageSelector
-                id="mobile-language-preference"
-                language={language}
-                setLanguage={setLanguage}
-                t={t}
-              />
+              <LanguageSelector id="mobile-language-preference" />
               {!guest && (
                 <>
                   <span className="max-w-[70%] truncate text-xs text-slate-400">
