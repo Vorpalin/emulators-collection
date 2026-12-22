@@ -18,7 +18,16 @@ test('all six mascot expressions provide a valid, consistent SVG canvas', async 
   for (const expression of expressions) {
     const svg = await readExpression(expression);
     assert.match(svg, /<svg\b[^>]*viewBox="0 0 256 256"/, `${expression} has the shared canvas`);
-    assert.match(svg, /<title[\s\S]*?<\/title>/, `${expression} has an accessible title`);
+    assert.match(
+      svg,
+      /<title[^>]*>PortalByte digital spirit mascot<\/title>/,
+      `${expression} is branded PortalByte and has an accessible title`,
+    );
+    assert.doesNotMatch(
+      svg,
+      /Emulators Collection/,
+      `${expression} does not expose the legacy brand`,
+    );
     assert.match(svg, /<desc[\s\S]*?<\/desc>/, `${expression} has an accessible description`);
     assert.match(svg, /class="mascot-face"/, `${expression} defines facial artwork`);
   }

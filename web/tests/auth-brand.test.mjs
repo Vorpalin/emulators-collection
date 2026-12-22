@@ -23,17 +23,22 @@ test('login screen uses the approved logo, mascot, and responsive brand layout',
   assert.match(page, /ec-panel w-full max-w-sm/);
 });
 
-test('desktop and mobile theme selectors share the same semantic field primitive', async () => {
+test('desktop and mobile theme toggles expose the same accessible behavior', async () => {
   const layout = await source('src/components/Layout.tsx');
-  const themeSelectors = [
-    ...layout.matchAll(
-      /<select[\s\S]*?id="(?:mobile-)?theme-preference"[\s\S]*?className="([^"]+)"/g,
-    ),
-  ];
 
-  assert.equal(themeSelectors.length, 2);
-  for (const [, className] of themeSelectors) {
-    assert.match(className, /ec-field/);
+  for (const id of ['theme-toggle', 'mobile-theme-toggle']) {
+    const buttonStart = layout.indexOf(`id="${id}"`);
+    assert.notEqual(buttonStart, -1, `${id} should exist`);
+    const button = layout.slice(
+      layout.lastIndexOf('<button', buttonStart),
+      layout.indexOf('</button>', buttonStart) + '</button>'.length,
+    );
+
+    assert.match(button, /type="button"/);
+    assert.match(button, /aria-label=\{resolvedTheme === 'dark'/);
+    assert.match(button, /setTheme\(resolvedTheme === 'dark' \? 'light' : 'dark'\)/);
+    assert.match(button, /<Moon/);
+    assert.match(button, /<Sun/);
   }
 });
 

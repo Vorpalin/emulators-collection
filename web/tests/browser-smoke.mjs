@@ -51,10 +51,44 @@ try {
   await compactLogo.evaluate((image) => image.decode());
   assert.equal(await desktopLogo.evaluate((image) => image.naturalWidth), 1000);
   assert.equal(await compactLogo.evaluate((image) => image.naturalWidth), 64);
-  await page.locator('#theme-preference').selectOption('dark');
-  assert.match(await desktopLogo.getAttribute('src'), /logo-horizontal-transparent\.svg/);
-  await page.locator('#theme-preference').selectOption('light');
-  assert.match(await desktopLogo.getAttribute('src'), /logo-horizontal-light\.svg/);
+  const themeToggle = page.locator('#theme-toggle');
+  const initialTheme = await page.locator('html').getAttribute('data-theme');
+  assert.equal(
+    await themeToggle
+      .locator('svg')
+      .getAttribute('class')
+      .then((value) => value?.includes(initialTheme === 'dark' ? 'lucide-moon' : 'lucide-sun')),
+    true,
+    'theme icon should represent the active appearance',
+  );
+  await themeToggle.click();
+  const toggledTheme = initialTheme === 'dark' ? 'light' : 'dark';
+  assert.equal(await page.locator('html').getAttribute('data-theme'), toggledTheme);
+  assert.equal(
+    await themeToggle
+      .locator('svg')
+      .getAttribute('class')
+      .then((value) => value?.includes(toggledTheme === 'dark' ? 'lucide-moon' : 'lucide-sun')),
+    true,
+    'theme icon should update with the active appearance',
+  );
+  assert.match(
+    await desktopLogo.getAttribute('src'),
+    toggledTheme === 'dark' ? /logo-horizontal-transparent\.svg/ : /logo-horizontal-light\.svg/,
+  );
+  await themeToggle.click();
+  assert.equal(await page.locator('html').getAttribute('data-theme'), initialTheme);
+  const languageButton = page.locator('#language-preference');
+  await languageButton.click();
+  const languageMenu = page.locator('#language-preference-menu');
+  await languageMenu.waitFor({ state: 'visible' });
+  const languageOptions = languageMenu.getByRole('menuitemradio');
+  assert.equal(await languageOptions.count(), 2, 'both supported languages are available');
+  await languageOptions.nth(0).click();
+  assert.equal(await languageButton.getAttribute('aria-expanded'), 'false');
+  await languageButton.click();
+  await languageOptions.nth(1).click();
+  assert.equal(await languageButton.getAttribute('aria-expanded'), 'false');
 
   const platformImageDimensions = await page.evaluate(async () => {
     const dimensions = async (path) => {
@@ -109,8 +143,33 @@ try {
   await mobileMenuButton.click();
   const mobileNavigation = mobilePage.locator('#mobile-navigation');
   await mobileNavigation.waitFor({ state: 'visible' });
-  assert.equal(await mobileNavigation.locator('#mobile-theme-preference').isVisible(), true);
+  const mobileThemeToggle = mobileNavigation.locator('#mobile-theme-toggle');
+  assert.equal(await mobileThemeToggle.isVisible(), true);
   assert.equal(await mobileNavigation.locator('#mobile-language-preference').isVisible(), true);
+  const mobileInitialTheme = await mobilePage.locator('html').getAttribute('data-theme');
+  assert.equal(
+    await mobileThemeToggle
+      .locator('svg')
+      .getAttribute('class')
+      .then((value) =>
+        value?.includes(mobileInitialTheme === 'dark' ? 'lucide-moon' : 'lucide-sun'),
+      ),
+    true,
+    'mobile theme icon should represent the active appearance',
+  );
+  await mobileThemeToggle.click();
+  const mobileToggledTheme = mobileInitialTheme === 'dark' ? 'light' : 'dark';
+  assert.equal(await mobilePage.locator('html').getAttribute('data-theme'), mobileToggledTheme);
+  assert.equal(
+    await mobileThemeToggle
+      .locator('svg')
+      .getAttribute('class')
+      .then((value) =>
+        value?.includes(mobileToggledTheme === 'dark' ? 'lucide-moon' : 'lucide-sun'),
+      ),
+    true,
+    'mobile theme icon should update with the active appearance',
+  );
   await mobilePage.setViewportSize({ width: 844, height: 390 });
   assert.equal(
     await mobileMenuButton.isVisible(),

@@ -201,26 +201,23 @@ export default function ControlsPage() {
   }, [listening, bindings, system.actions, keyLabel, save, t]);
 
   const systemButton = (active: boolean) =>
-    `rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
-      active
-        ? 'bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/15'
-        : 'border border-slate-800 bg-slate-900 text-slate-400 hover:border-slate-700 hover:text-white'
-    }`;
+    `controls-system-button rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${active ? 'is-active' : ''}`;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-7" data-arcade-system={systemId}>
-      <header className="ec-panel arcade-page-heading relative overflow-hidden rounded-3xl p-6 sm:p-8">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-teal-500/10 blur-3xl" />
-        <div className="relative flex items-start gap-4">
-          <div className="rounded-2xl bg-teal-500/10 p-3 text-teal-300 ring-1 ring-teal-400/20">
+    <div className="controls-page mx-auto max-w-4xl space-y-7" data-arcade-system={systemId}>
+      <header className="ec-panel controls-page-heading rounded-3xl p-6 sm:p-8">
+        <div className="flex items-start gap-4">
+          <div className="controls-page-icon rounded-2xl p-3 ring-1 ring-current/15">
             <Gamepad2 className="h-6 w-6" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal-300">
+            <p className="controls-page-eyebrow text-xs font-semibold uppercase tracking-[0.16em]">
               {t('personalSetup')}
             </p>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight text-white">{t('controls')}</h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">
+            <h1 className="controls-page-title mt-1 text-3xl font-bold tracking-tight">
+              {t('controls')}
+            </h1>
+            <p className="controls-page-description mt-2 max-w-xl text-sm leading-6">
               {t('controlsDescription')}
             </p>
           </div>
@@ -238,7 +235,7 @@ export default function ControlsPage() {
       )}
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
+        <h2 className="controls-section-title text-sm font-semibold tracking-wide">
           {t('chooseSystem')}
         </h2>
         <div
@@ -312,13 +309,13 @@ export default function ControlsPage() {
         />
       </div>
 
-      <section className="ec-panel overflow-hidden rounded-2xl">
-        <div className="flex flex-col gap-3 border-b border-slate-800 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <section className="ec-panel controls-bindings-panel overflow-hidden rounded-2xl">
+        <div className="controls-bindings-header flex flex-col gap-3 border-b p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-semibold text-white">
+            <h2 className="controls-panel-title font-semibold">
               {system.label} {t('keyboardLayout')}
             </h2>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="controls-panel-description mt-1 text-xs">
               {system.actions.length} {t('actions')} · {t('multipleKeysHint')}
             </p>
           </div>
@@ -386,10 +383,10 @@ export default function ControlsPage() {
                 className="ec-card flex items-center justify-between gap-3 rounded-xl p-3"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-slate-400">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg controls-action-icon">
                     <Keyboard className="h-4 w-4" />
                   </div>
-                  <span className="truncate text-sm font-medium text-slate-300">
+                  <span className="controls-action-label truncate text-sm font-medium">
                     {action.label}
                   </span>
                 </div>
@@ -456,7 +453,7 @@ export default function ControlsPage() {
           })}
         </div>
         <div
-          className="flex items-center gap-2 border-t border-slate-800 px-5 py-3 text-xs text-slate-400"
+          className="controls-keyboard-status flex items-center gap-2 border-t px-5 py-3 text-xs"
           role="status"
           aria-live="polite"
         >

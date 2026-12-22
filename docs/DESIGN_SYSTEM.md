@@ -146,7 +146,7 @@ Each emulator may use a restrained system-specific accent for hardware identity,
 
 ## Controls page integration
 
-The Controls page uses the shared panel, notice, secondary-action, and player-control primitives for its settings surface. Pixel Teal remains a supporting accent for the personal-setup heading and decorative details; Arcade Amber remains the active selection and primary interaction colour. Keyboard binding keycaps retain their compact monospace treatment and expose their active state through `aria-pressed`. The light-theme heading uses warm neutral surfaces rather than the previous violet/cyan gradient.
+The Controls page uses the shared panel, notice, secondary-action, and player-control primitives for its settings surface. Its heading, system selector, keyboard-binding cards, and controller preview use the semantic Midnight/neutral surfaces and Arcade Amber interaction tokens in both themes. Do not reintroduce the former teal heading glow, emerald pressed state, or slate-only component colours. Keyboard binding keycaps retain their compact monospace treatment and expose their active state through `aria-pressed`.
 
 The player keeps its console-specific screen and controller colours. Shared error notices, start actions, save-dialog cancellation, and destructive save-slot actions use the common brand primitives; success feedback remains semantically green.
 

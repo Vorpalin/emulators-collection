@@ -71,28 +71,17 @@ export default function GameCard({
       data-arcade-system={game.system}
       className={`ec-card group flex min-w-0 flex-col transition duration-300 motion-safe:hover:-translate-y-1 hover:shadow-xl hover:shadow-black/20 ${accent.glow}`}
     >
-      <div
-        className={`relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br ${accent.gradient}`}
-      >
-        <div
-          className="absolute inset-0 opacity-[0.08]"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(255,255,255,.3) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.3) 1px, transparent 1px)',
-            backgroundSize: '18px 18px',
-          }}
-        />
+      <div className="relative flex h-40 items-center justify-center overflow-hidden bg-surface">
         <Link
           to={`/play/${game.id}`}
           aria-label={`${t('playGame')} ${game.title}`}
-          className="arcade-cartridge-wrap relative rounded-xl transition duration-300 motion-safe:group-hover:-translate-y-2 motion-safe:group-hover:rotate-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          className="arcade-cartridge-wrap relative rounded-xl transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          data-console={game.system}
         >
           <div className="arcade-cartridge">
             <div className="arcade-cartridge-ridge" />
             <div className="arcade-cartridge-label">
-              <span className="arcade-cartridge-index">EC / {game.system.toUpperCase()}</span>
-              <strong>{system?.label?.toUpperCase() ?? 'ROM'}</strong>
-              <span className="arcade-cartridge-edition">PORTALBYTE</span>
+              <strong>{system?.label ?? 'ROM'}</strong>
             </div>
             <div className="arcade-cartridge-teeth">
               <i />
@@ -113,7 +102,7 @@ export default function GameCard({
           {sourceLabel(game, t('romStoredLocally'))}
         </span>
         {system && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-950/70 opacity-0 backdrop-blur-sm transition duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-950/70 opacity-0 transition duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
             <Link
               to={`/play/${game.id}`}
               aria-label={`${t('playGame')} ${game.title}`}
