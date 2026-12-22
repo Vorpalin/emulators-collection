@@ -110,7 +110,7 @@ const messages: Record<Language, Record<string, string>> = {
     dismiss: 'Dismiss',
     personalSetup: 'Personal setup',
     controlsDescription:
-      'Configure keyboard bindings for each system. Changes are synced to your account.',
+      'Configure keyboard bindings for each system. Changes are saved automatically.',
     chooseSystem: 'Choose a system',
     keyboardLayout: 'keyboard layout',
     keyboardProfiles: 'Keyboard profiles',
@@ -378,7 +378,7 @@ const messages: Record<Language, Record<string, string>> = {
     dismiss: 'Fermer',
     personalSetup: 'Configuration personnelle',
     controlsDescription:
-      'Configurez les touches de chaque système. Les modifications sont synchronisées avec votre compte.',
+      'Configurez les touches de chaque système. Les modifications sont enregistrées automatiquement.',
     chooseSystem: 'Choisir un système',
     keyboardLayout: 'configuration du clavier',
     keyboardProfiles: 'Profils de commandes',
