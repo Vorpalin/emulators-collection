@@ -503,8 +503,10 @@ export default function TouchControls({
 
   const touch = enabled && system !== null;
   const compact = touch && shortLandscape;
+  // Full-size pads overlap below 360px, so shrink them without using the landscape layout.
+  const narrow = useMediaQuery('(max-width: 359px)');
 
-  const props = { held, setAction, compact };
+  const props = { held, setAction, compact: compact || (touch && narrow) };
   let left: ReactNode = null;
   let right: ReactNode = null;
 
