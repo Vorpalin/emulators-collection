@@ -6,7 +6,7 @@ import { appUrl } from '../lib/redirect';
 import { getSignedOAuthQuery } from '../lib/oauth';
 import { useI18n } from '../i18n/I18nProvider';
 import { useTheme } from '../theme/ThemeProvider';
-import LanguageSwitcher from '../components/LanguageSwitcher';
+import LanguageSelector from '../components/LanguageSelector';
 import RetroGhostMascot from '../components/RetroGhostMascot';
 
 export default function LoginPage() {
@@ -56,7 +56,7 @@ export default function LoginPage() {
         />
       </div>
       <div className="fixed right-4 top-4 z-10">
-        <LanguageSwitcher />
+        <LanguageSelector id="login-language-preference" />
       </div>
       <section className="ec-panel w-full max-w-sm space-y-5 p-6 shadow-2xl">
         <div className="space-y-3">
