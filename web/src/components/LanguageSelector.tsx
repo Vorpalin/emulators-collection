@@ -24,7 +24,14 @@ function FlagIcon({ country, className }: { country: 'en' | 'fr'; className?: st
   );
 }
 
-export default function LanguageSelector({ id }: { id: string }) {
+export default function LanguageSelector({
+  id,
+  align = 'right',
+}: {
+  id: string;
+  /** Edge of the button the menu is anchored to. */
+  align?: 'left' | 'right';
+}) {
   const { language, setLanguage, t } = useI18n();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -69,7 +76,7 @@ export default function LanguageSelector({ id }: { id: string }) {
           id={id + '-menu'}
           role="menu"
           aria-label={t('language')}
-          className="absolute right-0 top-full z-[70] mt-2 w-60 overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900/95 p-2 shadow-2xl shadow-black/40 backdrop-blur-xl"
+          className={`absolute top-full z-[70] mt-2 w-60 overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900/95 p-2 shadow-2xl shadow-black/40 backdrop-blur-xl ${align === 'left' ? 'left-0' : 'right-0'}`}
         >
           {options.map((option) => {
             const selected = language === option.value;

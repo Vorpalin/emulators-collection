@@ -173,7 +173,10 @@ export default function Layout() {
         </div>
 
         {mobileMenuOpen && (
-          <div id="mobile-navigation" className="border-t border-slate-800 py-3 md:hidden">
+          <div
+            id="mobile-navigation"
+            className="max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-slate-800 py-3 md:hidden"
+          >
             <nav className="flex flex-col gap-1" aria-label={t('mobileNavigation')}>
               {navigation}
               {guest && ACCOUNTS_ENABLED && (
@@ -196,30 +199,32 @@ export default function Layout() {
               </a>
             </nav>
             <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-800 pt-3">
-              <button
-                id="mobile-theme-toggle"
-                type="button"
-                onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-                aria-label={resolvedTheme === 'dark' ? t('lightTheme') : t('darkTheme')}
-                title={resolvedTheme === 'dark' ? t('lightTheme') : t('darkTheme')}
-                className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-              >
-                {resolvedTheme === 'dark' ? (
-                  <Moon className="h-[22px] w-[22px]" aria-hidden="true" />
-                ) : (
-                  <Sun className="h-[22px] w-[22px]" aria-hidden="true" />
-                )}
-              </button>
-              <LanguageSelector id="mobile-language-preference" />
+              <div className="flex shrink-0 items-center gap-3">
+                <button
+                  id="mobile-theme-toggle"
+                  type="button"
+                  onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+                  aria-label={resolvedTheme === 'dark' ? t('lightTheme') : t('darkTheme')}
+                  title={resolvedTheme === 'dark' ? t('lightTheme') : t('darkTheme')}
+                  className="inline-flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:text-amber-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                >
+                  {resolvedTheme === 'dark' ? (
+                    <Moon className="h-[22px] w-[22px]" aria-hidden="true" />
+                  ) : (
+                    <Sun className="h-[22px] w-[22px]" aria-hidden="true" />
+                  )}
+                </button>
+                <LanguageSelector id="mobile-language-preference" align="left" />
+              </div>
               {!guest && (
                 <>
-                  <span className="max-w-[70%] truncate text-xs text-slate-400">
+                  <span className="min-w-0 flex-1 truncate text-xs text-slate-400">
                     {username ?? user?.email}
                   </span>
                   <button
                     type="button"
                     onClick={() => void signOut()}
-                    className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-400 hover:bg-rose-500/10 hover:text-rose-300"
+                    className="inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-400 hover:bg-rose-500/10 hover:text-rose-300"
                   >
                     <LogOut className="h-3.5 w-3.5" /> {t('signOut')}
                   </button>

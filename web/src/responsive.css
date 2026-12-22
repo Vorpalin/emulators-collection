@@ -1,0 +1,80 @@
+/*
+ * Small-screen and touch fixes. Unlayered on purpose so these rules win over
+ * Tailwind's layered utilities.
+ */
+
+/* The fullscreen landscape player must not inherit the parent's `space-y` margin. */
+.arcade-player.fixed {
+  margin: 0;
+}
+
+.arcade-player.fixed .arcade-screen {
+  padding: 2px;
+}
+
+/* The player title bar stays dark in the light theme, so its text must stay light. */
+html[data-theme='light'] .arcade-player > div:first-child .text-slate-200 {
+  color: #f1f5f9;
+}
+
+/* The "save states" button sits on the left: open its menu towards the right. */
+.arcade-player details > .ec-panel {
+  right: auto;
+  left: 0;
+  max-height: 70dvh;
+  overflow-y: auto;
+}
+
+@media (pointer: coarse) {
+  .ec-touch-button {
+    min-height: 2.25rem;
+  }
+
+  .ec-player-range {
+    height: 2.5rem;
+  }
+
+  /* Larger hit areas for the back links without moving the surrounding layout. */
+  .arcade-player a[href$='/'] {
+    margin: -0.5rem;
+    padding: 0.75rem;
+  }
+
+  #main-content a.text-sm.inline-flex[href$='/'] {
+    margin-block: -0.625rem;
+    padding-block: 0.625rem;
+  }
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  /* Phones have hardware volume keys; dropping the slider keeps two toolbar rows. */
+  @media (max-width: 480px) {
+    .arcade-player .ec-player-range {
+      display: none;
+    }
+  }
+
+  /* Display options open as a bottom sheet instead of being squeezed over the screen. */
+  .arcade-player section[class~='absolute'] {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 60;
+    max-height: 70dvh;
+    overflow-y: auto;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 640px) {
+  /* Show every system instead of an unmarked horizontal scroller. */
+  .controls-page div[class~='overflow-x-auto'] {
+    flex-wrap: wrap;
+  }
+
+  /* Stack the on-screen controller so the directional pad keeps usable keys. */
+  .controls-page .controller-well {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-inline: 0.5rem;
+  }
+}
