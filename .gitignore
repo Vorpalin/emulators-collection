@@ -67,7 +67,7 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
-games/
+/games/
 
 # Dependencies
 node_modules/
