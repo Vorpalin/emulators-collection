@@ -16,6 +16,7 @@ interface SaveSlotMessages {
 interface UseSaveSlotsOptions {
   gameId?: string;
   getState: () => string | null;
+  getThumbnail: () => string | null;
   restoreState: (data: string) => boolean;
   onStateRestored: () => void;
   setBusy: (busy: boolean) => void;
@@ -28,6 +29,7 @@ interface UseSaveSlotsOptions {
 export function useSaveSlots({
   gameId,
   getState,
+  getThumbnail,
   restoreState,
   onStateRestored,
   setBusy,
@@ -37,7 +39,7 @@ export function useSaveSlots({
 }: UseSaveSlotsOptions) {
   const [saveSlots, setSaveSlots] = useState<SaveStateRecord[]>([]);
   const [selectedSaveSlot, setSelectedSaveSlot] = useState('');
-  const [saveDialog, setSaveDialog] = useState<'create' | 'delete' | null>(null);
+  const [saveDialog, setSaveDialog] = useState<'manage' | 'create' | 'delete' | null>(null);
   const [newSlotName, setNewSlotName] = useState('');
 
   const refreshSlots = useCallback(async () => {
@@ -86,7 +88,7 @@ export function useSaveSlots({
       const existing = saveSlots.find((slot) => slot.slotId === selectedSaveSlot);
       const slotId = existing?.slotId ?? crypto.randomUUID();
       const name = existing?.name ?? `Slot ${saveSlots.length + 1}`;
-      await putSaveState(gameId, slotId, name, data);
+      await putSaveState(gameId, slotId, name, data, getThumbnail());
       await refreshSlots();
       setSelectedSaveSlot(slotId);
       setMessage(messages.saveSlotSaved);
@@ -98,6 +100,7 @@ export function useSaveSlots({
   }, [
     gameId,
     getState,
+    getThumbnail,
     messages.saveSlotSaved,
     refreshSlots,
     saveSlots,
@@ -115,7 +118,7 @@ export function useSaveSlots({
     setError(null);
     try {
       const slotId = crypto.randomUUID();
-      await putSaveState(gameId, slotId, name, data);
+      await putSaveState(gameId, slotId, name, data, getThumbnail());
       await refreshSlots();
       setSelectedSaveSlot(slotId);
       setMessage(messages.saveSlotSaved);
@@ -129,6 +132,7 @@ export function useSaveSlots({
   }, [
     gameId,
     getState,
+    getThumbnail,
     messages.saveSlotSaved,
     newSlotName,
     refreshSlots,

@@ -3,6 +3,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { GUEST_USER_ID } from '../lib/config';
 import { deleteRom, getRom, saveRom } from '../lib/romStore';
 import { deleteBattery } from '../lib/batteryStore';
+import { deleteSaveStatesForGame } from '../lib/saveStateStore';
 import { deleteGame, getGame, listGames, saveGame } from '../lib/gameStore';
 import { validateRomFile } from '../lib/romValidation';
 import { normalizeGameTitle } from '../lib/gameMetadata';
@@ -79,6 +80,9 @@ export function useGames() {
     await deleteRom(game.id);
     await deleteBattery(game.id).catch((storageError) => {
       console.warn('Could not delete the local battery save:', storageError);
+    });
+    await deleteSaveStatesForGame(game.id).catch((storageError) => {
+      console.warn('Could not delete the local save states:', storageError);
     });
     await deleteGame(game.id);
     setGames((previous) => previous.filter((entry) => entry.id !== game.id));
