@@ -6,6 +6,7 @@ import { AuthProvider } from './auth/AuthProvider';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { I18nProvider } from './i18n/I18nProvider';
 import './index.css';
+import './responsive.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
