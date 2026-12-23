@@ -10,33 +10,29 @@ async function source(path) {
   return readFile(resolve(root, path), 'utf8');
 }
 
+async function playerSource() {
+  const files = [
+    'src/pages/PlayerPage.tsx',
+    'src/components/player/GameScreen.tsx',
+    'src/components/player/PlayerControlBar.tsx',
+    'src/components/player/SaveSlotDialog.tsx',
+  ];
+  return (await Promise.all(files.map(source))).join('\n');
+}
+
 test('player toolbar and save dialogs use shared brand primitives', async () => {
-  const player = await source('src/pages/PlayerPage.tsx');
+  const player = await playerSource();
   const css = await source('src/index.css');
 
-  for (const primitive of [
-    'ec-player-control',
-    'ec-player-select',
-    'ec-player-summary',
-    'ec-player-dialog',
-    'ec-player-range',
-  ]) {
+  for (const primitive of ['ec-player-control', 'ec-player-dialog', 'ec-player-range']) {
     assert.ok(player.includes(primitive), 'player uses ' + primitive);
     assert.ok(css.includes('.' + primitive), primitive + ' is defined');
   }
 
   assert.match(player, /aria-pressed=\{fastForward\}/, 'fast-forward exposes its active state');
   assert.match(player, /aria-pressed=\{paused\}/, 'pause exposes its active state');
-  assert.match(
-    player,
-    /isTouch \? 'hidden' : 'hidden sm:flex'/,
-    'touch layouts use the compact save-slot menu even in landscape',
-  );
-  assert.match(
-    player,
-    /isTouch \? 'relative' : 'relative sm:hidden'/,
-    'touch layouts keep save-slot actions reachable',
-  );
+  assert.match(player, /<SaveSlotList/, 'save slots are listed with their thumbnails');
+  assert.match(player, /aria-haspopup="dialog"/, 'every layout opens the same save dialog');
   assert.match(
     player,
     /immersive \? 'hidden' : ''/,
@@ -68,5 +64,4 @@ test('player controls expose visible focus and disabled states', async () => {
   const css = await source('src/index.css');
   assert.match(css, /\.ec-player-control:focus-visible/);
   assert.match(css, /\.ec-player-control:disabled/);
-  assert.match(css, /\.ec-player-summary:focus-visible/);
 });

@@ -341,7 +341,8 @@ The emulator implementation itself stays in C++.
 | Data | Stored in |
 | --- | --- |
 | ROMs, game metadata, in-game (battery) saves | The browser's **IndexedDB**. Nothing is uploaded: another browser has its own library. |
-| Save states | Downloaded and loaded as files |
+| Save states | Local slots with thumbnails, or downloaded and loaded as files |
+| Library backup | Export and import as one `.pblib` file |
 | Account, profile, key bindings and display settings | **Cloudflare Workers + D1** (Better Auth sessions and authenticated account API) |
 | Language, theme | `localStorage` |
 

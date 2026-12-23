@@ -10,6 +10,16 @@ async function source(path) {
   return readFile(resolve(root, path), 'utf8');
 }
 
+async function playerSource() {
+  const files = [
+    'src/pages/PlayerPage.tsx',
+    'src/components/player/GameScreen.tsx',
+    'src/components/player/PlayerControlBar.tsx',
+    'src/components/player/SaveSlotDialog.tsx',
+  ];
+  return (await Promise.all(files.map(source))).join('\n');
+}
+
 test('controls page uses shared brand surfaces and accessible active key states', async () => {
   const page = await source('src/pages/ControlsPage.tsx');
   const css = await source('src/index.css');
@@ -33,7 +43,7 @@ test('controls page uses shared brand surfaces and accessible active key states'
 });
 
 test('player errors and save-slot actions use semantic shared treatments', async () => {
-  const page = await source('src/pages/PlayerPage.tsx');
+  const page = await playerSource();
 
   assert.ok(page.includes('ec-notice ec-notice--error'));
   assert.ok(page.includes('ec-button-primary'));

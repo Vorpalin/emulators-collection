@@ -7,6 +7,8 @@ export interface SaveStateRecord {
   slotId: string;
   name: string;
   data: string;
+  /** Small image of the frame, as a data URL. Absent on saves made by older versions. */
+  thumbnail?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -71,6 +73,7 @@ export async function putSaveState(
   slotId: string,
   name: string,
   data: string,
+  thumbnail?: string | null,
 ): Promise<void> {
   if (!gameId.trim() || !slotId.trim()) {
     throw new Error('A game identifier and slot identifier are required.');
@@ -86,6 +89,7 @@ export async function putSaveState(
     slotId,
     name: name.trim().slice(0, 80),
     data,
+    ...(thumbnail ? { thumbnail } : {}),
     createdAt: previous?.createdAt ?? now,
     updatedAt: now,
   };
@@ -98,4 +102,12 @@ export async function deleteSaveState(gameId: string, slotId: string): Promise<v
     throw new Error('A game identifier and slot identifier are required.');
   }
   await withSaveStateStore('readwrite', (store) => store.delete(saveStateKey(gameId, slotId)));
+}
+
+/** Deletes every save-state slot of one game. */
+export async function deleteSaveStatesForGame(gameId: string): Promise<void> {
+  // Keys are [gameId, slotId]; an empty array sorts after every string.
+  await withSaveStateStore('readwrite', (store) =>
+    store.delete(IDBKeyRange.bound([gameId], [gameId, []])),
+  );
 }
