@@ -100,13 +100,13 @@ export default function Layout() {
           </Link>
 
           <nav
-            className="hidden items-center gap-1 rounded-2xl border border-slate-800/80 bg-slate-900/50 p-1 md:flex"
+            className="hidden items-center gap-1 rounded-2xl border border-slate-800/80 bg-slate-900/50 p-1 md:flex arcade-desktop-nav"
             aria-label={t('mainNavigation')}
           >
             {navigation}
           </nav>
 
-          <div className="hidden items-center gap-3 md:flex">
+          <div className="hidden items-center gap-3 md:flex arcade-desktop-actions">
             <button
               id="theme-toggle"
               type="button"
@@ -159,7 +159,7 @@ export default function Layout() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex items-center gap-2 md:hidden arcade-mobile-actions">
             <LanguageSelector id="mobile-language-preference" />
             <button
               ref={menuButtonRef}
@@ -178,7 +178,7 @@ export default function Layout() {
         {mobileMenuOpen && (
           <div
             id="mobile-navigation"
-            className="max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-slate-800 py-3 md:hidden"
+            className="max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-slate-800 py-3 md:hidden arcade-mobile-nav"
           >
             <nav className="flex flex-col gap-1" aria-label={t('mobileNavigation')}>
               {navigation}
