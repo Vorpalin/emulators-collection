@@ -159,10 +159,12 @@ export default function Layout() {
             )}
           </div>
 
+          <div className="flex items-center gap-2 md:hidden">
+            <LanguageSelector id="mobile-language-preference" />
           <button
             ref={menuButtonRef}
             type="button"
-            className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 md:hidden"
+            className="inline-flex size-11 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             aria-label={mobileMenuOpen ? t('closeMenu') : t('openMenu')}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-navigation"
@@ -170,6 +172,7 @@ export default function Layout() {
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
+          </div>
         </div>
 
         {mobileMenuOpen && (
@@ -214,7 +217,6 @@ export default function Layout() {
                     <Sun className="h-[22px] w-[22px]" aria-hidden="true" />
                   )}
                 </button>
-                <LanguageSelector id="mobile-language-preference" align="left" />
               </div>
               {!guest && (
                 <>
