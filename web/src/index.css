@@ -1199,3 +1199,17 @@ html[data-theme='light'] .controls-page .controller-dpad-center {
 html[data-theme='light'] .controls-page .controls-panel-title {
   color: var(--ec-copy) !important;
 }
+
+/* Keep the compact header on short landscape touch screens above md. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .arcade-topbar .arcade-desktop-nav,
+  .arcade-topbar .arcade-desktop-actions {
+    display: none;
+  }
+  .arcade-topbar .arcade-mobile-actions {
+    display: flex;
+  }
+  .arcade-topbar .arcade-mobile-nav {
+    display: block;
+  }
+}
