@@ -67,7 +67,7 @@ export default function LanguageSelector({
         aria-expanded={open}
         aria-controls={id + '-menu'}
         onClick={() => setOpen((value) => !value)}
-        className="flex size-10 items-center justify-center rounded-full text-[27px] leading-none transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        className="flex size-11 items-center justify-center rounded-full text-[27px] leading-none transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
       >
         <FlagIcon country={language} className="h-[18px] w-6 rounded-[2px] shadow-sm" />
       </button>
@@ -76,7 +76,7 @@ export default function LanguageSelector({
           id={id + '-menu'}
           role="menu"
           aria-label={t('language')}
-          className={`absolute top-full z-[70] mt-2 w-60 overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900/95 p-2 shadow-2xl shadow-black/40 backdrop-blur-xl ${align === 'left' ? 'left-0' : 'right-0'}`}
+          className={`absolute top-full z-[70] mt-2 w-44 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900/95 p-2 shadow-2xl shadow-black/40 backdrop-blur-xl ${align === 'left' ? 'left-0' : 'right-0'}`}
         >
           {options.map((option) => {
             const selected = language === option.value;
@@ -91,7 +91,7 @@ export default function LanguageSelector({
                   setOpen(false);
                 }}
                 className={
-                  'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ' +
+                  'flex w-full items-center gap-3 rounded-xl min-h-11 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ' +
                   (selected
                     ? 'bg-slate-800/80 text-slate-100'
                     : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100')
