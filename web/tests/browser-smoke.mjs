@@ -145,7 +145,13 @@ try {
   await mobileNavigation.waitFor({ state: 'visible' });
   const mobileThemeToggle = mobileNavigation.locator('#mobile-theme-toggle');
   assert.equal(await mobileThemeToggle.isVisible(), true);
-  assert.equal(await mobileNavigation.locator('#mobile-language-preference').isVisible(), true);
+  const mobileLanguage = mobilePage.locator('header #mobile-language-preference');
+  assert.equal(await mobileLanguage.isVisible(), true);
+  await mobileLanguage.click();
+  const mobileLanguageMenu = mobilePage.locator('#mobile-language-preference-menu');
+  await mobileLanguageMenu.waitFor({ state: 'visible' });
+  assert.equal(await mobileLanguageMenu.locator('button').count(), 2);
+  await mobileLanguage.click();
   const mobileInitialTheme = await mobilePage.locator('html').getAttribute('data-theme');
   assert.equal(
     await mobileThemeToggle
