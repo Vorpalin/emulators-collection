@@ -276,19 +276,7 @@ target_link_libraries(nes
         nlohmann_json::nlohmann_json
 )
 
-# ============================================================
-# PortalByte Origins (original game, independent from the emulators)
-# ============================================================
-
-add_library(origins STATIC
-    src/games/origins/OriginsEngine.cc
-)
-
-target_link_libraries(origins
-    PUBLIC
-        emulator_options
-        nlohmann_json::nlohmann_json
-)
+add_subdirectory(src/games/origins)
 
 # ============================================================
 # Tests (native, optional): cmake -DBUILD_TESTS=ON
