@@ -277,6 +277,20 @@ target_link_libraries(nes
 )
 
 # ============================================================
+# PortalByte Origins (original game, independent from the emulators)
+# ============================================================
+
+add_library(origins STATIC
+    src/games/origins/OriginsEngine.cc
+)
+
+target_link_libraries(origins
+    PUBLIC
+        emulator_options
+        nlohmann_json::nlohmann_json
+)
+
+# ============================================================
 # Tests (native, optional): cmake -DBUILD_TESTS=ON
 # See tests/README.md
 # ============================================================
@@ -286,6 +300,7 @@ option(BUILD_TESTS "Build the test ROM runners and register the CTest suite" OFF
 if(BUILD_TESTS AND NOT EMSCRIPTEN)
     enable_testing()
     add_subdirectory(tests)
+    include(tests/OriginsTests.cmake)
 endif()
 
 # ============================================================
