@@ -154,8 +154,7 @@ nlohmann::json Session::snapshot() const {
     entities.push_back(
         entity(item.id, colliderName(item.type), item.activeIn, item.box));
   for (const auto& item : engine_.checkpoints())
-    entities.push_back(
-        entity(item.id, "checkpoint", ActiveIn::Both, item.box));
+    entities.push_back(entity(item.id, "checkpoint", ActiveIn::Both, item.box));
   for (const auto& item : engine_.discoveries()) {
     auto discovery = entity(item.id, "discovery", ActiveIn::Both, item.box);
     discovery["collected"] =
@@ -167,8 +166,7 @@ nlohmann::json Session::snapshot() const {
   return {{"tick", tick_},
           {"worldState", worldName(engine_.worldState())},
           {"camera",
-           {{"previous", point(previousCamera_)},
-            {"current", point(camera_)}}},
+           {{"previous", point(previousCamera_)}, {"current", point(camera_)}}},
           {"player",
            {{"previous", point(previousPlayer_)},
             {"current", point({player.x, player.y})},
