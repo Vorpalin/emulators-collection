@@ -226,9 +226,9 @@ bool Session::loadState(const std::string& state) {
 void Session::resetView() {
   const Player& player = engine_.player();
   previousPlayer_ = {player.x, player.y};
-  camera_.x = follow(player.x + kPlayerWidth / 2 - kViewWidth / 2,
-                     player.x + kPlayerWidth / 2, kViewWidth, 0,
-                     engine_.levelWidth());
+  camera_.x =
+      follow(player.x + kPlayerWidth / 2 - kViewWidth / 2,
+             player.x + kPlayerWidth / 2, kViewWidth, 0, engine_.levelWidth());
   camera_.y = follow(player.y + kPlayerHeight / 2 - kViewHeight / 2,
                      player.y + kPlayerHeight / 2, kViewHeight, 0,
                      engine_.levelHeight());
