@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "id": "test-level",
+  "size": {
+    "width": 960,
+    "height": 384
+  },
+  "gameplay": {
+    "spawn": {
+      "x": 32,
+      "y": 306,
+      "worldState": "dormant"
+    },
+    "colliders": [
+      {
+        "id": "floor-1",
+        "type": "solid",
+        "activeIn": "both",
+        "x": 0,
+        "y": 320,
+        "width": 200,
+        "height": 64
+      },
+      {
+        "id": "floor-2",
+        "type": "solid",
+        "activeIn": "both",
+        "x": 248,
+        "y": 320,
+        "width": 312,
+        "height": 64
+      },
+      {
+        "id": "floor-3",
+        "type": "solid",
+        "activeIn": "both",
+        "x": 656,
+        "y": 320,
+        "width": 304,
+        "height": 64
+      },
+      {
+        "id": "ledge",
+        "type": "one-way",
+        "activeIn": "both",
+        "x": 96,
+        "y": 288,
+        "width": 48,
+        "height": 8
+      },
+      {
+        "id": "wall",
+        "type": "solid",
+        "activeIn": "dormant",
+        "x": 416,
+        "y": 224,
+        "width": 16,
+        "height": 96
+      },
+      {
+        "id": "bridge",
+        "type": "solid",
+        "activeIn": "dormant",
+        "x": 592,
+        "y": 320,
+        "width": 32,
+        "height": 8
+      },
+      {
+        "id": "spikes",
+        "type": "spikes",
+        "activeIn": "both",
+        "x": 752,
+        "y": 312,
+        "width": 16,
+        "height": 8
+      }
+    ],
+    "checkpoints": [
+      {
+        "id": "cp-1",
+        "x": 288,
+        "y": 288,
+        "width": 16,
+        "height": 32
+      },
+      {
+        "id": "cp-2",
+        "x": 496,
+        "y": 288,
+        "width": 16,
+        "height": 32
+      },
+      {
+        "id": "cp-3",
+        "x": 680,
+        "y": 288,
+        "width": 16,
+        "height": 32
+      }
+    ],
+    "discoveries": [
+      {
+        "id": "fragment-1",
+        "type": "fragment",
+        "archiveId": "test-01",
+        "x": 114,
+        "y": 268,
+        "width": 12,
+        "height": 12
+      }
+    ],
+    "exit": {
+      "x": 912,
+      "y": 288,
+      "width": 24,
+      "height": 32
+    }
+  },
+  "visuals": {
+    "layers": []
+  }
+}
