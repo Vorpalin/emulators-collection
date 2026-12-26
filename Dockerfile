@@ -30,7 +30,8 @@ RUN emcmake cmake \
         -DWARNINGS_AS_ERRORS=${WARNINGS_AS_ERRORS} \
     && cmake --build build-wasm --parallel \
     && mkdir -p /out/wasm \
-    && cp build-wasm/emulators.js build-wasm/emulators.wasm /out/wasm/
+    && cp build-wasm/emulators.js build-wasm/emulators.wasm /out/wasm/ \
+    && cp build-wasm/src/games/origins/origins.js build-wasm/src/games/origins/origins.wasm /out/wasm/
 
 # Node, the npm dependencies, the web sources and the WebAssembly output: everything the
 # development server and the production build have in common. Keep this on the same Node
