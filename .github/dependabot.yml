@@ -45,6 +45,9 @@ updates:
         applies-to: "security-updates"
         patterns:
           - "*"
+      web-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       # These packages have peer dependencies on each other and must move together.
       react:
         patterns:
