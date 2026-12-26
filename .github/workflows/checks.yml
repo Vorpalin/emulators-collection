@@ -75,8 +75,7 @@ jobs:
           package-manager-cache: false
 
       - name: Install Worker dependencies
-        run: |
-          run: npm ci --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Type-check Worker
         run: npm run typecheck
