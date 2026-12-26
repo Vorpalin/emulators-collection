@@ -19,6 +19,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 # Copy only files required by CMake to keep the WASM build cache reusable.
 COPY CMakeLists.txt ./
 COPY src/emulators ./src/emulators
+COPY src/games ./src/games
 COPY src/wasm ./src/wasm
 
 RUN emcmake cmake \
@@ -29,7 +30,8 @@ RUN emcmake cmake \
         -DWARNINGS_AS_ERRORS=${WARNINGS_AS_ERRORS} \
     && cmake --build build-wasm --parallel \
     && mkdir -p /out/wasm \
-    && cp build-wasm/emulators.js build-wasm/emulators.wasm /out/wasm/
+    && cp build-wasm/emulators.js build-wasm/emulators.wasm /out/wasm/ \
+    && cp build-wasm/src/games/origins/origins.js build-wasm/src/games/origins/origins.wasm /out/wasm/
 
 # Node, the npm dependencies, the web sources and the WebAssembly output: everything the
 # development server and the production build have in common. Keep this on the same Node

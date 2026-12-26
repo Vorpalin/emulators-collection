@@ -276,6 +276,8 @@ target_link_libraries(nes
         nlohmann_json::nlohmann_json
 )
 
+add_subdirectory(src/games/origins)
+
 # ============================================================
 # Tests (native, optional): cmake -DBUILD_TESTS=ON
 # See tests/README.md
@@ -286,6 +288,7 @@ option(BUILD_TESTS "Build the test ROM runners and register the CTest suite" OFF
 if(BUILD_TESTS AND NOT EMSCRIPTEN)
     enable_testing()
     add_subdirectory(tests)
+    include(tests/OriginsTests.cmake)
 endif()
 
 # ============================================================
