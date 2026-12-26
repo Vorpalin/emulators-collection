@@ -19,6 +19,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 # Copy only files required by CMake to keep the WASM build cache reusable.
 COPY CMakeLists.txt ./
 COPY src/emulators ./src/emulators
+COPY src/games ./src/games
 COPY src/wasm ./src/wasm
 
 RUN emcmake cmake \
