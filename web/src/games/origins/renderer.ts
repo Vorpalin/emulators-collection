@@ -1,14 +1,10 @@
-import type { EntitySnapshot, GameSnapshot, Point } from './types.ts';
+import type { Grid } from './pixels.ts';
+import { PALETTES, TILE, createScenery } from './scenery.ts';
+import { SPIRIT_ANIMATIONS, SPRITE_SIZE, frameIndex } from './spirit.ts';
+import type { EntitySnapshot, GameSnapshot, Point, WorldState } from './types.ts';
 
-// Placeholder shapes until the sprites exist. Colors from docs/games/origins.md.
-const WORLDS = {
-  dormant: { background: '#07070F', solid: '#2F3F8F', edge: '#8B5CF6' },
-  awake: { background: '#12122A', solid: '#2F6BFF', edge: '#3FE0FF' },
-};
-const HAZARD = '#FF4D8D';
-const CREAM = '#E9E0CC';
-const AMBER = '#F0A44B';
-const HIGHLIGHT = '#F4F7FF';
+/** World switch transition: 120 ms. */
+const SWITCH_TICKS = 7;
 
 function interpolate(previous: Point, current: Point, alpha: number): Point {
   return {
@@ -17,74 +13,196 @@ function interpolate(previous: Point, current: Point, alpha: number): Point {
   };
 }
 
-export function createRenderer(context: CanvasRenderingContext2D) {
+function toCanvas(grid: Grid): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = grid.width;
+  canvas.height = grid.height;
+  const context = canvas.getContext('2d')!;
+  grid.pixels.forEach((color, index) => {
+    if (!color) return;
+    context.fillStyle = color;
+    context.fillRect(index % grid.width, Math.floor(index / grid.width), 1, 1);
+  });
+  return canvas;
+}
+
+function bake(world: WorldState) {
+  const scenery = createScenery(world);
+  return {
+    fill: scenery.fill.map(toCanvas),
+    top: scenery.top.map(toCanvas),
+    ledge: toCanvas(scenery.ledge),
+    spikes: toCanvas(scenery.spikes),
+    corrupted: toCanvas(scenery.corrupted),
+    fragment: toCanvas(scenery.fragment),
+    checkpoint: toCanvas(scenery.checkpoint),
+    portal: toCanvas(scenery.portal),
+    far: toCanvas(scenery.far),
+    near: toCanvas(scenery.near),
+    sparks: toCanvas(scenery.sparks),
+  };
+}
+
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function createRenderer(
+  context: CanvasRenderingContext2D,
+  reducedMotion: () => boolean = prefersReducedMotion,
+) {
   const { width, height } = context.canvas;
+  const art = { dormant: bake('dormant'), awake: bake('awake') };
+  const spirit = Object.fromEntries(
+    Object.entries(SPIRIT_ANIMATIONS).map(([name, { frames }]) => [name, frames.map(toCanvas)]),
+  );
+  context.imageSmoothingEnabled = false;
 
-  function drawEntity(entity: EntitySnapshot, snapshot: GameSnapshot, x: number, y: number) {
-    const colors = WORLDS[snapshot.worldState];
-    const active = entity.activeIn === 'both' || entity.activeIn === snapshot.worldState;
-    const w = entity.width;
-    const h = entity.height;
+  let world: WorldState | null = null;
+  let switchedAt = -SWITCH_TICKS;
+  let animation = '';
+  let animationStart = 0;
 
-    if (entity.type === 'discovery') {
-      if (entity.collected) return;
-      context.fillStyle = AMBER;
-      context.fillRect(x + 3, y + 3, w - 6, h - 6);
-    } else if (entity.type === 'checkpoint' || entity.type === 'exit') {
-      context.strokeStyle = entity.type === 'exit' ? HIGHLIGHT : AMBER;
-      context.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-    } else if (entity.type === 'spikes' || (entity.type === 'corrupted' && !active)) {
-      // A spiked shape, so that danger never relies on color alone.
-      if (!active && entity.type === 'spikes') return drawOutline(x, y, w, h, colors.edge);
-      context.fillStyle = HAZARD;
-      context.beginPath();
-      for (let offset = 0; offset < w; offset += 8) {
-        context.moveTo(x + offset, y + h);
-        context.lineTo(x + offset + 4, y);
-        context.lineTo(x + offset + 8, y + h);
+  /** Repeats an image over a rectangle, cropping the last row and column. */
+  function tile(images: HTMLCanvasElement[], x: number, y: number, w: number, h: number) {
+    for (let row = 0; row < h; row += TILE) {
+      for (let column = 0; column < w; column += TILE) {
+        const image = images[(column / TILE + (row / TILE) * 3) % images.length];
+        const cropW = Math.min(TILE, w - column);
+        const cropH = Math.min(TILE, h - row);
+        context.drawImage(image, 0, 0, cropW, cropH, x + column, y + row, cropW, cropH);
       }
-      context.fill();
-    } else if (!active) {
-      drawOutline(x, y, w, h, colors.edge);
-    } else {
-      context.fillStyle = colors.solid;
-      context.fillRect(x, y, w, h);
-      context.fillStyle = colors.edge;
-      context.fillRect(x, y, w, 2);
     }
   }
 
-  function drawOutline(x: number, y: number, w: number, h: number, color: string) {
+  function outline(x: number, y: number, w: number, h: number, color: string) {
     context.strokeStyle = color;
     context.setLineDash([3, 3]);
     context.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     context.setLineDash([]);
   }
 
+  function centered(image: HTMLCanvasElement, entity: EntitySnapshot, x: number, y: number) {
+    context.drawImage(
+      image,
+      x + Math.round((entity.width - image.width) / 2),
+      y + entity.height - image.height,
+    );
+  }
+
+  function drawEntity(entity: EntitySnapshot, state: WorldState, x: number, y: number) {
+    const images = art[state];
+    const active = entity.activeIn === 'both' || entity.activeIn === state;
+    const { width: w, height: h } = entity;
+
+    switch (entity.type) {
+      case 'discovery':
+        if (!entity.collected) centered(images.fragment, entity, x, y - 2);
+        break;
+      case 'checkpoint':
+        centered(images.checkpoint, entity, x, y);
+        break;
+      case 'exit':
+        centered(images.portal, entity, x, y);
+        break;
+      case 'spikes':
+        if (active) tile([images.spikes], x, y, w, h);
+        else outline(x, y, w, h, PALETTES[state].edge);
+        break;
+      case 'corrupted':
+        // Jagged when it is a hazard, a plain block when it is safe to stand on.
+        if (active) tile(images.fill, x, y, w, h);
+        else tile([images.corrupted], x, y, w, h);
+        break;
+      default:
+        if (!active) outline(x, y, w, h, PALETTES[state].edge);
+        else if (entity.type === 'one-way') tile([images.ledge], x, y, w, h);
+        else {
+          tile(images.top, x, y, w, Math.min(h, TILE));
+          if (h > TILE) tile(images.fill, x, y + TILE, w, h - TILE);
+        }
+    }
+  }
+
+  function drawBackground(state: WorldState, camera: Point, tick: number) {
+    const [top, bottom] = PALETTES[state].sky;
+    const sky = context.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, top);
+    sky.addColorStop(1, bottom);
+    context.fillStyle = sky;
+    context.fillRect(0, 0, width, height);
+
+    const layer = (image: HTMLCanvasElement, speed: number, fall: number) => {
+      const x = -(Math.floor(camera.x * speed) % image.width);
+      const y = fall % image.height;
+      for (const offset of [0, image.width]) {
+        context.drawImage(image, x + offset, y);
+        if (fall) context.drawImage(image, x + offset, y - image.height);
+      }
+    };
+    const still = state === 'dormant' || reducedMotion();
+    layer(art[state].sparks, 0.1, still ? 0 : Math.floor(tick / 3));
+    layer(art[state].far, 0.2, 0);
+    layer(art[state].near, 0.4, 0);
+
+    const void_ = context.createLinearGradient(0, 112, 0, height);
+    void_.addColorStop(0, 'rgba(5, 5, 12, 0)');
+    void_.addColorStop(0.35, 'rgba(5, 5, 12, 0.95)');
+    context.fillStyle = void_;
+    context.fillRect(0, 112, width, height - 112);
+  }
+
+  /** Shifts a few horizontal slices: no flash, and nothing with reduced motion. */
+  function glitch(age: number) {
+    const amount = SWITCH_TICKS - age;
+    for (let y = (age * 13) % 23; y < height; y += 23) {
+      const shift = y % 2 ? amount : -amount;
+      context.drawImage(context.canvas, 0, y, width, 5, shift, y, width, 5);
+    }
+  }
+
   return {
     draw(snapshot: GameSnapshot, alpha: number) {
+      const { player, tick, worldState } = snapshot;
+      // The tick goes back to zero when a save is loaded.
+      if (tick < animationStart || tick < switchedAt) {
+        animation = '';
+        switchedAt = -SWITCH_TICKS;
+      }
+      if (world !== null && world !== worldState) switchedAt = tick;
+      world = worldState;
+      if (animation !== player.animation) {
+        animation = player.animation;
+        animationStart = tick;
+      }
+
       const camera = interpolate(snapshot.camera.previous, snapshot.camera.current, alpha);
       const cameraX = Math.round(camera.x);
       const cameraY = Math.round(camera.y);
-      context.fillStyle = WORLDS[snapshot.worldState].background;
-      context.fillRect(0, 0, width, height);
+      drawBackground(worldState, camera, tick);
 
       for (const entity of snapshot.entities) {
         const x = Math.round(entity.x) - cameraX;
         const y = Math.round(entity.y) - cameraY;
-        if (x + entity.width < 0 || x > width || y + entity.height < 0 || y > height) continue;
-        drawEntity(entity, snapshot, x, y);
+        // Sprites may be a little larger than their box.
+        if (x + entity.width < -TILE || x > width + TILE) continue;
+        drawEntity(entity, worldState, x, y);
       }
 
-      const { player } = snapshot;
-      if (player.animation === 'death') return;
       const position = interpolate(player.previous, player.current, alpha);
-      const x = Math.round(position.x) - cameraX;
-      const y = Math.round(position.y) - cameraY;
-      context.fillStyle = CREAM;
-      context.fillRect(x, y, player.width, player.height);
-      context.fillStyle = AMBER;
-      context.fillRect(x + (player.facing === 'left' ? 1 : player.width - 4), y + 3, 3, 3);
+      const x = Math.round(position.x + player.width / 2) - cameraX - SPRITE_SIZE / 2;
+      const y = Math.round(position.y) - cameraY + player.height - SPRITE_SIZE + 1;
+      const frame = spirit[player.animation][frameIndex(player.animation, tick - animationStart)];
+      if (player.facing === 'left') {
+        context.save();
+        context.translate(x + SPRITE_SIZE, y);
+        context.scale(-1, 1);
+        context.drawImage(frame, 0, 0);
+        context.restore();
+      } else {
+        context.drawImage(frame, x, y);
+      }
+
+      const age = tick - switchedAt;
+      if (age < SWITCH_TICKS && !reducedMotion()) glitch(age);
     },
   };
 }
