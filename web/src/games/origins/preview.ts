@@ -1,6 +1,6 @@
 import { createGameRuntime } from '../runtime/gameRuntime.ts';
 import { createInput } from './input.ts';
-import levelJson from './levels/test-level.json?raw';
+import levelJson from './levels/boot-sector.json?raw';
 import { createOriginsEngine, type OriginsModule } from './originsEngine.ts';
 import { createOriginsSession } from './originsSession.ts';
 import { createRenderer } from './renderer.ts';

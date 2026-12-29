@@ -1,0 +1,319 @@
+{
+  "schemaVersion": 1,
+  "id": "boot-sector",
+  "size": { "width": 5120, "height": 384 },
+  "gameplay": {
+    "spawn": { "x": 32, "y": 306, "worldState": "dormant" },
+    "colliders": [
+      {
+        "id": "floor-1",
+        "type": "solid",
+        "activeIn": "both",
+        "x": 0,
+        "y": 320,
+        "width": 420,
+        "height": 64
+      },
+      {
+        "id": "floor-2",
+        "type": "solid",
+        "activeIn": "both",
+        "x": 452,
+        "y": 320,
+        "width": 268,
+        "height": 64
+      },
+      {
+        "id": "floor-3",
+        "type": "solid",
+        "activeIn": "both",
+        "x": 768,
+        "y": 320,
+        "width": 1072,
+        "height": 64
+      },
+      {
+        "id": "ledge-1",
+        "type": "one-way",
+        "activeIn": "both",
+        "x": 176,
+        "y": 288,
+        "width": 64,
+        "height": 8
+      },
+      {
+        "id": "step-1",
+        "type": "solid",
+        "activeIn": "both",
+        "x": 560,
+        "y": 288,
+        "width": 64,
+        "height": 32
+      },
+      {
+        "id": "spikes-1",
+        "type": "spikes",
+        "activeIn": "both",
+        "x": 944,
+        "y": 312,
+        "width": 16,
+        "height": 8
+      },
+      {
+        "id": "wall-1",
+        "type": "solid",
+        "activeIn": "dormant",
+        "x": 1280,
+        "y": 224,
+        "width": 16,
+        "height": 96
+      },
+      {
+        "id": "wall-2",
+        "type": "solid",
+        "activeIn": "awake",
+        "x": 1536,
+        "y": 224,
+        "width": 16,
+        "height": 96
+      },
+      {
+        "id": "ledge-2",
+        "type": "one-way",
+        "activeIn": "both",
+        "x": 1680,
+        "y": 288,
+        "width": 64,
+        "height": 8
+      },
+      {
+        "id": "floor-4",
+        "type": "solid",
+        "activeIn": "both",
+        "x": 1880,
+        "y": 320,
+        "width": 620,
+        "height": 64
+      },
+      {
+        "id": "phase-1",
+        "type": "solid",
+        "activeIn": "awake",
+        "x": 2532,
+        "y": 320,
+        "width": 32,
+        "height": 8
+      },
+      {
+        "id": "floor-5",
+        "type": "solid",
+        "activeIn": "both",
+        "x": 2596,
+        "y": 320,
+        "width": 304,
+        "height": 64
+      },
+      {
+        "id": "phase-2",
+        "type": "solid",
+        "activeIn": "dormant",
+        "x": 2932,
+        "y": 320,
+        "width": 32,
+        "height": 8
+      },
+      {
+        "id": "floor-6",
+        "type": "solid",
+        "activeIn": "both",
+        "x": 2996,
+        "y": 320,
+        "width": 204,
+        "height": 64
+      },
+      {
+        "id": "corrupted-1",
+        "type": "corrupted",
+        "activeIn": "awake",
+        "x": 3200,
+        "y": 320,
+        "width": 64,
+        "height": 16
+      },
+      {
+        "id": "floor-7",
+        "type": "solid",
+        "activeIn": "both",
+        "x": 3264,
+        "y": 320,
+        "width": 636,
+        "height": 64
+      },
+      {
+        "id": "hidden-1",
+        "type": "one-way",
+        "activeIn": "awake",
+        "x": 3440,
+        "y": 288,
+        "width": 48,
+        "height": 8
+      },
+      {
+        "id": "hidden-2",
+        "type": "one-way",
+        "activeIn": "awake",
+        "x": 3536,
+        "y": 256,
+        "width": 64,
+        "height": 8
+      },
+      {
+        "id": "chain-1",
+        "type": "solid",
+        "activeIn": "dormant",
+        "x": 3932,
+        "y": 320,
+        "width": 40,
+        "height": 8
+      },
+      {
+        "id": "chain-2",
+        "type": "solid",
+        "activeIn": "awake",
+        "x": 4012,
+        "y": 320,
+        "width": 40,
+        "height": 8
+      },
+      {
+        "id": "floor-8",
+        "type": "solid",
+        "activeIn": "both",
+        "x": 4092,
+        "y": 320,
+        "width": 1028,
+        "height": 64
+      },
+      {
+        "id": "spikes-2",
+        "type": "spikes",
+        "activeIn": "both",
+        "x": 4320,
+        "y": 312,
+        "width": 16,
+        "height": 8
+      },
+      {
+        "id": "hidden-3",
+        "type": "one-way",
+        "activeIn": "both",
+        "x": 4480,
+        "y": 288,
+        "width": 48,
+        "height": 8
+      },
+      {
+        "id": "hidden-4",
+        "type": "one-way",
+        "activeIn": "both",
+        "x": 4576,
+        "y": 256,
+        "width": 96,
+        "height": 8
+      },
+      {
+        "id": "spikes-3",
+        "type": "spikes",
+        "activeIn": "both",
+        "x": 4800,
+        "y": 312,
+        "width": 16,
+        "height": 8
+      }
+    ],
+    "checkpoints": [
+      { "id": "cp-1", "x": 336, "y": 288, "width": 16, "height": 32 },
+      { "id": "cp-2", "x": 1120, "y": 288, "width": 16, "height": 32 },
+      { "id": "cp-3", "x": 2320, "y": 288, "width": 16, "height": 32 },
+      { "id": "cp-4", "x": 3320, "y": 288, "width": 16, "height": 32 },
+      { "id": "cp-5", "x": 3760, "y": 288, "width": 16, "height": 32 },
+      { "id": "cp-6", "x": 4200, "y": 288, "width": 16, "height": 32 }
+    ],
+    "discoveries": [
+      {
+        "id": "fragment-1",
+        "type": "fragment",
+        "archiveId": "boot-fragment-1",
+        "x": 214,
+        "y": 268,
+        "width": 12,
+        "height": 12
+      },
+      {
+        "id": "fragment-2",
+        "type": "fragment",
+        "archiveId": "boot-fragment-2",
+        "x": 1400,
+        "y": 300,
+        "width": 12,
+        "height": 12
+      },
+      {
+        "id": "anomaly-1",
+        "type": "anomaly",
+        "archiveId": "boot-anomaly-1",
+        "x": 1712,
+        "y": 268,
+        "width": 12,
+        "height": 12
+      },
+      {
+        "id": "fragment-3",
+        "type": "fragment",
+        "archiveId": "boot-fragment-3",
+        "x": 2778,
+        "y": 300,
+        "width": 12,
+        "height": 12
+      },
+      {
+        "id": "fragment-4",
+        "type": "fragment",
+        "archiveId": "boot-fragment-4",
+        "x": 3090,
+        "y": 300,
+        "width": 12,
+        "height": 12
+      },
+      {
+        "id": "anomaly-2",
+        "type": "anomaly",
+        "archiveId": "boot-anomaly-2",
+        "x": 3572,
+        "y": 236,
+        "width": 12,
+        "height": 12
+      },
+      {
+        "id": "fragment-5",
+        "type": "fragment",
+        "archiveId": "boot-fragment-5",
+        "x": 4506,
+        "y": 268,
+        "width": 12,
+        "height": 12
+      },
+      {
+        "id": "anomaly-3",
+        "type": "anomaly",
+        "archiveId": "boot-anomaly-3",
+        "x": 4640,
+        "y": 236,
+        "width": 12,
+        "height": 12
+      }
+    ],
+    "exit": { "x": 5040, "y": 288, "width": 24, "height": 32 }
+  },
+  "visuals": { "layers": [] }
+}
