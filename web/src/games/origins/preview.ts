@@ -1,70 +1,169 @@
 import { createGameRuntime } from '../runtime/gameRuntime.ts';
+import type { GameSession } from '../runtime/types.ts';
 import { createInput } from './input.ts';
 import levelJson from './levels/boot-sector.json?raw';
+import { createMenu, type MenuItem } from './menu.ts';
 import { createOriginsEngine, type OriginsModule } from './originsEngine.ts';
 import { createOriginsSession } from './originsSession.ts';
 import { createRenderer } from './renderer.ts';
+import { SLOT_COUNT, createMemorySaves, openIndexedDbSaves, summarize } from './saves.ts';
+import { stringsFor } from './strings.ts';
 
 // Development page (npm run dev, then /origins.html). Not part of the website build.
 type Factory = () => Promise<OriginsModule>;
 
 const canvas = document.querySelector('canvas')!;
-const status = document.querySelector('output')!;
+const hud = document.querySelector('output')!;
 const modules = import.meta.glob<Factory>('../../wasm/origins.js', { import: 'default' });
 const gamepad = () => navigator.getGamepads().find((pad) => pad !== null) ?? null;
-let saved: string | null = null;
+const strings = stringsFor(navigator.language);
+document.documentElement.lang = stringsFor('fr') === strings ? 'fr' : 'en';
+document.querySelector('#controls')!.textContent = strings.controls;
+
+let notice = '';
+const saves = await openIndexedDbSaves(window.indexedDB).catch(() => {
+  notice = strings.noStorage;
+  return createMemorySaves();
+});
+
+let session: GameSession | null = null;
+let found = 0;
+
+function report(error: unknown): void {
+  console.error(error);
+  hud.textContent = strings.saveFailed;
+}
 
 const runtime = createGameRuntime({
-  async createSession(_gameId, _options, signal) {
+  async createSession(_gameId, { saveSlot }, signal) {
     const load = Object.values(modules)[0];
     if (!load) throw new Error('src/wasm/origins.js is missing: build the WASM module first.');
     const engine = await createOriginsEngine(await load(), signal);
+    const renderer = createRenderer(canvas.getContext('2d')!);
     return createOriginsSession({
       engine,
       input: createInput(window, gamepad),
-      renderer: createRenderer(canvas.getContext('2d')!),
-      levelJson,
-      save: {
-        read: async () => saved,
-        write: async (state) => {
-          saved = state;
+      renderer: {
+        draw(snapshot, alpha) {
+          renderer.draw(snapshot, alpha);
+          found = snapshot.entities.filter((entity) => entity.collected).length;
+          hud.textContent = strings.discoveries(found);
         },
       },
+      levelJson,
+      save: saves.slot(saveSlot),
       onEvent: (event) => {
-        status.textContent = event.type;
+        // Deferred: the runtime must finish the current frame first.
+        if (event.type === 'level-completed') setTimeout(showEnd);
       },
-      onError: console.error,
+      onError: report,
     });
   },
   requestFrame: (callback) => requestAnimationFrame(callback),
   cancelFrame: (handle) => cancelAnimationFrame(handle),
-  onError: console.error,
+  onError: report,
 });
 
-function togglePause(): void {
-  if (runtime.getStatus() === 'paused') runtime.resume();
-  else runtime.pause();
-}
-
+// Registered before the menu, so that the Escape that resumes does not pause again.
 window.addEventListener('keydown', (event) => {
-  if (event.code === 'Escape') togglePause();
+  if (event.code === 'Escape' && !event.repeat && runtime.getStatus() === 'running') {
+    // After the menu has seen this key, so that it does not close at once.
+    setTimeout(pause);
+  }
 });
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) runtime.pause();
-});
-window.addEventListener('gamepaddisconnected', () => runtime.pause());
 
-// The Start button must also work while the game loop is paused.
-let startHeld = false;
-function pollStart(): void {
-  const pressed = gamepad()?.buttons[9]?.pressed ?? false;
-  if (pressed && !startHeld) togglePause();
-  startHeld = pressed;
-  requestAnimationFrame(pollStart);
+const menu = createMenu(document.querySelector<HTMLElement>('#menu')!, () => {
+  if (runtime.getStatus() === 'running') pause();
+  else if (runtime.getStatus() === 'paused') resume();
+});
+
+async function showTitle(): Promise<void> {
+  await runtime.stop();
+  session = null;
+  hud.textContent = '';
+  const items: MenuItem[] = [];
+  const erasers: MenuItem[] = [];
+  for (let index = 0; index < SLOT_COUNT; index++) {
+    const state = await saves.slot(index).read();
+    const summary = state === null ? null : summarize(state);
+    const slot = index + 1;
+    if (!summary) {
+      items.push({ label: strings.newGame(slot), select: () => play(index) });
+      continue;
+    }
+    items.push(
+      summary.completed
+        ? { label: strings.finishedSlot(slot, summary.found), select: () => confirmErase(index) }
+        : { label: strings.resumeSlot(slot, summary.found), select: () => play(index) },
+    );
+    erasers.push({ label: strings.erase(slot), select: () => confirmErase(index) });
+  }
+  menu.show({ title: strings.title, text: notice, items: [...items, ...erasers] });
 }
-pollStart();
 
-runtime.launch('origins', { saveSlot: 0 }).catch((error: unknown) => {
-  status.textContent = 'Could not start the game, see the console.';
-  console.error(error);
+function confirmErase(index: number): void {
+  const back = () => void showTitle();
+  menu.show({
+    title: strings.title,
+    text: strings.confirmErase(index + 1),
+    // Cancel comes first, so that it is the default choice.
+    items: [
+      { label: strings.no, select: back },
+      { label: strings.yes, select: () => void saves.clear(index).then(showTitle, report) },
+    ],
+    back,
+  });
+}
+
+function play(saveSlot: number): void {
+  menu.hide();
+  runtime.launch('origins', { saveSlot }).then(
+    (launched) => (session = launched),
+    (error: unknown) => {
+      console.error(error);
+      menu.show({
+        title: strings.title,
+        text: strings.startFailed,
+        items: [{ label: strings.toTitle, select: () => void showTitle() }],
+      });
+    },
+  );
+}
+
+function pause(): void {
+  runtime.pause();
+  menu.show({
+    title: strings.pause,
+    items: [
+      { label: strings.resume, select: resume },
+      { label: strings.quit, select: () => void showTitle() },
+    ],
+    back: resume,
+  });
+}
+
+function resume(): void {
+  menu.hide();
+  runtime.resume();
+}
+
+function showEnd(): void {
+  runtime.pause();
+  session?.save().catch(report);
+  menu.show({
+    title: strings.complete,
+    text: strings.discoveries(found),
+    items: [{ label: strings.toTitle, select: () => void showTitle() }],
+  });
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  if (runtime.getStatus() === 'running') pause();
+  session?.save().catch(report);
 });
+window.addEventListener('gamepaddisconnected', () => {
+  if (runtime.getStatus() === 'running') pause();
+});
+
+void showTitle();

@@ -17,7 +17,42 @@
           14px system-ui,
           sans-serif;
       }
+      #stage {
+        position: relative;
+      }
+      #menu {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: safe center;
+        gap: 6px;
+        overflow: auto;
+        background: rgb(7 7 15 / 88%);
+      }
+      #menu[hidden] {
+        display: none;
+      }
+      #menu h1,
+      #menu p {
+        margin: 0;
+      }
+      #menu button {
+        min-width: 260px;
+        padding: 6px 12px;
+        border: 2px solid #3b357f;
+        background: #12122a;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      #menu button:focus {
+        border-color: #f0a44b;
+        outline: none;
+      }
       canvas {
+        display: block;
         width: min(100vw, 160vh);
         aspect-ratio: 16 / 9;
         image-rendering: pixelated;
@@ -25,8 +60,11 @@
     </style>
   </head>
   <body>
-    <canvas width="320" height="180" aria-label="PortalByte Origins"></canvas>
-    <p>Move: A/D (Q/D) · Jump: Space · Switch world: E · Restart: R · Pause: Escape</p>
+    <div id="stage">
+      <canvas width="320" height="180" aria-label="PortalByte Origins"></canvas>
+      <div id="menu" hidden></div>
+    </div>
+    <p id="controls"></p>
     <output></output>
     <script type="module" src="/src/games/origins/preview.ts"></script>
   </body>
