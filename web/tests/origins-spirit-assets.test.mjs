@@ -14,7 +14,10 @@ test('Origins renders only approved Digital Spirit expression artwork', async ()
   assert.match(spirit, /loadSpiritArtwork/);
   assert.doesNotMatch(spirit, /OUTLINE|insideOutline|function draw\(/);
   for (const expression of ['curious', 'focused', 'mischievous', 'sad', 'sleepy']) {
-    assert.ok(spirit.includes(`mascot-${expression}.svg`), `loads the official ${expression} asset`);
+    assert.ok(
+      spirit.includes(`mascot-${expression}.svg`),
+      `loads the official ${expression} asset`,
+    );
   }
   assert.match(renderer, /loadSpiritArtwork\(\)/);
   assert.match(renderer, /spiritArtwork\?\.\[presentation\.expression\]/);
