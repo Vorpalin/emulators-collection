@@ -876,16 +876,31 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
     registers_[kPc]=next; return;
   }
 
-  // Register-offset signed and halfword transfers.
-  if ((instruction & 0xF200u) == 0x5000u) {
-    if (!read8_ || !write8_) throw std::logic_error("Thumb register transfer requires memory callbacks");
-    const uint32_t op=(instruction>>10u)&3u, ro=(instruction>>6u)&7u, rb=(instruction>>3u)&7u, rd=instruction&7u;
-    const uint32_t a=registers_[rb]+registers_[ro]; uint32_t value=0;
-    switch(op) {
-      case 0: if(!write32_) throw std::logic_error("Thumb STR requires word callback"); write32_(a&~3u,registers_[rd]); break;
-      case 1: if(!write8_) throw std::logic_error("Thumb STRH requires byte callback"); write8_(a,static_cast<uint8_t>(registers_[rd])); write8_(a+1u,static_cast<uint8_t>(registers_[rd]>>8u)); break;
-      case 2: value=read8_(a); registers_[rd]=value; break;
-      case 3: value=static_cast<uint32_t>(static_cast<int32_t>(static_cast<int8_t>(read8_(a)))); registers_[rd]=value; break;
+  // Register-offset word, byte, halfword and signed transfers.
+  if ((instruction & 0xF000u) == 0x5000u) {
+    if (!read8_ || !write8_) throw std::logic_error("Thumb register transfer requires byte callbacks");
+    const bool load=(instruction&(1u<<11u))!=0, half=(instruction&(1u<<10u))!=0, sign=(instruction&(1u<<9u))!=0;
+    const uint32_t ro=(instruction>>6u)&7u, rb=(instruction>>3u)&7u, rd=instruction&7u;
+    const uint32_t address=registers_[rb]+registers_[ro];
+    if (!load && !half && !sign) {
+      if(!write32_) throw std::logic_error("Thumb STR requires word callback");
+      write32_(address&~3u,registers_[rd]);
+    } else if (!load && !half && sign) {
+      write8_(address,static_cast<uint8_t>(registers_[rd]));
+    } else if (!load && half && !sign) {
+      write8_(address,static_cast<uint8_t>(registers_[rd]));
+      write8_(address+1u,static_cast<uint8_t>(registers_[rd]>>8u));
+    } else if (load && !half && !sign) {
+      if(!read32_) throw std::logic_error("Thumb LDR requires word callback");
+      registers_[rd]=std::rotr(read32_(address&~3u),static_cast<int>((address&3u)*8u));
+    } else if (load && !half && sign) {
+      registers_[rd]=static_cast<uint32_t>(static_cast<int32_t>(static_cast<int8_t>(read8_(address))));
+    } else if (load && half && !sign) {
+      const uint32_t value=read8_(address)|(static_cast<uint32_t>(read8_(address+1u))<<8u);
+      registers_[rd]=value;
+    } else if (load && half && sign) {
+      const uint32_t value=read8_(address)|(static_cast<uint32_t>(read8_(address+1u))<<8u);
+      registers_[rd]=static_cast<uint32_t>(static_cast<int32_t>(static_cast<int16_t>(value)));
     }
     registers_[kPc]=next; return;
   }
