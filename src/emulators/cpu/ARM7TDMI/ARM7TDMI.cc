@@ -256,6 +256,20 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // B and BL use a signed, word-aligned displacement relative to the
+  // ARM pipeline PC (current instruction address + 8).
+  if (((instruction >> 25u) & 0x7u) == 0x5u) {
+    uint32_t displacement = (instruction & 0x00FFFFFFu) << 2u;
+    if ((displacement & 0x02000000u) != 0) {
+      displacement |= 0xFC000000u;
+    }
+    if ((instruction & (1u << 24u)) != 0) {
+      registers_[kLr] = sequentialPc;
+    }
+    registers_[kPc] = pipelinePc + displacement;
+    return;
+  }
+
   if (((instruction >> 26u) & 0x3u) != 0) {
     throw std::invalid_argument(
         "ARM7TDMI instruction is not a data-processing instruction");
