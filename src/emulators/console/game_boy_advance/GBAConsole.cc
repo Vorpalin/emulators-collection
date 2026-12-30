@@ -288,9 +288,9 @@ bool GBAConsole::hasBattery() const { return loaded_ && !bus_.saveData().empty()
 std::vector<uint8_t> GBAConsole::saveRam() const { return bus_.saveData(); }
 bool GBAConsole::loadRam(const uint8_t* data,std::size_t size) {
   if(!loaded_||!data||size!=bus_.saveData().size()) return false;
-  return false; // Save-device mutation is exposed by GBABus in the next patch.
+  return bus_.loadSaveData(data,size);
 }
-bool GBAConsole::consumeRamDirty() { return false; }
+bool GBAConsole::consumeRamDirty() { return loaded_ && bus_.consumeSaveDirty(); }
 
 std::string GBAConsole::saveState() const {
   nlohmann::json j;
@@ -300,6 +300,7 @@ std::string GBAConsole::saveState() const {
   for(unsigned i=0;i<16;++i) j["cpu"]["registers"].push_back(bus_.cpu().reg(i));
   j["ewram"]=bus_.ewram(); j["iwram"]=bus_.iwram();
   j["vram"]=bus_.vram(); j["palette"]=bus_.paletteRam(); j["oam"]=bus_.oam();
+  j["save"]=bus_.saveData();
   j["keys"]=keys_; j["frame_cycles"]=frameCycles_;
   return j.dump();
 }
@@ -311,10 +312,6 @@ bool GBAConsole::loadState(const std::string& json) {
     if(j.at("version").get<int>()!=1 || j.at("cpu").at("registers").size()!=16) return false;
     for(unsigned i=0;i<16;++i) bus_.cpu().setReg(i,j["cpu"]["registers"][i].get<uint32_t>());
     bus_.cpu().setCpsr(j["cpu"]["cpsr"].get<uint32_t>());
-    const auto copyArray=[](const nlohmann::json& src,auto& dst) {
-      if(src.size()!=dst.size()) throw std::invalid_argument("invalid memory size");
-      for(std::size_t i=0;i<dst.size();++i) dst[i]=src[i].get<uint8_t>();
-    };
     // Bus memory is intentionally restored through the mapped bus to preserve
     // address semantics. The arrays are fixed-size and validated first.
     if(j.at("ewram").size()!=GBABus::kEwramSize || j.at("iwram").size()!=GBABus::kIwramSize ||
@@ -325,6 +322,10 @@ bool GBAConsole::loadState(const std::string& json) {
     for(std::size_t i=0;i<GBABus::kVramSize;++i) bus_.write8(0x06000000u+static_cast<uint32_t>(i),j["vram"][i].get<uint8_t>());
     for(std::size_t i=0;i<GBABus::kPaletteSize;++i) bus_.write8(0x05000000u+static_cast<uint32_t>(i),j["palette"][i].get<uint8_t>());
     for(std::size_t i=0;i<GBABus::kOamSize;i+=2) bus_.write16(0x07000000u+static_cast<uint32_t>(i),static_cast<uint16_t>(j["oam"][i].get<uint8_t>()|(uint16_t{j["oam"][i+1].get<uint8_t>()}<<8u)));
+    if (j.contains("save")) {
+      const auto saved=j.at("save").get<std::vector<uint8_t>>();
+      if (!bus_.loadSaveData(saved.data(),saved.size())) return false;
+    }
     keys_=j.value("keys",static_cast<uint16_t>(0x03FF));
     frameCycles_=j.value("frame_cycles",uint64_t{0});
     renderFrame();
