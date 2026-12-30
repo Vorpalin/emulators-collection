@@ -53,7 +53,11 @@ try {
   page.on('console', (message) => {
     if (message.type() === 'error') consoleErrors.push(message.text());
   });
-  page.on('requestfailed', (request) => failedRequests.push(`${request.method()} ${request.url()}: ${request.failure()?.errorText ?? 'failed'}`));
+  page.on('requestfailed', (request) =>
+    failedRequests.push(
+      `${request.method()} ${request.url()}: ${request.failure()?.errorText ?? 'failed'}`,
+    ),
+  );
   page.on('response', (response) => {
     if (/\.wasm(?:$|\?)/.test(response.url())) wasmResponses.push(response);
     if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
@@ -78,8 +82,8 @@ try {
   } catch {
     throw new Error(
       `Origins did not leave the title menu. Menu: ${await menu.innerText()}; ` +
-      `page errors: ${pageErrors.join(' | ')}; console errors: ${consoleErrors.join(' | ')}; ` +
-      `failed requests: ${failedRequests.join(' | ')}; failed responses: ${failedResponses.join(' | ')}`,
+        `page errors: ${pageErrors.join(' | ')}; console errors: ${consoleErrors.join(' | ')}; ` +
+        `failed requests: ${failedRequests.join(' | ')}; failed responses: ${failedResponses.join(' | ')}`,
     );
   }
   await page.waitForFunction(
