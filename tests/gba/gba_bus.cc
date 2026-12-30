@@ -124,6 +124,15 @@ void testIoSideEffectsAndWaitStates() {
   (void)bus.read32(0x08000004u);
   const uint64_t second=bus.accessCycles()-before-first;
   require(first==6u && second==4u,"Game Pak sequential reads use shorter wait states");
+
+  GBABus configured;
+  require(configured.loadRom(rom.data(),rom.size(),GBABus::SaveType::kNone),
+          "loads WAITCNT timing ROM");
+  configured.write16(0x04000204u,0x0014u); // WS0 first=3, sequential=1.
+  const uint64_t configuredStart=configured.accessCycles();
+  (void)configured.read32(0x08000000u);
+  require(configured.accessCycles()-configuredStart==4u,
+          "WAITCNT changes Game Pak first and sequential access timing");
 }
 
 }  // namespace
