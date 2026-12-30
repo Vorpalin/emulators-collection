@@ -70,20 +70,20 @@ uint8_t GBABus::readMapped8(uint32_t address) {
     }
     return static_cast<uint8_t>(biosLatch_ >> ((address & 3u) * 8u));
   }
-  if (address >= 0x02000000u && address < 0x02040000u)
+  if (address >= 0x02000000u && address < 0x03000000u)
     return ewram_[(address - 0x02000000u) & 0x3FFFFu];
-  if (address >= 0x03000000u && address < 0x03008000u)
+  if (address >= 0x03000000u && address < 0x04000000u)
     return iwram_[(address - 0x03000000u) & 0x7FFFu];
   if (address >= 0x04000000u && address < 0x04000400u)
     return io_[address - 0x04000000u];
-  if (address >= 0x05000000u && address < 0x05000400u)
+  if (address >= 0x05000000u && address < 0x06000000u)
     return palette_[(address - 0x05000000u) & 0x3FFu];
-  if (address >= 0x06000000u && address < 0x06020000u) {
+  if (address >= 0x06000000u && address < 0x07000000u) {
     uint32_t offset = address - 0x06000000u;
     if (offset >= 0x18000u) offset -= 0x8000u;
     return vram_[offset];
   }
-  if (address >= 0x07000000u && address < 0x07000400u)
+  if (address >= 0x07000000u && address < 0x08000000u)
     return oam_[(address - 0x07000000u) & 0x3FFu];
   if ((saveType_ == SaveType::kEeprom512B || saveType_ == SaveType::kEeprom8K) &&\n      address >= 0x0DFFFF00u && address < 0x0E000000u)\n    return readEepromBit();\n  if (address >= 0x08000000u && address < 0x0E000000u) {
     if (rom_.empty()) return 0xFF;
