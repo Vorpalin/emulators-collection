@@ -221,12 +221,13 @@ uint8_t GBABus::read8(uint32_t address) {
   const unsigned shift = (address & 3u) * 8u;
   openBus_ = (openBus_ & ~(0xFFu << shift)) | (uint32_t{value} << shift);
   if (address < 0x4000u && biosLoaded_ &&
-      cpu_.reg(ARM7TDMI::kPc) < 0x4000u && (address & 3u) == 3u)
+      cpu_.reg(ARM7TDMI::kPc) < 0x4000u && (address & 3u) == 3u) {
     const uint32_t base = address & ~3u;
     biosLatch_ = uint32_t{readMapped8(base)} |
         (uint32_t{readMapped8(base + 1u)} << 8u) |
         (uint32_t{readMapped8(base + 2u)} << 16u) |
         (uint32_t{readMapped8(base + 3u)} << 24u);
+  }
   return value;
 }
 
