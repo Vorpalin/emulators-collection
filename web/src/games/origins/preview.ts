@@ -165,9 +165,25 @@ function showAudioSettings(): void {
         },
       },
       {
+        label: strings.musicVolume(audio.getSettings().musicVolume),
+        select: () => {
+          audio.updateSettings({ musicVolume: Math.min(1, audio.getSettings().musicVolume + 0.1) });
+          saveAudioSettings();
+          showAudioSettings();
+        },
+      },
+      {
         label: strings.effects(audio.getSettings().effectsEnabled),
         select: () => {
           audio.updateSettings({ effectsEnabled: !audio.getSettings().effectsEnabled });
+          saveAudioSettings();
+          showAudioSettings();
+        },
+      },
+      {
+        label: strings.effectsVolume(audio.getSettings().effectsVolume),
+        select: () => {
+          audio.updateSettings({ effectsVolume: Math.min(1, audio.getSettings().effectsVolume + 0.1) });
           saveAudioSettings();
           showAudioSettings();
         },
