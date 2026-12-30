@@ -18,3 +18,15 @@ test('world objects receive restrained ASCII signatures without replacing pixel 
   assert.match(renderer, /entity\.collected/);
   assert.match(renderer, /context\.fillText\(line, centerX/);
 });
+
+
+test('world switching reconstructs the new state with a reduced-motion-safe ASCII pass', async () => {
+  const renderer = await readFile(resolve(root, 'src/games/origins/renderer.ts'), 'utf8');
+  assert.match(renderer, /function drawAsciiWorldTransition\(/);
+  assert.match(renderer, /const transitionAge = tick - switchedAt/);
+  assert.match(renderer, /drawAsciiWorldTransition\(transitionAge, transitionFrom, worldState\)/);
+  assert.match(renderer, /const glyphs = \['0', '1', '<', '>', '\/', '\\\\\\\\', '\\|'/);
+  assert.match(renderer, /const drift = \(1 - progress\)/);
+  assert.match(renderer, /PALETTES\[from\]\.edge/);
+  assert.match(renderer, /transitionAge < SWITCH_TICKS && !reducedMotion\(\)/);
+});
