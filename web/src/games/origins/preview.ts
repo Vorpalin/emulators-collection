@@ -18,7 +18,30 @@ const canvas = document.querySelector('canvas')!;
 const hud = document.querySelector('output')!;
 const modules = import.meta.glob<Factory>('../../wasm/origins.js', { import: 'default' });
 const gamepad = () => navigator.getGamepads().find((pad) => pad !== null) ?? null;
-const audio = createOriginsAudio();
+const AUDIO_SETTINGS_KEY = 'portalbyte-origins-audio';
+function readAudioSettings() {
+  try {
+    const raw = localStorage.getItem(AUDIO_SETTINGS_KEY);
+    if (!raw) return undefined;
+    const value = JSON.parse(raw) as Record<string, unknown>;
+    return {
+      musicEnabled: typeof value.musicEnabled === 'boolean' ? value.musicEnabled : true,
+      effectsEnabled: typeof value.effectsEnabled === 'boolean' ? value.effectsEnabled : true,
+      musicVolume: typeof value.musicVolume === 'number' ? Math.max(0, Math.min(1, value.musicVolume)) : 0.16,
+      effectsVolume: typeof value.effectsVolume === 'number' ? Math.max(0, Math.min(1, value.effectsVolume)) : 0.55,
+    };
+  } catch {
+    return undefined;
+  }
+}
+const audio = createOriginsAudio(readAudioSettings());
+function saveAudioSettings() {
+  try {
+    localStorage.setItem(AUDIO_SETTINGS_KEY, JSON.stringify(audio.getSettings()));
+  } catch {
+    // Audio preferences are optional and must not prevent the game from starting.
+  }
+}
 window.addEventListener('keydown', () => audio.unlock(), { once: true });
 document.querySelector('#touch-controls')?.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 
@@ -97,6 +120,7 @@ window.addEventListener('keydown', (event) => {
   }
 });
 
+document.querySelector('#menu')?.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 const menu = createMenu(document.querySelector<HTMLElement>('#menu')!, () => {
   if (runtime.getStatus() === 'running') pause();
   else if (runtime.getStatus() === 'paused') resume();
@@ -124,7 +148,34 @@ async function showTitle(): Promise<void> {
     erasers.push({ label: strings.erase(slot), select: () => confirmErase(index) });
   }
   items.push({ label: strings.archives, select: showArchiveSlots });
+  items.push({ label: strings.audioSettings, select: showAudioSettings });
   menu.show({ title: strings.title, text: notice, items: [...items, ...erasers] });
+}
+
+function showAudioSettings(): void {
+  menu.show({
+    title: strings.audioSettings,
+    items: [
+      {
+        label: strings.music(audio.getSettings().musicEnabled),
+        select: () => {
+          audio.updateSettings({ musicEnabled: !audio.getSettings().musicEnabled });
+          saveAudioSettings();
+          showAudioSettings();
+        },
+      },
+      {
+        label: strings.effects(audio.getSettings().effectsEnabled),
+        select: () => {
+          audio.updateSettings({ effectsEnabled: !audio.getSettings().effectsEnabled });
+          saveAudioSettings();
+          showAudioSettings();
+        },
+      },
+      { label: strings.audioBack, select: () => void showTitle() },
+    ],
+    back: () => void showTitle(),
+  });
 }
 
 function showArchiveSlots(): void {
@@ -237,3 +288,5 @@ window.addEventListener('gamepaddisconnected', () => {
 });
 
 void showTitle();
+
+window.addEventListener('pagehide', () => audio.dispose(), { once: true });
