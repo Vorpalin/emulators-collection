@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <bit>
 #include <stdexcept>
+#include <utility>
 
 ARM7TDMI::ARM7TDMI() { reset(); }
 
@@ -761,7 +762,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
 
   // Thumb BL is a two-halfword sequence.
   if ((instruction & 0xF800u) == 0xF000u) {
-    const int32_t high=signExtend(instruction&0x7FFu,11)<<12;
+    const int32_t high=signExtend(instruction&0x7FFu,11)*4096;
     registers_[kLr]=pipeline+static_cast<uint32_t>(high); registers_[kPc]=next; return;
   }
   if ((instruction & 0xF800u) == 0xF800u) {
