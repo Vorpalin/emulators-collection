@@ -2,6 +2,8 @@
 
 This document holds the concrete values and content of the MVP. Architecture, platform targets, saves, and acceptance criteria are defined in [issue #206](https://github.com/Vorpalin/emulators-collection/issues/206).
 
+The Digital Spirit's approved identity and Origins-specific presentation are documented separately in [the Origins Digital Spirit specification](origins/README.md). The PortalByte brand guide and official mascot SVG assets remain authoritative for visual identity.
+
 All numbers are **starting values**, to be tuned through playtesting. Keep this file in sync with the engine configuration.
 
 ## 1. Units and dimensions
