@@ -94,6 +94,16 @@ target_link_libraries(cpu65
 )
 
 # ============================================================
+# ARM7TDMI core (Game Boy Advance)
+# ============================================================
+
+add_library(arm7tdmi STATIC
+    src/emulators/cpu/ARM7TDMI/ARM7TDMI.cc
+)
+
+target_link_libraries(arm7tdmi PUBLIC emulator_options)
+
+# ============================================================
 # Atari 2600
 # ============================================================
 

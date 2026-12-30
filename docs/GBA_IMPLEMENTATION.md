@@ -1,0 +1,56 @@
+# Game Boy Advance implementation
+
+## Scope
+
+Add a native, platform-independent Game Boy Advance emulator that implements
+the existing `Console` contract and can later be compiled to WebAssembly.
+The target is the original Game Boy Advance.
+
+The GBA uses an ARM7TDMI core (ARMv4T with ARM and Thumb instruction sets),
+a 240x160 display, memory regions with distinct access timings, DMA, timers,
+interrupts, cartridge save devices and a multi-channel audio unit.
+
+## Implementation milestones
+
+### Phase 1 — ARM7TDMI foundation
+
+- [x] Define the visible register file and CPSR mode/flag representation.
+- [x] Implement ARM condition-code evaluation.
+- [x] Implement a reusable 32-bit add-with-carry primitive.
+- [x] Add native tests for reset, register bounds, condition codes and ALU flags.
+- [ ] Implement banked registers and SPSRs for exception modes.
+- [ ] Implement ARM instruction decoding and execution.
+- [ ] Implement Thumb instruction decoding and execution.
+- [ ] Add instruction timing and pipeline behaviour.
+
+### Phase 2 — GBA system bus and memory
+
+- [ ] Implement BIOS, EWRAM, IWRAM, palette RAM, VRAM, OAM and I/O registers.
+- [ ] Implement byte/halfword/word access semantics and open-bus behaviour.
+- [ ] Add cartridge ROM mapping and save devices (SRAM, Flash and EEPROM).
+- [ ] Add deterministic bus tests.
+
+### Phase 3 — Peripherals
+
+- [ ] Implement interrupts, timers and DMA.
+- [ ] Implement the PPU (tile, bitmap and affine modes, sprites, windows and blending).
+- [ ] Implement audio channels and direct sound FIFO.
+- [ ] Implement keypad input.
+
+### Phase 4 — Console integration
+
+- [ ] Implement `GBAConsole : Console` with 240x160 RGBA output.
+- [ ] Implement frame stepping and audio sample generation.
+- [ ] Implement save states and cartridge battery RAM.
+- [ ] Register the `gba` system in the WASM factory and frontend.
+- [ ] Add synthetic integration tests and public test-ROM coverage.
+
+## Accuracy and testing policy
+
+Each milestone must include deterministic native tests. CPU instruction tests
+must validate result registers, CPSR flags, PC behaviour and cycle counts.
+Peripheral tests must validate register side effects and timing. Commercial-game
+compatibility must not be advertised until CPU, bus, PPU, audio and cartridge
+paths are integrated and validated together.
+
+This initial CPU foundation is not yet a bootable GBA emulator.
