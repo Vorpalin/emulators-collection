@@ -193,7 +193,7 @@ void testExceptionEntryAndReturn() {
   require(cpu.reg(ARM7TDMI::kPc) == 0x08000104u,
           "Thumb exception return aligns the restored PC");
 
-  cpu.enterException(ARM7TDMI::Mode::kFiq, 0x1Cu, 0x08001008u);
+  cpu.enterException(ARM7TDMI::Mode::kFiq, 0x1Cu, 0x08001009u);
   require((cpu.cpsr() & (ARM7TDMI::kFlagI | ARM7TDMI::kFlagF)) ==
               (ARM7TDMI::kFlagI | ARM7TDMI::kFlagF),
           "FIQ entry masks both IRQ and FIQ");
@@ -202,7 +202,7 @@ void testExceptionEntryAndReturn() {
   cpu.returnFromException();
   require(cpu.cpsr() == originalStatus,
           "FIQ exception return restores the previous CPSR");
-  require(cpu.reg(ARM7TDMI::kPc) == 0x08001004u,
+  require(cpu.reg(ARM7TDMI::kPc) == 0x08001008u,
           "Thumb exception return aligns an odd or unaligned LR");
 
   bool invalidTargetThrew = false;
