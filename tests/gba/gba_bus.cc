@@ -115,6 +115,10 @@ void testIoSideEffectsAndWaitStates() {
   require(bus.read16(0x04000202u)==0x0004u,"IF writes acknowledge only written bits");
   bus.write16(0x04000130u,0);
   require(bus.read16(0x04000130u)==0x03FFu,"KEYINPUT is read-only and defaults released");
+  bus.write16(0x04000100u,0xFFFEu);
+  bus.setTimerCounter(0,0x0001u);
+  require(bus.timerReload(0)==0xFFFEu && bus.read16(0x04000100u)==0x0001u,
+          "timer reload storage is independent from the visible live counter");
 
   const std::array<uint8_t,8> rom{};
   require(bus.loadRom(rom.data(),rom.size(),GBABus::SaveType::kNone),"loads timing ROM");
