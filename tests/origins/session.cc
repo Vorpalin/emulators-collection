@@ -79,6 +79,26 @@ void testEventsAreDrainedOnce() {
   assert(again.empty());
 }
 
+
+void testDiscoveryHintabilityMustBeExplicit() {
+  Session defaultSession = start();
+  bool defaultHintable = true;
+  for (const auto& entity : defaultSession.snapshot()["entities"]) {
+    if (entity["id"] == "fragment") defaultHintable = entity.value("hintable", false);
+  }
+  assert(!defaultHintable);
+
+  json data = json::parse(level());
+  data["gameplay"]["discoveries"][0]["hintable"] = true;
+  Session hinted;
+  assert(hinted.initialize(data.dump()));
+  bool optedIn = false;
+  for (const auto& entity : hinted.snapshot()["entities"]) {
+    if (entity["id"] == "fragment") optedIn = entity.value("hintable", false);
+  }
+  assert(optedIn);
+}
+
 void testSaveResumesAtTheCheckpoint() {
   Session played = start();
   runRight(played, 240);
@@ -110,6 +130,7 @@ int main() {
   testSnapshotFollowsThePlayerInsideTheLevel();
   testRestartIsNotInterpolated();
   testEventsAreDrainedOnce();
+  testDiscoveryHintabilityMustBeExplicit();
   testSaveResumesAtTheCheckpoint();
   testInvalidSavesAreRejected();
 }
