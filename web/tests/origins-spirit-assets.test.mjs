@@ -14,7 +14,7 @@ test('Origins renders the official Digital Spirit master artwork', async () => {
   assert.match(spirit, /loadSpiritArtwork/);
   assert.doesNotMatch(spirit, /OUTLINE|insideOutline|function draw\(/);
   assert.match(renderer, /loadSpiritArtwork\(\)/);
-  assert.match(renderer, /context\.drawImage\(master, x, y, SPRITE_SIZE, SPRITE_SIZE\)/);
+  assert.match(renderer, /context\.drawImage\(spiritArtwork, x, y, SPRITE_SIZE, SPRITE_SIZE\)/);
   assert.doesNotMatch(renderer, /context\.scale\(-1, 1\)/);
 });
 
