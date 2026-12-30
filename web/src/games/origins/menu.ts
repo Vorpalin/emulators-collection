@@ -7,6 +7,7 @@ export interface Screen {
   title: string;
   text?: string;
   items: MenuItem[];
+  preview?: { src: string; alt: string; intensity: 'discreet' | 'normal' | 'expressive' };
   /** Escape, or the east face button. */
   back?(): void;
 }
@@ -42,6 +43,13 @@ export function createMenu(root: HTMLElement, onStart: () => void) {
     title.textContent = next.title;
     const text = document.createElement('p');
     text.textContent = next.text ?? '';
+    const preview = next.preview ? document.createElement('img') : null;
+    if (preview && next.preview) {
+      preview.className = 'spirit-preview';
+      preview.src = next.preview.src;
+      preview.alt = next.preview.alt;
+      preview.dataset.intensity = next.preview.intensity;
+    }
     buttons = next.items.map((item, index) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -50,7 +58,7 @@ export function createMenu(root: HTMLElement, onStart: () => void) {
       button.addEventListener('focus', () => (selected = index));
       return button;
     });
-    root.replaceChildren(title, text, ...buttons);
+    root.replaceChildren(title, text, ...(preview ? [preview] : []), ...buttons);
     root.hidden = false;
     focus(0);
   }
