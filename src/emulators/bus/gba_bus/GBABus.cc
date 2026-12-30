@@ -55,6 +55,7 @@ void GBABus::reset() {
   ewram_.fill(0);
   iwram_.fill(0);
   io_.fill(0);
+  setKeyInput(0x03FFu);
   palette_.fill(0);
   vram_.fill(0);
   oam_.fill(0);
@@ -78,6 +79,11 @@ void GBABus::reset() {
 uint32_t GBABus::rotateRight(uint32_t value, unsigned amount) {
   amount &= 31u;
   return amount == 0 ? value : (value >> amount) | (value << (32u - amount));
+}
+
+void GBABus::setKeyInput(uint16_t activeLowKeys) {
+  io_[0x130u]=static_cast<uint8_t>(activeLowKeys);
+  io_[0x131u]=static_cast<uint8_t>(activeLowKeys>>8u);
 }
 
 void GBABus::requestInterrupt(uint16_t mask) {
