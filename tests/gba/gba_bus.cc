@@ -24,7 +24,10 @@ void testWorkRamAndMirrors() {
 void testVideoMemory() {
   GBABus bus;
   bus.write16(0x05000000u, 0x7C1Fu);
-  require(bus.read16(0x05000000u) == 0x7C1Fu, "palette RAM stores halfwords");\n  bus.write32(0x05000004u, 0x12345678u);\n  require(bus.read32(0x05000004u) == 0x12345678u,\n          "palette RAM preserves both halfwords of a word write");
+  require(bus.read16(0x05000000u) == 0x7C1Fu, "palette RAM stores halfwords");
+  bus.write32(0x05000004u, 0x12345678u);
+  require(bus.read32(0x05000004u) == 0x12345678u,
+          "palette RAM preserves both halfwords of a word write");
   bus.write8(0x06000000u, 0x5A);
   require(bus.read8(0x06000000u) == 0x5A &&
               bus.read8(0x06000001u) == 0x5A,
@@ -110,7 +113,8 @@ int main() {
     testWorkRamAndMirrors();
     testVideoMemory();
     testRomAndBios();
-    testSramAndFlash();\n    testEeprom();
+    testSramAndFlash();
+    testEeprom();
   } catch (const std::exception& error) {
     std::cerr << "FAIL: " << error.what() << '\n';
     return 1;
