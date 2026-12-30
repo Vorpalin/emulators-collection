@@ -39,9 +39,7 @@ uint32_t io32(GBABus& bus, uint16_t offset) {
 void setIo32(GBABus& bus, uint16_t offset, uint32_t value) {
   bus.write32(kIoBase + offset, value);
 }
-void raiseInterrupt(GBABus& bus, uint16_t mask) {
-  setIo16(bus, kIf, static_cast<uint16_t>(io16(bus, kIf) | mask));
-}
+void raiseInterrupt(GBABus& bus, uint16_t mask) { bus.requestInterrupt(mask); }
 }  // namespace
 
 GBAConsole::GBAConsole() {
@@ -89,7 +87,7 @@ void GBAConsole::setKey(int key, bool pressed) {
   else keys_ |= bit;
   setIo16(bus_, kKeyInput, keys_);
   if ((old & bit) && !(keys_ & bit) && (io16(bus_,0x132)&0x4000u)) {
-    setIo16(bus_, kIf, static_cast<uint16_t>(io16(bus_,kIf)|0x1000u));
+    raiseInterrupt(bus_,0x1000u);
   }
 }
 
