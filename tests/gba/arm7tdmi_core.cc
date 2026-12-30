@@ -9,7 +9,7 @@ namespace {
 
 void require(bool condition, const char* message) {
   if (!condition) {
-    std::cerr << "FAIL: " << message << '\\n';
+    std::cerr << "FAIL: " << message << '\n';
     std::exit(EXIT_FAILURE);
   }
 }
@@ -183,6 +183,6 @@ int main() {
   testSavedProgramStatusRegisters();
   testFlagsAndConditions();
   testAddWithCarry();
-  std::cout << "ARM7TDMI architectural state tests passed\\n";
+  std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;
 }
