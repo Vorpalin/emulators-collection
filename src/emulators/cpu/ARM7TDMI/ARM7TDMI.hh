@@ -15,20 +15,51 @@
 class ARM7TDMI {
  public:
   enum Register : std::size_t {
-    kR0 = 0, kR1, kR2, kR3, kR4, kR5, kR6, kR7,
-    kR8, kR9, kR10, kR11, kR12, kSp, kLr, kPc
+    kR0 = 0,
+    kR1,
+    kR2,
+    kR3,
+    kR4,
+    kR5,
+    kR6,
+    kR7,
+    kR8,
+    kR9,
+    kR10,
+    kR11,
+    kR12,
+    kSp,
+    kLr,
+    kPc
   };
 
   enum class Mode : uint32_t {
-    kUser = 0x10, kFiq = 0x11, kIrq = 0x12, kSupervisor = 0x13,
-    kAbort = 0x17, kUndefined = 0x1B, kSystem = 0x1F
+    kUser = 0x10,
+    kFiq = 0x11,
+    kIrq = 0x12,
+    kSupervisor = 0x13,
+    kAbort = 0x17,
+    kUndefined = 0x1B,
+    kSystem = 0x1F
   };
 
   enum Condition : uint8_t {
-    kEQ = 0x0, kNE = 0x1, kCS = 0x2, kCC = 0x3,
-    kMI = 0x4, kPL = 0x5, kVS = 0x6, kVC = 0x7,
-    kHI = 0x8, kLS = 0x9, kGE = 0xA, kLT = 0xB,
-    kGT = 0xC, kLE = 0xD, kAL = 0xE, kNV = 0xF
+    kEQ = 0x0,
+    kNE = 0x1,
+    kCS = 0x2,
+    kCC = 0x3,
+    kMI = 0x4,
+    kPL = 0x5,
+    kVS = 0x6,
+    kVC = 0x7,
+    kHI = 0x8,
+    kLS = 0x9,
+    kGE = 0xA,
+    kLT = 0xB,
+    kGT = 0xC,
+    kLE = 0xD,
+    kAL = 0xE,
+    kNV = 0xF
   };
 
   static constexpr uint32_t kFlagN = 1u << 31;
