@@ -18,7 +18,8 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 - [x] Implement ARM condition-code evaluation.
 - [x] Implement a reusable 32-bit add-with-carry primitive.
 - [x] Add native tests for reset, register bounds, condition codes and ALU flags.
-- [ ] Implement banked registers and SPSRs for exception modes.
+- [x] Implement mode-dependent banked registers (FIQ R8-R14, exception SP/LR).
+- [x] Implement per-exception-mode SPSRs and guarded SPSR access.
 - [ ] Implement ARM instruction decoding and execution.
 - [ ] Implement Thumb instruction decoding and execution.
 - [ ] Add instruction timing and pipeline behaviour.
