@@ -92,13 +92,14 @@ void GBAConsole::setAudioSampleRate(int hz) {
 void GBAConsole::setKey(int key, bool pressed) {
   if (key < 0 || key > 9) return;
   const uint16_t bit=static_cast<uint16_t>(1u << key);
-  const uint16_t old=keys_;
   if (pressed) keys_ &= static_cast<uint16_t>(~bit);
   else keys_ |= bit;
   bus_.setKeyInput(keys_);
-  if ((old & bit) && !(keys_ & bit) && (io16(bus_,0x132)&0x4000u)) {
-    raiseInterrupt(bus_,0x1000u);
-  }
+  const uint16_t keyControl=io16(bus_,0x0132);
+  const uint16_t selected=static_cast<uint16_t>(keyControl&0x03FFu);
+  const uint16_t active=static_cast<uint16_t>((~keys_)&selected);
+  const bool condition=(keyControl&0x8000u)?(selected!=0u && active==selected):(active!=0u);
+  if ((keyControl&0x4000u) && condition) raiseInterrupt(bus_,0x1000u);
 }
 
 uint8_t GBAConsole::expand5(uint16_t value) {
