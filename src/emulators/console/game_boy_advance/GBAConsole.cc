@@ -394,8 +394,10 @@ void GBAConsole::renderBackgrounds(unsigned mode) {
       for(unsigned y=0;y<kHeight;++y) for(unsigned x=0;x<kWidth;++x) {
         unsigned sx=0,sy=0;
         if(affine) {
-          const int mx=(refX+pa*static_cast<int>(x)+pb*static_cast<int>(y))>>8;
-          const int my=(refY+pc*static_cast<int>(x)+pd*static_cast<int>(y))>>8;
+          const unsigned sampleX=mosaic?(x/mosaicX)*mosaicX:x;
+          const unsigned sampleY=mosaic?(y/mosaicY)*mosaicY:y;
+          const int mx=(refX+pa*static_cast<int>(sampleX)+pb*static_cast<int>(sampleY))>>8;
+          const int my=(refY+pc*static_cast<int>(sampleX)+pd*static_cast<int>(sampleY))>>8;
           if(!wrap && (mx<0||my<0||mx>=static_cast<int>(width)||my>=static_cast<int>(height))) continue;
           sx=static_cast<unsigned>((mx%static_cast<int>(width)+static_cast<int>(width))%
                                    static_cast<int>(width));
