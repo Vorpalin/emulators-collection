@@ -10,6 +10,15 @@ import { createOriginsSession } from './originsSession.ts';
 import { createRenderer } from './renderer.ts';
 import { SLOT_COUNT, createMemorySaves, openIndexedDbSaves, summarize } from './saves.ts';
 import { stringsFor } from './strings.ts';
+import {
+  readGlobalSpiritIntensity,
+  readSlotSpiritIntensity,
+  resolveSpiritIntensity,
+  SPIRIT_INTENSITIES,
+  writeGlobalSpiritIntensity,
+  writeSlotSpiritIntensity,
+  type SpiritIntensity,
+} from './spiritSettings.ts';
 
 // Development page (npm run dev, then /origins.html). Not part of the website build.
 type Factory = () => Promise<OriginsModule>;
@@ -88,6 +97,7 @@ const runtime = createGameRuntime({
     if (!load) throw new Error('src/wasm/origins.js is missing: build the WASM module first.');
     const engine = await createOriginsEngine(await load(), signal);
     const renderer = createRenderer(canvas.getContext('2d')!);
+    renderer.setIntensity(resolveSpiritIntensity(readGlobalSpiritIntensity(), readSlotSpiritIntensity(saveSlot)));
     spiritRenderer = renderer;
     return createOriginsSession({
       engine,
@@ -154,6 +164,7 @@ async function showTitle(): Promise<void> {
   }
   items.push({ label: strings.archives, select: showArchiveSlots });
   items.push({ label: strings.audioSettings, select: showAudioSettings });
+  items.push({ label: strings.spiritSettings, select: showSpiritSettings });
   menu.show({ title: strings.title, text: notice, items: [...items, ...erasers] });
 }
 
@@ -195,6 +206,47 @@ function showAudioSettings(): void {
           showAudioSettings();
         },
       },
+      { label: strings.audioBack, select: () => void showTitle() },
+    ],
+    back: () => void showTitle(),
+  });
+}
+
+function intensityName(value: SpiritIntensity | null): string {
+  if (value === null) return strings.spiritInherit;
+  if (value === 'discreet') return strings.spiritDiscreet;
+  if (value === 'expressive') return strings.spiritExpressive;
+  return strings.spiritNormal;
+}
+
+function showSpiritSettings(): void {
+  const global = readGlobalSpiritIntensity();
+  const globalIndex = SPIRIT_INTENSITIES.indexOf(global);
+  menu.show({
+    title: strings.spiritSettings,
+    text: strings.spiritIntensity(intensityName(global)),
+    items: [
+      {
+        label: strings.spiritIntensity(intensityName(global)),
+        select: () => {
+          const next = SPIRIT_INTENSITIES[(globalIndex + 1) % SPIRIT_INTENSITIES.length];
+          writeGlobalSpiritIntensity(next);
+          showSpiritSettings();
+        },
+      },
+      ...Array.from({ length: SLOT_COUNT }, (_, slot) => {
+        const current = readSlotSpiritIntensity(slot);
+        const choices: (SpiritIntensity | null)[] = [null, ...SPIRIT_INTENSITIES];
+        const index = choices.indexOf(current);
+        const next = choices[(index + 1) % choices.length];
+        return {
+          label: strings.spiritSlotIntensity(slot + 1, intensityName(current)),
+          select: () => {
+            writeSlotSpiritIntensity(slot, next);
+            showSpiritSettings();
+          },
+        };
+      }),
       { label: strings.audioBack, select: () => void showTitle() },
     ],
     back: () => void showTitle(),
@@ -253,7 +305,10 @@ function confirmErase(index: number): void {
     // Cancel comes first, so that it is the default choice.
     items: [
       { label: strings.no, select: back },
-      { label: strings.yes, select: () => void saves.clear(index).then(showTitle, report) },
+      { label: strings.yes, select: () => {
+        writeSlotSpiritIntensity(index, null);
+        void saves.clear(index).then(showTitle, report);
+      } },
     ],
     back,
   });
