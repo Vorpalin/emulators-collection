@@ -120,6 +120,7 @@ function candidateTargets(
   snapshot: GameSnapshot,
   context: SpiritPresentationContext,
   player: Point,
+  activeTargetId: string | null,
 ): GazeTarget[] {
   const candidates: GazeTarget[] = [];
   for (const entity of snapshot.entities) {
@@ -135,7 +136,7 @@ function candidateTargets(
     let score: number;
     switch (entity.type) {
       case 'discovery':
-        if (entity.collected || Math.abs(dx) > 144 || Math.abs(dy) > 72) continue;
+        if ((entity.collected && entity.id !== activeTargetId) || Math.abs(dx) > 144 || Math.abs(dy) > 72) continue;
         kind = 'discovery';
         range = 162;
         score = 100;
@@ -290,11 +291,14 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
     if (!activeReaction) active = null;
 
     const idleFor = Math.max(0, nowMs - lastActivityAt);
-    const candidates = candidateTargets(snapshot, context, playerCenter);
+    const candidates = candidateTargets(snapshot, context, playerCenter, activeReaction?.targetId ?? null);
     const activeTarget = activeReaction?.targetId
       ? candidates.find((candidate) => candidate.id === activeReaction.targetId)
       : undefined;
     const chosen = activeTarget ?? candidates[0];
+    const targetInvalid = Boolean(
+      gazeTarget.targetId && !candidates.some((candidate) => candidate.id === gazeTarget.targetId),
+    );
 
     if (activeReaction?.reaction === 'player-died' || demand !== 'calm' || reducedMotion) {
       setGazeTarget({ ...ZERO_GAZE }, nowMs, true);
@@ -302,14 +306,14 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
       setGazeTarget(
         { x: Math.sign(chosen.point.x - playerCenter.x), y: Math.sign(chosen.point.y - playerCenter.y), targetId: chosen.id, kind: chosen.kind },
         nowMs,
-        Boolean(activeTarget),
+        Boolean(activeTarget) || targetInvalid,
       );
     } else if (idleFor >= 30_000 && !playerGlanceDone) {
       // A single, brief direct glance per inactivity period keeps eye contact rare.
       setGazeTarget({ x: 0, y: -1, targetId: null, kind: 'player' }, nowMs, true);
       playerGlanceDone = true;
     } else {
-      setGazeTarget({ ...ZERO_GAZE }, nowMs);
+      setGazeTarget({ ...ZERO_GAZE }, nowMs, targetInvalid);
     }
 
     if (reducedMotion) {
