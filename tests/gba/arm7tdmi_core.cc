@@ -316,7 +316,7 @@ void testArmMultiply() {
   require(cpu.reg(3) == 47u, "MLA adds the accumulator to the product");
   cpu.setCarry(true);
   cpu.setOverflow(true);
-  cpu.executeArmInstruction(0xE0105291u);  // MULS r5, r1, r2
+  cpu.executeArmInstruction(0xE0150291u);  // MULS r5, r1, r2
   require(cpu.reg(5) == 42u && !cpu.flagN() && !cpu.flagZ(),
           "MULS updates the N and Z flags from its result");
   require(cpu.flagC() && cpu.flagV(),
