@@ -14,9 +14,6 @@ constexpr uint16_t kVCount = 0x0006;
 constexpr uint16_t kDispStatVBlank = 1u;
 constexpr uint16_t kDispStatHBlank = 2u;
 constexpr uint16_t kDispStatMatch = 4u;
-void raiseInterrupt(GBABus& bus, uint16_t mask) {
-  setIo16(bus, kIf, static_cast<uint16_t>(io16(bus, kIf) | mask));
-}
 constexpr uint16_t kKeyInput = 0x0130;
 constexpr uint16_t kIe = 0x0200;
 constexpr uint16_t kIf = 0x0202;
@@ -41,6 +38,9 @@ uint32_t io32(GBABus& bus, uint16_t offset) {
 }
 void setIo32(GBABus& bus, uint16_t offset, uint32_t value) {
   bus.write32(kIoBase + offset, value);
+}
+void raiseInterrupt(GBABus& bus, uint16_t mask) {
+  setIo16(bus, kIf, static_cast<uint16_t>(io16(bus, kIf) | mask));
 }
 }  // namespace
 
