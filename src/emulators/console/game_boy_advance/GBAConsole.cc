@@ -289,62 +289,117 @@ void GBAConsole::renderBitmapMode(unsigned mode) {
   }
 }
 
-void GBAConsole::renderMode0() {
-  const uint16_t control=io16(bus_,kDispCnt);
+void GBAConsole::renderBackgrounds(unsigned mode) {
+  const uint16_t display=io16(bus_,kDispCnt);
   const auto& vram=bus_.vram();
   const auto& palette=bus_.paletteRam();
-  // BG0 text mode: 4bpp/8bpp tile data, screen map, scroll and palette.
-  const uint16_t bg=io16(bus_,0x0008);
-  if((control&0x0100u)==0) {
-    const uint16_t backdrop=static_cast<uint16_t>(palette[0]|
-        (uint16_t{palette[1]}<<8u));
-    for(std::size_t pixel=0;pixel<kWidth*kHeight;++pixel) {
-      const std::size_t out=pixel*4u;
-      framebuffer_[out]=expand5(backdrop);
-      framebuffer_[out+1]=expand5(backdrop>>5u);
-      framebuffer_[out+2]=expand5(backdrop>>10u);
-      framebuffer_[out+3]=0xFF;
-      pixelPriority_[pixel]=4u;
-    }
-    return;
+  const uint16_t backdrop=static_cast<uint16_t>(palette[0]|
+      (uint16_t{palette[1]}<<8u));
+  for(std::size_t pixel=0;pixel<kWidth*kHeight;++pixel) {
+    const std::size_t out=pixel*4u;
+    framebuffer_[out]=expand5(backdrop);
+    framebuffer_[out+1]=expand5(backdrop>>5u);
+    framebuffer_[out+2]=expand5(backdrop>>10u);
+    framebuffer_[out+3]=0xFF;
+    pixelPriority_[pixel]=4u;
   }
-  const unsigned charBase=((bg>>2u)&3u)*0x4000u;
-  const unsigned screenBase=((bg>>8u)&31u)*0x800u;
-  const bool color256=(bg&0x80u)!=0;
-  const unsigned size=(bg>>14u)&3u;
-  const unsigned mapW=(size==1||size==3)?64u:32u;
-  const unsigned mapH=(size>=2)?64u:32u;
-  const unsigned scrollX=io16(bus_,0x0010)&0x1FFu;
-  const unsigned scrollY=io16(bus_,0x0012)&0x1FFu;
-  for(unsigned y=0;y<kHeight;++y) for(unsigned x=0;x<kWidth;++x) {
-    const unsigned sx=(x+scrollX)%(mapW*8u), sy=(y+scrollY)%(mapH*8u);
-    const unsigned tx=sx/8u, ty=sy/8u;
-    const unsigned blockX=tx/32u, blockY=ty/32u;
-    const unsigned block=(mapW==64?blockX:0u)+(mapH==64?blockY*(mapW/32u):0u);
-    const std::size_t map=screenBase+block*0x800u+((ty%32u)*32u+(tx%32u))*2u;
-    const uint16_t entry=static_cast<uint16_t>(vram[map%vram.size()]|
-      (uint16_t{vram[(map+1u)%vram.size()]}<<8u));
-    const unsigned tile=entry&0x3FFu;
-    unsigned px=sx&7u, py=sy&7u;
-    if(entry&0x400u) px=7u-px;
-    if(entry&0x800u) py=7u-py;
-    const std::size_t tileOffset=charBase+tile*32u;
-    uint8_t index;
-    if(color256) index=vram[(tileOffset+py*8u+px)%vram.size()];
-    else {
-      const uint8_t packed=vram[(tileOffset+py*4u+px/2u)%vram.size()];
-      index=static_cast<uint8_t>((px&1u)?packed>>4u:packed&15u);
-      if(index) index=static_cast<uint8_t>(index+((entry>>12u)&15u)*16u);
-    }
-    const uint16_t c=static_cast<uint16_t>(palette[index*2u]|(uint16_t{palette[index*2u+1u]}<<8u));
-    const std::size_t o=(y*kWidth+x)*4u;
-    framebuffer_[o]=expand5(c); framebuffer_[o+1]=expand5(c>>5u);
-    framebuffer_[o+2]=expand5(c>>10u); framebuffer_[o+3]=0xFF;
-    pixelPriority_[static_cast<std::size_t>(y)*kWidth+x]=index?static_cast<uint8_t>(bg&3u):4u;
-  }
-  (void)control;
-}
 
+  // Draw lowest-priority backgrounds first. At equal priority, BG0 is in
+  // front of BG1, BG2 and BG3, so descending layer order is intentional.
+  for(int priority=3;priority>=0;--priority) {
+    for(int layer=3;layer>=0;--layer) {
+      if((display&(1u<<(8u+static_cast<unsigned>(layer))))==0) continue;
+      const bool affine=(layer>=2 && mode!=0);
+      if(affine && ((mode==1 && layer!=2) || mode==2 && layer<2)) continue;
+      const uint16_t control=io16(bus_,static_cast<uint16_t>(0x0008u+layer*2u));
+      if((control&3u)!=static_cast<unsigned>(priority)) continue;
+      const unsigned charBase=((control>>2u)&3u)*0x4000u;
+      const unsigned screenBase=((control>>8u)&31u)*0x800u;
+      const bool color256=(control&0x80u)!=0;
+      const unsigned size=(control>>14u)&3u;
+      const unsigned width=256u<<((size&1u)?1u:0u);
+      const unsigned height=256u<<((size&2u)?1u:0u);
+      const bool mosaic=(control&0x40u)!=0;
+      const unsigned mosaicX=mosaic?((io16(bus_,0x004Cu)&15u)+1u):1u;
+      const unsigned mosaicY=mosaic?(((io16(bus_,0x004Cu)>>4u)&15u)+1u):1u;
+      int pa=0x100, pb=0, pc=0, pd=0x100;
+      int refX=0,refY=0;
+      if(affine) {
+        const uint16_t matrixBase=static_cast<uint16_t>(0x0020u+(layer-2u)*0x10u);
+        pa=static_cast<int16_t>(io16(bus_,matrixBase));
+        pb=static_cast<int16_t>(io16(bus_,matrixBase+2u));
+        pc=static_cast<int16_t>(io16(bus_,matrixBase+4u));
+        pd=static_cast<int16_t>(io16(bus_,matrixBase+6u));
+        const auto signed28=[&bus](uint16_t offset) {
+          uint32_t value=io32(bus_,offset)&0x0FFFFFFFu;
+          if(value&0x08000000u) value|=0xF0000000u;
+          return static_cast<int32_t>(value);
+        };
+        refX=signed28(static_cast<uint16_t>(matrixBase+8u));
+        refY=signed28(static_cast<uint16_t>(matrixBase+12u));
+      }
+      const unsigned scrollX=affine?0u:io16(bus_,static_cast<uint16_t>(0x0010u+layer*4u))&0x1FFu;
+      const unsigned scrollY=affine?0u:io16(bus_,static_cast<uint16_t>(0x0012u+layer*4u))&0x1FFu;
+      const bool wrap=(control&0x2000u)!=0;
+      for(unsigned y=0;y<kHeight;++y) for(unsigned x=0;x<kWidth;++x) {
+        unsigned sx=0,sy=0;
+        if(affine) {
+          const int mx=(refX+pa*static_cast<int>(x)+pb*static_cast<int>(y))>>8;
+          const int my=(refY+pc*static_cast<int>(x)+pd*static_cast<int>(y))>>8;
+          if(!wrap && (mx<0||my<0||mx>=static_cast<int>(width)||my>=static_cast<int>(height))) continue;
+          sx=static_cast<unsigned>((mx%static_cast<int>(width)+static_cast<int>(width))%
+                                   static_cast<int>(width));
+          sy=static_cast<unsigned>((my%static_cast<int>(height)+static_cast<int>(height))%
+                                   static_cast<int>(height));
+        } else {
+          sx=(x+scrollX)%width;
+          sy=(y+scrollY)%height;
+          if(mosaic) {
+            sx=(sx/mosaicX)*mosaicX;
+            sy=(sy/mosaicY)*mosaicY;
+          }
+        }
+        uint8_t index=0;
+        if(affine) {
+          const unsigned tileX=sx/8u,tileY=sy/8u;
+          const unsigned tilesPerRow=width/8u;
+          const std::size_t map=screenBase+tileY*tilesPerRow+tileX;
+          const unsigned tile=vram[map%vram.size()];
+          const std::size_t tileOffset=charBase+tile*64u+(sy&7u)*8u+(sx&7u);
+          index=vram[tileOffset%vram.size()];
+        } else {
+          const unsigned tx=sx/8u,ty=sy/8u;
+          const unsigned blockX=tx/32u,blockY=ty/32u;
+          const unsigned block=(width==512u?blockX:0u)+(height==512u?blockY*(width/256u):0u);
+          const std::size_t map=screenBase+block*0x800u+((ty%32u)*32u+(tx%32u))*2u;
+          const uint16_t entry=static_cast<uint16_t>(vram[map%vram.size()]|
+              (uint16_t{vram[(map+1u)%vram.size()]}<<8u));
+          unsigned px=sx&7u,py=sy&7u;
+          if(entry&0x400u) px=7u-px;
+          if(entry&0x800u) py=7u-py;
+          const unsigned tile=entry&0x3FFu;
+          const std::size_t tileOffset=charBase+tile*32u;
+          if(color256) index=vram[(tileOffset+py*8u+px)%vram.size()];
+          else {
+            const uint8_t packed=vram[(tileOffset+py*4u+px/2u)%vram.size()];
+            index=static_cast<uint8_t>((px&1u)?packed>>4u:packed&15u);
+            if(index) index=static_cast<uint8_t>(index+((entry>>12u)&15u)*16u);
+          }
+        }
+        if(index==0) continue;
+        const std::size_t paletteOffset=static_cast<std::size_t>(index)*2u;
+        const uint16_t color=static_cast<uint16_t>(palette[paletteOffset]|
+            (uint16_t{palette[paletteOffset+1u]}<<8u));
+        const std::size_t pixel=static_cast<std::size_t>(y)*kWidth+x;
+        const std::size_t out=pixel*4u;
+        framebuffer_[out]=expand5(color);
+        framebuffer_[out+1]=expand5(color>>5u);
+        framebuffer_[out+2]=expand5(color>>10u);
+        pixelPriority_[pixel]=static_cast<uint8_t>(priority);
+      }
+    }
+  }
+}
 void GBAConsole::renderSprites() {
   if ((io16(bus_,kDispCnt)&0x1000u)==0) return;
   const auto& vram=bus_.vram();
@@ -419,7 +474,7 @@ void GBAConsole::renderFrame() {
     renderBitmapMode(mode);
     pixelPriority_.fill(static_cast<uint8_t>(io16(bus_,0x000Cu)&3u));
   }
-  else if(mode<=2) renderMode0();
+  else if(mode<=2) renderBackgrounds(mode);
   else {
     for(std::size_t i=0;i<framebuffer_.size();i+=4) {
       framebuffer_[i]=framebuffer_[i+1]=framebuffer_[i+2]=0;
