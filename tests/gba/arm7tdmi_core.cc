@@ -392,6 +392,32 @@ void testArmLoadStore() {
   require(missingBusRejected, "memory opcodes require an attached bus");
 }
 
+void testThumbExecution() {
+  ARM7TDMI cpu;
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) | ARM7TDMI::kFlagT);
+  cpu.setReg(ARM7TDMI::kPc, 0x08007000u);
+  cpu.executeThumbInstruction(0x202Au);  // MOV r0, #42
+  require(cpu.reg(0) == 42u, "Thumb MOV immediate writes its destination");
+  cpu.executeThumbInstruction(0x3108u);  // ADD r1, #8
+  require(cpu.reg(1) == 8u, "Thumb ADD immediate updates its destination");
+  cpu.executeThumbInstruction(0x2932u);  // CMP r1, #50
+  require(cpu.flagZ(), "Thumb CMP updates condition flags");
+  cpu.setReg(ARM7TDMI::kPc, 0x08007100u);
+  cpu.executeThumbInstruction(0xD001u);  // BEQ +2
+  require(cpu.reg(ARM7TDMI::kPc) == 0x08007106u,
+          "Thumb conditional branch uses the pipelined PC");
+  cpu.setReg(ARM7TDMI::kPc, 0x08007200u);
+  cpu.executeThumbInstruction(0xD101u);  // BNE +2, not taken
+  require(cpu.reg(ARM7TDMI::kPc) == 0x08007202u,
+          "failed Thumb conditional branch advances sequentially");
+
+  bool armStateRejected = false;
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+  try { cpu.executeThumbInstruction(0x2001u); }
+  catch (const std::logic_error&) { armStateRejected = true; }
+  require(armStateRejected, "Thumb execution is rejected in ARM state");
+}
+
 void testAddWithCarry() {
   const auto carry = ARM7TDMI::addWithCarry(
       std::numeric_limits<uint32_t>::max(), 0, true);
@@ -420,6 +446,7 @@ int main() {
   testArmDataProcessing();
   testArmMultiply();
   testArmLoadStore();
+  testThumbExecution();
   testAddWithCarry();
   std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;
