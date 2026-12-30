@@ -43,6 +43,7 @@ struct Collider {
 struct Trigger {
   std::string id;
   Rect box;
+  bool hintable = false;
 };
 
 /** Held actions; the engine detects new presses itself. */
