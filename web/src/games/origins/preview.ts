@@ -91,6 +91,7 @@ const runtime = createGameRuntime({
       engine,
       input: createInput(window, gamepad),
       renderer: {
+        ready: renderer.ready,
         draw(snapshot, alpha) {
           renderer.draw(snapshot, alpha);
           found = snapshot.entities.filter((entity) => entity.collected).length;
