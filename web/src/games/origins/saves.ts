@@ -79,7 +79,10 @@ export async function openIndexedDbSaves(
   const key = (index: number) => [userId, gameId, index];
 
   async function readRecord(index: number): Promise<Record<string, unknown>> {
-    return ((await run('readonly', (store) => store.get(key(index))) as Record<string, unknown> | undefined) ?? {});
+    return (
+      ((await run('readonly', (store) => store.get(key(index)))) as
+        Record<string, unknown> | undefined) ?? {}
+    );
   }
 
   function updateRecord(index: number, patch: Record<string, unknown>): Promise<void> {
@@ -111,7 +114,10 @@ export async function openIndexedDbSaves(
         return value === 'discreet' || value === 'normal' || value === 'expressive' ? value : null;
       },
       async writeSpiritIntensity(value) {
-        await updateRecord(index, value === null ? { spiritIntensity: null } : { spiritIntensity: value });
+        await updateRecord(
+          index,
+          value === null ? { spiritIntensity: null } : { spiritIntensity: value },
+        );
       },
     }),
     async clear(index) {
