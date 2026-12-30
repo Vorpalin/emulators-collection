@@ -266,10 +266,7 @@ export function createRenderer(
       const expressionArtwork = spiritArtwork?.[presentation.expression];
       if (expressionArtwork?.complete && expressionArtwork.naturalWidth > 0) {
         context.save();
-        context.translate(
-          x + SPRITE_SIZE / 2 + pose.x,
-          y + SPRITE_SIZE / 2 + pose.y,
-        );
+        context.translate(x + SPRITE_SIZE / 2 + pose.x, y + SPRITE_SIZE / 2 + pose.y);
         context.rotate(pose.rotation);
         context.scale(pose.scaleX, pose.scaleY);
         context.translate(-x - SPRITE_SIZE / 2, -y - SPRITE_SIZE / 2);
