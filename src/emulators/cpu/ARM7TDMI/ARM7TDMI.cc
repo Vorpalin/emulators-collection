@@ -246,21 +246,23 @@ ARM7TDMI::AddResult ARM7TDMI::addWithCarry(uint32_t lhs, uint32_t rhs,
 }
 
 void ARM7TDMI::step() {
-  if (thumbState()) {
+  const bool thumb = thumbState();
+  const uint32_t instructionAddress = registers_[kPc];
+  lastStepCycles_ = 1;  // Internal execute cycle; bus fetch/data waits are external.
+  if (thumb) {
     if (!read8_)
-      throw std::logic_error(
-          "Thumb instruction fetch requires memory callbacks");
-    const uint32_t pc = registers_[kPc];
+      throw std::logic_error("Thumb instruction fetch requires memory callbacks");
     const uint16_t opcode =
-        static_cast<uint16_t>(read8_(pc)) |
-        static_cast<uint16_t>(static_cast<uint16_t>(read8_(pc + 1u)) << 8u);
+        static_cast<uint16_t>(read8_(instructionAddress)) |
+        static_cast<uint16_t>(static_cast<uint16_t>(read8_(instructionAddress + 1u)) << 8u);
     executeThumbInstruction(opcode);
+    if (registers_[kPc] != instructionAddress + 2u) lastStepCycles_ += 2u;
     return;
   }
   if (!read32_)
     throw std::logic_error("ARM instruction fetch requires memory callbacks");
-  const uint32_t pc = registers_[kPc];
-  executeArmInstruction(read32_(pc & ~3u));
+  executeArmInstruction(read32_(instructionAddress & ~3u));
+  if (registers_[kPc] != instructionAddress + 4u) lastStepCycles_ += 2u;
 }
 
 void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
