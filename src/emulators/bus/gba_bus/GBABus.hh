@@ -35,6 +35,9 @@ class GBABus {
   void write32(uint32_t address, uint32_t value);
   uint64_t accessCycles() const { return accessCycles_; }
   void requestInterrupt(uint16_t mask);
+  uint16_t timerReload(unsigned index) const;
+  void setTimerCounter(unsigned index, uint16_t value);
+  void restoreTimerReload(const std::array<uint16_t,4>& values);
   void setKeyInput(uint16_t activeLowKeys);
 
   ARM7TDMI& cpu() { return cpu_; }
@@ -87,6 +90,7 @@ class GBABus {
   SaveType saveType_ = SaveType::kNone;
   uint32_t openBus_ = 0;
   uint32_t biosLatch_ = 0;
+  std::array<uint16_t,4> timerReload_{};
   bool biosLoaded_ = false;
   bool flashIdMode_ = false;
   uint8_t flashCommandState_ = 0;
