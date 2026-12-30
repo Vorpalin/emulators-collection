@@ -446,11 +446,12 @@ void GBAConsole::renderSprites() {
       const uint16_t a1=static_cast<uint16_t>(oam[base+2]|(uint16_t{oam[base+3]}<<8u));
       const uint16_t a2=static_cast<uint16_t>(oam[base+4]|(uint16_t{oam[base+5]}<<8u));
       const unsigned shape=a0>>14u, size=(a1>>14u)&3u;
-      if(shape==3u || ((a0>>10u)&3u)!=0u || (a0&0x0100u)) continue;
+      if(shape==3u || ((a0>>10u)&3u)!=0u ||
+         ((a0&0x0100u)==0u && (a0&0x0200u)!=0u) || (a0&0x0100u)!=0u) continue;
       const unsigned width=dimensions[shape][size][0],height=dimensions[shape][size][1];
       if(((a2>>10u)&3u)!=static_cast<unsigned>(priority)) continue;
       const bool color256=(a0&0x2000u)!=0;
-      const unsigned tileBase=a2&0x03FFu;
+      const unsigned tileBase=color256?((a2&0x03FFu)&~1u):(a2&0x03FFu);
       const unsigned paletteBank=(a2>>12u)&15u;
       int originX=a1&0x01FFu,originY=a0&0x00FFu;
       if(originX>=256) originX-=512;
