@@ -10,7 +10,17 @@ const origin = `http://127.0.0.1:${port}`;
 const viteCli = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
 const server = spawn(
   process.execPath,
-  [viteCli, 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--outDir', outputDir],
+  [
+    viteCli,
+    'preview',
+    '--host',
+    '127.0.0.1',
+    '--port',
+    String(port),
+    '--strictPort',
+    '--outDir',
+    outputDir,
+  ],
   { stdio: 'inherit' },
 );
 
@@ -51,7 +61,10 @@ try {
   await menu.waitFor({ state: 'visible', timeout: 15_000 });
   assert.match(await menu.locator('h1').innerText(), /PortalByte Origins/i);
   const menuButtons = menu.locator('button');
-  assert.ok((await menuButtons.count()) >= 5, 'title menu exposes save slots, archives and settings');
+  assert.ok(
+    (await menuButtons.count()) >= 5,
+    'title menu exposes save slots, archives and settings',
+  );
 
   await menuButtons.first().click();
   await menu.waitFor({ state: 'hidden', timeout: 15_000 });
@@ -61,8 +74,10 @@ try {
     const context = canvas.getContext('2d');
     if (!context) return false;
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-    return pixels.some((value, index) => index % 4 !== 3 && value !== 0);
+    return pixels.some((value, index) => index % 4 === 3 && value > 0);
   }, { timeout: 15_000 });
+  await page.locator('output').waitFor({ state: 'visible' });
+  assert.ok((await page.locator('output').innerText()).trim().length > 0);
 
   // Exercise gameplay input, then verify the pause/resume menu can be opened.
   await page.keyboard.down('KeyD');
