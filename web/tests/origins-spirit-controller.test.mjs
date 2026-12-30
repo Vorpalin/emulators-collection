@@ -150,7 +150,7 @@ test('gaze holds a target to avoid rapid switching and blends toward it', () => 
   assert.equal(held.gaze.targetId, 'first');
   const transitioned = controller.update(moved, context(2_100));
   assert.equal(transitioned.gaze.targetId, 'second');
-  assert.ok(transitioned.gaze.x < first.gaze.x);
+  assert.ok(transitioned.gaze.x > 0 && transitioned.gaze.x < 1);
   assert.equal(controller.update(moved, context(2_300)).gaze.x, -1);
 });
 
