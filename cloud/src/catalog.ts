@@ -9,6 +9,7 @@ const DESCRIPTIONS: Record<SystemId, string> = {
   chip8: "CHIP-8 virtual machine with a 16-key hexadecimal keypad and a 64x32 monochrome display.",
   atari2600: "Atari 2600 console with a single-button joystick and console switches.",
   gameboy: "Nintendo Game Boy (Game Boy Color ROMs included) with a 160x144 screen.",
+  gba: "Nintendo Game Boy Advance with a 240x160 display, ten-button controls and cartridge save support.",
   nes: "Nintendo Entertainment System with a 256x240 picture and 8:7 pixels.",
   mastersystem: "Sega Master System with two action buttons. START is the console's Pause button.",
   megadrive: "Sega Mega Drive / Genesis with a six-button pad.",
