@@ -76,6 +76,19 @@ class ARM7TDMI {
     bool carry;
     bool overflow;
   };
+  struct BankState {
+    std::array<uint32_t,2> r13r14{};
+    uint32_t spsr=0;
+  };
+  struct State {
+    std::array<uint32_t,16> registers{};
+    std::array<uint32_t,7> userR8R14{};
+    std::array<uint32_t,7> fiqR8R14{};
+    std::array<BankState,5> exceptionBanks{};
+    uint32_t cpsr=0;
+  };
+  State state() const;
+  bool restoreState(const State& state);
 
   ARM7TDMI();
   void reset();
@@ -127,10 +140,6 @@ class ARM7TDMI {
   void executeThumbInstruction(uint16_t instruction);
 
  private:
-  struct ExceptionBank {
-    std::array<uint32_t, 2> r13r14{};
-    uint32_t spsr = 0;
-  };
 
   static bool isValidMode(Mode mode);
   static std::size_t exceptionBankIndex(Mode mode);
@@ -140,7 +149,7 @@ class ARM7TDMI {
   std::array<uint32_t, 16> registers_{};
   std::array<uint32_t, 7> userR8R14_{};
   std::array<uint32_t, 7> fiqR8R14_{};
-  std::array<ExceptionBank, 5> exceptionBanks_{};
+  std::array<BankState, 5> exceptionBanks_{};
   uint32_t cpsr_ = static_cast<uint32_t>(Mode::kSupervisor);
   Read8 read8_{};
   Read32 read32_{};
