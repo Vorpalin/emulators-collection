@@ -240,15 +240,17 @@ test('gaze holds a target to avoid rapid switching and blends toward it', () => 
   assert.equal(first.gaze.x, 0);
   const moved = snapshot();
   moved.entities = [
+    ...world.entities,
     {
       id: 'second',
-      type: 'exit',
-      assetId: 'exit',
+      type: 'discovery',
+      assetId: 'discovery',
       activeIn: 'both',
-      x: -40,
+      x: 48,
       y: 0,
-      width: 24,
-      height: 32,
+      width: 12,
+      height: 12,
+      hintable: true,
     },
   ];
   const held = controller.update(moved, context(200));
@@ -256,7 +258,7 @@ test('gaze holds a target to avoid rapid switching and blends toward it', () => 
   const transitioned = controller.update(moved, context(2_100));
   assert.equal(transitioned.gaze.targetId, 'second');
   assert.ok(transitioned.gaze.x > 0 && transitioned.gaze.x < 1);
-  assert.equal(controller.update(moved, context(2_300)).gaze.x, -1);
+  assert.equal(controller.update(moved, context(2_300)).gaze.x, 1);
 });
 
 test('direct player eye contact happens only once after prolonged inactivity', () => {
