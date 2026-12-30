@@ -28,6 +28,7 @@ export function createRenderer(
   context: CanvasRenderingContext2D,
   reducedMotion: () => boolean = prefersReducedMotion,
 ) {
+  const { width, height } = context.canvas;
   let spiritArtwork: Awaited<ReturnType<typeof loadSpiritArtwork>> | null = null;
   const spiritController = createSpiritController();
   let intensity: SpiritIntensity = 'normal';
