@@ -332,7 +332,7 @@ void GBAConsole::buildWindowMask() {
     else if(win1 && inside(x,win1h>>8u,win1h&0xFFu) &&
             inside(y,win1v>>8u,win1v&0xFFu))
       mask=static_cast<uint8_t>((winIn>>8u)&0x3Fu);
-    else
+    else if(display&0xE000u)
       mask=static_cast<uint8_t>(winOut&0x3Fu);
     pixelWindow_[static_cast<std::size_t>(y)*kWidth+x]=mask;
   }
