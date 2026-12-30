@@ -38,6 +38,12 @@ bool GBABus::loadRom(const uint8_t* data, std::size_t size, SaveType type) {
   return true;
 }
 
+bool GBABus::restoreIo(const uint8_t* data, std::size_t size) {
+  if(data==nullptr || size!=io_.size()) return false;
+  std::copy_n(data,size,io_.begin());
+  return true;
+}
+
 bool GBABus::loadSaveData(const uint8_t* data, std::size_t size) {
   if (data == nullptr || size != save_.size()) return false;
   std::copy_n(data, size, save_.begin());
