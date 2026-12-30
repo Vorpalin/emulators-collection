@@ -18,6 +18,22 @@ void ARM7TDMI::setMemoryCallbacks(Read8 read8, Read32 read32, Write8 write8,
   write32_ = std::move(write32);
 }
 
+ARM7TDMI::State ARM7TDMI::state() const {
+  return {registers_,userR8R14_,fiqR8R14_,exceptionBanks_,cpsr_};
+}
+
+bool ARM7TDMI::restoreState(const State& state) {
+  const Mode restoredMode=static_cast<Mode>(state.cpsr&kModeMask);
+  if(!isValidMode(restoredMode)) return false;
+  registers_=state.registers;
+  userR8R14_=state.userR8R14;
+  fiqR8R14_=state.fiqR8R14;
+  exceptionBanks_=state.exceptionBanks;
+  cpsr_=state.cpsr;
+  registers_[kPc]&=thumbState()?~1u:~3u;
+  return true;
+}
+
 void ARM7TDMI::reset() {
   registers_.fill(0);
   userR8R14_.fill(0);
