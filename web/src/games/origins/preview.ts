@@ -8,6 +8,7 @@ import { createMenu, type MenuItem } from './menu.ts';
 import { createOriginsEngine, type OriginsModule } from './originsEngine.ts';
 import { createOriginsSession } from './originsSession.ts';
 import { createRenderer } from './renderer.ts';
+import { SPIRIT_ARTWORK_URL } from './spirit.ts';
 import { SLOT_COUNT, createMemorySaves, openIndexedDbSaves, summarize } from './saves.ts';
 import { stringsFor } from './strings.ts';
 import {
@@ -16,7 +17,6 @@ import {
   resolveSpiritIntensity,
   SPIRIT_INTENSITIES,
   writeGlobalSpiritIntensity,
-  writeSlotSpiritIntensity,
   type SpiritIntensity,
 } from './spiritSettings.ts';
 
@@ -96,8 +96,10 @@ const runtime = createGameRuntime({
     const load = Object.values(modules)[0];
     if (!load) throw new Error('src/wasm/origins.js is missing: build the WASM module first.');
     const engine = await createOriginsEngine(await load(), signal);
+    const slotSave = saves.slot(saveSlot);
+    const slotIntensity = (await slotSave.readSpiritIntensity?.()) ?? null;
     const renderer = createRenderer(canvas.getContext('2d')!);
-    renderer.setIntensity(resolveSpiritIntensity(readGlobalSpiritIntensity(), readSlotSpiritIntensity(saveSlot)));
+    renderer.setIntensity(resolveSpiritIntensity(readGlobalSpiritIntensity(), slotIntensity));
     spiritRenderer = renderer;
     return createOriginsSession({
       engine,
@@ -111,7 +113,7 @@ const runtime = createGameRuntime({
         },
       },
       levelJson,
-      save: saves.slot(saveSlot),
+      save: slotSave,
       onEvent: (event) => {
         renderer.onEvent(event);
         audio.onEvent(event);
@@ -219,38 +221,59 @@ function intensityName(value: SpiritIntensity | null): string {
   return strings.spiritNormal;
 }
 
-function showSpiritSettings(): void {
-  const global = readGlobalSpiritIntensity();
-  const globalIndex = SPIRIT_INTENSITIES.indexOf(global);
-  menu.show({
-    title: strings.spiritSettings,
-    text: strings.spiritIntensity(intensityName(global)),
-    items: [
-      {
-        label: strings.spiritIntensity(intensityName(global)),
-        select: () => {
-          const next = SPIRIT_INTENSITIES[(globalIndex + 1) % SPIRIT_INTENSITIES.length];
-          writeGlobalSpiritIntensity(next);
-          showSpiritSettings();
-        },
+async function showSpiritSettings(): Promise<void> {
+  const originalGlobal = readGlobalSpiritIntensity();
+  let draftGlobal = originalGlobal;
+  const draftSlots = await Promise.all(
+    Array.from({ length: SLOT_COUNT }, (_, slot) => saves.slot(slot).readSpiritIntensity?.() ?? null),
+  );
+  let previewIntensity: SpiritIntensity = draftGlobal;
+
+  function render(): void {
+    menu.show({
+      title: strings.spiritSettings,
+      text: strings.spiritPreviewLabel(intensityName(previewIntensity)),
+      preview: {
+        src: SPIRIT_ARTWORK_URL,
+        alt: 'Digital Spirit — intensity preview',
+        intensity: previewIntensity,
       },
-      ...Array.from({ length: SLOT_COUNT }, (_, slot) => {
-        const current = readSlotSpiritIntensity(slot);
-        const choices: (SpiritIntensity | null)[] = [null, ...SPIRIT_INTENSITIES];
-        const index = choices.indexOf(current);
-        const next = choices[(index + 1) % choices.length];
-        return {
+      items: [
+        {
+          label: strings.spiritIntensity(intensityName(draftGlobal)),
+          select: () => {
+            const index = SPIRIT_INTENSITIES.indexOf(draftGlobal);
+            draftGlobal = SPIRIT_INTENSITIES[(index + 1) % SPIRIT_INTENSITIES.length];
+            previewIntensity = draftGlobal;
+            render();
+          },
+        },
+        ...draftSlots.map((current, slot) => ({
           label: strings.spiritSlotIntensity(slot + 1, intensityName(current)),
           select: () => {
-            writeSlotSpiritIntensity(slot, next);
-            showSpiritSettings();
+            const choices: (SpiritIntensity | null)[] = [null, ...SPIRIT_INTENSITIES];
+            const index = choices.indexOf(current);
+            draftSlots[slot] = choices[(index + 1) % choices.length];
+            previewIntensity = draftSlots[slot] ?? draftGlobal;
+            render();
           },
-        };
-      }),
-      { label: strings.audioBack, select: () => void showTitle() },
-    ],
-    back: () => void showTitle(),
-  });
+        })),
+        {
+          label: strings.spiritApply,
+          select: () => {
+            writeGlobalSpiritIntensity(draftGlobal);
+            void Promise.all(
+              draftSlots.map((value, slot) => saves.slot(slot).writeSpiritIntensity?.(value)),
+            ).then(showTitle, report);
+          },
+        },
+        { label: strings.spiritCancel, select: () => void showTitle() },
+      ],
+      back: () => void showTitle(),
+    });
+  }
+
+  render();
 }
 
 function showArchiveSlots(): void {
@@ -306,7 +329,6 @@ function confirmErase(index: number): void {
     items: [
       { label: strings.no, select: back },
       { label: strings.yes, select: () => {
-        writeSlotSpiritIntensity(index, null);
         void saves.clear(index).then(showTitle, report);
       } },
     ],
