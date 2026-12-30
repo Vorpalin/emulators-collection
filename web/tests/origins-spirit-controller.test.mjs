@@ -433,7 +433,12 @@ test('official poses follow observation, celebration and long-idle context', () 
       hintable: true,
     },
   ];
-  assert.equal(controller.update(world, context(200)).pose, 'exploring');
+  const observing = controller.update(world, context(200));
+  assert.equal(observing.gaze.kind, 'discovery');
+  assert.equal(observing.pose, 'neutral');
+
+  world.player.animation = 'run';
+  assert.equal(controller.update(world, context(250)).pose, 'exploring');
 
   controller.enqueue(event('checkpoint-reached', 2));
   assert.equal(controller.update(snapshot(), context(300)).pose, 'celebrating');
