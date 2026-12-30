@@ -1,6 +1,7 @@
 #include "emulators/cpu/ARM7TDMI/ARM7TDMI.hh"
 
 #include <algorithm>
+#include <bit>
 #include <stdexcept>
 
 ARM7TDMI::ARM7TDMI() { reset(); }
@@ -232,4 +233,264 @@ ARM7TDMI::AddResult ARM7TDMI::addWithCarry(uint32_t lhs, uint32_t rhs,
   const bool overflow =
       ((~(lhs ^ rhs) & (lhs ^ result)) & 0x80000000u) != 0;
   return {result, carry, overflow};
+}
+
+
+void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
+  if (thumbState()) {
+    throw std::logic_error(
+        "ARM7TDMI cannot execute an ARM instruction in Thumb state");
+  }
+
+  const uint32_t instructionAddress = registers_[kPc];
+  const uint32_t sequentialPc = instructionAddress + 4u;
+  const uint32_t pipelinePc = instructionAddress + 8u;
+  const auto readRegister = [this, pipelinePc](uint32_t index) {
+    return index == kPc ? pipelinePc : registers_[index];
+  };
+
+  const auto condition =
+      static_cast<Condition>((instruction >> 28u) & 0xFu);
+  if (!conditionPassed(condition)) {
+    registers_[kPc] = sequentialPc;
+    return;
+  }
+
+  if (((instruction >> 26u) & 0x3u) != 0) {
+    throw std::invalid_argument(
+        "ARM7TDMI instruction is not a data-processing instruction");
+  }
+
+  const bool immediateOperand = (instruction & (1u << 25u)) != 0;
+  const uint32_t opcode = (instruction >> 21u) & 0xFu;
+  const bool setFlags = (instruction & (1u << 20u)) != 0;
+  const uint32_t rn = (instruction >> 16u) & 0xFu;
+  const uint32_t rd = (instruction >> 12u) & 0xFu;
+  const uint32_t lhs = readRegister(rn);
+
+  struct ShiftResult {
+    uint32_t value;
+    bool carry;
+  };
+
+  ShiftResult shifted{};
+  if (immediateOperand) {
+    const uint32_t immediate = instruction & 0xFFu;
+    const uint32_t rotate = ((instruction >> 8u) & 0xFu) * 2u;
+    shifted.value = std::rotr(immediate, static_cast<int>(rotate));
+    shifted.carry = rotate == 0 ? flagC()
+                                : (shifted.value & kFlagN) != 0;
+  } else {
+    const uint32_t rm = instruction & 0xFu;
+    const uint32_t value = readRegister(rm);
+    const uint32_t shiftType = (instruction >> 5u) & 0x3u;
+    const bool registerShift = (instruction & (1u << 4u)) != 0;
+    uint32_t amount = (instruction >> 7u) & 0x1Fu;
+
+    if (registerShift) {
+      if ((instruction & (1u << 7u)) != 0) {
+        throw std::invalid_argument(
+            "ARM7TDMI register-shift encoding has bit 7 set");
+      }
+      const uint32_t rs = (instruction >> 8u) & 0xFu;
+      amount = readRegister(rs) & 0xFFu;
+      if (amount == 0) {
+        shifted = {value, flagC()};
+      } else {
+        switch (shiftType) {
+          case 0:  // LSL
+            if (amount < 32u) {
+              shifted = {value << amount,
+                         ((value >> (32u - amount)) & 1u) != 0};
+            } else if (amount == 32u) {
+              shifted = {0, (value & 1u) != 0};
+            } else {
+              shifted = {0, false};
+            }
+            break;
+          case 1:  // LSR
+            if (amount < 32u) {
+              shifted = {value >> amount,
+                         ((value >> (amount - 1u)) & 1u) != 0};
+            } else if (amount == 32u) {
+              shifted = {0, (value & kFlagN) != 0};
+            } else {
+              shifted = {0, false};
+            }
+            break;
+          case 2:  // ASR
+            if (amount < 32u) {
+              const bool sign = (value & kFlagN) != 0;
+              const uint32_t fill =
+                  sign ? (~uint32_t{0} << (32u - amount)) : 0u;
+              shifted = {(value >> amount) | fill,
+                         ((value >> (amount - 1u)) & 1u) != 0};
+            } else {
+              const bool sign = (value & kFlagN) != 0;
+              shifted = {sign ? ~uint32_t{0} : 0u, sign};
+            }
+            break;
+          case 3:  // ROR
+            shifted.value = std::rotr(value, static_cast<int>(amount & 31u));
+            shifted.carry = (shifted.value & kFlagN) != 0;
+            break;
+        }
+      }
+    } else {
+      switch (shiftType) {
+        case 0:  // LSL
+          if (amount == 0) {
+            shifted = {value, flagC()};
+          } else {
+            shifted = {value << amount,
+                       ((value >> (32u - amount)) & 1u) != 0};
+          }
+          break;
+        case 1:  // LSR #0 encodes LSR #32
+          if (amount == 0) amount = 32u;
+          shifted = {amount == 32u ? 0u : value >> amount,
+                     ((value >> (amount - 1u)) & 1u) != 0};
+          break;
+        case 2:  // ASR #0 encodes ASR #32
+          if (amount == 0) amount = 32u;
+          if (amount == 32u) {
+            const bool sign = (value & kFlagN) != 0;
+            shifted = {sign ? ~uint32_t{0} : 0u, sign};
+          } else {
+            const bool sign = (value & kFlagN) != 0;
+            const uint32_t fill =
+                sign ? (~uint32_t{0} << (32u - amount)) : 0u;
+            shifted = {(value >> amount) | fill,
+                       ((value >> (amount - 1u)) & 1u) != 0};
+          }
+          break;
+        case 3:  // ROR #0 encodes RRX
+          if (amount == 0) {
+            shifted = {(flagC() ? kFlagN : 0u) | (value >> 1u),
+                       (value & 1u) != 0};
+          } else {
+            shifted.value = std::rotr(value, static_cast<int>(amount));
+            shifted.carry = (shifted.value & kFlagN) != 0;
+          }
+          break;
+      }
+    }
+  }
+
+  const uint32_t rhs = shifted.value;
+  AddResult arithmetic{0, false, false};
+  uint32_t result = 0;
+  bool arithmeticOperation = false;
+  bool writesResult = true;
+  bool updatesFlags = setFlags;
+
+  switch (opcode) {
+    case 0x0:  // AND
+      result = lhs & rhs;
+      break;
+    case 0x1:  // EOR
+      result = lhs ^ rhs;
+      break;
+    case 0x2:  // SUB
+      arithmetic = addWithCarry(lhs, ~rhs, true);
+      arithmeticOperation = true;
+      result = arithmetic.value;
+      break;
+    case 0x3:  // RSB
+      arithmetic = addWithCarry(rhs, ~lhs, true);
+      arithmeticOperation = true;
+      result = arithmetic.value;
+      break;
+    case 0x4:  // ADD
+      arithmetic = addWithCarry(lhs, rhs, false);
+      arithmeticOperation = true;
+      result = arithmetic.value;
+      break;
+    case 0x5:  // ADC
+      arithmetic = addWithCarry(lhs, rhs, flagC());
+      arithmeticOperation = true;
+      result = arithmetic.value;
+      break;
+    case 0x6:  // SBC
+      arithmetic = addWithCarry(lhs, ~rhs, flagC());
+      arithmeticOperation = true;
+      result = arithmetic.value;
+      break;
+    case 0x7:  // RSC
+      arithmetic = addWithCarry(rhs, ~lhs, flagC());
+      arithmeticOperation = true;
+      result = arithmetic.value;
+      break;
+    case 0x8:  // TST
+      result = lhs & rhs;
+      writesResult = false;
+      updatesFlags = true;
+      break;
+    case 0x9:  // TEQ
+      result = lhs ^ rhs;
+      writesResult = false;
+      updatesFlags = true;
+      break;
+    case 0xA:  // CMP
+      arithmetic = addWithCarry(lhs, ~rhs, true);
+      arithmeticOperation = true;
+      result = arithmetic.value;
+      writesResult = false;
+      updatesFlags = true;
+      break;
+    case 0xB:  // CMN
+      arithmetic = addWithCarry(lhs, rhs, false);
+      arithmeticOperation = true;
+      result = arithmetic.value;
+      writesResult = false;
+      updatesFlags = true;
+      break;
+    case 0xC:  // ORR
+      result = lhs | rhs;
+      break;
+    case 0xD:  // MOV
+      result = rhs;
+      break;
+    case 0xE:  // BIC
+      result = lhs & ~rhs;
+      break;
+    case 0xF:  // MVN
+      result = ~rhs;
+      break;
+  }
+
+  const bool testOperation = opcode >= 0x8u && opcode <= 0xBu;
+  if (testOperation && !setFlags) {
+    throw std::invalid_argument(
+        "ARM7TDMI test/compare instructions must set flags");
+  }
+
+  if (writesResult && rd == kPc && setFlags && !hasSpsr()) {
+    throw std::logic_error(
+        "ARM7TDMI flag-setting PC write requires a privileged SPSR");
+  }
+
+  registers_[kPc] = sequentialPc;
+  if (writesResult) {
+    if (rd == kPc) {
+      if (setFlags) {
+        const uint32_t savedStatus = spsr();
+        setCpsr(savedStatus);
+      }
+      const uint32_t alignmentMask = thumbState() ? ~1u : ~3u;
+      registers_[kPc] = result & alignmentMask;
+      return;
+    }
+    registers_[rd] = result;
+  }
+
+  if (updatesFlags) {
+    setNz(result);
+    if (arithmeticOperation) {
+      setCarry(arithmetic.carry);
+      setOverflow(arithmetic.overflow);
+    } else {
+      setCarry(shifted.carry);
+    }
+  }
 }
