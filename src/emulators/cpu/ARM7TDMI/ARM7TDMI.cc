@@ -133,8 +133,9 @@ void ARM7TDMI::setSpsr(uint32_t value) {
 
 void ARM7TDMI::enterException(Mode targetMode, uint32_t vectorAddress,
                               uint32_t returnAddress) {
-  if (targetMode == Mode::kUser || targetMode == Mode::kSystem) {
-    throw std::invalid_argument("ARM7TDMI exception target must be privileged");
+  if (!isValidMode(targetMode) || targetMode == Mode::kUser ||
+      targetMode == Mode::kSystem) {
+    throw std::invalid_argument("ARM7TDMI exception target must be a valid privileged mode");
   }
 
   exceptionBanks_[exceptionBankIndex(targetMode)].spsr = cpsr_;
