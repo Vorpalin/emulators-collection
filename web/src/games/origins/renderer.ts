@@ -76,7 +76,7 @@ export function createRenderer(
       const targetY = 12 + row * 17;
       const direction = index % 2 === 0 ? 1 : -1;
       const drift = (1 - progress) * (8 + (index % 4) * 2) * direction;
-      const verticalDrift = (1 - progress) * (index % 3 - 1) * 5;
+      const verticalDrift = (1 - progress) * ((index % 3) - 1) * 5;
       const envelope = Math.min(1, (1 - progress) * 2.4 + 0.18);
       const character = glyphs[(index + age + (from === 'dormant' ? 0 : 3)) % glyphs.length];
 
