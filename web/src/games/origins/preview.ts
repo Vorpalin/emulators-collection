@@ -132,7 +132,7 @@ function showArchiveSlots(): void {
     title: strings.archives,
     text: strings.chooseArchiveSlot,
     items: Array.from({ length: SLOT_COUNT }, (_, index) => ({
-      label: `Slot ${index + 1}`,
+      label: strings.archiveSlot(index + 1),
       select: () => void showArchiveList(index),
     })),
     back: () => void showTitle(),
