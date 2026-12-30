@@ -49,6 +49,7 @@ try {
   const failedRequests = [];
   const failedResponses = [];
   const wasmResponses = [];
+  const originsWasmResponses = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') consoleErrors.push(message.text());
@@ -60,6 +61,9 @@ try {
   );
   page.on('response', (response) => {
     if (/\.wasm(?:$|\?)/.test(response.url())) wasmResponses.push(response);
+    if (/\/origins(?:-[^/]*)?\.wasm(?:$|\?)/i.test(response.url())) {
+      originsWasmResponses.push(response);
+    }
     if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
   });
 
@@ -110,7 +114,7 @@ try {
   assert.match(await menu.locator('h1').innerText(), /pause/i);
   assert.deepEqual(pageErrors, [], 'Origins should not throw uncaught browser errors');
   assert.deepEqual(failedResponses, [], 'Origins should not request missing assets');
-  assert.ok(wasmResponses.length > 0, 'Origins WASM binary should be requested');
+  assert.ok(originsWasmResponses.length > 0, 'Origins WASM binary should be requested');
   for (const wasm of wasmResponses) {
     assert.equal(wasm.status(), 200, 'Origins WASM binary should load successfully');
     assert.ok(
