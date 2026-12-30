@@ -74,7 +74,8 @@ void ARM7TDMI::loadBank(Mode targetMode) {
 
   std::copy(userR8R14_.begin(), userR8R14_.begin() + 5,
             registers_.begin() + 8);
-  if (targetMode == Mode::kUser || targetMode == Mode::kSystem) {
+  if (!isValidMode(targetMode) || targetMode == Mode::kUser ||
+      targetMode == Mode::kSystem) {
     registers_[kSp] = userR8R14_[5];
     registers_[kLr] = userR8R14_[6];
     return;
