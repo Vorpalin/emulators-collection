@@ -54,6 +54,87 @@ void testRegisterBounds() {
   require(readThrew && writeThrew, "invalid register indices are rejected");
 }
 
+void testBankedRegisters() {
+  ARM7TDMI cpu;
+  cpu.setReg(ARM7TDMI::kR8, 0x88u);
+  cpu.setReg(ARM7TDMI::kR12, 0xCCu);
+  cpu.setReg(ARM7TDMI::kSp, 0x1300u);
+  cpu.setReg(ARM7TDMI::kLr, 0x13FFu);
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kFiq));
+  require(cpu.reg(ARM7TDMI::kR8) == 0,
+          "FIQ has a private R8-R14 register bank");
+  cpu.setReg(ARM7TDMI::kR8, 0xF8u);
+  cpu.setReg(ARM7TDMI::kSp, 0xF13u);
+  cpu.setReg(ARM7TDMI::kLr, 0xF1Fu);
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  require(cpu.reg(ARM7TDMI::kR8) == 0x88u,
+          "leaving FIQ restores the shared R8-R12 bank");
+  require(cpu.reg(ARM7TDMI::kSp) == 0x1300u &&
+              cpu.reg(ARM7TDMI::kLr) == 0x13FFu,
+          "supervisor SP/LR survive a mode switch");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kIrq));
+  require(cpu.reg(ARM7TDMI::kSp) == 0 && cpu.reg(ARM7TDMI::kLr) == 0,
+          "IRQ has a separate SP/LR bank");
+  cpu.setReg(ARM7TDMI::kSp, 0x1200u);
+  cpu.setReg(ARM7TDMI::kLr, 0x12FFu);
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kUser));
+  require(cpu.reg(ARM7TDMI::kSp) == 0 &&
+              cpu.reg(ARM7TDMI::kLr) == 0,
+          "user mode sees its own SP/LR bank");
+  cpu.setReg(ARM7TDMI::kSp, 0x1000u);
+  cpu.setReg(ARM7TDMI::kLr, 0x10FFu);
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+  require(cpu.reg(ARM7TDMI::kSp) == 0x1000u &&
+              cpu.reg(ARM7TDMI::kLr) == 0x10FFu,
+          "user and system modes share SP/LR");
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kIrq));
+  require(cpu.reg(ARM7TDMI::kSp) == 0x1200u &&
+              cpu.reg(ARM7TDMI::kLr) == 0x12FFu,
+          "IRQ bank is preserved independently");
+}
+
+void testSavedProgramStatusRegisters() {
+  ARM7TDMI cpu;
+  require(cpu.hasSpsr(), "supervisor mode has an SPSR");
+  cpu.setSpsr(0xA000001Fu);
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kIrq));
+  require(cpu.spsr() == 0, "each exception mode has its own SPSR");
+  cpu.setSpsr(0x60000010u);
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  require(cpu.spsr() == 0xA000001Fu,
+          "supervisor SPSR is retained across mode switches");
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kUser));
+  require(!cpu.hasSpsr(), "user mode does not have an SPSR");
+
+  bool readThrew = false;
+  bool writeThrew = false;
+  try {
+    (void)cpu.spsr();
+  } catch (const std::logic_error&) {
+    readThrew = true;
+  }
+  try {
+    cpu.setSpsr(0);
+  } catch (const std::logic_error&) {
+    writeThrew = true;
+  }
+  require(readThrew && writeThrew,
+          "SPSR access is rejected in user/system modes");
+
+  bool invalidModeThrew = false;
+  try {
+    cpu.setCpsr(0x12u);
+  } catch (const std::invalid_argument&) {
+    invalidModeThrew = true;
+  }
+  require(invalidModeThrew, "invalid CPSR mode values are rejected");
+}
+
 void testFlagsAndConditions() {
   ARM7TDMI cpu;
   cpu.setNz(0);
@@ -94,8 +175,10 @@ void testAddWithCarry() {
 int main() {
   testResetAndRegisterFile();
   testRegisterBounds();
+  testBankedRegisters();
+  testSavedProgramStatusRegisters();
   testFlagsAndConditions();
   testAddWithCarry();
-  std::cout << "ARM7TDMI architectural foundation tests passed\n";
+  std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;
 }
