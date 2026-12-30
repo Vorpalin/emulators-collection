@@ -400,7 +400,7 @@ void testThumbExecution() {
   require(cpu.reg(0) == 42u, "Thumb MOV immediate writes its destination");
   cpu.executeThumbInstruction(0x212Au);  // MOV r1, #42
   cpu.executeThumbInstruction(0x3108u);  // ADD r1, #8
-  require(cpu.reg(1) == 8u, "Thumb ADD immediate updates its destination");
+  require(cpu.reg(1) == 50u, "Thumb ADD immediate updates its destination");
   cpu.executeThumbInstruction(0x2932u);  // CMP r1, #50
   require(cpu.flagZ(), "Thumb CMP updates condition flags");
   cpu.setReg(ARM7TDMI::kPc, 0x08007100u);
@@ -417,6 +417,39 @@ void testThumbExecution() {
   try { cpu.executeThumbInstruction(0x2001u); }
   catch (const std::logic_error&) { armStateRejected = true; }
   require(armStateRejected, "Thumb execution is rejected in ARM state");
+}
+
+void testArmSystemInstructions() {
+  ARM7TDMI cpu;
+  cpu.setReg(ARM7TDMI::kPc,0x08008000u);
+  cpu.setReg(0,ARM7TDMI::kFlagN|static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.executeArmInstruction(0xE128F000u); // MSR CPSR_f, r0
+  require(cpu.flagN(),"MSR CPSR_f updates selected condition flags");
+  cpu.executeArmInstruction(0xE10F1000u); // MRS r1, CPSR
+  require(cpu.reg(1)==cpu.cpsr(),"MRS reads CPSR into a general register");
+  cpu.executeArmInstruction(0xEF000000u); // SWI
+  require(cpu.mode()==ARM7TDMI::Mode::kSupervisor && cpu.reg(ARM7TDMI::kPc)==8u,
+          "ARM SWI enters Supervisor mode at vector 0x08");
+  require(cpu.reg(ARM7TDMI::kLr)==0x0800800Cu,
+          "ARM SWI stores the sequential return address in LR");
+}
+
+void testArmBlockTransfers() {
+  ARM7TDMI cpu;
+  std::array<uint32_t,64> memory{};
+  cpu.setMemoryCallbacks(
+    [&](uint32_t a){return static_cast<uint8_t>(memory.at(a/4u)>>(8u*(a&3u)));},
+    [&](uint32_t a){return memory.at(a/4u);},
+    [&](uint32_t a,uint8_t v){auto& w=memory.at(a/4u); const uint32_t shift=8u*(a&3u); w=(w&~(0xFFu<<shift))|(static_cast<uint32_t>(v)<<shift);},
+    [&](uint32_t a,uint32_t v){memory.at(a/4u)=v;});
+  cpu.setReg(0,0x40u); cpu.setReg(1,0x11111111u); cpu.setReg(2,0x22222222u);
+  cpu.executeArmInstruction(0xE8A00006u); // STMIA r0!, {r1,r2}
+  require(memory[16]==0x11111111u && memory[17]==0x22222222u && cpu.reg(0)==0x48u,
+          "STMIA stores an ascending register list and writes back base");
+  cpu.setReg(1,0); cpu.setReg(2,0); cpu.setReg(0,0x40u);
+  cpu.executeArmInstruction(0xE8B00006u); // LDMIA r0!, {r1,r2}
+  require(cpu.reg(1)==0x11111111u && cpu.reg(2)==0x22222222u && cpu.reg(0)==0x48u,
+          "LDMIA restores an ascending register list and writes back base");
 }
 
 void testAddWithCarry() {
@@ -448,6 +481,8 @@ int main() {
   testArmMultiply();
   testArmLoadStore();
   testThumbExecution();
+  testArmSystemInstructions();
+  testArmBlockTransfers();
   testAddWithCarry();
   std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;
