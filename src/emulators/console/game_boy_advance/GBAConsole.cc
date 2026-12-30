@@ -14,7 +14,6 @@ constexpr uint16_t kVCount = 0x0006;
 constexpr uint16_t kDispStatVBlank = 1u;
 constexpr uint16_t kDispStatHBlank = 2u;
 constexpr uint16_t kDispStatMatch = 4u;
-constexpr uint16_t kKeyInput = 0x0130;
 constexpr uint16_t kIe = 0x0200;
 constexpr uint16_t kIf = 0x0202;
 constexpr uint16_t kIme = 0x0208;
@@ -85,7 +84,7 @@ void GBAConsole::setKey(int key, bool pressed) {
   const uint16_t old=keys_;
   if (pressed) keys_ &= static_cast<uint16_t>(~bit);
   else keys_ |= bit;
-  setIo16(bus_, kKeyInput, keys_);
+  bus_.setKeyInput(keys_);
   if ((old & bit) && !(keys_ & bit) && (io16(bus_,0x132)&0x4000u)) {
     raiseInterrupt(bus_,0x1000u);
   }
@@ -170,9 +169,9 @@ void GBAConsole::serviceInterrupt() {
   }
 }
 
-void GBAConsole::pushAudio(unsigned cycles) {
+void GBAConsole::pushAudio() {
   const std::size_t target=static_cast<std::size_t>(
-      (static_cast<uint64_t>frameCycles_*static_cast<uint64_t>(sampleRate_))/16777216u);
+      (static_cast<uint64_t>(frameCycles_)*static_cast<uint64_t>(sampleRate_))/16777216u);
   const std::size_t current=audio_.size()/2;
   if (target<=current) return;
   const uint16_t master=io16(bus_,kSoundCnt);
@@ -226,7 +225,7 @@ void GBAConsole::stepFrame() {
     if(enteredHblank && (status&0x10u)) raiseInterrupt(bus_,1u<<1u);
     if(enteredVblank && (status&0x08u)) raiseInterrupt(bus_,1u);
     if(line==(status>>8u) && (status&0x20u) && previousLine!=line) raiseInterrupt(bus_,1u<<2u);
-    pushAudio(elapsed);
+    pushAudio();
   }
   renderFrame();
 }
