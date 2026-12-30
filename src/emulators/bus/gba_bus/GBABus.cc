@@ -95,23 +95,23 @@ uint8_t GBABus::readMapped8(uint32_t address) {
 }
 
 void GBABus::writeMapped8(uint32_t address, uint8_t value) {
-  if (address >= 0x02000000u && address < 0x02040000u) {
+  if (address >= 0x02000000u && address < 0x03000000u) {
     ewram_[(address - 0x02000000u) & 0x3FFFFu] = value;
-  } else if (address >= 0x03000000u && address < 0x03008000u) {
+  } else if (address >= 0x03000000u && address < 0x04000000u) {
     iwram_[(address - 0x03000000u) & 0x7FFFu] = value;
   } else if (address >= 0x04000000u && address < 0x04000400u) {
     io_[address - 0x04000000u] = value;
-  } else if (address >= 0x05000000u && address < 0x05000400u) {
+  } else if (address >= 0x05000000u && address < 0x06000000u) {
     const auto offset = (address - 0x05000000u) & 0x3FEu;
     palette_[offset] = value;
     palette_[offset + 1u] = value;
-  } else if (address >= 0x06000000u && address < 0x06020000u) {
+  } else if (address >= 0x06000000u && address < 0x07000000u) {
     uint32_t offset = address - 0x06000000u;
     if (offset >= 0x18000u) offset -= 0x8000u;
     offset &= 0x1FFFEu;
     vram_[offset] = value;
     vram_[offset + 1u] = value;
-  } else if (address >= 0x07000000u && address < 0x07000400u) {
+  } else if (address >= 0x07000000u && address < 0x08000000u) {
     const auto offset = (address - 0x07000000u) & 0x3FEu;
     oam_[offset] = value;
     oam_[offset + 1u] = value;
@@ -159,17 +159,17 @@ void GBABus::write16(uint32_t address, uint16_t value) {
   const uint32_t aligned = address & ~1u;
   const uint8_t low = static_cast<uint8_t>(value);
   const uint8_t high = static_cast<uint8_t>(value >> 8u);
-  if (aligned >= 0x05000000u && aligned < 0x05000400u) {
+  if (aligned >= 0x05000000u && aligned < 0x06000000u) {
     const auto offset = (aligned - 0x05000000u) & 0x3FEu;
     palette_[offset] = low;
     palette_[offset + 1u] = high;
-  } else if (aligned >= 0x06000000u && aligned < 0x06020000u) {
+  } else if (aligned >= 0x06000000u && aligned < 0x07000000u) {
     uint32_t offset = aligned - 0x06000000u;
     if (offset >= 0x18000u) offset -= 0x8000u;
     offset &= 0x1FFFEu;
     vram_[offset] = low;
     vram_[offset + 1u] = high;
-  } else if (aligned >= 0x07000000u && aligned < 0x07000400u) {
+  } else if (aligned >= 0x07000000u && aligned < 0x08000000u) {
     const auto offset = (aligned - 0x07000000u) & 0x3FEu;
     oam_[offset] = low;
     oam_[offset + 1u] = high;
