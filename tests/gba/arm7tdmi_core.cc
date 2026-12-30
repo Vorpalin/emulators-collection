@@ -256,12 +256,12 @@ void testArmDataProcessing() {
   require(!cpu.flagC(), "RRX reports the shifted-out bit as carry");
 
   cpu.setReg(0, 0x80000000u);
-  cpu.executeArmInstruction(0xE1A05020u);  // MOV r5, r0, LSR #32
-  require(cpu.reg(5) == 0u && cpu.flagC() == false,
+  cpu.executeArmInstruction(0xE1B05020u);  // MOVS r5, r0, LSR #32
+  require(cpu.reg(5) == 0u && cpu.flagC(),
           "LSR #32 returns zero and the original sign bit as carry");
 
   cpu.setReg(0, 0x80000000u);
-  cpu.executeArmInstruction(0xE1A05040u);  // MOV r5, r0, ASR #32
+  cpu.executeArmInstruction(0xE1B05040u);  // MOVS r5, r0, ASR #32
   require(cpu.reg(5) == 0xFFFFFFFFu && cpu.flagC(),
           "ASR #32 sign-extends and reports the sign as carry");
 
