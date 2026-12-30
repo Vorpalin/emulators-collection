@@ -452,6 +452,27 @@ void testArmBlockTransfers() {
           "LDMIA restores an ascending register list and writes back base");
 }
 
+void testCpuStepFetch() {
+  ARM7TDMI cpu;
+  std::array<uint8_t,16> memory{};
+  memory[0]=0x2A; memory[1]=0x00; memory[2]=0xA0; memory[3]=0xE3; // MOV r0,#42
+  cpu.setMemoryCallbacks(
+    [&](uint32_t a){return memory.at(a);},
+    [&](uint32_t a){return static_cast<uint32_t>(memory.at(a))|(static_cast<uint32_t>(memory.at(a+1u))<<8u)|(static_cast<uint32_t>(memory.at(a+2u))<<16u)|(static_cast<uint32_t>(memory.at(a+3u))<<24u);},
+    [&](uint32_t a,uint8_t v){memory.at(a)=v;},
+    [&](uint32_t a,uint32_t v){for(uint32_t i=0;i<4;i++) memory.at(a+i)=static_cast<uint8_t>(v>>(8u*i));});
+  cpu.setReg(ARM7TDMI::kPc,0);
+  cpu.step();
+  require(cpu.reg(0)==42u && cpu.reg(ARM7TDMI::kPc)==4u,
+          "step fetches and executes one ARM opcode from memory");
+  memory[4]=0x01; memory[5]=0x20; // Thumb MOV r0,#1
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem)|ARM7TDMI::kFlagT);
+  cpu.setReg(ARM7TDMI::kPc,4);
+  cpu.step();
+  require(cpu.reg(0)==1u && cpu.reg(ARM7TDMI::kPc)==6u,
+          "step fetches and executes one Thumb opcode from memory");
+}
+
 void testAddWithCarry() {
   const auto carry = ARM7TDMI::addWithCarry(
       std::numeric_limits<uint32_t>::max(), 0, true);
@@ -483,6 +504,7 @@ int main() {
   testThumbExecution();
   testArmSystemInstructions();
   testArmBlockTransfers();
+  testCpuStepFetch();
   testAddWithCarry();
   std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;
