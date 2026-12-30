@@ -34,6 +34,7 @@ class GBABus {
   void write16(uint32_t address, uint16_t value);
   void write32(uint32_t address, uint32_t value);
   uint64_t accessCycles() const { return accessCycles_; }
+  void requestInterrupt(uint16_t mask);
 
   ARM7TDMI& cpu() { return cpu_; }
   const ARM7TDMI& cpu() const { return cpu_; }
