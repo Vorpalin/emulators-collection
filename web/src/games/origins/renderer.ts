@@ -1,4 +1,5 @@
 import { drawAsciiWorld } from './asciiWorld.ts';
+import { PALETTES } from './scenery.ts';
 import {
   SPRITE_SIZE,
   getSpiritPoseTransform,
@@ -9,7 +10,7 @@ import {
 import { createSpiritController, type SpiritIntensity } from './spiritController.ts';
 import type { SpiritPose } from './spirit.ts';
 import type { GameEvent } from './types.ts';
-import type { EntitySnapshot, GameSnapshot, Point, WorldState } from './types.ts';
+import type { GameSnapshot, Point, WorldState } from './types.ts';
 
 /** World switch transition: 120 ms. */
 const SWITCH_TICKS = 7;
@@ -27,7 +28,7 @@ export function createRenderer(
   context: CanvasRenderingContext2D,
   reducedMotion: () => boolean = prefersReducedMotion,
 ) {
-    let spiritArtwork: Awaited<ReturnType<typeof loadSpiritArtwork>> | null = null;
+  let spiritArtwork: Awaited<ReturnType<typeof loadSpiritArtwork>> | null = null;
   const spiritController = createSpiritController();
   let intensity: SpiritIntensity = 'normal';
   const motionScale: Record<SpiritIntensity, number> = {
