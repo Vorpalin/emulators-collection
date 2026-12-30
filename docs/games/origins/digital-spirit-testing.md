@@ -88,6 +88,7 @@ Keep tests close to the existing Origins suite, for example:
 - `web/tests/origins-spirit-controller.test.mjs`
 - `web/tests/origins-spirit-events.test.mjs`
 - `web/tests/origins-spirit-settings.test.mjs`
+- `web/tests/origins-save-settings.test.mjs`
 - `web/tests/origins-spirit-visual.test.mjs`
 
 Names are suggestions; follow the repository's existing test conventions. Prefer deterministic clocks and seeded effect randomness. Do not make screenshot tests depend on uncontrolled wall-clock timing.
