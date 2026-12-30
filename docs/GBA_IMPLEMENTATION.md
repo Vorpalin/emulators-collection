@@ -27,6 +27,7 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 - [x] Implement ARM B/BL branch execution with signed PC-relative offsets and link-register updates.
 - [x] Implement ARM MUL/MLA with 32-bit result truncation and N/Z flag semantics.
 - [x] Add an injectable memory interface and implement ARM single word/byte LDR/STR addressing modes.
+- [x] Implement ARM LDRH/STRH/LDRSB/LDRSH addressing and sign extension.
 - [ ] Implement ARM halfword/signed transfers, block transfers, PSR transfers and software interrupt.
 - [ ] Complete Thumb instruction decoding and execution (initial ALU, immediate transfer, literal, SP-relative and branch groups are implemented).
 - [ ] Add instruction timing and pipeline behaviour.
