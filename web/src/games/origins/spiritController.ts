@@ -143,7 +143,8 @@ function candidateTargets(
           (entity.id !== activeTargetId && (!entity.hintable || entity.collected)) ||
           Math.abs(dx) > 144 ||
           Math.abs(dy) > 72
-        ) continue;
+        )
+          continue;
         kind = 'discovery';
         range = 162;
         score = 120;
@@ -173,8 +174,9 @@ function candidateTargets(
     if (
       distance > range ||
       !canSee(player, point, snapshot.entities, snapshot.worldState, entity.id)
-    ) continue;
-    candidates.push({ id: entity.id, kind, point, score: score - distance / range * 18 });
+    )
+      continue;
+    candidates.push({ id: entity.id, kind, point, score: score - (distance / range) * 18 });
   }
   return candidates.sort((a, b) => b.score - a.score);
 }
@@ -221,7 +223,8 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
       nowMs < gazeLockedUntil &&
       next.targetId !== gazeTarget.targetId &&
       next.kind !== 'player'
-    ) return;
+    )
+      return;
     if (next.targetId === gazeTarget.targetId && next.kind === gazeTarget.kind) return;
     gazeFrom = { ...gaze };
     gazeTarget = next;
@@ -259,10 +262,7 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
     resetGaze();
   }
 
-  function update(
-    snapshot: GameSnapshot,
-    context: SpiritPresentationContext,
-  ): SpiritPresentation {
+  function update(snapshot: GameSnapshot, context: SpiritPresentationContext): SpiritPresentation {
     const { nowMs, hidden = false, reducedMotion = false, demand = 'calm' } = context;
     const position = snapshot.player.current;
     const playerCenter = {
