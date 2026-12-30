@@ -2,6 +2,60 @@ import type { GameSnapshot } from './types.ts';
 import type { SpiritExpression } from './spiritController.ts';
 
 export type Animation = GameSnapshot['player']['animation'];
+export type SpiritPose = 'neutral' | 'exploring' | 'celebrating' | 'resting';
+
+export interface SpiritPoseTransform {
+  x: number;
+  y: number;
+  rotation: number;
+  scaleX: number;
+  scaleY: number;
+}
+
+const POSE_TRANSFORMS: Record<SpiritPose, SpiritPoseTransform> = {
+  neutral: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 },
+  exploring: {
+    x: 0.36,
+    y: -0.24,
+    rotation: (-6 * Math.PI) / 180,
+    scaleX: 0.98,
+    scaleY: 0.98,
+  },
+  celebrating: {
+    x: 0,
+    y: -0.6,
+    rotation: (4 * Math.PI) / 180,
+    scaleX: 1.035,
+    scaleY: 1.035,
+  },
+  resting: {
+    x: 0,
+    y: 0.84,
+    rotation: (-7 * Math.PI) / 180,
+    scaleX: 0.94,
+    scaleY: 0.97,
+  },
+};
+
+export function getSpiritPoseTransform(pose: SpiritPose): SpiritPoseTransform {
+  return { ...POSE_TRANSFORMS[pose] };
+}
+
+export function interpolateSpiritPose(
+  from: SpiritPoseTransform,
+  to: SpiritPoseTransform,
+  progress: number,
+): SpiritPoseTransform {
+  const t = Math.max(0, Math.min(1, progress));
+  const eased = t * t * (3 - 2 * t);
+  return {
+    x: from.x + (to.x - from.x) * eased,
+    y: from.y + (to.y - from.y) * eased,
+    rotation: from.rotation + (to.rotation - from.rotation) * eased,
+    scaleX: from.scaleX + (to.scaleX - from.scaleX) * eased,
+    scaleY: from.scaleY + (to.scaleY - from.scaleY) * eased,
+  };
+}
 
 export const SPRITE_SIZE = 24;
 const BASE_URL = import.meta.env?.BASE_URL ?? '/';
