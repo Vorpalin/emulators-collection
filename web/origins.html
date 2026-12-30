@@ -41,7 +41,11 @@
         box-sizing: border-box;
         padding: 22px 16px;
         color: var(--ascii-ink);
-        font: 14px/1.5 "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+        font:
+          14px/1.5 'IBM Plex Mono',
+          'SFMono-Regular',
+          Consolas,
+          monospace;
         letter-spacing: 0.025em;
         text-align: center;
         background:
@@ -114,7 +118,9 @@
         font: inherit;
         text-align: left;
         cursor: pointer;
-        transition: color 120ms linear, border-color 120ms linear;
+        transition:
+          color 120ms linear,
+          border-color 120ms linear;
       }
       #menu .origins-menu__marker {
         color: transparent;
@@ -136,16 +142,34 @@
         margin: 8px 0;
       }
       @keyframes origins-spirit-arrive {
-        from { opacity: 0; transform: translateY(3px); }
-        to { opacity: 1; transform: translateY(0); }
+        from {
+          opacity: 0;
+          transform: translateY(3px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
       }
       @keyframes origins-glyph-arrive {
-        from { opacity: 0; transform: translateY(2px); }
-        to { opacity: 1; transform: translateY(0); }
+        from {
+          opacity: 0;
+          transform: translateY(2px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
       }
       @keyframes origins-subtitle-arrive {
-        from { opacity: 0; letter-spacing: 0.7em; }
-        to { opacity: 1; letter-spacing: 0.42em; }
+        from {
+          opacity: 0;
+          letter-spacing: 0.7em;
+        }
+        to {
+          opacity: 1;
+          letter-spacing: 0.42em;
+        }
       }
       @media (prefers-reduced-motion: reduce) {
         .origins-brand__spirit,
