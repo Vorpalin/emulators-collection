@@ -174,3 +174,29 @@ test('reduced motion and demanding passages suppress gaze motion', () => {
   assert.equal(focused.gaze.kind, null);
   assert.equal(focused.gaze.x, 0);
 });
+
+
+test('a just-collected discovery remains the focus of its discovery reaction', () => {
+  const controller = createSpiritController();
+  const world = snapshot();
+  world.entities = [
+    { id: 'fragment-1', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12, collected: true },
+  ];
+  controller.enqueue({ ...event('discovery-found'), entityId: 'fragment-1' });
+  const presentation = controller.update(world, context(100));
+  assert.equal(presentation.reaction, 'discovery-found');
+  assert.equal(presentation.gaze.targetId, 'fragment-1');
+});
+
+test('a gaze target is released immediately when it disappears or becomes invalid', () => {
+  const controller = createSpiritController();
+  const world = snapshot();
+  world.entities = [
+    { id: 'fragment-1', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12 },
+  ];
+  controller.update(world, context(100));
+  const disappeared = controller.update(snapshot(), context(200));
+  assert.equal(disappeared.gaze.targetId, null);
+  assert.equal(disappeared.gaze.kind, null);
+  assert.equal(controller.update(snapshot(), context(500)).gaze.x, 0);
+});
