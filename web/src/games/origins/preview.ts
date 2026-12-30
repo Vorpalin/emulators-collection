@@ -1,6 +1,7 @@
 import { createGameRuntime } from '../runtime/gameRuntime.ts';
 import { createOriginsAudio } from './audio.ts';
 import type { GameSession } from '../runtime/types.ts';
+import { archiveEntries } from './archives.ts';
 import { createInput } from './input.ts';
 import levelJson from './levels/boot-sector.json?raw';
 import { createMenu, type MenuItem } from './menu.ts';
@@ -38,8 +39,9 @@ document.querySelectorAll<HTMLButtonElement>('[data-origin-key]').forEach((butto
   button.addEventListener('pointercancel', release);
   button.addEventListener('lostpointercapture', release);
 });
-const strings = stringsFor(navigator.language);
-document.documentElement.lang = stringsFor('fr') === strings ? 'fr' : 'en';
+const language = navigator.language;
+const strings = stringsFor(language);
+document.documentElement.lang = language.toLowerCase().startsWith('fr') ? 'fr' : 'en';
 document.querySelector('#controls')!.textContent = strings.controls;
 
 let notice = '';
@@ -121,7 +123,52 @@ async function showTitle(): Promise<void> {
     );
     erasers.push({ label: strings.erase(slot), select: () => confirmErase(index) });
   }
+  items.push({ label: strings.archives, select: showArchiveSlots });
   menu.show({ title: strings.title, text: notice, items: [...items, ...erasers] });
+}
+
+function showArchiveSlots(): void {
+  menu.show({
+    title: strings.archives,
+    text: strings.chooseArchiveSlot,
+    items: Array.from({ length: SLOT_COUNT }, (_, index) => ({
+      label: `Slot ${index + 1}`,
+      select: () => void showArchiveList(index),
+    })),
+    back: () => void showTitle(),
+  });
+}
+
+async function showArchiveList(slot: number): Promise<void> {
+  const state = await saves.slot(slot).read();
+  const foundIds = state ? readFoundIds(state) : [];
+  const entries = archiveEntries(foundIds, language);
+  menu.show({
+    title: strings.archives,
+    text: entries.length ? strings.discoveries(entries.length) : strings.archiveEmpty,
+    items: [
+      ...entries.map((entry) => ({
+        label: entry.title,
+        select: () => menu.show({
+          title: entry.title,
+          text: entry.body,
+          items: [{ label: strings.archiveBack, select: () => void showArchiveList(slot) }],
+          back: () => void showArchiveList(slot),
+        }),
+      })),
+      { label: strings.toTitle, select: () => void showTitle() },
+    ],
+    back: () => showArchiveSlots(),
+  });
+}
+
+function readFoundIds(state: string): string[] {
+  try {
+    const foundIds = (JSON.parse(state) as { found?: unknown }).found;
+    return Array.isArray(foundIds) ? foundIds.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
 }
 
 function confirmErase(index: number): void {
