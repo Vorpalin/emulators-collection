@@ -28,9 +28,9 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 - [x] Implement ARM MUL/MLA with 32-bit result truncation and N/Z flag semantics.
 - [x] Add an injectable memory interface and implement ARM single word/byte LDR/STR addressing modes.
 - [x] Implement ARM LDRH/STRH/LDRSB/LDRSH addressing and sign extension.
-- [ ] Implement ARM halfword/signed transfers, block transfers, PSR transfers and software interrupt.
-- [ ] Complete Thumb instruction decoding and execution (initial ALU, immediate transfer, literal, SP-relative and branch groups are implemented).
-- [ ] Add instruction timing and pipeline behaviour.
+- [x] Implement ARM halfword/signed transfers, LDM/STM block transfers, MRS/MSR and SWI exception entry.
+- [ ] Complete Thumb instruction decoding and execution (ALU, high-register/BX, immediate/register transfers, signed/halfword transfers, literal, SP-relative, PUSH/POP, LDM/STM and branch groups are implemented; validate all corner cases).
+- [x] Add an instruction-step entry point that fetches ARM/Thumb opcodes through the memory callbacks and models architectural PC pipeline reads.\n- [ ] Add cycle-accurate bus timing, pipeline refill/flush timing and interrupt sampling.
 
 ### Phase 2 — GBA system bus and memory
 
@@ -57,9 +57,16 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 ## Accuracy and testing policy
 
 Each milestone must include deterministic native tests. CPU instruction tests
-must validate result registers, CPSR flags, PC behaviour and cycle counts. The current ARM execution entry point executes one supplied opcode and supports
-Data Processing, MUL/MLA and B/BL. Instruction fetch, memory access, cycle timing and
-Thumb execution remain outside this milestone.
+must validate result registers, CPSR flags, PC behaviour and cycle counts. The CPU can fetch and execute supplied ARM/Thumb opcodes through injected memory
+callbacks. ARM coverage includes data processing, multiply, branches, single and
+halfword transfers, block transfers, PSR transfers and SWI. Thumb coverage includes
+ALU, high-register operations/BX, immediate/register transfers, signed/halfword
+transfers, literal loads, SP-relative operations, PUSH/POP, LDM/STM and branches.
+The implementation is still not cycle-accurate: bus wait states, pipeline refill
+costs, interrupt sampling, a complete ARMv4T conformance suite and hardware quirks
+remain to be validated. User-bank LDM/STM forms are explicitly rejected when not
+implemented rather than silently claiming architectural support.
+
 Peripheral tests must validate register side effects and timing. Commercial-game
 compatibility must not be advertised until CPU, bus, PPU, audio and cartridge
 paths are integrated and validated together.
