@@ -35,8 +35,12 @@ function readAudioSettings() {
     return {
       musicEnabled: typeof value.musicEnabled === 'boolean' ? value.musicEnabled : true,
       effectsEnabled: typeof value.effectsEnabled === 'boolean' ? value.effectsEnabled : true,
-      musicVolume: typeof value.musicVolume === 'number' ? Math.max(0, Math.min(1, value.musicVolume)) : 0.16,
-      effectsVolume: typeof value.effectsVolume === 'number' ? Math.max(0, Math.min(1, value.effectsVolume)) : 0.55,
+      musicVolume:
+        typeof value.musicVolume === 'number' ? Math.max(0, Math.min(1, value.musicVolume)) : 0.16,
+      effectsVolume:
+        typeof value.effectsVolume === 'number'
+          ? Math.max(0, Math.min(1, value.effectsVolume))
+          : 0.55,
     };
   } catch {
     return undefined;
@@ -51,7 +55,9 @@ function saveAudioSettings() {
   }
 }
 window.addEventListener('keydown', () => audio.unlock(), { once: true });
-document.querySelector('#touch-controls')?.addEventListener('pointerdown', () => audio.unlock(), { once: true });
+document
+  .querySelector('#touch-controls')
+  ?.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 
 // Touch buttons dispatch the same physical-key events as the keyboard controls.
 document.querySelectorAll<HTMLButtonElement>('[data-origin-key]').forEach((button) => {
@@ -135,7 +141,9 @@ window.addEventListener('keydown', (event) => {
   }
 });
 
-document.querySelector('#menu')?.addEventListener('pointerdown', () => audio.unlock(), { once: true });
+document
+  .querySelector('#menu')
+  ?.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 const menu = createMenu(document.querySelector<HTMLElement>('#menu')!, () => {
   if (runtime.getStatus() === 'running') pause();
   else if (runtime.getStatus() === 'paused') resume();
@@ -224,7 +232,10 @@ async function showSpiritSettings(): Promise<void> {
   const originalGlobal = readGlobalSpiritIntensity();
   let draftGlobal = originalGlobal;
   const draftSlots = await Promise.all(
-    Array.from({ length: SLOT_COUNT }, (_, slot) => saves.slot(slot).readSpiritIntensity?.() ?? null),
+    Array.from(
+      { length: SLOT_COUNT },
+      (_, slot) => saves.slot(slot).readSpiritIntensity?.() ?? null,
+    ),
   );
   let previewIntensity: SpiritIntensity = draftGlobal;
 
@@ -297,12 +308,13 @@ async function showArchiveList(slot: number): Promise<void> {
     items: [
       ...entries.map((entry) => ({
         label: entry.title,
-        select: () => menu.show({
-          title: entry.title,
-          text: entry.body,
-          items: [{ label: strings.archiveBack, select: () => void showArchiveList(slot) }],
-          back: () => void showArchiveList(slot),
-        }),
+        select: () =>
+          menu.show({
+            title: entry.title,
+            text: entry.body,
+            items: [{ label: strings.archiveBack, select: () => void showArchiveList(slot) }],
+            back: () => void showArchiveList(slot),
+          }),
       })),
       { label: strings.toTitle, select: () => void showTitle() },
     ],
@@ -313,7 +325,9 @@ async function showArchiveList(slot: number): Promise<void> {
 function readFoundIds(state: string): string[] {
   try {
     const foundIds = (JSON.parse(state) as { found?: unknown }).found;
-    return Array.isArray(foundIds) ? foundIds.filter((id): id is string => typeof id === 'string') : [];
+    return Array.isArray(foundIds)
+      ? foundIds.filter((id): id is string => typeof id === 'string')
+      : [];
   } catch {
     return [];
   }
@@ -327,9 +341,12 @@ function confirmErase(index: number): void {
     // Cancel comes first, so that it is the default choice.
     items: [
       { label: strings.no, select: back },
-      { label: strings.yes, select: () => {
-        void saves.clear(index).then(showTitle, report);
-      } },
+      {
+        label: strings.yes,
+        select: () => {
+          void saves.clear(index).then(showTitle, report);
+        },
+      },
     ],
     back,
   });
