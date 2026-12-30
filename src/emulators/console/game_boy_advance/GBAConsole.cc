@@ -295,6 +295,19 @@ void GBAConsole::renderMode0() {
   const auto& palette=bus_.paletteRam();
   // BG0 text mode: 4bpp/8bpp tile data, screen map, scroll and palette.
   const uint16_t bg=io16(bus_,0x0008);
+  if((control&0x0100u)==0) {
+    const uint16_t backdrop=static_cast<uint16_t>(palette[0]|
+        (uint16_t{palette[1]}<<8u));
+    for(std::size_t pixel=0;pixel<kWidth*kHeight;++pixel) {
+      const std::size_t out=pixel*4u;
+      framebuffer_[out]=expand5(backdrop);
+      framebuffer_[out+1]=expand5(backdrop>>5u);
+      framebuffer_[out+2]=expand5(backdrop>>10u);
+      framebuffer_[out+3]=0xFF;
+      pixelPriority_[pixel]=4u;
+    }
+    return;
+  }
   const unsigned charBase=((bg>>2u)&3u)*0x4000u;
   const unsigned screenBase=((bg>>8u)&31u)*0x800u;
   const bool color256=(bg&0x80u)!=0;
@@ -315,7 +328,7 @@ void GBAConsole::renderMode0() {
     unsigned px=sx&7u, py=sy&7u;
     if(entry&0x400u) px=7u-px;
     if(entry&0x800u) py=7u-py;
-    const std::size_t tileOffset=charBase+tile*(color256?64u:32u);
+    const std::size_t tileOffset=charBase+tile*32u;
     uint8_t index;
     if(color256) index=vram[(tileOffset+py*8u+px)%vram.size()];
     else {
@@ -372,8 +385,8 @@ void GBAConsole::renderSprites() {
           const unsigned px=hflip?width-1u-dx:dx;
           const unsigned tileX=px/8u,tileY=py/8u;
           const unsigned tilesPerRow=oneDimensional?width/8u:32u;
-          const unsigned tile=tileBase+tileY*tilesPerRow+tileX;
-          const std::size_t tileOffset=0x10000u+(static_cast<std::size_t>(tile)*(color256?64u:32u)%0x8000u);
+          const unsigned tile=tileBase+(tileY*tilesPerRow+tileX)*(color256?2u:1u);
+          const std::size_t tileOffset=0x10000u+(static_cast<std::size_t>(tile)*32u%0x8000u);
           uint8_t index=0;
           if(color256) index=vram[(tileOffset+(py&7u)*8u+(px&7u))%vram.size()];
           else {
