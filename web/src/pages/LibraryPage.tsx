@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { AlertCircle, Plus, Search, X, SlidersHorizontal } from 'lucide-react';
 import AddGameForm from '../components/AddGameForm';
 import GameCard from '../components/GameCard';
@@ -134,6 +135,22 @@ export default function LibraryPage() {
             </button>
           </div>
         </div>
+      </section>
+
+      <section className="relative overflow-hidden rounded-2xl border border-cyan-400/20 bg-gradient-to-br from-[#10152d] via-[#11112a] to-[#07070f] p-5 shadow-lg shadow-cyan-950/10 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-7">
+        <div className="max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300">PortalByte Original</p>
+          <h2 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">PortalByte Origins</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-300">
+            Explore a mysterious digital world. Switch between Dormant and Awake to reveal the path forward.
+          </p>
+        </div>
+        <Link
+          to="/origins"
+          className="mt-5 inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-cyan-300/40 bg-cyan-300 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-950/20 transition hover:bg-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 sm:mt-0"
+        >
+          Play Origins
+        </Link>
       </section>
 
       {adding && <AddGameForm onSubmit={add} onCancel={() => setAdding(false)} />}
