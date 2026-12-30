@@ -98,7 +98,21 @@ No text is required to progress. Archive entries are short (60 words maximum) an
 
 ## 6. Art direction
 
-Detailed 16-bit-inspired pixel art, crisp edges, nearest-neighbor scaling. Mysterious and contemplative rather than noisy.
+PortalByte Origins uses a deliberately hybrid visual language: **artistic ASCII typography and glyph animation for its interface and atmosphere, combined with crisp pixel art for the playable world and the official Digital Spirit mascot**. It is not a generic terminal skin and must not become a conventional neon game UI.
+
+### ASCII identity and interface
+
+- The title lockup places the official Digital Spirit pixel artwork to the left of a monospace wordmark: `PORTALBYTE` in warm ivory, with the smaller, widely tracked `ORIGINS` beneath it.
+- On entry, a restrained reconstruction animation reveals the Digital Spirit first, then rebuilds the title glyph by glyph over roughly 1–1.5 seconds before settling.
+- Menus are centered and use a consistent monospace grid. The selected option is cyan and prefixed by `›`; unselected options remain muted light grey.
+- Glyph transitions are subtle and deliberate. Never use persistent glitching, rapid flicker, or repeated full-title reconstruction.
+- Use ASCII and compact glyph compositions for fragments, anomalies, portals, transitions, and Digital Spirit effects. The mascot's effects may combine pixel particles with ASCII glyphs, but must never alter its official silhouette or identity.
+- The terminal/CRT treatment stays understated: faint scanlines, restrained grain/phosphor, no screen curvature, no global blur, and no permanent glitch overlay.
+- Respect reduced-motion preferences by showing the complete, stable title immediately and suppressing decorative glyph animation.
+
+### Pixel-art world
+
+Detailed 16-bit-inspired pixel art, crisp edges, nearest-neighbor scaling. Mysterious and contemplative rather than noisy. The ASCII interface language complements the world; it does not replace gameplay sprites, collision readability, or the official mascot artwork.
 
 ### Palette
 
