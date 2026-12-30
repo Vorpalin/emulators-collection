@@ -62,7 +62,8 @@ test('ambient observation evolves after inactivity and resets after movement', (
   controller.update(snapshot(), context(100));
   assert.equal(controller.update(snapshot(), context(5_200)).expression, 'curious');
   assert.equal(controller.update(snapshot(), context(15_200)).expression, 'focused');
-  assert.equal(controller.update(snapshot(1), context(15_300)).expression, 'happy');
+  assert.equal(controller.update(snapshot(1), context(15_300)).expression, 'curious');
+  assert.equal(controller.update(snapshot(1), context(15_950)).expression, 'happy');
 });
 
 test('demanding passages and reduced motion suppress ambient reactions', () => {
