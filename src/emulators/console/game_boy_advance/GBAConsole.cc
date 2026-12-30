@@ -380,7 +380,7 @@ void GBAConsole::renderBackgrounds(unsigned mode) {
         pb=static_cast<int16_t>(io16(bus_,matrixBase+2u));
         pc=static_cast<int16_t>(io16(bus_,matrixBase+4u));
         pd=static_cast<int16_t>(io16(bus_,matrixBase+6u));
-        const auto signed28=[&bus](uint16_t offset) {
+        const auto signed28=[this](uint16_t offset) {
           uint32_t value=io32(bus_,offset)&0x0FFFFFFFu;
           if(value&0x08000000u) value|=0xF0000000u;
           return static_cast<int32_t>(value);
