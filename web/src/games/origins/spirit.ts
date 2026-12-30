@@ -1,34 +1,44 @@
 import type { GameSnapshot } from './types.ts';
+import type { SpiritExpression } from './spiritController.ts';
 
 export type Animation = GameSnapshot['player']['animation'];
 
 export const SPRITE_SIZE = 24;
-
-/**
- * Origins uses the official PortalByte master artwork as its character source.
- * Do not reconstruct the mascot from a hand-authored outline or recolour it here.
- */
 export const SPIRIT_ARTWORK_URL = `${import.meta.env.BASE_URL}brand/mascot/mascot-master.svg`;
 
-export interface SpiritArtwork {
-  master: HTMLImageElement;
-}
+const EXPRESSION_URLS: Record<SpiritExpression, string> = {
+  happy: SPIRIT_ARTWORK_URL,
+  curious: `${import.meta.env.BASE_URL}brand/mascot/expressions/mascot-curious.svg`,
+  mischievous: `${import.meta.env.BASE_URL}brand/mascot/expressions/mascot-mischievous.svg`,
+  sad: `${import.meta.env.BASE_URL}brand/mascot/expressions/mascot-sad.svg`,
+  sleepy: `${import.meta.env.BASE_URL}brand/mascot/expressions/mascot-sleepy.svg`,
+  focused: `${import.meta.env.BASE_URL}brand/mascot/expressions/mascot-focused.svg`,
+};
 
-/** Load the authoritative SVG before the game session starts rendering. */
-export function loadSpiritArtwork(): Promise<SpiritArtwork> {
+export type SpiritArtwork = Record<SpiritExpression, HTMLImageElement>;
+
+function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
-    image.onload = () => resolve({ master: image });
-    image.onerror = () => reject(new Error(`Unable to load official Digital Spirit artwork: ${SPIRIT_ARTWORK_URL}`));
-    image.src = SPIRIT_ARTWORK_URL;
-    if (image.complete && image.naturalWidth > 0) resolve({ master: image });
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error(`Unable to load official Digital Spirit artwork: ${url}`));
+    image.src = url;
+    if (image.complete && image.naturalWidth > 0) resolve(image);
   });
 }
 
-/**
- * Player locomotion is presentation-only: it selects a restrained vertical
- * offset while the approved SVG keeps its exact silhouette and facial design.
- */
+/** Load only approved brand expression assets; no facial artwork is generated procedurally. */
+export async function loadSpiritArtwork(): Promise<SpiritArtwork> {
+  const entries = await Promise.all(
+    Object.entries(EXPRESSION_URLS).map(async ([expression, url]) => [
+      expression,
+      await loadImage(url),
+    ] as const),
+  );
+  return Object.fromEntries(entries) as SpiritArtwork;
+}
+
+/** Locomotion is presentation-only and never changes the approved artwork. */
 export function verticalOffset(animation: Animation, elapsedMs: number): number {
   const phase = Math.max(0, elapsedMs) / 1000;
   switch (animation) {
@@ -41,7 +51,6 @@ export function verticalOffset(animation: Animation, elapsedMs: number): number 
     case 'fall':
       return 0.5;
     case 'land':
-      return 0;
     case 'death':
       return 0;
   }
