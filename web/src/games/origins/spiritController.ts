@@ -51,6 +51,7 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
   let suspended = false;
 
   function enqueue(event: GameEvent): void {
+    if (suspended) return;
     // Events of the same kind for the same target are coalesced within a frame.
     if (!pending.some((item) => item.type === event.type && item.entityId === event.entityId)) {
       pending.push(event);
