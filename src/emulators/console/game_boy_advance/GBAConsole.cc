@@ -335,16 +335,16 @@ void GBAConsole::renderBackgrounds(unsigned mode) {
   for(int priority=3;priority>=0;--priority) {
     for(int layer=3;layer>=0;--layer) {
       if((display&(1u<<(8u+static_cast<unsigned>(layer))))==0) continue;
-      const bool affine=(layer>=2 && mode!=0);
-      if(affine && ((mode==1 && layer!=2) || mode==2 && layer<2)) continue;
+      if((mode==1 && layer==3) || (mode==2 && layer<2)) continue;
+      const bool affine=(mode==1 && layer==2) || (mode==2 && layer>=2);
       const uint16_t control=io16(bus_,static_cast<uint16_t>(0x0008u+layer*2u));
       if((control&3u)!=static_cast<unsigned>(priority)) continue;
       const unsigned charBase=((control>>2u)&3u)*0x4000u;
       const unsigned screenBase=((control>>8u)&31u)*0x800u;
       const bool color256=(control&0x80u)!=0;
       const unsigned size=(control>>14u)&3u;
-      const unsigned width=256u<<((size&1u)?1u:0u);
-      const unsigned height=256u<<((size&2u)?1u:0u);
+      const unsigned width=affine?(128u<<size):(256u<<((size&1u)?1u:0u));
+      const unsigned height=affine?(128u<<size):(256u<<((size&2u)?1u:0u));
       const bool mosaic=(control&0x40u)!=0;
       const unsigned mosaicX=mosaic?((io16(bus_,0x004Cu)&15u)+1u):1u;
       const unsigned mosaicY=mosaic?(((io16(bus_,0x004Cu)>>4u)&15u)+1u):1u;
