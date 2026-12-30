@@ -33,6 +33,7 @@ class GBABus {
   void write8(uint32_t address, uint8_t value);
   void write16(uint32_t address, uint16_t value);
   void write32(uint32_t address, uint32_t value);
+  uint64_t accessCycles() const { return accessCycles_; }
 
   ARM7TDMI& cpu() { return cpu_; }
   const ARM7TDMI& cpu() const { return cpu_; }
@@ -56,6 +57,7 @@ class GBABus {
   void writeEepromBit(uint8_t value);
   void flashCommand(uint32_t address, uint8_t value);
   static uint32_t rotateRight(uint32_t value, unsigned amount);
+  unsigned chargeAccess(uint32_t address, unsigned width);
 
   ARM7TDMI cpu_;
   std::array<uint8_t, kBiosSize> bios_{};
@@ -68,6 +70,10 @@ class GBABus {
   std::vector<uint8_t> rom_;
   std::vector<uint8_t> save_;
   bool saveDirty_ = false;
+  uint64_t accessCycles_ = 0;
+  uint32_t lastAccessAddress_ = 0;
+  uint32_t lastAccessRegion_ = 0xFFFFFFFFu;
+  bool hasLastAccess_ = false;
   SaveType saveType_ = SaveType::kNone;
   uint32_t openBus_ = 0;
   uint32_t biosLatch_ = 0;
