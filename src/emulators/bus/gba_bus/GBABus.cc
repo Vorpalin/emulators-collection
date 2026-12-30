@@ -33,8 +33,22 @@ bool GBABus::loadRom(const uint8_t* data, std::size_t size, SaveType type) {
     case SaveType::kEeprom8K: saveSize = 0x2000; break;
   }
   save_.assign(saveSize, 0xFF);
+  saveDirty_ = false;
   reset();
   return true;
+}
+
+bool GBABus::loadSaveData(const uint8_t* data, std::size_t size) {
+  if (data == nullptr || size != save_.size()) return false;
+  std::copy_n(data, size, save_.begin());
+  saveDirty_ = false;
+  return true;
+}
+
+bool GBABus::consumeSaveDirty() {
+  const bool dirty = saveDirty_;
+  saveDirty_ = false;
+  return dirty;
 }
 
 void GBABus::reset() {
@@ -227,7 +241,8 @@ void GBABus::writeSave(uint32_t address, uint8_t value) {
     flashCommand(address & 0xFFFFu, value);
     return;
   }
-  save_[(address & 0xFFFFu) % save_.size()] = value;
+  auto& byte = save_[(address & 0xFFFFu) % save_.size()];
+  if (byte != value) { byte = value; saveDirty_ = true; }
 }
 
 void GBABus::flashCommand(uint32_t address, uint8_t value) {
@@ -250,7 +265,9 @@ void GBABus::flashCommand(uint32_t address, uint8_t value) {
       break;
     case 3: {
       const std::size_t bankOffset = std::size_t{flashBank_} * 0x10000u;
-      save_[(bankOffset + address) % save_.size()] &= value;
+      auto& byte = save_[(bankOffset + address) % save_.size()];
+      const uint8_t next = static_cast<uint8_t>(byte & value);
+      if (next != byte) { byte = next; saveDirty_ = true; }
       flashCommandState_ = 0;
       break;
     }
@@ -263,11 +280,13 @@ void GBABus::flashCommand(uint32_t address, uint8_t value) {
     case 7:
       if (value == 0x10u && address == 0x5555u) {
         std::fill(save_.begin(), save_.end(), 0xFF);
+        saveDirty_ = true;
       } else if (value == 0x30u) {
         const std::size_t bankOffset = std::size_t{flashBank_} * 0x10000u;
         const std::size_t sector = (bankOffset + address) & ~std::size_t{0xFFF};
         std::fill(save_.begin() + sector,
                   save_.begin() + std::min(sector + 0x1000u, save_.size()), 0xFF);
+        saveDirty_ = true;
       }
       flashCommandState_ = 0;
       break;
@@ -295,6 +314,7 @@ void GBABus::writeEepromBit(uint8_t value) {
       for (std::size_t bit = 0; bit < 8; ++bit)
         byte = static_cast<uint8_t>((byte << 1u) | eepromInput_[commandBits + i * 8u + bit]);
       save_[offset + i] = byte;
+    saveDirty_ = true;
     }
     eepromInput_.clear();
   } else if (command == 3u && eepromInput_.size() >= commandBits + 1u) {
