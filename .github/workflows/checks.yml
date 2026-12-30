@@ -377,5 +377,12 @@ jobs:
           VITE_GUEST_MODE: ${{ github.ref == 'refs/heads/main' && vars.VITE_GUEST_MODE || 'true' }}
         run: npm run build
 
+      - name: Build standalone PortalByte Origins
+        working-directory: web
+        run: |
+          npm run build:standalone
+          test -s dist-standalone/origins.html
+          find dist-standalone -type f -name 'origins*.wasm' -size +0c | grep -q .
+
       # Docker image builds are intentionally not part of the CI gate. They can
       # be run separately when registry availability is restored.
