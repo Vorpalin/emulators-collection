@@ -41,9 +41,15 @@ function worldCell(value: number, camera: number, cellSize: number): number {
   return Math.floor((value - camera) / cellSize);
 }
 
-function drawSky(grid: CellGrid, state: WorldState, camera: Point, tick: number, reducedMotion: boolean) {
+function drawSky(
+  grid: CellGrid,
+  state: WorldState,
+  camera: Point,
+  tick: number,
+  reducedMotion: boolean,
+) {
   const palette = PALETTES[state];
-  const scroll = Math.floor(camera.x * (state === 'awake' ? 0.08 : 0.035) / ASCII_CELL_WIDTH);
+  const scroll = Math.floor((camera.x * (state === 'awake' ? 0.08 : 0.035)) / ASCII_CELL_WIDTH);
   for (let row = 0; row < 15; row++) {
     for (let column = 0; column < ASCII_COLUMNS; column++) {
       const worldColumn = column + scroll;
@@ -62,7 +68,7 @@ function drawSky(grid: CellGrid, state: WorldState, camera: Point, tick: number,
   }
 
   // A distant ASCII skyline, built from character outlines rather than images.
-  const skylineOffset = Math.floor(camera.x * 0.16 / ASCII_CELL_WIDTH);
+  const skylineOffset = Math.floor((camera.x * 0.16) / ASCII_CELL_WIDTH);
   for (let column = 0; column < ASCII_COLUMNS; column++) {
     const worldColumn = column + skylineOffset;
     const seed = hash(worldColumn, 0, state === 'awake' ? 43 : 23);
@@ -73,7 +79,7 @@ function drawSky(grid: CellGrid, state: WorldState, camera: Point, tick: number,
     if (isBuildingEdge) {
       put(grid, column, top, '+', palette.edge, 0.58);
       for (let row = top + 1; row < 15; row++) {
-        const glyph = row === 14 ? '=' : (row % 3 === 0 ? ':' : '|');
+        const glyph = row === 14 ? '=' : row % 3 === 0 ? ':' : '|';
         put(grid, column, row, glyph, palette.far, 0.52);
       }
     }
@@ -147,8 +153,19 @@ function drawPlatform(
   }
 }
 
-function drawEntityGlyph(grid: CellGrid, entity: EntitySnapshot, camera: Point, state: WorldState, tick: number) {
-  if (entity.type === 'solid' || entity.type === 'one-way' || entity.type === 'spikes' || entity.type === 'corrupted') {
+function drawEntityGlyph(
+  grid: CellGrid,
+  entity: EntitySnapshot,
+  camera: Point,
+  state: WorldState,
+  tick: number,
+) {
+  if (
+    entity.type === 'solid' ||
+    entity.type === 'one-way' ||
+    entity.type === 'spikes' ||
+    entity.type === 'corrupted'
+  ) {
     drawPlatform(grid, entity, camera, state, tick);
     return;
   }
