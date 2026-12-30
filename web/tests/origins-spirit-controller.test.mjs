@@ -128,9 +128,15 @@ test('gaze selects nearby visible discoveries before environmental targets', () 
       height: 12,
     },
   ];
-  const presentation = controller.update(
+  controller.update(
     world,
     context(100, {
+      viewport: { x: 0, y: 0, width: 320, height: 180 },
+    }),
+  );
+  const presentation = controller.update(
+    world,
+    context(200, {
       viewport: { x: 0, y: 0, width: 320, height: 180 },
     }),
   );
