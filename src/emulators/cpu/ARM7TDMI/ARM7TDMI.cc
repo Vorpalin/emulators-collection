@@ -321,8 +321,9 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const uint32_t rn=(instruction>>16u)&15u, list=instruction&0xFFFFu;
     if (list==0 || (writeBack && rn==kPc)) throw std::invalid_argument("Invalid ARM block transfer register list/base");
     const uint32_t count=std::popcount(list), base=readRegister(rn);
-    uint32_t address=up ? base+(pre?4u:0u)-4u*count : base-(pre?0u:4u)-4u*count+4u;
+    uint32_t address=up ? base+(pre?4u:0u) : base-4u*count+(pre?0u:4u);
     const bool restoreStatus=load && user && (list&(1u<<kPc))!=0;
+    if (user && !restoreStatus && mode()!=Mode::kUser && mode()!=Mode::kSystem) throw std::invalid_argument("User-bank LDM/STM without PC restore is not implemented");
     for (uint32_t regIndex=0; regIndex<16; ++regIndex) {
       if ((list&(1u<<regIndex))==0) continue;
       if (load) {
@@ -806,6 +807,72 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
       case 15: result=~rhs; setNz(result); break;
     }
     if(write) registers_[rd]=result;
+    registers_[kPc]=next; return;
+  }
+
+  // High-register ADD/CMP/MOV and BX.
+  if ((instruction & 0xFC00u) == 0x4400u) {
+    const uint32_t op=(instruction>>8u)&3u;
+    const uint32_t rd=(instruction&7u)|((instruction>>4u)&8u);
+    const uint32_t rs=(instruction>>3u)&15u;
+    const uint32_t lhs=readReg(rd), rhs=readReg(rs);
+    if(op==0u) {
+      const uint32_t value=lhs+rhs;
+      if(rd==kPc) registers_[kPc]=value&~1u; else { registers_[rd]=value; registers_[kPc]=next; }
+    } else if(op==1u) {
+      setArithmeticFlags(addWithCarry(lhs,~rhs,true)); registers_[kPc]=next;
+    } else if(op==2u) {
+      if(rd==kPc) registers_[kPc]=rhs&~1u; else { registers_[rd]=rhs; registers_[kPc]=next; }
+    } else {
+      const bool targetThumb=(rhs&1u)!=0;
+      cpsr_=targetThumb?(cpsr_|kFlagT):(cpsr_&~kFlagT);
+      registers_[kPc]=rhs& (targetThumb?~1u:~3u);
+    }
+    return;
+  }
+
+  // PUSH/POP register lists (optional LR/PC bit).
+  if ((instruction & 0xF600u) == 0xB400u) {
+    if (!read32_ || !write32_) throw std::logic_error("Thumb PUSH/POP requires memory callbacks");
+    const bool pop=(instruction&(1u<<11u))!=0, extra=(instruction&(1u<<8u))!=0;
+    uint32_t list=instruction&0xFFu;
+    if(extra) list|=1u<<(pop?kPc:kLr);
+    if(list==0) throw std::invalid_argument("Empty Thumb PUSH/POP register list");
+    uint32_t address=registers_[kSp];
+    if(!pop) {
+      const uint32_t count=std::popcount(list); address-=count*4u;
+      uint32_t cursor=address;
+      for(uint32_t r=0;r<16;r++) if(list&(1u<<r)) { write32_(cursor,readReg(r)); cursor+=4u; }
+      registers_[kSp]=address; registers_[kPc]=next;
+    } else {
+      for(uint32_t r=0;r<16;r++) if(list&(1u<<r)) { const uint32_t value=read32_(address); address+=4u; if(r==kPc) registers_[kPc]=value&~1u; else registers_[r]=value; }
+      registers_[kSp]=address; if(!(list&(1u<<kPc))) registers_[kPc]=next;
+    }
+    return;
+  }
+
+  // Thumb multiple load/store (LDMIA/STMIA).
+  if ((instruction & 0xF000u) == 0xC000u) {
+    if (!read32_ || !write32_) throw std::logic_error("Thumb multiple transfer requires memory callbacks");
+    const bool load=(instruction&(1u<<11u))!=0; const uint32_t rb=(instruction>>8u)&7u, list=instruction&0xFFu;
+    if(list==0) throw std::invalid_argument("Empty Thumb multiple-transfer list");
+    const uint32_t base=registers_[rb]; uint32_t address=base;
+    for(uint32_t r=0;r<8;r++) if(list&(1u<<r)) { if(load) registers_[r]=read32_(address); else write32_(address,registers_[r]); address+=4u; }
+    if(!load || (list&(1u<<rb))==0) registers_[rb]=base+4u*std::popcount(list);
+    registers_[kPc]=next; return;
+  }
+
+  // Register-offset signed and halfword transfers.
+  if ((instruction & 0xF200u) == 0x5000u) {
+    if (!read8_ || !write8_) throw std::logic_error("Thumb register transfer requires memory callbacks");
+    const uint32_t op=(instruction>>10u)&3u, ro=(instruction>>6u)&7u, rb=(instruction>>3u)&7u, rd=instruction&7u;
+    const uint32_t a=registers_[rb]+registers_[ro]; uint32_t value=0;
+    switch(op) {
+      case 0: if(!write32_) throw std::logic_error("Thumb STR requires word callback"); write32_(a&~3u,registers_[rd]); break;
+      case 1: if(!write8_) throw std::logic_error("Thumb STRH requires byte callback"); write8_(a,static_cast<uint8_t>(registers_[rd])); write8_(a+1u,static_cast<uint8_t>(registers_[rd]>>8u)); break;
+      case 2: value=read8_(a); registers_[rd]=value; break;
+      case 3: value=static_cast<uint32_t>(static_cast<int32_t>(static_cast<int8_t>(read8_(a)))); registers_[rd]=value; break;
+    }
     registers_[kPc]=next; return;
   }
 
