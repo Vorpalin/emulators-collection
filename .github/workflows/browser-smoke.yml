@@ -66,6 +66,12 @@ jobs:
           VITE_GUEST_MODE: 'true'
         run: npm run build
 
+      - name: Build standalone Origins target
+        working-directory: web
+        run: |
+          npm run build:standalone
+          test -s dist-standalone/origins.html
+
       - name: Install Chromium
         working-directory: web
         run: npx playwright install --with-deps chromium
