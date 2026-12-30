@@ -118,13 +118,13 @@ void GBAConsole::tickPeripherals(unsigned cycles) {
     const bool enabled=(control&0x80u)!=0;
     if(!enabled) {
       timerEnabled_[i]=false;
-      timerReload_[i]=io16(bus_,static_cast<uint16_t>(kTimerBase+i*4));
+      timerReload_[i]=bus_.timerReload(i);
       timerCounter_[i]=timerReload_[i];
       timerPrescalerRemainder_[i]=0;
       continue;
     }
     if(!timerEnabled_[i]) {
-      timerReload_[i]=io16(bus_,static_cast<uint16_t>(kTimerBase+i*4));
+      timerReload_[i]=bus_.timerReload(i);
       timerCounter_[i]=timerReload_[i];
       timerPrescalerRemainder_[i]=0;
       timerEnabled_[i]=true;
@@ -149,7 +149,7 @@ void GBAConsole::tickPeripherals(unsigned cycles) {
         if(control&0x40u) raiseInterrupt(bus_,static_cast<uint16_t>(1u<<(3u+i)));
       }
     }
-    setIo16(bus_,static_cast<uint16_t>(kTimerBase+i*4),timerCounter_[i]);
+    bus_.setTimerCounter(i,timerCounter_[i]);
   }
 
   // Immediate and display-synchronised DMA channels. HBlank/VBlank/special timing is scheduled by the
@@ -635,6 +635,7 @@ bool GBAConsole::loadState(const std::string& json) {
     halted_=j.value("halted",false);
     timerCounter_=j.at("timers").at("counter").get<std::array<uint16_t,4>>();
     timerReload_=j.at("timers").at("reload").get<std::array<uint16_t,4>>();
+    bus_.restoreTimerReload(timerReload_);
     timerPrescalerRemainder_=j.at("timers").at("prescaler").get<std::array<uint32_t,4>>();
     if(stateVersion>=3) {
       timerEnabled_=j.at("timers").at("enabled").get<std::array<bool,4>>();
