@@ -78,7 +78,7 @@ uint8_t GBABus::readMapped8(uint32_t address) {
     return io_[address - 0x04000000u];
   if (address >= 0x05000000u && address < 0x05000400u)
     return palette_[(address - 0x05000000u) & 0x3FFu];
-  if (address >= 0x06000000u && address < 0x06018000u) {
+  if (address >= 0x06000000u && address < 0x06020000u) {
     uint32_t offset = address - 0x06000000u;
     if (offset >= 0x18000u) offset -= 0x8000u;
     return vram_[offset];
@@ -105,7 +105,7 @@ void GBABus::writeMapped8(uint32_t address, uint8_t value) {
     const auto offset = (address - 0x05000000u) & 0x3FEu;
     palette_[offset] = value;
     palette_[offset + 1u] = value;
-  } else if (address >= 0x06000000u && address < 0x06018000u) {
+  } else if (address >= 0x06000000u && address < 0x06020000u) {
     uint32_t offset = address - 0x06000000u;
     if (offset >= 0x18000u) offset -= 0x8000u;
     offset &= 0x1FFFEu;
