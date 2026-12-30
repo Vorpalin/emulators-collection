@@ -68,14 +68,17 @@ try {
 
   await menuButtons.first().click();
   await menu.waitFor({ state: 'hidden', timeout: 15_000 });
-  await page.waitForFunction(() => {
-    const canvas = document.querySelector('canvas');
-    if (!(canvas instanceof HTMLCanvasElement)) return false;
-    const context = canvas.getContext('2d');
-    if (!context) return false;
-    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-    return pixels.some((value, index) => index % 4 === 3 && value > 0);
-  }, { timeout: 15_000 });
+  await page.waitForFunction(
+    () => {
+      const canvas = document.querySelector('canvas');
+      if (!(canvas instanceof HTMLCanvasElement)) return false;
+      const context = canvas.getContext('2d');
+      if (!context) return false;
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      return pixels.some((value, index) => index % 4 === 3 && value > 0);
+    },
+    { timeout: 15_000 },
+  );
   await page.locator('output').waitFor({ state: 'visible' });
   assert.ok((await page.locator('output').innerText()).trim().length > 0);
 
@@ -92,7 +95,10 @@ try {
   assert.ok(wasmResponses.length > 0, 'Origins WASM binary should be requested');
   for (const wasm of wasmResponses) {
     assert.equal(wasm.status(), 200, 'Origins WASM binary should load successfully');
-    assert.ok(Number(wasm.headers()['content-length'] ?? 1) > 0, 'WASM response should not be empty');
+    assert.ok(
+      Number(wasm.headers()['content-length'] ?? 1) > 0,
+      'WASM response should not be empty',
+    );
   }
 } finally {
   await browser?.close();
