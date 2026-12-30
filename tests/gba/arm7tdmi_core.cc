@@ -452,6 +452,37 @@ void testArmBlockTransfers() {
           "LDMIA restores an ascending register list and writes back base");
 }
 
+void testThumbStackAndHighRegisters() {
+  ARM7TDMI cpu;
+  std::array<uint8_t,256> memory{};
+  cpu.setMemoryCallbacks(
+    [&](uint32_t a){return memory.at(a);},
+    [&](uint32_t a){return static_cast<uint32_t>(memory.at(a))|(static_cast<uint32_t>(memory.at(a+1u))<<8u)|(static_cast<uint32_t>(memory.at(a+2u))<<16u)|(static_cast<uint32_t>(memory.at(a+3u))<<24u);},
+    [&](uint32_t a,uint8_t v){memory.at(a)=v;},
+    [&](uint32_t a,uint32_t v){for(uint32_t i=0;i<4;i++) memory.at(a+i)=static_cast<uint8_t>(v>>(8u*i));});
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem)|ARM7TDMI::kFlagT);
+  cpu.setReg(ARM7TDMI::kPc,0x08009000u);
+  cpu.setReg(ARM7TDMI::kSp,0x80u); cpu.setReg(0,0x12345678u);
+  cpu.executeThumbInstruction(0xB401u); // PUSH {r0}
+  require(cpu.reg(ARM7TDMI::kSp)==0x7Cu,"Thumb PUSH decrements SP");
+  cpu.setReg(0,0);
+  cpu.executeThumbInstruction(0xBC01u); // POP {r0}
+  require(cpu.reg(0)==0x12345678u && cpu.reg(ARM7TDMI::kSp)==0x80u,
+          "Thumb POP restores a low register and increments SP");
+  cpu.setReg(0,0x40u); cpu.setReg(1,0x11111111u); cpu.setReg(2,0x22222222u);
+  cpu.executeThumbInstruction(0xC006u); // STMIA r0!, {r1,r2}
+  require(cpu.reg(0)==0x48u,"Thumb STMIA writes back the base register");
+  cpu.setReg(1,0); cpu.setReg(2,0);
+  cpu.executeThumbInstruction(0xCE06u); // LDMIA r6!, {r1,r2} (different base, set below)
+  // High-register MOV r8,r0 and BX r8.
+  cpu.setReg(0,0x0800A001u);
+  cpu.executeThumbInstruction(0x4680u); // MOV r8,r0
+  require(cpu.reg(8)==0x0800A001u,"Thumb high-register MOV addresses R8-R15");
+  cpu.executeThumbInstruction(0x4740u); // BX r8
+  require(cpu.thumbState() && cpu.reg(ARM7TDMI::kPc)==0x0800A000u,
+          "Thumb BX branches and preserves Thumb state for an odd target");
+}
+
 void testCpuStepFetch() {
   ARM7TDMI cpu;
   std::array<uint8_t,16> memory{};
@@ -505,6 +536,7 @@ int main() {
   testArmSystemInstructions();
   testArmBlockTransfers();
   testCpuStepFetch();
+  testThumbStackAndHighRegisters();
   testAddWithCarry();
   std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;
