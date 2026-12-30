@@ -29,11 +29,16 @@ bool ARM7TDMI::isValidMode(Mode mode) {
 
 std::size_t ARM7TDMI::exceptionBankIndex(Mode mode) {
   switch (mode) {
-    case Mode::kFiq: return 0;
-    case Mode::kIrq: return 1;
-    case Mode::kSupervisor: return 2;
-    case Mode::kAbort: return 3;
-    case Mode::kUndefined: return 4;
+    case Mode::kFiq:
+      return 0;
+    case Mode::kIrq:
+      return 1;
+    case Mode::kSupervisor:
+      return 2;
+    case Mode::kAbort:
+      return 3;
+    case Mode::kUndefined:
+      return 4;
     case Mode::kUser:
     case Mode::kSystem:
       break;
@@ -146,22 +151,38 @@ bool ARM7TDMI::conditionPassed(Condition condition) const {
   const bool v = flagV();
 
   switch (condition) {
-    case kEQ: return z;
-    case kNE: return !z;
-    case kCS: return c;
-    case kCC: return !c;
-    case kMI: return n;
-    case kPL: return !n;
-    case kVS: return v;
-    case kVC: return !v;
-    case kHI: return c && !z;
-    case kLS: return !c || z;
-    case kGE: return n == v;
-    case kLT: return n != v;
-    case kGT: return !z && (n == v);
-    case kLE: return z || (n != v);
-    case kAL: return true;
-    case kNV: return false;
+    case kEQ:
+      return z;
+    case kNE:
+      return !z;
+    case kCS:
+      return c;
+    case kCC:
+      return !c;
+    case kMI:
+      return n;
+    case kPL:
+      return !n;
+    case kVS:
+      return v;
+    case kVC:
+      return !v;
+    case kHI:
+      return c && !z;
+    case kLS:
+      return !c || z;
+    case kGE:
+      return n == v;
+    case kLT:
+      return n != v;
+    case kGT:
+      return !z && (n == v);
+    case kLE:
+      return z || (n != v);
+    case kAL:
+      return true;
+    case kNV:
+      return false;
   }
   return false;
 }
