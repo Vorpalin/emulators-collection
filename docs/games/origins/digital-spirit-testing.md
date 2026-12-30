@@ -8,8 +8,8 @@
 Cover pure controller logic:
 - priority ordering and interruption;
 - duplicate coalescing and stale-event invalidation;
-- target relevance/accessibility validation;
-- gaze target selection and rare direct eye contact;
+- target relevance/accessibility validation, including level-authored discovery opt-in and line-of-sight occlusion;
+- gaze target selection, target invalidation, smooth transitions and rare direct eye contact;
 - intensity resolution and accessibility precedence;
 - inactivity phases and input reset;
 - transition cancellation and timing bounds;
