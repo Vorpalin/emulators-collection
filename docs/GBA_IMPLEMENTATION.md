@@ -25,7 +25,8 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 - [x] Implement ARM Operand2 immediate rotation and immediate/register barrel shifts (LSL/LSR/ASR/ROR/RRX), including carry edge cases.
 - [x] Implement ARM condition checks, arithmetic/logical flag updates and PC writes for data-processing instructions.
 - [x] Implement ARM B/BL branch execution with signed PC-relative offsets and link-register updates.
-- [x] Implement ARM MUL/MLA with 32-bit result truncation and N/Z flag semantics.
+- [x] Implement ARM MUL/MLA and signed/unsigned long multiply/accumulate, with architectural N/Z flag semantics.
+- [x] Implement SWP/SWPB atomic exchange instructions.
 - [x] Add an injectable memory interface and implement ARM single word/byte LDR/STR addressing modes.
 - [x] Implement ARM LDRH/STRH/LDRSB/LDRSH addressing and sign extension.
 - [x] Implement ARM halfword/signed transfers, LDM/STM block transfers, MRS/MSR and SWI exception entry.
@@ -59,7 +60,7 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 
 Each milestone must include deterministic native tests. CPU instruction tests
 must validate result registers, CPSR flags, PC behaviour and cycle counts. The CPU can fetch and execute supplied ARM/Thumb opcodes through injected memory
-callbacks. ARM coverage includes data processing, multiply, branches, single and
+callbacks. ARM coverage includes data processing, multiply/long multiply, SWP, branches, single and
 halfword transfers, block transfers, PSR transfers and SWI. Thumb coverage includes
 ALU, high-register operations/BX, immediate/register transfers, signed/halfword
 transfers, literal loads, SP-relative operations, PUSH/POP, LDM/STM and branches.
