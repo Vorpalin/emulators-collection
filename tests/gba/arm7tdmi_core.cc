@@ -276,6 +276,25 @@ void testArmDataProcessing() {
   require(cpu.reg(1) == 0u && cpu.flagZ() && cpu.flagC() && cpu.flagV(),
           "ADDS detects zero, unsigned carry and signed overflow");
 
+  // Branch offsets are sign-extended and relative to the pipelined PC.
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08001000u);
+  cpu.executeArmInstruction(0xEA000001u);  // B +4
+  require(cpu.reg(ARM7TDMI::kPc) == 0x0800100Cu,
+          "B branches relative to the ARM pipeline PC");
+
+  cpu.setReg(ARM7TDMI::kPc, 0x08002000u);
+  cpu.executeArmInstruction(0xEB000001u);  // BL +4
+  require(cpu.reg(ARM7TDMI::kPc) == 0x0800200Cu,
+          "BL branches relative to the ARM pipeline PC");
+  require(cpu.reg(ARM7TDMI::kLr) == 0x08002004u,
+          "BL stores the sequential return address in LR");
+
+  cpu.setReg(ARM7TDMI::kPc, 0x08003000u);
+  cpu.executeArmInstruction(0xEAFFFFFEu);  // B -8
+  require(cpu.reg(ARM7TDMI::kPc) == 0x08003000u,
+          "B sign-extends negative branch displacements");
+
   bool thumbStateRejected = false;
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
               ARM7TDMI::kFlagT);
