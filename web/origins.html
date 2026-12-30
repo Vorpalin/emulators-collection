@@ -38,6 +38,19 @@
       #menu p {
         margin: 0;
       }
+      .spirit-preview {
+        width: 48px;
+        height: 48px;
+        image-rendering: pixelated;
+        transition: opacity 160ms ease, transform 160ms ease, filter 160ms ease;
+      }
+      .spirit-preview[data-intensity='discreet'] { opacity: 0.62; }
+      .spirit-preview[data-intensity='normal'] { opacity: 1; }
+      .spirit-preview[data-intensity='expressive'] { transform: scale(1.12); filter: drop-shadow(0 0 7px #3fe0ff99); }
+      @media (prefers-reduced-motion: reduce) {
+        .spirit-preview { transition: none; }
+        .spirit-preview[data-intensity='expressive'] { transform: none; filter: none; }
+      }
       #menu button {
         min-width: 260px;
         padding: 6px 12px;
