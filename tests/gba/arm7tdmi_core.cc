@@ -307,6 +307,45 @@ void testArmDataProcessing() {
           "ARM instruction execution is rejected in Thumb state");
 }
 
+void testArmMultiply() {
+  ARM7TDMI cpu;
+  cpu.setReg(ARM7TDMI::kPc, 0x08004000u);
+  cpu.setReg(1, 7u);
+  cpu.setReg(2, 6u);
+  cpu.executeArmInstruction(0xE0000291u);  // MUL r0, r1, r2
+  require(cpu.reg(0) == 42u, "MUL computes a 32-bit product");
+  require(cpu.reg(ARM7TDMI::kPc) == 0x08004004u,
+          "MUL advances the ARM program counter");
+  cpu.setReg(4, 5u);
+  cpu.executeArmInstruction(0xE0203291u);  // MLA r3, r1, r2, r4
+  require(cpu.reg(3) == 47u, "MLA adds the accumulator to the product");
+  cpu.setCarry(true);
+  cpu.setOverflow(true);
+  cpu.executeArmInstruction(0xE0105291u);  // MULS r5, r1, r2
+  require(cpu.reg(5) == 42u && !cpu.flagN() && !cpu.flagZ(),
+          "MULS updates the N and Z flags from its result");
+  require(cpu.flagC() && cpu.flagV(),
+          "MULS preserves the carry and overflow flags");
+  cpu.setReg(1, 0xFFFFFFFFu);
+  cpu.setReg(2, 2u);
+  cpu.executeArmInstruction(0xE0000291u);
+  require(cpu.reg(0) == 0xFFFFFFFEu,
+          "MUL keeps the low 32 bits of the product");
+  cpu.setReg(ARM7TDMI::kPc, 0x08005000u);
+  cpu.executeArmInstruction(0x00000291u);  // EQ MUL, Z is clear
+  require(cpu.reg(ARM7TDMI::kPc) == 0x08005004u &&
+              cpu.reg(0) == 0xFFFFFFFEu,
+          "a failed multiply condition skips the operation");
+  bool invalidDestinationRejected = false;
+  try {
+    cpu.executeArmInstruction(0xE00F0291u);  // MUL pc, r1, r2
+  } catch (const std::invalid_argument&) {
+    invalidDestinationRejected = true;
+  }
+  require(invalidDestinationRejected,
+          "MUL rejects PC as a destination register");
+}
+
 void testAddWithCarry() {
   const auto carry = ARM7TDMI::addWithCarry(
       std::numeric_limits<uint32_t>::max(), 0, true);
@@ -333,6 +372,7 @@ int main() {
   testFlagsAndConditions();
   testExceptionEntryAndReturn();
   testArmDataProcessing();
+  testArmMultiply();
   testAddWithCarry();
   std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;
