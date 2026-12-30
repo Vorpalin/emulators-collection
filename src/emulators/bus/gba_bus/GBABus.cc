@@ -135,6 +135,9 @@ uint8_t GBABus::read8(uint32_t address) {
 }
 
 uint16_t GBABus::read16(uint32_t address) {
+  if ((saveType_ == SaveType::kEeprom512B || saveType_ == SaveType::kEeprom8K) &&
+      address >= 0x0DFFFF00u && address < 0x0E000000u)
+    return readEepromBit();
   const uint32_t aligned = address & ~1u;
   const uint16_t value = static_cast<uint16_t>(readMapped8(aligned) |
       (uint16_t{readMapped8(aligned + 1u)} << 8u));
@@ -160,6 +163,11 @@ void GBABus::write8(uint32_t address, uint8_t value) {
 }
 
 void GBABus::write16(uint32_t address, uint16_t value) {
+  if ((saveType_ == SaveType::kEeprom512B || saveType_ == SaveType::kEeprom8K) &&
+      address >= 0x0DFFFF00u && address < 0x0E000000u) {
+    writeEepromBit(static_cast<uint8_t>(value & 1u));
+    return;
+  }
   const uint32_t aligned = address & ~1u;
   const uint8_t low = static_cast<uint8_t>(value);
   const uint8_t high = static_cast<uint8_t>(value >> 8u);
@@ -168,7 +176,7 @@ void GBABus::write16(uint32_t address, uint16_t value) {
     palette_[offset] = low;
     palette_[offset + 1u] = high;
   } else if (aligned >= 0x06000000u && aligned < 0x07000000u) {
-    uint32_t offset = aligned - 0x06000000u;
+    uint32_t offset = (aligned - 0x06000000u) & 0x1FFFFu;
     if (offset >= 0x18000u) offset -= 0x8000u;
     offset &= 0x1FFFEu;
     vram_[offset] = low;
