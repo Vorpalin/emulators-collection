@@ -232,6 +232,16 @@ test('gaze holds a target to avoid rapid switching and blends toward it', () => 
   const moved = snapshot();
   moved.entities = [
     {
+      id: 'first',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 60,
+      y: 0,
+      width: 12,
+      height: 12,
+    },
+    {
       id: 'second',
       type: 'exit',
       assetId: 'exit',
