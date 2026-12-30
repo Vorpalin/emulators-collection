@@ -72,7 +72,7 @@ void testBankedRegisters() {
   require(cpu.reg(ARM7TDMI::kR8) == 0x88u,
           "leaving FIQ restores the shared R8-R12 bank");
   require(cpu.reg(ARM7TDMI::kSp) == 0x1300u &&
-              cpu.reg(ARM7TDMI::kLr) == 0x13FFu,
+          cpu.reg(ARM7TDMI::kLr) == 0x13FFu,
           "supervisor SP/LR survive a mode switch");
 
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kIrq));
@@ -89,11 +89,11 @@ void testBankedRegisters() {
 
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
   require(cpu.reg(ARM7TDMI::kSp) == 0x1000u &&
-              cpu.reg(ARM7TDMI::kLr) == 0x10FFu,
+          cpu.reg(ARM7TDMI::kLr) == 0x10FFu,
           "user and system modes share SP/LR");
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kIrq));
   require(cpu.reg(ARM7TDMI::kSp) == 0x1200u &&
-              cpu.reg(ARM7TDMI::kLr) == 0x12FFu,
+          cpu.reg(ARM7TDMI::kLr) == 0x12FFu,
           "IRQ bank is preserved independently");
 }
 
@@ -154,8 +154,10 @@ void testFlagsAndConditions() {
   require(!cpu.conditionPassed(ARM7TDMI::kNV), "NV never passes");
 
   cpu.setOverflow(false);
-  require(!cpu.conditionPassed(ARM7TDMI::kGE), "GE fails when N differs from V");
-  require(cpu.conditionPassed(ARM7TDMI::kLT), "LT passes when N differs from V");
+  require(!cpu.conditionPassed(ARM7TDMI::kGE),
+          "GE fails when N differs from V");
+  require(cpu.conditionPassed(ARM7TDMI::kLT),
+          "LT passes when N differs from V");
 }
 
 void testAddWithCarry() {
