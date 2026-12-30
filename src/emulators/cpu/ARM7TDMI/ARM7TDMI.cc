@@ -268,6 +268,80 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // Software interrupt enters Supervisor mode using the ARM SWI vector.
+  if ((instruction & 0x0F000000u) == 0x0F000000u) {
+    enterException(Mode::kSupervisor, 0x08u, sequentialPc);
+    return;
+  }
+
+  // MRS transfers CPSR/SPSR to a general-purpose register.
+  if ((instruction & 0x0FBF0FFFu) == 0x010F0000u) {
+    const bool saved = (instruction & (1u << 22u)) != 0;
+    const uint32_t rd = (instruction >> 12u) & 15u;
+    if (rd == kPc) throw std::invalid_argument("MRS cannot target PC");
+    registers_[kPc] = sequentialPc;
+    registers_[rd] = saved ? spsr() : cpsr_;
+    return;
+  }
+
+  // MSR register/immediate forms. User mode may only update NZCVQ flags;
+  // privileged modes may additionally update control/extension/status fields.
+  if ((instruction & 0x0DB0F000u) == 0x0120F000u) {
+    const bool saved = (instruction & (1u << 22u)) != 0;
+    const uint32_t fieldMask = (instruction >> 16u) & 15u;
+    uint32_t operand = 0;
+    if ((instruction & (1u << 25u)) != 0) {
+      const uint32_t imm = instruction & 0xFFu;
+      operand = std::rotr(imm, static_cast<int>(((instruction >> 8u) & 15u) * 2u));
+    } else {
+      operand = readRegister(instruction & 15u);
+    }
+    uint32_t mask = 0;
+    if (fieldMask & 1u) mask |= 0x000000FFu;
+    if (fieldMask & 2u) mask |= 0x0000FF00u;
+    if (fieldMask & 4u) mask |= 0x00FF0000u;
+    if (fieldMask & 8u) mask |= 0xFF000000u;
+    if (saved) {
+      if (!hasSpsr()) throw std::logic_error("MSR SPSR requires privileged mode");
+      setSpsr((spsr() & ~mask) | (operand & mask));
+    } else {
+      if (mode() == Mode::kUser) mask &= 0xF0000000u;
+      setCpsr((cpsr_ & ~mask) | (operand & mask));
+    }
+    registers_[kPc] = sequentialPc;
+    return;
+  }
+
+  // Block data transfer (LDM/STM), including all four addressing modes.
+  if (((instruction >> 25u) & 7u) == 4u) {
+    if (!read32_ || !write32_) throw std::logic_error("LDM/STM requires memory callbacks");
+    const bool pre=(instruction&(1u<<24u))!=0, up=(instruction&(1u<<23u))!=0;
+    const bool user=(instruction&(1u<<22u))!=0, writeBack=(instruction&(1u<<21u))!=0;
+    const bool load=(instruction&(1u<<20u))!=0;
+    const uint32_t rn=(instruction>>16u)&15u, list=instruction&0xFFFFu;
+    if (list==0 || (writeBack && rn==kPc)) throw std::invalid_argument("Invalid ARM block transfer register list/base");
+    const uint32_t count=std::popcount(list), base=readRegister(rn);
+    uint32_t address=up ? base+(pre?4u:0u)-4u*count : base-(pre?0u:4u)-4u*count+4u;
+    const bool restoreStatus=load && user && (list&(1u<<kPc))!=0;
+    for (uint32_t regIndex=0; regIndex<16; ++regIndex) {
+      if ((list&(1u<<regIndex))==0) continue;
+      if (load) {
+        const uint32_t value=read32_(address);
+        if (regIndex==kPc) {
+          if (restoreStatus && hasSpsr()) setCpsr(spsr());
+          registers_[kPc]=value & (thumbState()?~1u:~3u);
+        } else if (user && !restoreStatus && mode()!=Mode::kUser && mode()!=Mode::kSystem) {
+          // User-bank transfer is intentionally deferred for non-PC lists.
+          registers_[regIndex]=value;
+        } else registers_[regIndex]=value;
+      } else write32_(address, readRegister(regIndex));
+      address+=4u;
+    }
+    if (writeBack) registers_[rn]=up?base+4u*count:base-4u*count;
+    if (!(load && (list&(1u<<kPc)))) registers_[kPc]=sequentialPc;
+    return;
+  }
+
   // MUL and MLA use the ARMv4T 32-bit multiply datapath. The product is
   // truncated to 32 bits; these instructions do not modify C or V.
   if ((instruction & 0x0FC000F0u) == 0x00000090u) {
