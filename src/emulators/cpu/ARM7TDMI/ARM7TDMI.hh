@@ -6,11 +6,10 @@
 
 /**
  * @file ARM7TDMI.hh
- * @brief Foundational ARM7TDMI architectural state and ALU primitives.
+ * @brief ARM7TDMI architectural state, banked registers and ALU primitives.
  *
- * This first implementation slice isolates CPU state and condition/flag
- * semantics before instruction decoding and bus timing are introduced. It is
- * not yet a complete instruction interpreter.
+ * The core models architectural state independently of instruction decoding
+ * and bus timing. It is not yet a complete instruction interpreter.
  */
 class ARM7TDMI {
  public:
@@ -51,9 +50,13 @@ class ARM7TDMI {
   void setReg(std::size_t index, uint32_t value);
 
   uint32_t cpsr() const { return cpsr_; }
-  void setCpsr(uint32_t value) { cpsr_ = value; }
+  void setCpsr(uint32_t value);
   Mode mode() const { return static_cast<Mode>(cpsr_ & kModeMask); }
   bool thumbState() const { return (cpsr_ & kFlagT) != 0; }
+
+  bool hasSpsr() const;
+  uint32_t spsr() const;
+  void setSpsr(uint32_t value);
 
   bool flagN() const { return (cpsr_ & kFlagN) != 0; }
   bool flagZ() const { return (cpsr_ & kFlagZ) != 0; }
@@ -67,6 +70,19 @@ class ARM7TDMI {
   static AddResult addWithCarry(uint32_t lhs, uint32_t rhs, bool carryIn);
 
  private:
+  struct ExceptionBank {
+    std::array<uint32_t, 2> r13r14{};
+    uint32_t spsr = 0;
+  };
+
+  static bool isValidMode(Mode mode);
+  static std::size_t exceptionBankIndex(Mode mode);
+  void saveCurrentBank();
+  void loadBank(Mode mode);
+
   std::array<uint32_t, 16> registers_{};
+  std::array<uint32_t, 7> userR8R14_{};
+  std::array<uint32_t, 7> fiqR8R14_{};
+  std::array<ExceptionBank, 5> exceptionBanks_{};
   uint32_t cpsr_ = static_cast<uint32_t>(Mode::kSupervisor);
 };
