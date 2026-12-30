@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 
 /**
  * @file ARM7TDMI.hh
@@ -76,10 +77,20 @@ class ARM7TDMI {
   bool conditionPassed(Condition condition) const;
   static AddResult addWithCarry(uint32_t lhs, uint32_t rhs, bool carryIn);
 
-  // Execute one supplied ARM-state instruction. reg(PC) must contain the
-  // address of the instruction being executed. Memory and cycle timing are
-  // intentionally handled by later CPU/bus integration work.
+  using Read8 = std::function<uint8_t(uint32_t)>;
+  using Read32 = std::function<uint32_t(uint32_t)>;
+  using Write8 = std::function<void(uint32_t, uint8_t)>;
+  using Write32 = std::function<void(uint32_t, uint32_t)>;
+
+  // Attach bus operations. The CPU remains independent from a concrete GBA
+  // bus; callers own mapping, wait states and open-bus policy.
+  void setMemoryCallbacks(Read8 read8, Read32 read32, Write8 write8,
+                          Write32 write32);
+
+  // Execute one supplied opcode. PC must contain its address. Fetch and
+  // cycle accounting remain the responsibility of the machine scheduler.
   void executeArmInstruction(uint32_t instruction);
+  void executeThumbInstruction(uint16_t instruction);
 
  private:
   struct ExceptionBank {
@@ -97,4 +108,8 @@ class ARM7TDMI {
   std::array<uint32_t, 7> fiqR8R14_{};
   std::array<ExceptionBank, 5> exceptionBanks_{};
   uint32_t cpsr_ = static_cast<uint32_t>(Mode::kSupervisor);
+  Read8 read8_{};
+  Read32 read32_{};
+  Write8 write8_{};
+  Write32 write32_{};
 };
