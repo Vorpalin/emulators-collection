@@ -445,7 +445,10 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
     }
 
     let pose: SpiritPose = 'neutral';
-    if (activeReaction?.reaction === 'level-completed' || activeReaction?.reaction === 'checkpoint-reached') {
+    if (
+      activeReaction?.reaction === 'level-completed' ||
+      activeReaction?.reaction === 'checkpoint-reached'
+    ) {
       pose = 'celebrating';
     } else if (gaze.kind !== null && gaze.kind !== 'player') {
       pose = 'exploring';
