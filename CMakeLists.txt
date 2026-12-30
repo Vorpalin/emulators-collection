@@ -109,6 +109,11 @@ add_library(gba_bus STATIC
 )
 target_link_libraries(gba_bus PUBLIC emulator_options arm7tdmi)
 
+add_library(gba STATIC
+    src/emulators/console/game_boy_advance/GBAConsole.cc
+)
+target_link_libraries(gba PUBLIC emulator_options gba_bus nlohmann_json::nlohmann_json)
+
 # ============================================================
 # Atari 2600
 # ============================================================
