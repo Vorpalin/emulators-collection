@@ -58,6 +58,7 @@ class GBAConsole final : public Console {
   std::array<uint16_t, 4> timerCounter_{};
   std::array<uint16_t, 4> timerReload_{};
   std::array<uint32_t, 4> timerPrescalerRemainder_{};
+  std::array<bool, 4> timerEnabled_{};
   std::array<uint8_t, 4> dmaActive_{};
   std::array<uint32_t, 4> dmaSource_{};
   std::array<uint32_t, 4> dmaDest_{};
