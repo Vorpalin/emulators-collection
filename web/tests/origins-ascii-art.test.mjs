@@ -11,7 +11,10 @@ test('the playable environment is rendered on a dedicated ASCII character grid',
   const ascii = await readFile(resolve(root, 'src/games/origins/asciiWorld.ts'), 'utf8');
 
   assert.match(renderer, /import \{ drawAsciiWorld \} from '\.\/asciiWorld\.ts'/);
-  assert.match(renderer, /drawAsciiWorld\(context, snapshot, \{ x: cameraX, y: cameraY \}, reducedMotion\(\)\)/);
+  assert.match(
+    renderer,
+    /drawAsciiWorld\(context, snapshot, \{ x: cameraX, y: cameraY \}, reducedMotion\(\)\)/,
+  );
   assert.match(ascii, /ASCII_CELL_WIDTH = 6/);
   assert.match(ascii, /ASCII_CELL_HEIGHT = 8/);
   assert.match(ascii, /function drawPlatform\(/);
