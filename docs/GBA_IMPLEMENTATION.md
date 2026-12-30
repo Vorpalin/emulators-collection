@@ -58,8 +58,9 @@ The BIOS and ROM are supplied by the host; no copyrighted image is bundled.
       registers, overflow/wrap and mosaic sampling.
 - [x] Implement non-affine tiled OBJ rendering with 4bpp/8bpp palettes and flips.
 - [x] Implement BG layer priority composition and BG mosaic sampling.
-- [ ] Implement windows, OBJ affine transforms, OBJ-window and semi-transparent
-      OBJ behavior and complete color-effect/blending rules.
+- [x] Implement WIN0/WIN1/outside window masks and affine/double-size OBJ transforms.
+- [ ] Implement OBJ-window, semi-transparent OBJ behavior and complete color-effect/
+      blending rules.
 - [ ] Implement exact HBlank/VBlank DMA scheduling, DMA repeat/FIFO special modes,
       bus arbitration and channel priority.
 - [x] Implement initial PSG square-channel oscillators, duty cycles, stereo routing
