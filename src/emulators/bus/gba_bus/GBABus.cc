@@ -157,16 +157,34 @@ void GBABus::write8(uint32_t address, uint8_t value) {
 
 void GBABus::write16(uint32_t address, uint16_t value) {
   const uint32_t aligned = address & ~1u;
-  writeMapped8(aligned, static_cast<uint8_t>(value));
-  writeMapped8(aligned + 1u, static_cast<uint8_t>(value >> 8u));
+  const uint8_t low = static_cast<uint8_t>(value);
+  const uint8_t high = static_cast<uint8_t>(value >> 8u);
+  if (aligned >= 0x05000000u && aligned < 0x05000400u) {
+    const auto offset = (aligned - 0x05000000u) & 0x3FEu;
+    palette_[offset] = low;
+    palette_[offset + 1u] = high;
+  } else if (aligned >= 0x06000000u && aligned < 0x06020000u) {
+    uint32_t offset = aligned - 0x06000000u;
+    if (offset >= 0x18000u) offset -= 0x8000u;
+    offset &= 0x1FFFEu;
+    vram_[offset] = low;
+    vram_[offset + 1u] = high;
+  } else if (aligned >= 0x07000000u && aligned < 0x07000400u) {
+    const auto offset = (aligned - 0x07000000u) & 0x3FEu;
+    oam_[offset] = low;
+    oam_[offset + 1u] = high;
+  } else {
+    writeMapped8(aligned, low);
+    writeMapped8(aligned + 1u, high);
+  }
   openBus_ = (uint32_t{value} << ((address & 2u) * 8u)) |
              (openBus_ & ~(0xFFFFu << ((address & 2u) * 8u)));
 }
 
 void GBABus::write32(uint32_t address, uint32_t value) {
   const uint32_t aligned = address & ~3u;
-  for (unsigned i = 0; i < 4; ++i)
-    writeMapped8(aligned + i, static_cast<uint8_t>(value >> (i * 8u)));
+  write16(aligned, static_cast<uint16_t>(value));
+  write16(aligned + 2u, static_cast<uint16_t>(value >> 16u));
   openBus_ = value;
 }
 
