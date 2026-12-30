@@ -1,0 +1,97 @@
+#include "emulators/bus/gba_bus/GBABus.hh"
+
+#include <array>
+#include <cstdint>
+#include <iostream>
+#include <stdexcept>
+
+namespace {
+void require(bool condition, const char* message) {
+  if (!condition) throw std::runtime_error(message);
+}
+
+void testWorkRamAndMirrors() {
+  GBABus bus;
+  bus.write8(0x02000000u, 0x12);
+  require(bus.read8(0x02000000u) == 0x12, "EWRAM stores bytes");
+  require(bus.read8(0x02040000u) == 0x12, "EWRAM mirrors across 256 KiB");
+  bus.write32(0x03007FFCu, 0xA1B2C3D4u);
+  require(bus.read32(0x03007FFCu) == 0xA1B2C3D4u,
+          "IWRAM supports aligned word access at its end");
+  require(bus.read8(0x03000000u) == 0xD4, "IWRAM wraps at 32 KiB");
+}
+
+void testVideoMemory() {
+  GBABus bus;
+  bus.write16(0x05000000u, 0x7C1Fu);
+  require(bus.read16(0x05000000u) == 0x7C1Fu, "palette RAM stores halfwords");
+  bus.write8(0x06000000u, 0x5A);
+  require(bus.read8(0x06000000u) == 0x5A &&
+              bus.read8(0x06000001u) == 0x5A,
+          "VRAM byte writes replicate across a halfword");
+  bus.write16(0x06018000u, 0x1234u);
+  require(bus.read16(0x06010000u) == 0x1234u,
+          "upper VRAM region mirrors the 32 KiB hole");
+  bus.write16(0x07000000u, 0xABCDu);
+  require(bus.read16(0x07000000u) == 0xABCDu, "OAM stores halfwords");
+}
+
+void testRomAndBios() {
+  GBABus bus;
+  std::array<uint8_t, GBABus::kBiosSize> bios{};
+  bios[0] = 0x11;
+  bios[1] = 0x22;
+  bios[2] = 0x33;
+  bios[3] = 0x44;
+  require(bus.loadBios(bios.data(), bios.size()), "accepts a 16 KiB BIOS");
+  require(!bus.loadBios(bios.data(), bios.size() - 1), "rejects a partial BIOS");
+  bus.cpu().setReg(ARM7TDMI::kPc, 0);
+  require(bus.read32(0) == 0x44332211u, "BIOS is readable while executing in BIOS");
+
+  const std::array<uint8_t, 4> rom{0x78, 0x56, 0x34, 0x12};
+  require(bus.loadRom(rom.data(), rom.size(), GBABus::SaveType::kSram),
+          "loads a cartridge image");
+  require(bus.read32(0x08000000u) == 0x12345678u, "maps cartridge ROM");
+  require(bus.read8(0x08000004u) == 0x78, "mirrors short ROM images");
+}
+
+void testSramAndFlash() {
+  GBABus bus;
+  const std::array<uint8_t, 1> rom{0};
+  require(bus.loadRom(rom.data(), rom.size(), GBABus::SaveType::kSram),
+          "loads SRAM cartridge");
+  bus.write8(0x0E000123u, 0x5A);
+  require(bus.read8(0x0E000123u) == 0x5A, "SRAM is byte-addressable");
+
+  require(bus.loadRom(rom.data(), rom.size(), GBABus::SaveType::kFlash128K),
+          "loads Flash cartridge");
+  bus.write8(0x0E005555u, 0xAA);
+  bus.write8(0x0E002AAAu, 0x55);
+  bus.write8(0x0E005555u, 0xA0);
+  bus.write8(0x0E000010u, 0x0F);
+  require(bus.read8(0x0E000010u) == 0x0F, "Flash byte program command works");
+  bus.write8(0x0E005555u, 0xAA);
+  bus.write8(0x0E002AAAu, 0x55);
+  bus.write8(0x0E005555u, 0xB0);
+  bus.write8(0x0E000000u, 1);
+  bus.write8(0x0E005555u, 0xAA);
+  bus.write8(0x0E002AAAu, 0x55);
+  bus.write8(0x0E005555u, 0xA0);
+  bus.write8(0x0E000010u, 0xF0);
+  require(bus.read8(0x0E000010u) == 0xF0, "Flash bank switching works");
+}
+}  // namespace
+
+int main() {
+  try {
+    testWorkRamAndMirrors();
+    testVideoMemory();
+    testRomAndBios();
+    testSramAndFlash();
+  } catch (const std::exception& error) {
+    std::cerr << "FAIL: " << error.what() << '\n';
+    return 1;
+  }
+  std::cout << "GBA bus tests passed\n";
+  return 0;
+}
