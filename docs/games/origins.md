@@ -172,7 +172,7 @@ Respawn happens 400 ms after death. The world switch transition lasts 120 ms, wi
 
 ## 8. Asset ownership
 
-Proposal, to be validated: original sprites, levels, story, music, and sounds are PortalByte assets, all rights reserved and not covered by the MIT License. Third-party assets must be CC0 or explicitly allow commercial redistribution, and be listed with their source and license in a credits file. [TRADEMARKS.md](../../TRADEMARKS.md) must be updated accordingly.
+Proposal, to be validated: original visual assets, levels, story, music, and sounds are PortalByte assets, all rights reserved and not covered by the MIT License. Third-party assets must be CC0 or explicitly allow commercial redistribution, and be listed with their source and license in a credits file. [TRADEMARKS.md](../../TRADEMARKS.md) must be updated accordingly.
 
 ## 9. Data formats
 
