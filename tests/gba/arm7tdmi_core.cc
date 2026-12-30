@@ -473,7 +473,10 @@ void testThumbStackAndHighRegisters() {
   cpu.executeThumbInstruction(0xC006u); // STMIA r0!, {r1,r2}
   require(cpu.reg(0)==0x48u,"Thumb STMIA writes back the base register");
   cpu.setReg(1,0); cpu.setReg(2,0);
-  cpu.executeThumbInstruction(0xCE06u); // LDMIA r6!, {r1,r2} (different base, set below)
+  cpu.setReg(0,0x40u);
+  cpu.executeThumbInstruction(0xC806u); // LDMIA r0!, {r1,r2}
+  require(cpu.reg(1)==0x11111111u && cpu.reg(2)==0x22222222u && cpu.reg(0)==0x48u,
+          "Thumb LDMIA restores a register list and writes back base");
   // High-register MOV r8,r0 and BX r8.
   cpu.setReg(0,0x0800A001u);
   cpu.executeThumbInstruction(0x4680u); // MOV r8,r0
