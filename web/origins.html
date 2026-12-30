@@ -51,6 +51,32 @@
         border-color: #f0a44b;
         outline: none;
       }
+      #touch-controls {
+        display: none;
+        width: min(100vw, 640px);
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 12px;
+        box-sizing: border-box;
+        touch-action: none;
+        user-select: none;
+      }
+      .touch-group { display: flex; gap: 8px; }
+      #touch-controls button {
+        min-width: 48px;
+        min-height: 48px;
+        border: 1px solid #3fe0ff66;
+        border-radius: 12px;
+        background: #12122add;
+        color: #f4f7ff;
+        font: 600 15px system-ui, sans-serif;
+        touch-action: none;
+      }
+      #touch-controls button:active { background: #2f6bff; }
+      @media (pointer: coarse), (max-width: 760px) {
+        #touch-controls { display: flex; }
+        #controls { max-width: 90vw; text-align: center; font-size: 12px; }
+      }
       canvas {
         display: block;
         width: min(100vw, 160vh);
@@ -64,6 +90,16 @@
       <canvas width="320" height="180" aria-label="PortalByte Origins"></canvas>
       <div id="menu" hidden></div>
     </div>
+    <nav id="touch-controls" aria-label="Touch game controls">
+      <div class="touch-group">
+        <button type="button" data-origin-key="KeyA" aria-label="Move left">←</button>
+        <button type="button" data-origin-key="KeyD" aria-label="Move right">→</button>
+      </div>
+      <div class="touch-group">
+        <button type="button" data-origin-key="KeyE" aria-label="Switch world">WORLD</button>
+        <button type="button" data-origin-key="Space" aria-label="Jump">JUMP</button>
+      </div>
+    </nav>
     <p id="controls"></p>
     <output></output>
     <script type="module" src="/src/games/origins/preview.ts"></script>
