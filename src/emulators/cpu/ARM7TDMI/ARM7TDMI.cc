@@ -256,6 +256,30 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // MUL and MLA use the ARMv4T 32-bit multiply datapath. The product is
+  // truncated to 32 bits; these instructions do not modify C or V.
+  if ((instruction & 0x0FC000F0u) == 0x00000090u) {
+    const bool accumulate = (instruction & (1u << 21u)) != 0;
+    const bool setFlags = (instruction & (1u << 20u)) != 0;
+    const uint32_t rd = (instruction >> 16u) & 0xFu;
+    const uint32_t rn = (instruction >> 12u) & 0xFu;
+    const uint32_t rs = (instruction >> 8u) & 0xFu;
+    const uint32_t rm = instruction & 0xFu;
+    if (rd == kPc || rs == kPc || rm == kPc ||
+        (accumulate && rn == kPc) || rd == rm) {
+      throw std::invalid_argument(
+          "ARM7TDMI multiply instruction uses an unpredictable register encoding");
+    }
+    const uint64_t product =
+        static_cast<uint64_t>(registers_[rm]) * registers_[rs];
+    uint32_t result = static_cast<uint32_t>(product);
+    if (accumulate) result += registers_[rn];
+    registers_[kPc] = sequentialPc;
+    registers_[rd] = result;
+    if (setFlags) setNz(result);
+    return;
+  }
+
   // B and BL use a signed, word-aligned displacement relative to the
   // ARM pipeline PC (current instruction address + 8).
   if (((instruction >> 25u) & 0x7u) == 0x5u) {
