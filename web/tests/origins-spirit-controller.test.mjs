@@ -21,24 +21,21 @@ const event = (type, seq = 1) => ({ seq, type });
 
 test('the controller starts with the official master expression', () => {
   const controller = createSpiritController();
-  assert.deepEqual(controller.update(snapshot(), context(100)), {
-    expression: 'happy',
-    reaction: null,
-  });
+  const presentation = controller.update(snapshot(), context(100));
+  assert.equal(presentation.expression, 'happy');
+  assert.equal(presentation.reaction, null);
 });
 
 test('gameplay events select only approved official expressions', () => {
   const controller = createSpiritController();
   controller.enqueue(event('discovery-found'));
-  assert.deepEqual(controller.update(snapshot(), context(100)), {
-    expression: 'curious',
-    reaction: 'discovery-found',
-  });
+  const discovery = controller.update(snapshot(), context(100));
+  assert.equal(discovery.expression, 'curious');
+  assert.equal(discovery.reaction, 'discovery-found');
   controller.enqueue(event('player-died', 2));
-  assert.deepEqual(controller.update(snapshot(), context(200)), {
-    expression: 'sad',
-    reaction: 'player-died',
-  });
+  const death = controller.update(snapshot(), context(200));
+  assert.equal(death.expression, 'sad');
+  assert.equal(death.reaction, 'player-died');
 });
 
 test('higher-priority reactions interrupt lower-priority reactions', () => {
@@ -99,7 +96,6 @@ test('intensity changes reaction duration without changing the selected expressi
   controller.update(snapshot(), context(900));
   assert.equal(controller.update(snapshot(), context(1_900)).expression, 'curious');
 });
-
 
 test('gaze selects nearby visible discoveries before environmental targets', () => {
   const controller = createSpiritController();
