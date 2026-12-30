@@ -46,6 +46,8 @@ class GBABus {
   const std::array<uint8_t, kVramSize>& vram() const { return vram_; }
   const std::array<uint8_t, kPaletteSize>& paletteRam() const { return palette_; }
   const std::array<uint8_t, kOamSize>& oam() const { return oam_; }
+  const std::array<uint8_t, kIoSize>& io() const { return io_; }
+  bool restoreIo(const uint8_t* data, std::size_t size);
   const std::vector<uint8_t>& saveData() const { return save_; }
   bool loadSaveData(const uint8_t* data, std::size_t size);
   bool consumeSaveDirty();
