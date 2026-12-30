@@ -37,8 +37,9 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 - [x] Map cartridge ROM and implement SRAM, Flash 64 KiB/128 KiB and EEPROM devices.
 - [x] Add I/O behavior for KEYINPUT, IF write-one-to-clear and interrupt requests.
 - [x] Add initial region-based access wait-state accounting.
-- [ ] Complete open-bus behavior, WAITCNT configuration, Game Pak prefetch and
-      sequential timing, and exact DMA/bus arbitration.
+- [x] Add WAITCNT-controlled first/sequential Game Pak wait states.
+- [ ] Complete hardware-accurate open-bus behavior, Game Pak prefetch and
+      exact DMA/bus arbitration.
 - [ ] Validate all save-device command variants and infer EEPROM capacity reliably
       from cartridge metadata rather than ROM-size heuristics.
 
@@ -51,14 +52,19 @@ The BIOS and ROM are supplied by the host; no copyrighted image is bundled.
 - [x] Implement immediate DMA and basic HBlank/VBlank-triggered DMA transfers.
 - [x] Implement scanline/VBlank/HBlank status and corresponding IRQ events.
 - [x] Implement bitmap display modes 3, 4 and 5.
-- [x] Implement a first text-mode BG0 renderer (4bpp/8bpp, map, scroll and flips).
+- [x] Implement text BG0-BG3 rendering (4bpp/8bpp, screen blocks, scroll and flips).
+- [x] Implement affine BG2/BG3 rendering for modes 1 and 2, including matrix/reference
+      registers, overflow/wrap and mosaic sampling.
 - [x] Implement non-affine tiled OBJ rendering with 4bpp/8bpp palettes and flips.
-- [ ] Implement affine BGs, BG1/BG2/BG3, priority composition, windows, mosaic,
-      OBJ affine transforms, OBJ-window and semi-transparent OBJ behavior.
+- [x] Implement BG layer priority composition and BG mosaic sampling.
+- [ ] Implement windows, OBJ affine transforms, OBJ-window and semi-transparent
+      OBJ behavior and complete color-effect/blending rules.
 - [ ] Implement exact HBlank/VBlank DMA scheduling, DMA repeat/FIFO special modes,
       bus arbitration and channel priority.
-- [ ] Implement all four PSG channels, sweep/envelopes/length clocks, direct-sound
-      FIFOs, timers-to-FIFO DMA, routing and hardware-accurate resampling.
+- [x] Implement initial PSG square-channel oscillators, duty cycles, stereo routing
+      and persistent sample phases.
+- [ ] Implement square sweep/envelope/length clocks, wave/noise channels, direct-sound
+      FIFOs, timers-to-FIFO DMA and hardware-accurate resampling.
 - [ ] Validate PPU timing and peripheral register edge cases against public test ROMs.
 
 The current renderer and APU are deliberately a first playable-oriented slice, not
@@ -71,7 +77,7 @@ a complete GBA PPU/APU implementation.
 - [x] Add ROM marker-based save-device selection for SRAM, Flash and EEPROM.
 - [x] Expose battery RAM load/save and dirty tracking through the Console interface.
 - [x] Add versioned save states for CPU banks, work/video memory, I/O, timers, DMA,
-      keypad and battery RAM.
+      keypad, audio oscillator phases and battery RAM.
 - [x] Register `gba` in the WASM factory and the web system registry (.gba/.agb).
 - [x] Add synthetic native console and factory tests.
 - [ ] Validate real homebrew/public test ROMs from reset through video/audio output.
