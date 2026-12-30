@@ -79,13 +79,16 @@ uint8_t GBABus::readMapped8(uint32_t address) {
   if (address >= 0x05000000u && address < 0x06000000u)
     return palette_[(address - 0x05000000u) & 0x3FFu];
   if (address >= 0x06000000u && address < 0x07000000u) {
-    uint32_t offset = address - 0x06000000u;
+    uint32_t offset = (address - 0x06000000u) & 0x1FFFFu;
     if (offset >= 0x18000u) offset -= 0x8000u;
     return vram_[offset];
   }
   if (address >= 0x07000000u && address < 0x08000000u)
     return oam_[(address - 0x07000000u) & 0x3FFu];
-  if ((saveType_ == SaveType::kEeprom512B || saveType_ == SaveType::kEeprom8K) &&\n      address >= 0x0DFFFF00u && address < 0x0E000000u)\n    return readEepromBit();\n  if (address >= 0x08000000u && address < 0x0E000000u) {
+  if ((saveType_ == SaveType::kEeprom512B || saveType_ == SaveType::kEeprom8K) &&
+      address >= 0x0DFFFF00u && address < 0x0E000000u)
+    return readEepromBit();
+  if (address >= 0x08000000u && address < 0x0E000000u) {
     if (rom_.empty()) return 0xFF;
     return rom_[(address - 0x08000000u) % rom_.size()];
   }
@@ -106,15 +109,16 @@ void GBABus::writeMapped8(uint32_t address, uint8_t value) {
     palette_[offset] = value;
     palette_[offset + 1u] = value;
   } else if (address >= 0x06000000u && address < 0x07000000u) {
-    uint32_t offset = address - 0x06000000u;
+    uint32_t offset = (address - 0x06000000u) & 0x1FFFFu;
     if (offset >= 0x18000u) offset -= 0x8000u;
     offset &= 0x1FFFEu;
     vram_[offset] = value;
     vram_[offset + 1u] = value;
   } else if (address >= 0x07000000u && address < 0x08000000u) {
-    const auto offset = (address - 0x07000000u) & 0x3FEu;
-    oam_[offset] = value;
-    oam_[offset + 1u] = value;
+    // OAM ignores byte writes; halfword/word writes are handled by the bus.
+  } else if ((saveType_ == SaveType::kEeprom512B || saveType_ == SaveType::kEeprom8K) &&
+             address >= 0x0DFFFF00u && address < 0x0E000000u) {
+    writeEepromBit(value & 1u);
   } else if (address >= 0x0E000000u && address < 0x0E010000u) {
     writeSave(address, value);
   }
