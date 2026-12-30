@@ -38,6 +38,22 @@ bool GBABus::loadRom(const uint8_t* data, std::size_t size, SaveType type) {
   return true;
 }
 
+bool GBABus::restoreMemory(const uint8_t* ewram,std::size_t ewramSize,
+                           const uint8_t* iwram,std::size_t iwramSize,
+                           const uint8_t* vram,std::size_t vramSize,
+                           const uint8_t* palette,std::size_t paletteSize,
+                           const uint8_t* oam,std::size_t oamSize) {
+  if(!ewram||!iwram||!vram||!palette||!oam || ewramSize!=ewram_.size() ||
+     iwramSize!=iwram_.size() || vramSize!=vram_.size() ||
+     paletteSize!=palette_.size() || oamSize!=oam_.size()) return false;
+  std::copy_n(ewram,ewramSize,ewram_.begin());
+  std::copy_n(iwram,iwramSize,iwram_.begin());
+  std::copy_n(vram,vramSize,vram_.begin());
+  std::copy_n(palette,paletteSize,palette_.begin());
+  std::copy_n(oam,oamSize,oam_.begin());
+  return true;
+}
+
 bool GBABus::restoreIo(const uint8_t* data, std::size_t size) {
   if(data==nullptr || size!=io_.size()) return false;
   std::copy_n(data,size,io_.begin());
