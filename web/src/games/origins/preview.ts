@@ -13,7 +13,6 @@ import { SLOT_COUNT, createMemorySaves, openIndexedDbSaves, summarize } from './
 import { stringsFor } from './strings.ts';
 import {
   readGlobalSpiritIntensity,
-  readSlotSpiritIntensity,
   resolveSpiritIntensity,
   SPIRIT_INTENSITIES,
   writeGlobalSpiritIntensity,
