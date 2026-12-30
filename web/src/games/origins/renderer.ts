@@ -1,6 +1,8 @@
 import type { Grid } from './pixels.ts';
 import { PALETTES, TILE, createScenery } from './scenery.ts';
 import { SPRITE_SIZE, loadSpiritArtwork, verticalOffset } from './spirit.ts';
+import { createSpiritController } from './spiritController.ts';
+import type { GameEvent } from './types.ts';
 import type { EntitySnapshot, GameSnapshot, Point, WorldState } from './types.ts';
 
 /** World switch transition: 120 ms. */
@@ -51,9 +53,10 @@ export function createRenderer(
 ) {
   const { width, height } = context.canvas;
   const art = { dormant: bake('dormant'), awake: bake('awake') };
-  let spiritArtwork: HTMLImageElement | null = null;
-  const spiritReady = loadSpiritArtwork().then(({ master }) => {
-    spiritArtwork = master;
+  let spiritArtwork: Awaited<ReturnType<typeof loadSpiritArtwork>> | null = null;
+  const spiritController = createSpiritController();
+  const spiritReady = loadSpiritArtwork().then((artwork) => {
+    spiritArtwork = artwork;
   });
   context.imageSmoothingEnabled = false;
 
@@ -163,6 +166,15 @@ export function createRenderer(
 
   return {
     ready: spiritReady,
+    onEvent(event: GameEvent) {
+      spiritController.enqueue(event);
+    },
+    suspend() {
+      spiritController.suspend();
+    },
+    resume() {
+      spiritController.resume();
+    },
     draw(snapshot: GameSnapshot, alpha: number) {
       const { player, tick, worldState } = snapshot;
       // The tick goes back to zero when a save is loaded.
@@ -203,8 +215,14 @@ export function createRenderer(
         verticalOffset(player.animation, elapsed);
       // Keep the official artwork front-facing: mirroring would reverse its
       // asymmetrical brand shading and particle composition.
-      if (spiritArtwork?.complete && spiritArtwork.naturalWidth > 0) {
-        context.drawImage(spiritArtwork, x, y, SPRITE_SIZE, SPRITE_SIZE);
+      const presentation = spiritController.update(snapshot, {
+        nowMs: performance.now(),
+        hidden: document.hidden,
+        reducedMotion: reducedMotion(),
+      });
+      const expressionArtwork = spiritArtwork?.[presentation.expression];
+      if (expressionArtwork?.complete && expressionArtwork.naturalWidth > 0) {
+        context.drawImage(expressionArtwork, x, y, SPRITE_SIZE, SPRITE_SIZE);
       }
 
       const age = tick - switchedAt;
