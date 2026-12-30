@@ -521,7 +521,7 @@ bool GBAConsole::consumeRamDirty() { return loaded_ && bus_.consumeSaveDirty(); 
 std::string GBAConsole::saveState() const {
   nlohmann::json j;
   const auto cpu=bus_.cpu().state();
-  j["version"]=2;
+  j["version"]=3;
   j["cpu"]["cpsr"]=cpu.cpsr;
   j["cpu"]["registers"]=cpu.registers;
   j["cpu"]["user_bank"]=cpu.userR8R14;
@@ -549,7 +549,8 @@ bool GBAConsole::loadState(const std::string& json) {
   if(!loaded_) return false;
   try {
     const auto j=nlohmann::json::parse(json);
-    if(j.at("version").get<int>()!=2) return false;
+    const int stateVersion=j.at("version").get<int>();
+    if(stateVersion!=2 && stateVersion!=3) return false;
     ARM7TDMI::State cpu;
     cpu.cpsr=j.at("cpu").at("cpsr").get<uint32_t>();
     cpu.registers=j.at("cpu").at("registers").get<std::array<uint32_t,16>>();
@@ -581,7 +582,12 @@ bool GBAConsole::loadState(const std::string& json) {
     timerCounter_=j.at("timers").at("counter").get<std::array<uint16_t,4>>();
     timerReload_=j.at("timers").at("reload").get<std::array<uint16_t,4>>();
     timerPrescalerRemainder_=j.at("timers").at("prescaler").get<std::array<uint32_t,4>>();
-    timerEnabled_=j.at("timers").at("enabled").get<std::array<bool,4>>();
+    if(stateVersion>=3) {
+      timerEnabled_=j.at("timers").at("enabled").get<std::array<bool,4>>();
+    } else {
+      for(unsigned i=0;i<4;++i)
+        timerEnabled_[i]=(io[0x102u+i*4u]&0x80u)!=0;
+    }
     dmaActive_=j.at("dma").at("active").get<std::array<uint8_t,4>>();
     dmaSource_=j.at("dma").at("source").get<std::array<uint32_t,4>>();
     dmaDest_=j.at("dma").at("destination").get<std::array<uint32_t,4>>();
