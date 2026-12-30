@@ -57,7 +57,13 @@ export function createMenu(root: HTMLElement, onStart: () => void) {
     wordmark.className = 'origins-brand__wordmark';
     const portalbyte = document.createElement('span');
     portalbyte.className = 'origins-brand__portalbyte';
-    portalbyte.textContent = 'PORTALBYTE';
+    for (const [index, character] of Array.from('PORTALBYTE').entries()) {
+      const glyph = document.createElement('span');
+      glyph.textContent = character;
+      glyph.className = 'origins-brand__glyph';
+      glyph.style.animationDelay = `${450 + index * 50}ms`;
+      portalbyte.append(glyph);
+    }
     const origins = document.createElement('span');
     origins.className = 'origins-brand__origins';
     origins.textContent = 'ORIGINS';
