@@ -1,4 +1,5 @@
 import type { SaveSlot } from './originsSession.ts';
+import type { SpiritIntensity } from './spiritSettings.ts';
 
 export const SLOT_COUNT = 3;
 
@@ -22,24 +23,38 @@ export function summarize(state: string): SlotSummary {
   }
 }
 
+interface MemoryRecord {
+  state: string | null;
+  spiritIntensity: SpiritIntensity | null;
+}
+
 export function createMemorySaves(): SaveStorage {
-  const states = new Map<number, string>();
+  const records = new Map<number, MemoryRecord>();
+  const record = (index: number): MemoryRecord => {
+    const current = records.get(index) ?? { state: null, spiritIntensity: null };
+    records.set(index, current);
+    return current;
+  };
   return {
     slot: (index) => ({
-      read: async () => states.get(index) ?? null,
+      read: async () => record(index).state,
       write: async (state) => {
-        states.set(index, state);
+        record(index).state = state;
+      },
+      readSpiritIntensity: async () => record(index).spiritIntensity,
+      writeSpiritIntensity: async (value) => {
+        record(index).spiritIntensity = value;
       },
     }),
     clear: async (index) => {
-      states.delete(index);
+      records.delete(index);
     },
   };
 }
 
 const STORE = 'saves';
 
-/** One record per user, game and slot. A transaction replaces a save atomically. */
+/** One record per user, game and slot. Progress and presentation settings share the same record. */
 export async function openIndexedDbSaves(
   factory: IDBFactory,
   userId = 'guest',
@@ -63,15 +78,32 @@ export async function openIndexedDbSaves(
 
   const key = (index: number) => [userId, gameId, index];
 
+  async function readRecord(index: number): Promise<Record<string, unknown>> {
+    return ((await run('readonly', (store) => store.get(key(index))) as Record<string, unknown> | undefined) ?? {});
+  }
+
+  async function updateRecord(index: number, patch: Record<string, unknown>): Promise<void> {
+    const current = await readRecord(index);
+    await run('readwrite', (store) =>
+      store.put({ ...current, schemaVersion: 1, gameId, ...patch }, key(index)),
+    );
+  }
+
   return {
     slot: (index) => ({
       async read() {
-        const record = await run('readonly', (store) => store.get(key(index)));
-        return (record as { state?: string } | undefined)?.state ?? null;
+        const record = await readRecord(index);
+        return typeof record.state === 'string' ? record.state : null;
       },
       async write(state) {
-        const record = { schemaVersion: 1, gameId, state };
-        await run('readwrite', (store) => store.put(record, key(index)));
+        await updateRecord(index, { state });
+      },
+      async readSpiritIntensity() {
+        const value = (await readRecord(index)).spiritIntensity;
+        return value === 'discreet' || value === 'normal' || value === 'expressive' ? value : null;
+      },
+      async writeSpiritIntensity(value) {
+        await updateRecord(index, value === null ? { spiritIntensity: null } : { spiritIntensity: value });
       },
     }),
     async clear(index) {
