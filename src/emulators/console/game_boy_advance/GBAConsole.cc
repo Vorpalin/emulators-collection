@@ -132,10 +132,14 @@ void GBAConsole::tickPeripherals(unsigned cycles) {
     const uint16_t control=io16(bus_,static_cast<uint16_t>(base+10));
     if (!(control&0x8000u)) { dmaActive_[i]=0; continue; }
     const unsigned timing=(control>>12u)&3u;
+    const uint64_t previous=frameCycles_>=cycles?frameCycles_-cycles:0;
     const uint32_t lineCycle=static_cast<uint32_t>(frameCycles_%1232u);
+    const uint32_t previousCycle=static_cast<uint32_t>(previous%1232u);
     const uint32_t line=static_cast<uint32_t>((frameCycles_/1232u)%228u);
-    const bool trigger=timing==0 || (timing==1 && lineCycle==960u) ||
-                       (timing==2 && line==160u && lineCycle==0u);
+    const uint32_t previousLine=static_cast<uint32_t>((previous/1232u)%228u);
+    const bool hblank=previous/1232u==frameCycles_/1232u && previousCycle<960u && lineCycle>=960u;
+    const bool vblank=previousLine<160u && line>=160u;
+    const bool trigger=timing==0 || (timing==1 && hblank) || (timing==2 && vblank);
     if (!trigger || dmaActive_[i]) continue;
     dmaActive_[i]=1;
     const unsigned width=(control&0x0400u)?4u:2u;
@@ -200,10 +204,13 @@ void GBAConsole::stepFrame() {
   unsigned instructions=0;
   while (frameCycles_<kCyclesPerFrame && instructions++<kMaxInstructions) {
     serviceInterrupt();
+    const uint64_t accessStart=bus_.accessCycles();
     try { bus_.step(); }
     catch (...) { halted_=true; break; }
-    frameCycles_+=1;
-    tickPeripherals(1);
+    const unsigned cycles=static_cast<unsigned>(bus_.accessCycles()-accessStart)+bus_.cpu().lastStepCycles();
+    const unsigned elapsed=std::max(1u,cycles);
+    frameCycles_+=elapsed;
+    tickPeripherals(elapsed);
     const uint32_t line=static_cast<uint32_t>((frameCycles_/1232u)%228u);
     const uint32_t hcycle=static_cast<uint32_t>(frameCycles_%1232u);
     uint16_t status=io16(bus_,kDispStat);
@@ -213,12 +220,15 @@ void GBAConsole::stepFrame() {
     if(line==(status>>8u)) status|=kDispStatMatch;
     setIo16(bus_,kDispStat,status);
     setIo16(bus_,kVCount,static_cast<uint16_t>(line));
-    if(hcycle==960u && (status&0x10u)) raiseInterrupt(bus_,1u<<1u);
-    if(line==160u && hcycle==0u) {
-      if(status&0x08u) raiseInterrupt(bus_,1u);
-    }
-    if(hcycle==0u && line==(status>>8u) && (status&0x20u)) raiseInterrupt(bus_,1u<<2u);
-    pushAudio(1);
+    const uint64_t previous=frameCycles_-elapsed;
+    const bool enteredHblank=(previous/1232u==frameCycles_/1232u) &&
+      (previous%1232u)<960u && hcycle>=960u;
+    const uint32_t previousLine=static_cast<uint32_t>((previous/1232u)%228u);
+    const bool enteredVblank=previousLine<160u && line>=160u;
+    if(enteredHblank && (status&0x10u)) raiseInterrupt(bus_,1u<<1u);
+    if(enteredVblank && (status&0x08u)) raiseInterrupt(bus_,1u);
+    if(line==(status>>8u) && (status&0x20u) && previousLine!=line) raiseInterrupt(bus_,1u<<2u);
+    pushAudio(elapsed);
   }
   renderFrame();
 }
