@@ -48,6 +48,7 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
   let lastActivityAt = 0;
   let lastPosition: { x: number; y: number } | null = null;
   let lastWorld: GameSnapshot['worldState'] | null = null;
+  let suspended = false;
 
   function enqueue(event: GameEvent): void {
     // Events of the same kind for the same target are coalesced within a frame.
@@ -58,6 +59,19 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
 
   function setIntensity(next: SpiritIntensity): void {
     intensity = next;
+  }
+
+  function suspend(): void {
+    suspended = true;
+    pending = [];
+    active = null;
+  }
+
+  function resume(): void {
+    suspended = false;
+    lastActivityAt = 0;
+    lastPosition = null;
+    lastWorld = null;
   }
 
   function update(
@@ -74,7 +88,7 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
     lastPosition = { ...position };
     lastWorld = snapshot.worldState;
 
-    if (hidden) {
+    if (hidden || suspended) {
       pending = [];
       active = null;
       return { expression: 'happy', reaction: null };
@@ -108,5 +122,5 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
     return { expression: 'happy', reaction: null };
   }
 
-  return { enqueue, update, setIntensity };
+  return { enqueue, update, setIntensity, suspend, resume };
 }
