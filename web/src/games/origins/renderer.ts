@@ -277,7 +277,6 @@ export function createRenderer(
         if (!motionReduced && presentation.gaze.kind !== null) {
           // Tiny cream glints move within the official dark eye shapes. The
           // mascot silhouette, eye shape and facial artwork remain untouched.
-          context.save();
           context.fillStyle = 'rgba(255, 248, 232, 0.72)';
           const eyeX = [9, 15];
           for (const centerX of eyeX) {
