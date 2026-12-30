@@ -1,3 +1,4 @@
+import type { Grid } from './pixels.ts';
 import { PALETTES, TILE, createScenery } from './scenery.ts';
 import { SPRITE_SIZE, loadSpiritArtwork, verticalOffset } from './spirit.ts';
 import type { EntitySnapshot, GameSnapshot, Point, WorldState } from './types.ts';
