@@ -21,7 +21,10 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 - [x] Implement mode-dependent banked registers (FIQ R8-R14, exception SP/LR).
 - [x] Implement per-exception-mode SPSRs and guarded SPSR access.
 - [x] Implement exception entry, interrupt masks and CPSR-restoring exception return.
-- [ ] Implement ARM instruction decoding and execution.
+- [x] Implement ARM data-processing instructions (AND/EOR/SUB/RSB/ADD/ADC/SBC/RSC/TST/TEQ/CMP/CMN/ORR/MOV/BIC/MVN).
+- [x] Implement ARM Operand2 immediate rotation and immediate/register barrel shifts (LSL/LSR/ASR/ROR/RRX), including carry edge cases.
+- [x] Implement ARM condition checks, arithmetic/logical flag updates and PC writes for data-processing instructions.
+- [ ] Implement the remaining ARM instruction classes (branch, load/store, multiply, PSR transfers and software interrupt).
 - [ ] Implement Thumb instruction decoding and execution.
 - [ ] Add instruction timing and pipeline behaviour.
 
@@ -50,7 +53,9 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 ## Accuracy and testing policy
 
 Each milestone must include deterministic native tests. CPU instruction tests
-must validate result registers, CPSR flags, PC behaviour and cycle counts.
+must validate result registers, CPSR flags, PC behaviour and cycle counts. The current
+ARM data-processing entry point executes one supplied opcode; instruction fetch,
+memory access, cycle timing and Thumb execution remain outside this milestone.
 Peripheral tests must validate register side effects and timing. Commercial-game
 compatibility must not be advertised until CPU, bus, PPU, audio and cartridge
 paths are integrated and validated together.
