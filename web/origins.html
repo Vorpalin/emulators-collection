@@ -77,13 +77,17 @@
         justify-items: start;
       }
       .origins-brand__portalbyte {
+        display: flex;
         color: var(--ascii-ink);
         font-size: clamp(17px, 4vw, 23px);
         font-weight: 700;
         letter-spacing: 0.08em;
         white-space: nowrap;
-        clip-path: inset(0 100% 0 0);
-        animation: origins-title-reveal 500ms steps(10, end) 450ms forwards;
+      }
+      .origins-brand__glyph {
+        opacity: 0;
+        transform: translateY(2px);
+        animation: origins-glyph-arrive 120ms steps(2, end) forwards;
       }
       .origins-brand__origins {
         color: var(--ascii-muted);
@@ -135,9 +139,9 @@
         from { opacity: 0; transform: translateY(3px); }
         to { opacity: 1; transform: translateY(0); }
       }
-      @keyframes origins-title-reveal {
-        from { clip-path: inset(0 100% 0 0); }
-        to { clip-path: inset(0 0 0 0); }
+      @keyframes origins-glyph-arrive {
+        from { opacity: 0; transform: translateY(2px); }
+        to { opacity: 1; transform: translateY(0); }
       }
       @keyframes origins-subtitle-arrive {
         from { opacity: 0; letter-spacing: 0.7em; }
