@@ -106,6 +106,26 @@ void testSramAndFlash() {
   bus.write8(0x0E000010u, 0xF0);
   require(bus.read8(0x0E000010u) == 0xF0, "Flash bank switching works");
 }
+
+void testIoSideEffectsAndWaitStates() {
+  GBABus bus;
+  bus.requestInterrupt(0x0005u);
+  require(bus.read16(0x04000202u)==0x0005u,"hardware IRQ requests set IF bits");
+  bus.write16(0x04000202u,0x0001u);
+  require(bus.read16(0x04000202u)==0x0004u,"IF writes acknowledge only written bits");
+  bus.write16(0x04000130u,0);
+  require(bus.read16(0x04000130u)==0x03FFu,"KEYINPUT is read-only and defaults released");
+
+  const std::array<uint8_t,8> rom{};
+  require(bus.loadRom(rom.data(),rom.size(),GBABus::SaveType::kNone),"loads timing ROM");
+  const uint64_t before=bus.accessCycles();
+  (void)bus.read32(0x08000000u);
+  const uint64_t first=bus.accessCycles()-before;
+  (void)bus.read32(0x08000004u);
+  const uint64_t second=bus.accessCycles()-before-first;
+  require(first==6u && second==4u,"Game Pak sequential reads use shorter wait states");
+}
+
 }  // namespace
 
 int main() {
@@ -115,6 +135,7 @@ int main() {
     testRomAndBios();
     testSramAndFlash();
     testEeprom();
+    testIoSideEffectsAndWaitStates();
   } catch (const std::exception& error) {
     std::cerr << "FAIL: " << error.what() << '\n';
     return 1;
