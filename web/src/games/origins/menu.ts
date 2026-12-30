@@ -35,7 +35,9 @@ export function createMenu(root: HTMLElement, onStart: () => void) {
     if (!buttons.length) return;
     selected = wrapIndex(index, buttons.length);
     buttons[selected].focus();
-    buttons.forEach((entry, itemIndex) => entry.classList.toggle('is-selected', itemIndex === selected));
+    buttons.forEach((entry, itemIndex) =>
+      entry.classList.toggle('is-selected', itemIndex === selected),
+    );
   }
 
   function show(next: Screen): void {
