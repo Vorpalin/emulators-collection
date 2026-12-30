@@ -214,8 +214,8 @@ void GBAConsole::pushAudio() {
   const uint16_t routing=io16(bus_,0x0080u);
   const uint16_t ratio=io16(bus_,0x0082u);
   const float psgRatio=(ratio&3u)==0u?0.25f:(ratio&3u)==1u?0.5f:1.0f;
-  const float leftGain=(static_cast<float>((routing>>4u)&7u)+1.0f)/8.0f;
-  const float rightGain=(static_cast<float>(routing&7u)+1.0f)/8.0f;
+  const float leftGain=static_cast<float>((routing>>4u)&7u)/7.0f;
+  const float rightGain=static_cast<float>(routing&7u)/7.0f;
   const uint16_t regs[2]={kSound1Freq,kSound2Freq};
   const uint16_t envelopes[2]={kSound1Duty,kSound2Duty};
   const uint16_t routeLeft[2]={1u<<12u,1u<<13u};
