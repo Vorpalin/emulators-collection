@@ -151,7 +151,8 @@ test('gaze ignores collected, inactive, off-screen and occluded discoveries', ()
       x: 30,
       y: 0,
       width: 12,
-      height: 12, collected: true,
+      height: 12,
+      collected: true,
     },
     {
       id: 'inactive',
@@ -267,10 +268,7 @@ test('reduced motion and demanding passages suppress gaze motion', () => {
       height: 12,
     },
   ];
-  assert.equal(
-    controller.update(world, context(100, { reducedMotion: true })).gaze.kind,
-    null,
-  );
+  assert.equal(controller.update(world, context(100, { reducedMotion: true })).gaze.kind, null);
   const focused = controller.update(world, context(200, { demand: 'focused' }));
   assert.equal(focused.gaze.kind, null);
   assert.equal(focused.gaze.x, 0);
