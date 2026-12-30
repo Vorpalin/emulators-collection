@@ -78,6 +78,7 @@ void GBAConsole::reset() {
   timerCounter_.fill(0);
   timerReload_.fill(0);
   timerPrescalerRemainder_.fill(0);
+  timerEnabled_.fill(false);
   dmaActive_.fill(0);
   audioPhase_=0;
   audio_.clear();
@@ -108,27 +109,44 @@ uint8_t GBAConsole::expand5(uint16_t value) {
 }
 
 void GBAConsole::tickPeripherals(unsigned cycles) {
-  // Timers are cascaded and use the four hardware prescalers.
+  // Timer reload values are latched on the enable edge. The visible counter
+  // register is updated while running and must not be mistaken for the reload.
   constexpr uint32_t divisors[4]={1,64,256,1024};
-  for (unsigned i=0;i<4;++i) {
+  std::array<uint32_t,4> overflows{};
+  for(unsigned i=0;i<4;++i) {
     const uint16_t control=io16(bus_,static_cast<uint16_t>(kTimerBase+i*4+2));
-    timerReload_[i]=io16(bus_,static_cast<uint16_t>(kTimerBase+i*4));
-    if (!(control&0x80u)) { timerCounter_[i]=timerReload_[i]; continue; }
-    if (i && (control&4u)) continue; // cascade: clocked by preceding overflow
-    const uint32_t divisor=divisors[control&3u];
-    timerPrescalerRemainder_[i]+=cycles;
-    while (timerPrescalerRemainder_[i]>=divisor) {
-      timerPrescalerRemainder_[i]-=divisor;
-      if (++timerCounter_[i]==0) {
-        timerCounter_[i]=timerReload_[i];
-        if (control&0x40u) raiseInterrupt(bus_,static_cast<uint16_t>(1u<<(3u+i)));
-        if (i+1<4) {
-          const uint16_t nextControl=io16(bus_,static_cast<uint16_t>(kTimerBase+(i+1)*4+2));
-          if ((nextControl&0x84u)==0x84u && ++timerCounter_[i+1]==0) {
-            timerCounter_[i+1]=timerReload_[i+1];
-            if (nextControl&0x40u) raiseInterrupt(bus_,static_cast<uint16_t>(1u<<(4u+i)));
-          }
-        }
+    const bool enabled=(control&0x80u)!=0;
+    if(!enabled) {
+      timerEnabled_[i]=false;
+      timerReload_[i]=io16(bus_,static_cast<uint16_t>(kTimerBase+i*4));
+      timerCounter_[i]=timerReload_[i];
+      timerPrescalerRemainder_[i]=0;
+      continue;
+    }
+    if(!timerEnabled_[i]) {
+      timerReload_[i]=io16(bus_,static_cast<uint16_t>(kTimerBase+i*4));
+      timerCounter_[i]=timerReload_[i];
+      timerPrescalerRemainder_[i]=0;
+      timerEnabled_[i]=true;
+    }
+    uint64_t increments=0;
+    if(i!=0 && (control&4u)) increments=overflows[i-1];
+    else {
+      const uint32_t divisor=divisors[control&3u];
+      const uint64_t accumulated=static_cast<uint64_t>(timerPrescalerRemainder_[i])+cycles;
+      increments=accumulated/divisor;
+      timerPrescalerRemainder_[i]=static_cast<uint32_t>(accumulated%divisor);
+    }
+    if(increments) {
+      const uint32_t untilOverflow=0x10000u-timerCounter_[i];
+      if(increments<untilOverflow) {
+        timerCounter_[i]=static_cast<uint16_t>(timerCounter_[i]+increments);
+      } else {
+        const uint64_t afterFirst=increments-untilOverflow;
+        const uint32_t period=0x10000u-timerReload_[i];
+        overflows[i]=1u+static_cast<uint32_t>(afterFirst/period);
+        timerCounter_[i]=static_cast<uint16_t>(timerReload_[i]+afterFirst%period);
+        if(control&0x40u) raiseInterrupt(bus_,static_cast<uint16_t>(1u<<(3u+i)));
       }
     }
     setIo16(bus_,static_cast<uint16_t>(kTimerBase+i*4),timerCounter_[i]);
@@ -424,6 +442,7 @@ std::string GBAConsole::saveState() const {
   j["timers"]["counter"]=timerCounter_;
   j["timers"]["reload"]=timerReload_;
   j["timers"]["prescaler"]=timerPrescalerRemainder_;
+  j["timers"]["enabled"]=timerEnabled_;
   j["dma"]["active"]=dmaActive_;
   j["dma"]["source"]=dmaSource_;
   j["dma"]["destination"]=dmaDest_;
@@ -468,6 +487,7 @@ bool GBAConsole::loadState(const std::string& json) {
     timerCounter_=j.at("timers").at("counter").get<std::array<uint16_t,4>>();
     timerReload_=j.at("timers").at("reload").get<std::array<uint16_t,4>>();
     timerPrescalerRemainder_=j.at("timers").at("prescaler").get<std::array<uint32_t,4>>();
+    timerEnabled_=j.at("timers").at("enabled").get<std::array<bool,4>>();
     dmaActive_=j.at("dma").at("active").get<std::array<uint8_t,4>>();
     dmaSource_=j.at("dma").at("source").get<std::array<uint32_t,4>>();
     dmaDest_=j.at("dma").at("destination").get<std::array<uint32_t,4>>();
