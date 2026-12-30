@@ -73,7 +73,12 @@ test('ambient music starts only after unlock and stops when disabled', () => {
 test('sound effects can be disabled independently from music', () => {
   const mock = installAudioMock();
   try {
-    const audio = createOriginsAudio({ musicEnabled: false, effectsEnabled: false, musicVolume: 0.1, effectsVolume: 0.2 });
+    const audio = createOriginsAudio({
+      musicEnabled: false,
+      effectsEnabled: false,
+      musicVolume: 0.1,
+      effectsVolume: 0.2,
+    });
     audio.onEvent({ seq: 1, type: 'player-jumped' });
     assert.equal(mock.oscillators.length, 0);
     audio.updateSettings({ effectsEnabled: true });
