@@ -1,12 +1,83 @@
 #include "emulators/cpu/ARM7TDMI/ARM7TDMI.hh"
 
+#include <algorithm>
 #include <stdexcept>
 
 ARM7TDMI::ARM7TDMI() { reset(); }
 
 void ARM7TDMI::reset() {
   registers_.fill(0);
+  userR8R14_.fill(0);
+  fiqR8R14_.fill(0);
+  exceptionBanks_.fill({});
   cpsr_ = static_cast<uint32_t>(Mode::kSupervisor);
+}
+
+bool ARM7TDMI::isValidMode(Mode mode) {
+  switch (mode) {
+    case Mode::kUser:
+    case Mode::kFiq:
+    case Mode::kIrq:
+    case Mode::kSupervisor:
+    case Mode::kAbort:
+    case Mode::kUndefined:
+    case Mode::kSystem:
+      return true;
+  }
+  return false;
+}
+
+std::size_t ARM7TDMI::exceptionBankIndex(Mode mode) {
+  switch (mode) {
+    case Mode::kFiq: return 0;
+    case Mode::kIrq: return 1;
+    case Mode::kSupervisor: return 2;
+    case Mode::kAbort: return 3;
+    case Mode::kUndefined: return 4;
+    case Mode::kUser:
+    case Mode::kSystem:
+      break;
+  }
+  throw std::logic_error("ARM7TDMI mode has no exception bank");
+}
+
+void ARM7TDMI::saveCurrentBank() {
+  const Mode currentMode = mode();
+  if (currentMode == Mode::kFiq) {
+    std::copy(registers_.begin() + 8, registers_.begin() + 15,
+              fiqR8R14_.begin());
+    return;
+  }
+
+  std::copy(registers_.begin() + 8, registers_.begin() + 13,
+            userR8R14_.begin());
+  if (currentMode == Mode::kUser || currentMode == Mode::kSystem) {
+    userR8R14_[5] = registers_[kSp];
+    userR8R14_[6] = registers_[kLr];
+    return;
+  }
+
+  auto& bank = exceptionBanks_[exceptionBankIndex(currentMode)];
+  bank.r13r14 = {registers_[kSp], registers_[kLr]};
+}
+
+void ARM7TDMI::loadBank(Mode targetMode) {
+  if (targetMode == Mode::kFiq) {
+    std::copy(fiqR8R14_.begin(), fiqR8R14_.end(), registers_.begin() + 8);
+    return;
+  }
+
+  std::copy(userR8R14_.begin(), userR8R14_.begin() + 5,
+            registers_.begin() + 8);
+  if (targetMode == Mode::kUser || targetMode == Mode::kSystem) {
+    registers_[kSp] = userR8R14_[5];
+    registers_[kLr] = userR8R14_[6];
+    return;
+  }
+
+  const auto& bank = exceptionBanks_[exceptionBankIndex(targetMode)];
+  registers_[kSp] = bank.r13r14[0];
+  registers_[kLr] = bank.r13r14[1];
 }
 
 uint32_t ARM7TDMI::reg(std::size_t index) const {
@@ -21,6 +92,37 @@ void ARM7TDMI::setReg(std::size_t index, uint32_t value) {
     throw std::out_of_range("ARM7TDMI register index out of range");
   }
   registers_[index] = value;
+}
+
+void ARM7TDMI::setCpsr(uint32_t value) {
+  const Mode targetMode = static_cast<Mode>(value & kModeMask);
+  if (!isValidMode(targetMode)) {
+    throw std::invalid_argument("ARM7TDMI CPSR contains an invalid mode");
+  }
+
+  if (targetMode != mode()) {
+    saveCurrentBank();
+    loadBank(targetMode);
+  }
+  cpsr_ = value;
+}
+
+bool ARM7TDMI::hasSpsr() const {
+  return mode() != Mode::kUser && mode() != Mode::kSystem;
+}
+
+uint32_t ARM7TDMI::spsr() const {
+  if (!hasSpsr()) {
+    throw std::logic_error("ARM7TDMI user/system mode has no SPSR");
+  }
+  return exceptionBanks_[exceptionBankIndex(mode())].spsr;
+}
+
+void ARM7TDMI::setSpsr(uint32_t value) {
+  if (!hasSpsr()) {
+    throw std::logic_error("ARM7TDMI user/system mode has no SPSR");
+  }
+  exceptionBanks_[exceptionBankIndex(mode())].spsr = value;
 }
 
 void ARM7TDMI::setNz(uint32_t value) {
