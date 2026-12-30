@@ -77,6 +77,7 @@ void GBABus::reset() {
   ewram_.fill(0);
   iwram_.fill(0);
   io_.fill(0);
+  timerReload_.fill(0);
   setKeyInput(0x03FFu);
   palette_.fill(0);
   vram_.fill(0);
@@ -106,6 +107,22 @@ uint32_t GBABus::rotateRight(uint32_t value, unsigned amount) {
 void GBABus::setKeyInput(uint16_t activeLowKeys) {
   io_[0x130u]=static_cast<uint8_t>(activeLowKeys);
   io_[0x131u]=static_cast<uint8_t>(activeLowKeys>>8u);
+}
+
+uint16_t GBABus::timerReload(unsigned index) const {
+  if(index>=timerReload_.size()) throw std::out_of_range("GBA timer index");
+  return timerReload_[index];
+}
+
+void GBABus::setTimerCounter(unsigned index,uint16_t value) {
+  if(index>=timerReload_.size()) throw std::out_of_range("GBA timer index");
+  const std::size_t offset=0x100u+index*4u;
+  io_[offset]=static_cast<uint8_t>(value);
+  io_[offset+1u]=static_cast<uint8_t>(value>>8u);
+}
+
+void GBABus::restoreTimerReload(const std::array<uint16_t,4>& values) {
+  timerReload_=values;
 }
 
 void GBABus::requestInterrupt(uint16_t mask) {
@@ -165,6 +182,12 @@ void GBABus::writeMapped8(uint32_t address, uint8_t value) {
       return;
     }
     io_[offset]=value;
+    if(offset>=0x0100u && offset<0x0110u && ((offset-0x0100u)&3u)<2u) {
+      const unsigned timer=(offset-0x0100u)/4u;
+      const unsigned shift=((offset-0x0100u)&1u)*8u;
+      timerReload_[timer]=static_cast<uint16_t>(
+          (timerReload_[timer]&~(0xFFu<<shift))|(uint16_t{value}<<shift));
+    }
   } else if (address >= 0x02000000u && address < 0x03000000u) {
     ewram_[(address - 0x02000000u) & 0x3FFFFu] = value;
   } else if (address >= 0x03000000u && address < 0x04000000u) {
