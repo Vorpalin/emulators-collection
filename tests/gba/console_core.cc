@@ -28,5 +28,12 @@ int main() {
   if (ram.size()!=0x8000 || !gba.hasBattery()) return 7;
   if (!gba.loadRam(ram.data(),ram.size())) return 8;
   if (gba.loadRam(ram.data(),ram.size()-1)) return 9;
+
+  GBAConsole noSave;
+  std::vector<uint8_t> plainRom(0x10000,0);
+  if (!noSave.loadProgram(plainRom.data(),plainRom.size())) return 10;
+  if (noSave.hasBattery() || !noSave.saveRam().empty()) return 11;
+  const auto emptySaveState=noSave.saveState();
+  if (!noSave.loadState(emptySaveState)) return 12;
   return 0;
 }
