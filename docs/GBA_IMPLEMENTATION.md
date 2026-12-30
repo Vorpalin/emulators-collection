@@ -30,7 +30,8 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 - [x] Implement ARM LDRH/STRH/LDRSB/LDRSH addressing and sign extension.
 - [x] Implement ARM halfword/signed transfers, LDM/STM block transfers, MRS/MSR and SWI exception entry.
 - [ ] Complete Thumb instruction decoding and execution (ALU, high-register/BX, immediate/register transfers, signed/halfword transfers, literal, SP-relative, PUSH/POP, LDM/STM and branch groups are implemented; validate all corner cases).
-- [x] Add an instruction-step entry point that fetches ARM/Thumb opcodes through the memory callbacks and models architectural PC pipeline reads.\n- [ ] Add cycle-accurate bus timing, pipeline refill/flush timing and interrupt sampling.
+- [x] Add an instruction-step entry point that fetches ARM/Thumb opcodes through the memory callbacks and models architectural PC pipeline reads.
+- [ ] Add cycle-accurate bus timing, pipeline refill/flush timing and interrupt sampling.
 
 ### Phase 2 — GBA system bus and memory
 
