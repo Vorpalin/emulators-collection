@@ -174,7 +174,7 @@ async function showTitle(): Promise<void> {
   items.push({ label: strings.archives, select: showArchiveSlots });
   items.push({ label: strings.audioSettings, select: showAudioSettings });
   items.push({ label: strings.spiritSettings, select: showSpiritSettings });
-  menu.show({ title: strings.title, text: notice, items: [...items, ...erasers] });
+  menu.show({ title: strings.title, text: notice, brand: { spiritSrc: SPIRIT_ARTWORK_URL }, items: [...items, ...erasers] });
 }
 
 function showAudioSettings(): void {
