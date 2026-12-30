@@ -222,6 +222,72 @@ void testExceptionEntryAndReturn() {
   require(invalidModeThrew, "invalid modes cannot be exception targets");
 }
 
+void testArmDataProcessing() {
+  ARM7TDMI cpu;
+  cpu.setReg(ARM7TDMI::kPc, 0x08000000u);
+
+  cpu.executeArmInstruction(0xE3A0002Au);  // MOV r0, #42
+  require(cpu.reg(0) == 42u, "MOV immediate writes its destination");
+  require(cpu.reg(ARM7TDMI::kPc) == 0x08000004u,
+          "ordinary ARM instructions advance PC by four");
+
+  cpu.executeArmInstruction(0xE2801008u);  // ADD r1, r0, #8
+  require(cpu.reg(1) == 50u, "ADD immediate computes the result");
+
+  cpu.executeArmInstruction(0xE3510032u);  // CMP r1, #50
+  require(cpu.reg(1) == 50u, "CMP does not overwrite its source register");
+  require(cpu.flagZ() && cpu.flagC(),
+          "CMP updates zero and no-borrow carry flags");
+
+  cpu.executeArmInstruction(0x03A02001u);  // MOVEQ r2, #1
+  require(cpu.reg(2) == 1u, "a passing condition executes the instruction");
+  cpu.executeArmInstruction(0x13A03001u);  // MOVNE r3, #1
+  require(cpu.reg(3) == 0u,
+          "a failed condition skips the instruction without side effects");
+
+  cpu.executeArmInstruction(0xE1A04100u);  // MOV r4, r0, LSL #2
+  require(cpu.reg(4) == 168u, "barrel shifter supports immediate LSL");
+
+  cpu.setReg(7, 2u);
+  cpu.setCarry(true);
+  cpu.executeArmInstruction(0xE1B06067u);  // MOVS r6, r7, RRX
+  require(cpu.reg(6) == 0x80000001u,
+          "RRX shifts the old carry into bit 31");
+  require(!cpu.flagC(), "RRX reports the shifted-out bit as carry");
+
+  cpu.setReg(0, 0x80000000u);
+  cpu.executeArmInstruction(0xE1A05020u);  // MOV r5, r0, LSR #32
+  require(cpu.reg(5) == 0u && cpu.flagC() == false,
+          "LSR #32 returns zero and the original sign bit as carry");
+
+  cpu.setReg(0, 0x80000000u);
+  cpu.executeArmInstruction(0xE1A05040u);  // MOV r5, r0, ASR #32
+  require(cpu.reg(5) == 0xFFFFFFFFu && cpu.flagC(),
+          "ASR #32 sign-extends and reports the sign as carry");
+
+  cpu.setReg(0, 0x80000000u);
+  cpu.setReg(1, 1u);
+  cpu.executeArmInstruction(0xE0902001u);  // ADDS r2, r0, r1
+  require(cpu.reg(2) == 0x80000001u && cpu.flagN() && !cpu.flagV(),
+          "ADDS updates N and signed overflow independently");
+
+  cpu.setReg(0, 0x80000000u);
+  cpu.executeArmInstruction(0xE0901000u);  // ADDS r1, r0, r0
+  require(cpu.reg(1) == 0u && cpu.flagZ() && cpu.flagC() && cpu.flagV(),
+          "ADDS detects zero, unsigned carry and signed overflow");
+
+  bool thumbStateRejected = false;
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
+              ARM7TDMI::kFlagT);
+  try {
+    cpu.executeArmInstruction(0xE3A00001u);
+  } catch (const std::logic_error&) {
+    thumbStateRejected = true;
+  }
+  require(thumbStateRejected,
+          "ARM instruction execution is rejected in Thumb state");
+}
+
 void testAddWithCarry() {
   const auto carry = ARM7TDMI::addWithCarry(
       std::numeric_limits<uint32_t>::max(), 0, true);
@@ -247,6 +313,7 @@ int main() {
   testSavedProgramStatusRegisters();
   testFlagsAndConditions();
   testExceptionEntryAndReturn();
+  testArmDataProcessing();
   testAddWithCarry();
   std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;
