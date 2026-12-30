@@ -142,7 +142,7 @@ function drawPlatform(
   // Tiny circuit traces make the two world states read differently without
   // introducing any image-based terrain.
   if (active && !isCorrupted && bottom - top > 2 && tick % 90 < 72) {
-    const traceColumn = left + 1 + (tick + entity.x) % Math.max(1, right - left - 2);
+    const traceColumn = left + 1 + Math.floor((tick + entity.x) % Math.max(1, right - left - 2));
     put(grid, traceColumn, top + 1, state === 'awake' ? '0' : '.', palette.edge, 0.82);
   }
 }
