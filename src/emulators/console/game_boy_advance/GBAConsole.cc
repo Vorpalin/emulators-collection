@@ -25,7 +25,6 @@ constexpr uint16_t kSound1Freq = 0x0064;
 constexpr uint16_t kSound2Duty = 0x0068;
 constexpr uint16_t kSound2Freq = 0x006C;
 constexpr uint16_t kSoundCnt = 0x0084;
-constexpr uint16_t kSoundBias = 0x0088;
 uint16_t io16(GBABus& bus, uint16_t offset) {
   return bus.read16(kIoBase + offset);
 }
