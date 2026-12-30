@@ -18,6 +18,8 @@ const hud = document.querySelector('output')!;
 const modules = import.meta.glob<Factory>('../../wasm/origins.js', { import: 'default' });
 const gamepad = () => navigator.getGamepads().find((pad) => pad !== null) ?? null;
 const audio = createOriginsAudio();
+window.addEventListener('keydown', () => audio.unlock(), { once: true });
+document.querySelector('#touch-controls')?.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 
 // Touch buttons dispatch the same physical-key events as the keyboard controls.
 document.querySelectorAll<HTMLButtonElement>('[data-origin-key]').forEach((button) => {
