@@ -1,0 +1,79 @@
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+#include "emulators/cpu/ARM7TDMI/ARM7TDMI.hh"
+
+/** GBA physical memory map and ARM7TDMI bus adapter. */
+class GBABus {
+ public:
+  static constexpr std::size_t kBiosSize = 0x4000;
+  static constexpr std::size_t kEwramSize = 0x40000;
+  static constexpr std::size_t kIwramSize = 0x8000;
+  static constexpr std::size_t kIoSize = 0x400;
+  static constexpr std::size_t kPaletteSize = 0x400;
+  static constexpr std::size_t kVramSize = 0x18000;
+  static constexpr std::size_t kOamSize = 0x400;
+
+  enum class SaveType { kNone, kSram, kFlash64K, kFlash128K, kEeprom512B, kEeprom8K };
+
+  GBABus();
+
+  bool loadBios(const uint8_t* data, std::size_t size);
+  bool loadRom(const uint8_t* data, std::size_t size,
+               SaveType saveType = SaveType::kSram);
+  void reset();
+
+  uint8_t read8(uint32_t address);
+  uint16_t read16(uint32_t address);
+  uint32_t read32(uint32_t address);
+  void write8(uint32_t address, uint8_t value);
+  void write16(uint32_t address, uint16_t value);
+  void write32(uint32_t address, uint32_t value);
+
+  ARM7TDMI& cpu() { return cpu_; }
+  const ARM7TDMI& cpu() const { return cpu_; }
+  void step() { cpu_.step(); }
+
+  const std::array<uint8_t, kEwramSize>& ewram() const { return ewram_; }
+  const std::array<uint8_t, kIwramSize>& iwram() const { return iwram_; }
+  const std::array<uint8_t, kVramSize>& vram() const { return vram_; }
+  const std::array<uint8_t, kPaletteSize>& paletteRam() const { return palette_; }
+  const std::array<uint8_t, kOamSize>& oam() const { return oam_; }
+  const std::vector<uint8_t>& saveData() const { return save_; }
+
+ private:
+  uint8_t readMapped8(uint32_t address);
+  void writeMapped8(uint32_t address, uint8_t value);
+  uint8_t readSave(uint32_t address);
+  void writeSave(uint32_t address, uint8_t value);
+  uint8_t readEepromBit();
+  void writeEepromBit(uint8_t value);
+  void flashCommand(uint32_t address, uint8_t value);
+  static uint32_t rotateRight(uint32_t value, unsigned amount);
+
+  ARM7TDMI cpu_;
+  std::array<uint8_t, kBiosSize> bios_{};
+  std::array<uint8_t, kEwramSize> ewram_{};
+  std::array<uint8_t, kIwramSize> iwram_{};
+  std::array<uint8_t, kIoSize> io_{};
+  std::array<uint8_t, kPaletteSize> palette_{};
+  std::array<uint8_t, kVramSize> vram_{};
+  std::array<uint8_t, kOamSize> oam_{};
+  std::vector<uint8_t> rom_;
+  std::vector<uint8_t> save_;
+  SaveType saveType_ = SaveType::kNone;
+  uint32_t openBus_ = 0;
+  uint32_t biosLatch_ = 0;
+  bool biosLoaded_ = false;
+  bool flashIdMode_ = false;
+  uint8_t flashCommandState_ = 0;
+  uint8_t flashBank_ = 0;
+  bool flashEraseArmed_ = false;
+  std::vector<uint8_t> eepromInput_;
+  std::vector<uint8_t> eepromOutput_;
+  std::size_t eepromOutputBit_ = 0;
+};
