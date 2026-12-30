@@ -89,6 +89,8 @@ class ARM7TDMI {
 
   // Execute one supplied opcode. PC must contain its address. Fetch and
   // cycle accounting remain the responsibility of the machine scheduler.
+  // Fetch and execute one opcode through the attached memory callbacks.
+  void step();
   void executeArmInstruction(uint32_t instruction);
   void executeThumbInstruction(uint16_t instruction);
 
