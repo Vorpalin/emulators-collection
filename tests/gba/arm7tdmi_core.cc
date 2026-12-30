@@ -580,6 +580,34 @@ void testAddWithCarry() {
 }
 
 
+void testMultiplyCycleAccounting() {
+  ARM7TDMI cpu;
+  uint32_t opcode=0xE0000291u; // MUL r0,r1,r2
+  cpu.setMemoryCallbacks(
+      [&opcode](uint32_t address) {
+        return static_cast<uint8_t>((opcode>>(8u*(address&3u)))&0xFFu);
+      },
+      [&opcode](uint32_t) { return opcode; },
+      [](uint32_t,uint8_t) {},
+      [](uint32_t,uint32_t) {});
+  cpu.setReg(ARM7TDMI::kPc,0x08000000u);
+  cpu.setReg(1,7u);
+  cpu.setReg(2,0x7Fu);
+  cpu.step();
+  require(cpu.lastStepCycles()==1u,"8-bit ARM multiplier uses one internal cycle");
+  cpu.setReg(ARM7TDMI::kPc,0x08000004u);
+  cpu.setReg(2,0x12345678u);
+  cpu.step();
+  require(cpu.lastStepCycles()==4u,"32-bit ARM multiplier uses four internal cycles");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem)|ARM7TDMI::kFlagT);
+  opcode=0x4348u; // MUL r0,r1
+  cpu.setReg(ARM7TDMI::kPc,0x08000008u);
+  cpu.setReg(1,0x7Fu);
+  cpu.step();
+  require(cpu.lastStepCycles()==1u,"Thumb MUL uses variable multiplier timing");
+}
+
 void testStepPipelineCycleAccounting() {
   ARM7TDMI cpu;
   cpu.setReg(ARM7TDMI::kPc,0x08000000u);
@@ -616,6 +644,7 @@ int main() {
   testArmBlockTransfers();
   testCpuStepFetch();
   testStepPipelineCycleAccounting();
+  testMultiplyCycleAccounting();
   testThumbStackAndHighRegisters();
   testAddWithCarry();
   std::cout << "ARM7TDMI architectural state tests passed\n";
