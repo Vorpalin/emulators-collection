@@ -138,7 +138,10 @@ test('gaze selects nearby visible discoveries before environmental targets', () 
   }));
   assert.equal(presentation.gaze.targetId, 'fragment-near');
   assert.equal(presentation.gaze.kind, 'discovery');
-  assert.equal(presentation.gaze.x, 1);
+  const settled = controller.update(world, context(300, {
+    viewport: { x: 0, y: 0, width: 320, height: 180 },
+  }));
+  assert.equal(settled.gaze.x, 1);
 });
 
 test('gaze ignores collected, inactive, off-screen and occluded discoveries', () => {
