@@ -282,6 +282,36 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // SWP/SWPB perform an atomic read followed by a write at one address.
+  if ((instruction & 0x0FB00FF0u) == 0x01000090u) {
+    if (!read8_ || !read32_ || !write8_ || !write32_) throw std::logic_error("SWP requires memory callbacks");
+    const bool byte=(instruction&(1u<<22u))!=0;
+    const uint32_t rn=(instruction>>16u)&15u, rd=(instruction>>12u)&15u, rm=instruction&15u;
+    if(rn==kPc || rd==kPc || rm==kPc) throw std::invalid_argument("SWP cannot use PC");
+    const uint32_t address=registers_[rn], source=registers_[rm];
+    const uint32_t old=byte?read8_(address):std::rotr(read32_(address&~3u),static_cast<int>((address&3u)*8u));
+    if(byte) write8_(address,static_cast<uint8_t>(source)); else write32_(address&~3u,source);
+    registers_[rd]=old; registers_[kPc]=sequentialPc; return;
+  }
+
+  // Signed/unsigned long multiply and accumulate (UMULL/UMLAL/SMULL/SMLAL).
+  if ((instruction & 0x0F8000F0u) == 0x00800090u) {
+    const bool signedMultiply=(instruction&(1u<<22u))!=0;
+    const bool accumulate=(instruction&(1u<<21u))!=0;
+    const bool setFlags=(instruction&(1u<<20u))!=0;
+    const uint32_t rdHi=(instruction>>16u)&15u, rdLo=(instruction>>12u)&15u;
+    const uint32_t rs=(instruction>>8u)&15u, rm=instruction&15u;
+    if(rdHi==kPc || rdLo==kPc || rs==kPc || rm==kPc || rdHi==rdLo)
+      throw std::invalid_argument("Invalid ARM long multiply register encoding");
+    uint64_t product=0;
+    if(signedMultiply) product=static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(registers_[rm]))*static_cast<int64_t>(static_cast<int32_t>(registers_[rs])));
+    else product=static_cast<uint64_t>(registers_[rm])*registers_[rs];
+    if(accumulate) product+=(static_cast<uint64_t>(registers_[rdHi])<<32u)|registers_[rdLo];
+    registers_[rdLo]=static_cast<uint32_t>(product); registers_[rdHi]=static_cast<uint32_t>(product>>32u);
+    if(setFlags) { cpsr_&=~(kFlagN|kFlagZ); if(product==0)cpsr_|=kFlagZ; if((product>>63u)!=0)cpsr_|=kFlagN; }
+    registers_[kPc]=sequentialPc; return;
+  }
+
   // Software interrupt enters Supervisor mode using the ARM SWI vector.
   if ((instruction & 0x0F000000u) == 0x0F000000u) {
     enterException(Mode::kSupervisor, 0x08u, sequentialPc);
