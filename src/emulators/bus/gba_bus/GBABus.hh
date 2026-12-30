@@ -73,6 +73,7 @@ class GBABus {
   uint64_t accessCycles_ = 0;
   uint32_t lastAccessAddress_ = 0;
   uint32_t lastAccessRegion_ = 0xFFFFFFFFu;
+  unsigned lastAccessWidth_ = 0;
   bool hasLastAccess_ = false;
   SaveType saveType_ = SaveType::kNone;
   uint32_t openBus_ = 0;
