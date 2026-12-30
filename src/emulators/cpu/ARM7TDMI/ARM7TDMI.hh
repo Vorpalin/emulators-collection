@@ -34,6 +34,8 @@ class ARM7TDMI {
   static constexpr uint32_t kFlagZ = 1u << 30;
   static constexpr uint32_t kFlagC = 1u << 29;
   static constexpr uint32_t kFlagV = 1u << 28;
+  static constexpr uint32_t kFlagF = 1u << 6;
+  static constexpr uint32_t kFlagI = 1u << 7;
   static constexpr uint32_t kFlagT = 1u << 5;
   static constexpr uint32_t kModeMask = 0x1Fu;
 
@@ -57,6 +59,11 @@ class ARM7TDMI {
   bool hasSpsr() const;
   uint32_t spsr() const;
   void setSpsr(uint32_t value);
+
+  // returnAddress must include the ARM7TDMI exception-specific pipeline offset.
+  void enterException(Mode targetMode, uint32_t vectorAddress,
+                      uint32_t returnAddress);
+  void returnFromException();
 
   bool flagN() const { return (cpsr_ & kFlagN) != 0; }
   bool flagZ() const { return (cpsr_ & kFlagZ) != 0; }
