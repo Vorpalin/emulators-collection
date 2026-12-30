@@ -167,7 +167,7 @@ function showAudioSettings(): void {
       {
         label: strings.musicVolume(audio.getSettings().musicVolume),
         select: () => {
-          audio.updateSettings({ musicVolume: Math.min(1, audio.getSettings().musicVolume + 0.1) });
+          audio.updateSettings({ musicVolume: audio.getSettings().musicVolume >= 0.95 ? 0 : Math.min(1, audio.getSettings().musicVolume + 0.1) });
           saveAudioSettings();
           showAudioSettings();
         },
@@ -183,7 +183,7 @@ function showAudioSettings(): void {
       {
         label: strings.effectsVolume(audio.getSettings().effectsVolume),
         select: () => {
-          audio.updateSettings({ effectsVolume: Math.min(1, audio.getSettings().effectsVolume + 0.1) });
+          audio.updateSettings({ effectsVolume: audio.getSettings().effectsVolume >= 0.95 ? 0 : Math.min(1, audio.getSettings().effectsVolume + 0.1) });
           saveAudioSettings();
           showAudioSettings();
         },
