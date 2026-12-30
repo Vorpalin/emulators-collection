@@ -11,7 +11,7 @@ export interface SaveSlot {
 export interface OriginsSessionDependencies {
   engine: OriginsEngine;
   input: InputSource;
-  renderer: { draw(snapshot: GameSnapshot, alpha: number): void };
+  renderer: { draw(snapshot: GameSnapshot, alpha: number): void; ready?: Promise<unknown> };
   save: SaveSlot;
   levelJson: string;
   onEvent(event: GameEvent): void;
@@ -40,6 +40,8 @@ export function createOriginsSession(dependencies: OriginsSessionDependencies): 
   return {
     async initialize(signal) {
       await engine.initialize(levelJson, signal);
+      await renderer.ready;
+      signal.throwIfAborted();
       const state = await save.read();
       signal.throwIfAborted();
       // A save that cannot be loaded is left untouched until the next autosave.
