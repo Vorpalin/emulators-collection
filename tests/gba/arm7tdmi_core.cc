@@ -398,6 +398,7 @@ void testThumbExecution() {
   cpu.setReg(ARM7TDMI::kPc, 0x08007000u);
   cpu.executeThumbInstruction(0x202Au);  // MOV r0, #42
   require(cpu.reg(0) == 42u, "Thumb MOV immediate writes its destination");
+  cpu.executeThumbInstruction(0x212Au);  // MOV r1, #42
   cpu.executeThumbInstruction(0x3108u);  // ADD r1, #8
   require(cpu.reg(1) == 8u, "Thumb ADD immediate updates its destination");
   cpu.executeThumbInstruction(0x2932u);  // CMP r1, #50
