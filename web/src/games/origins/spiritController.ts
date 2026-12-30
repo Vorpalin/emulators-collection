@@ -136,7 +136,7 @@ function candidateTargets(
     let score: number;
     switch (entity.type) {
       case 'discovery':
-        if ((entity.collected && entity.id !== activeTargetId) || Math.abs(dx) > 144 || Math.abs(dy) > 72) continue;
+        if ((entity.id !== activeTargetId && (!entity.hintable || entity.collected)) || Math.abs(dx) > 144 || Math.abs(dy) > 72) continue;
         kind = 'discovery';
         range = 162;
         score = 100;
