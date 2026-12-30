@@ -6,6 +6,17 @@
 
 ARM7TDMI::ARM7TDMI() { reset(); }
 
+void ARM7TDMI::setMemoryCallbacks(Read8 read8, Read32 read32,
+                                  Write8 write8, Write32 write32) {
+  if (!read8 || !read32 || !write8 || !write32) {
+    throw std::invalid_argument("ARM7TDMI memory callbacks must all be set");
+  }
+  read8_ = std::move(read8);
+  read32_ = std::move(read32);
+  write8_ = std::move(write8);
+  write32_ = std::move(write32);
+}
+
 void ARM7TDMI::reset() {
   registers_.fill(0);
   userR8R14_.fill(0);
@@ -277,6 +288,58 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     registers_[kPc] = sequentialPc;
     registers_[rd] = result;
     if (setFlags) setNz(result);
+    return;
+  }
+
+  // Single data transfer: LDR/STR and LDRB/STRB (immediate or shifted
+  // register offset, pre/post indexing, optional writeback).
+  if (((instruction >> 26u) & 0x3u) == 0x1u) {
+    if (!read8_ || !read32_ || !write8_ || !write32_) {
+      throw std::logic_error("ARM7TDMI load/store requires memory callbacks");
+    }
+    const bool registerOffset = (instruction & (1u << 25u)) != 0;
+    const bool preIndex = (instruction & (1u << 24u)) != 0;
+    const bool addOffset = (instruction & (1u << 23u)) != 0;
+    const bool byteTransfer = (instruction & (1u << 22u)) != 0;
+    const bool writeBack = (instruction & (1u << 21u)) != 0;
+    const bool load = (instruction & (1u << 20u)) != 0;
+    const uint32_t rn = (instruction >> 16u) & 0xFu;
+    const uint32_t rd = (instruction >> 12u) & 0xFu;
+    if (registerOffset && (instruction & (1u << 4u)) != 0) {
+      throw std::invalid_argument("ARM7TDMI load/store register shift encoding is invalid");
+    }
+    if (writeBack && rn == kPc) {
+      throw std::invalid_argument("ARM7TDMI load/store cannot write back PC");
+    }
+    if (writeBack && load && rn == rd) {
+      throw std::invalid_argument("ARM7TDMI load with base/destination overlap is unpredictable");
+    }
+    const uint32_t base = readRegister(rn);
+    uint32_t offset = instruction & 0xFFFu;
+    if (registerOffset) {
+      const uint32_t rm = instruction & 0xFu;
+      const uint32_t shift = (instruction >> 7u) & 0x1Fu;
+      offset = shift == 0 ? readRegister(rm) : readRegister(rm) << shift;
+    }
+    const uint32_t adjusted = addOffset ? base + offset : base - offset;
+    const uint32_t address = preIndex ? adjusted : base;
+    if (load) {
+      const uint32_t value = byteTransfer
+          ? static_cast<uint32_t>(read8_(address))
+          : std::rotr(read32_(address & ~3u), static_cast<int>((address & 3u) * 8u));
+      if (rd == kPc) {
+        registers_[kPc] = value & (thumbState() ? ~1u : ~3u);
+        if (writeBack || !preIndex) registers_[rn] = adjusted;
+        return;
+      }
+      registers_[rd] = value;
+    } else if (byteTransfer) {
+      write8_(address, static_cast<uint8_t>(readRegister(rd) & 0xFFu));
+    } else {
+      write32_(address & ~3u, readRegister(rd));
+    }
+    if (writeBack || !preIndex) registers_[rn] = adjusted;
+    registers_[kPc] = sequentialPc;
     return;
   }
 
