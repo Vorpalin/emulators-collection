@@ -128,7 +128,7 @@ void testSavedProgramStatusRegisters() {
 
   bool invalidModeThrew = false;
   try {
-    cpu.setCpsr(0x12u);
+    cpu.setCpsr(0x16u);
   } catch (const std::invalid_argument&) {
     invalidModeThrew = true;
   }
