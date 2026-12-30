@@ -61,8 +61,8 @@ bool GBABus::restoreIo(const uint8_t* data, std::size_t size) {
 }
 
 bool GBABus::loadSaveData(const uint8_t* data, std::size_t size) {
-  if (data == nullptr || size != save_.size()) return false;
-  std::copy_n(data, size, save_.begin());
+  if (size != save_.size() || (size != 0 && data == nullptr)) return false;
+  if (size != 0) std::copy_n(data, size, save_.begin());
   saveDirty_ = false;
   return true;
 }
