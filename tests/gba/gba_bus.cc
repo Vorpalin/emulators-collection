@@ -18,7 +18,7 @@ void testWorkRamAndMirrors() {
   bus.write32(0x03007FFCu, 0xA1B2C3D4u);
   require(bus.read32(0x03007FFCu) == 0xA1B2C3D4u,
           "IWRAM supports aligned word access at its end");
-  require(bus.read8(0x03000000u) == 0xD4, "IWRAM wraps at 32 KiB");
+  require(bus.read8(0x0300FFFCu) == 0xD4, "IWRAM mirrors throughout its 16 MiB window");
 }
 
 void testVideoMemory() {
