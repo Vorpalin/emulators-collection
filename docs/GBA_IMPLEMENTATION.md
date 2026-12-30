@@ -36,10 +36,17 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 
 ### Phase 2 — GBA system bus and memory
 
-- [ ] Implement BIOS, EWRAM, IWRAM, palette RAM, VRAM, OAM and I/O registers.
-- [ ] Implement byte/halfword/word access semantics and open-bus behaviour.
-- [ ] Add cartridge ROM mapping and save devices (SRAM, Flash and EEPROM).
-- [ ] Add deterministic bus tests.
+- [x] Add a platform-independent GBA bus and attach the ARM7TDMI memory callbacks.
+- [x] Implement the 16 KiB BIOS window, including BIOS-only visibility and a BIOS data latch.
+- [x] Implement mirrored EWRAM (256 KiB) and IWRAM (32 KiB).
+- [x] Implement palette RAM, VRAM (including the 0x06018000 mirror), and OAM.
+- [x] Implement byte, halfword and word access paths, including palette/VRAM byte replication and ignored OAM byte writes.
+- [x] Add open-bus fallback for unmapped reads.
+- [x] Map cartridge ROM across the Game Pak ROM windows and mirror images smaller than the window.
+- [x] Implement SRAM, Flash 64 KiB/128 KiB command handling and serial EEPROM 512 B/8 KiB block transfers.
+- [x] Add deterministic native tests for memory mirrors, BIOS access, ROM mapping, video-memory access widths, SRAM, Flash and EEPROM.
+
+The current bus is the memory-map foundation, not a cycle-accurate bus. I/O addresses have backing storage but peripheral register side effects, access wait states, DMA arbitration and region-specific open-bus details are implemented in later milestones. BIOS and save-device images are supplied by the host; no copyrighted BIOS or ROM is bundled. Save-device type is currently selected explicitly by the cartridge loader rather than inferred from every commercial ROM header.
 
 ### Phase 3 — Peripherals
 
