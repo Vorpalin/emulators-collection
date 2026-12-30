@@ -332,6 +332,10 @@ void testArmMultiply() {
   cpu.executeArmInstruction(0xE0000291u);
   require(cpu.reg(0) == 0xFFFFFFFEu,
           "MUL keeps the low 32 bits of the product");
+  cpu.setReg(2,0xFFFFFFFFu); cpu.setReg(3,2u);
+  cpu.executeArmInstruction(0xE0810392u); // UMULL r0,r1,r2,r3
+  require(cpu.reg(0)==0xFFFFFFFEu && cpu.reg(1)==1u,
+          "UMULL writes the full 64-bit product to RdHi:RdLo");
   cpu.setReg(ARM7TDMI::kPc, 0x08005000u);
   cpu.executeArmInstruction(0x00000291u);  // EQ MUL, Z is clear
   require(cpu.reg(ARM7TDMI::kPc) == 0x08005004u &&
@@ -382,6 +386,12 @@ void testArmLoadStore() {
   cpu.executeArmInstruction(0xE4915004u);  // LDR r5, [r1], #4
   require(cpu.reg(5) == 0x12345678u && cpu.reg(1) == 0x28u,
           "post-indexed LDR writes back the adjusted base");
+
+  cpu.setReg(1,0x20u); cpu.setReg(2,0xCAFEBABEu);
+  memory[0x20]=0x11; memory[0x21]=0x22; memory[0x22]=0x33; memory[0x23]=0x44;
+  cpu.executeArmInstruction(0xE1013092u); // SWP r3,r2,[r1]
+  require(cpu.reg(3)==0x44332211u && memory[0x20]==0xBE && memory[0x21]==0xBA,
+          "SWP atomically exchanges a word with memory");
 
   bool missingBusRejected = false;
   try {
