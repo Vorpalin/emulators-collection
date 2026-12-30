@@ -5,7 +5,7 @@
 set(TEST_ROMS_DIR "${CMAKE_BINARY_DIR}/test-roms" CACHE PATH
     "Directory containing the downloaded test ROMs")
 
-# GBA ARM7TDMI architectural foundation (instruction execution is a later phase).
+# GBA ARM7TDMI architectural state and instruction execution tests.
 add_executable(arm7tdmi_core gba/arm7tdmi_core.cc)
 target_link_libraries(arm7tdmi_core PRIVATE arm7tdmi)
 add_test(NAME gba.arm7tdmi_core COMMAND arm7tdmi_core)
