@@ -10,6 +10,15 @@ export default defineConfig(({ mode }) => {
   return {
     base: env.VITE_BASE || '/',
     plugins: [react(), tailwindcss(), pwaPlugin()],
+    // Keep the game preview as a real build entry so the catalogue route can embed it.
+    build: {
+      rollupOptions: {
+        input: {
+          main: 'index.html',
+          origins: 'origins.html',
+        },
+      },
+    },
     server: {
       // Forward API/authentication and OAuth discovery requests to the local
       // Worker instead of letting Vite serve the frontend fallback page.
