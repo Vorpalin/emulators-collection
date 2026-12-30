@@ -376,9 +376,10 @@ void testArmLoadStore() {
   cpu.executeArmInstruction(0xE5C12000u);  // STRB r2, [r1]
   cpu.executeArmInstruction(0xE5D14000u);  // LDRB r4, [r1]
   require(cpu.reg(4) == 0xABu, "LDRB and STRB transfer one byte");
+  cpu.setReg(1, 0x24u);
   cpu.setReg(ARM7TDMI::kPc, 0x08006010u);
   cpu.executeArmInstruction(0xE4915004u);  // LDR r5, [r1], #4
-  require(cpu.reg(5) == 0x123456ABu && cpu.reg(1) == 0x24u,
+  require(cpu.reg(5) == 0x12345678u && cpu.reg(1) == 0x28u,
           "post-indexed LDR writes back the adjusted base");
 
   bool missingBusRejected = false;
