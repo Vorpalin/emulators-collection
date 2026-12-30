@@ -5,6 +5,16 @@
 #include <stdexcept>
 #include <utility>
 
+namespace {
+unsigned multiplyInternalCycles(uint32_t value, bool accumulate) {
+  unsigned cycles=4;
+  if((value&0xFFFFFF00u)==0u || (value&0xFFFFFF00u)==0xFFFFFF00u) cycles=1;
+  else if((value&0xFFFF0000u)==0u || (value&0xFFFF0000u)==0xFFFF0000u) cycles=2;
+  else if((value&0xFF000000u)==0u || (value&0xFF000000u)==0xFF000000u) cycles=3;
+  return cycles+(accumulate?1u:0u);
+}
+}  // namespace
+
 ARM7TDMI::ARM7TDMI() { reset(); }
 
 void ARM7TDMI::setMemoryCallbacks(Read8 read8, Read32 read32, Write8 write8,
@@ -334,6 +344,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     if (rdHi == kPc || rdLo == kPc || rs == kPc || rm == kPc || rdHi == rdLo)
       throw std::invalid_argument(
           "Invalid ARM long multiply register encoding");
+    lastStepCycles_=multiplyInternalCycles(registers_[rs],accumulate);
     uint64_t product = 0;
     if (signedMultiply)
       product = static_cast<uint64_t>(
@@ -460,6 +471,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
           "ARM7TDMI multiply instruction uses an unpredictable register "
           "encoding");
     }
+    lastStepCycles_=multiplyInternalCycles(registers_[rs],accumulate);
     const uint64_t product =
         static_cast<uint64_t>(registers_[rm]) * registers_[rs];
     uint32_t result = static_cast<uint32_t>(product);
