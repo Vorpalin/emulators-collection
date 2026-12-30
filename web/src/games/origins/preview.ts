@@ -74,6 +74,7 @@ const saves = await openIndexedDbSaves(window.indexedDB).catch(() => {
 });
 
 let session: GameSession | null = null;
+let spiritRenderer: ReturnType<typeof createRenderer> | null = null;
 let found = 0;
 
 function report(error: unknown): void {
@@ -87,6 +88,7 @@ const runtime = createGameRuntime({
     if (!load) throw new Error('src/wasm/origins.js is missing: build the WASM module first.');
     const engine = await createOriginsEngine(await load(), signal);
     const renderer = createRenderer(canvas.getContext('2d')!);
+    spiritRenderer = renderer;
     return createOriginsSession({
       engine,
       input: createInput(window, gamepad),
@@ -101,6 +103,7 @@ const runtime = createGameRuntime({
       levelJson,
       save: saves.slot(saveSlot),
       onEvent: (event) => {
+        renderer.onEvent(event);
         audio.onEvent(event);
         // Deferred: the runtime must finish the current frame first.
         if (event.type === 'level-completed') setTimeout(showEnd);
@@ -130,6 +133,7 @@ const menu = createMenu(document.querySelector<HTMLElement>('#menu')!, () => {
 async function showTitle(): Promise<void> {
   await runtime.stop();
   session = null;
+  spiritRenderer = null;
   hud.textContent = '';
   const items: MenuItem[] = [];
   const erasers: MenuItem[] = [];
@@ -271,6 +275,7 @@ function play(saveSlot: number): void {
 }
 
 function pause(): void {
+  spiritRenderer?.suspend();
   runtime.pause();
   menu.show({
     title: strings.pause,
@@ -284,6 +289,7 @@ function pause(): void {
 
 function resume(): void {
   menu.hide();
+  spiritRenderer?.resume();
   runtime.resume();
 }
 
