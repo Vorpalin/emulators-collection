@@ -159,6 +159,7 @@ nlohmann::json Session::snapshot() const {
     auto discovery = entity(item.id, "discovery", ActiveIn::Both, item.box);
     discovery["collected"] =
         std::find(found.begin(), found.end(), item.id) != found.end();
+    discovery["hintable"] = item.hintable;
     entities.push_back(std::move(discovery));
   }
   entities.push_back(entity("exit", "exit", ActiveIn::Both, engine_.exit()));
