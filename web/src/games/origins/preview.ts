@@ -1,4 +1,5 @@
 import { createGameRuntime } from '../runtime/gameRuntime.ts';
+import { createOriginsAudio } from './audio.ts';
 import type { GameSession } from '../runtime/types.ts';
 import { createInput } from './input.ts';
 import levelJson from './levels/boot-sector.json?raw';
@@ -16,6 +17,25 @@ const canvas = document.querySelector('canvas')!;
 const hud = document.querySelector('output')!;
 const modules = import.meta.glob<Factory>('../../wasm/origins.js', { import: 'default' });
 const gamepad = () => navigator.getGamepads().find((pad) => pad !== null) ?? null;
+const audio = createOriginsAudio();
+
+// Touch buttons dispatch the same physical-key events as the keyboard controls.
+document.querySelectorAll<HTMLButtonElement>('[data-origin-key]').forEach((button) => {
+  const code = button.dataset.originKey!;
+  const press = (event: PointerEvent) => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+  };
+  const release = (event: PointerEvent) => {
+    event.preventDefault();
+    window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
+  };
+  button.addEventListener('pointerdown', press);
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('lostpointercapture', release);
+});
 const strings = stringsFor(navigator.language);
 document.documentElement.lang = stringsFor('fr') === strings ? 'fr' : 'en';
 document.querySelector('#controls')!.textContent = strings.controls;
@@ -53,6 +73,7 @@ const runtime = createGameRuntime({
       levelJson,
       save: saves.slot(saveSlot),
       onEvent: (event) => {
+        audio.onEvent(event);
         // Deferred: the runtime must finish the current frame first.
         if (event.type === 'level-completed') setTimeout(showEnd);
       },
