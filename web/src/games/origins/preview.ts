@@ -357,7 +357,10 @@ function play(saveSlot: number): void {
   runtime.launch('origins', { saveSlot }).then(
     (launched) => (session = launched),
     (error: unknown) => {
-      console.error(error);
+      console.error('Origins launch failed:', error);
+      if (error instanceof Error && error.cause) {
+        console.error('Origins launch cause:', error.cause);
+      }
       menu.show({
         title: strings.title,
         text: strings.startFailed,
