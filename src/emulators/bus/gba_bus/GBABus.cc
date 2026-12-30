@@ -80,6 +80,13 @@ uint32_t GBABus::rotateRight(uint32_t value, unsigned amount) {
   return amount == 0 ? value : (value >> amount) | (value << (32u - amount));
 }
 
+void GBABus::requestInterrupt(uint16_t mask) {
+  const uint16_t flags=static_cast<uint16_t>(io_[0x202u]|(uint16_t{io_[0x203u]}<<8u));
+  const uint16_t next=static_cast<uint16_t>(flags|mask);
+  io_[0x202u]=static_cast<uint8_t>(next);
+  io_[0x203u]=static_cast<uint8_t>(next>>8u);
+}
+
 uint8_t GBABus::readMapped8(uint32_t address) {
   if (address < 0x00004000u) {
     if (!biosLoaded_) return 0xFF;
@@ -117,7 +124,20 @@ uint8_t GBABus::readMapped8(uint32_t address) {
 }
 
 void GBABus::writeMapped8(uint32_t address, uint8_t value) {
-  if (address >= 0x02000000u && address < 0x03000000u) {
+  if (address >= 0x04000000u && address < 0x04000400u) {
+    const uint32_t offset=address-0x04000000u;
+    if (offset==0x0130u || offset==0x0131u || offset==0x0006u || offset==0x0007u)
+      return; // KEYINPUT and VCOUNT are read-only.
+    if (offset==0x0202u || offset==0x0203u) {
+      io_[offset]=static_cast<uint8_t>(io_[offset]&~value); // IF is W1C.
+      return;
+    }
+    if (offset==0x0004u) {
+      io_[offset]=static_cast<uint8_t>((io_[offset]&0xC7u)|(value&0x38u));
+      return;
+    }
+    io_[offset]=value;
+  } else if (address >= 0x02000000u && address < 0x03000000u) {
     ewram_[(address - 0x02000000u) & 0x3FFFFu] = value;
   } else if (address >= 0x03000000u && address < 0x04000000u) {
     iwram_[(address - 0x03000000u) & 0x7FFFu] = value;
