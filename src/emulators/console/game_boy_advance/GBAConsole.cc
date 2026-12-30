@@ -315,6 +315,29 @@ void GBAConsole::renderBitmapMode(unsigned mode) {
   }
 }
 
+void GBAConsole::buildWindowMask() {
+  const uint16_t display=io16(bus_,kDispCnt);
+  const uint16_t win0h=io16(bus_,0x0040u),win1h=io16(bus_,0x0042u);
+  const uint16_t win0v=io16(bus_,0x0044u),win1v=io16(bus_,0x0046u);
+  const uint16_t winIn=io16(bus_,0x0048u),winOut=io16(bus_,0x004Au);
+  const auto inside=[](unsigned value,unsigned start,unsigned end) {
+    return start<=end?(value>=start&&value<end):(value>=start||value<end);
+  };
+  const bool win0=(display&0x2000u)!=0,win1=(display&0x4000u)!=0;
+  for(unsigned y=0;y<kHeight;++y) for(unsigned x=0;x<kWidth;++x) {
+    uint8_t mask=0x3Fu;
+    if(win0 && inside(x,win0h>>8u,win0h&0xFFu) &&
+       inside(y,win0v>>8u,win0v&0xFFu))
+      mask=static_cast<uint8_t>(winIn&0x3Fu);
+    else if(win1 && inside(x,win1h>>8u,win1h&0xFFu) &&
+            inside(y,win1v>>8u,win1v&0xFFu))
+      mask=static_cast<uint8_t>((winIn>>8u)&0x3Fu);
+    else
+      mask=static_cast<uint8_t>(winOut&0x3Fu);
+    pixelWindow_[static_cast<std::size_t>(y)*kWidth+x]=mask;
+  }
+}
+
 void GBAConsole::renderBackgrounds(unsigned mode) {
   const uint16_t display=io16(bus_,kDispCnt);
   const auto& vram=bus_.vram();
@@ -417,6 +440,7 @@ void GBAConsole::renderBackgrounds(unsigned mode) {
         const uint16_t color=static_cast<uint16_t>(palette[paletteOffset]|
             (uint16_t{palette[paletteOffset+1u]}<<8u));
         const std::size_t pixel=static_cast<std::size_t>(y)*kWidth+x;
+        if((pixelWindow_[pixel]&(1u<<static_cast<unsigned>(layer)))==0) continue;
         const std::size_t out=pixel*4u;
         framebuffer_[out]=expand5(color);
         framebuffer_[out+1]=expand5(color>>5u);
@@ -478,7 +502,7 @@ void GBAConsole::renderSprites() {
           }
           if(index==0) continue;
           const std::size_t pixel=static_cast<std::size_t>(y)*kWidth+static_cast<std::size_t>(x);
-          if(priority>pixelPriority_[pixel]) continue;
+          if((pixelWindow_[pixel]&0x10u)==0 || priority>pixelPriority_[pixel]) continue;
           pixelPriority_[pixel]=static_cast<uint8_t>(priority);
           const uint16_t color=static_cast<uint16_t>(palette[0x200u+index*2u]|
               (uint16_t{palette[0x201u+index*2u]}<<8u));
@@ -495,6 +519,7 @@ void GBAConsole::renderSprites() {
 }
 
 void GBAConsole::renderFrame() {
+  buildWindowMask();
   pixelPriority_.fill(4u);
   const unsigned mode=io16(bus_,kDispCnt)&7u;
   if(mode==3||mode==4||mode==5) {
