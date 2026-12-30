@@ -1,0 +1,155 @@
+# Digital Spirit — Architecture and runtime contract
+
+> This is the target architecture for the approved design. Existing implementation details must be checked against this contract before claiming a feature is complete.
+
+## 1. Responsibilities
+
+Keep gameplay authoritative and presentation isolated.
+
+### C++ Origins engine
+- Owns gameplay state, physics, collision, player input outcomes, level progression and save-state data.
+- Emits typed events for significant gameplay/narrative events.
+- Provides a read-only context snapshot to the presentation layer.
+- Never depends on mascot animation, particles, audio or renderer state.
+
+### TypeScript Digital Spirit controller
+- Consumes typed events and the latest read-only context snapshot.
+- Resolves reaction priority, coalescing, cancellation, gaze target and presentation intensity.
+- Coordinates expression/pose selection, animation timing, particles/glyphs and optional audio cues.
+- Reads progression only from the supplied snapshot; it must not read or write save storage directly.
+- Does not alter physics, collision, controls, player position or game progression.
+
+### Renderer
+- Draws the official mascot artwork, approved expression/pose resources and presentation effects.
+- Does not make gameplay decisions or mutate controller state.
+- Keeps the mascot recognizable at every supported scale and provides a static fallback.
+
+### Audio service
+- Plays original, optional character cues through the existing audio lifecycle/settings.
+- Does not own reaction priority or progression.
+- Respects SFX mute/volume and visibility/pause lifecycle.
+
+## 2. Data flow
+
+1. C++ advances the game and emits typed events with stable sequence identifiers.
+2. The session adapter forwards events and a current context snapshot to the TypeScript controller.
+3. The controller validates event relevance, coalesces duplicates and chooses the highest-priority valid reaction.
+4. The controller emits presentation state (expression, gaze, pose/motion, effects and optional cue).
+5. The renderer/audio service presents that state without feeding changes back into gameplay.
+
+The controller receives a read-only snapshot, not direct access to save storage. Persistent discoveries remain in the existing Origins save. Transient animation state is never serialized.
+
+## 3. Context snapshot
+
+The snapshot should expose only what presentation needs, such as:
+- current level/session identity and world state;
+- player position, facing, movement state and whether input/gameplay is paused;
+- visible/relevant entities and their stable IDs/types;
+- whether a target is currently accessible/reachable and visible;
+- current danger or designer-authored demanding-passage context;
+- progression facts needed for recognition (discovered fragments, explored secrets, activated portals);
+- visibility and presentation constraints (document hidden, reduced motion, mobile/small presentation, selected intensity).
+
+Use immutable data or a clearly read-only interface. Do not expose mutable engine objects.
+
+## 4. Typed event model
+
+The current Origins event union is intentionally small. Extend it only when the engine can authoritatively identify the event. Candidate semantic events include:
+- player death and respawn;
+- level entry/exit;
+- successful/rejected world switch;
+- checkpoint reached;
+- fragment/anomaly/secret discovered;
+- portal approached/activated;
+- mechanic mastery, when explicitly recognized by level/gameplay logic;
+- demanding passage entered/left;
+- newly accessible previously inaccessible discovery target.
+
+Events should carry a sequence ID, session/level identity, optional entity ID and only the context required to validate them. Do not infer major narrative events from visual proximity alone.
+
+## 5. Priority and queue policy
+
+Priority order (highest first):
+1. critical: death, respawn, level transition;
+2. narrative: major secret/discovery, major portal recognition;
+3. progress: fragment, checkpoint, mechanic mastery;
+4. interaction: portal activation, world-state change;
+5. exploration: accessible anomaly and subtle hint;
+6. ambient: idle, float and ordinary observation.
+
+Higher-priority events interrupt lower-priority reactions. Similar events may be coalesced; obsolete secondary events may be dropped. Important discoveries must not be discarded in favor of ambient activity. Critical events interrupt immediately. The queue must never delay input.
+
+Event validity is contextual:
+- anomaly observations expire when the target disappears or becomes inaccessible;
+- environmental observations remain valid only while the target remains relevant;
+- a fragment discovery reaction remains pending until processed but is never replayed as a new discovery;
+- world-state changes are immediate;
+- death/respawn retains critical priority;
+- major narrative reactions remain pending only while their narrative context remains valid;
+- level/session reset or save load invalidates stale events.
+
+## 6. Interruption and timing
+
+Transitions blend smoothly from the previous reaction. Cancel obsolete secondary effects. Critical events use dedicated transitions.
+
+Initial tuning targets (not hard real-time guarantees):
+| Reaction | Duration |
+| --- | ---: |
+| Ordinary expression | 150–200 ms |
+| Gaze movement | 150–250 ms |
+| Exploration reaction | 200–300 ms |
+| Discovery | 250–400 ms |
+| Major narrative reaction | 400–600 ms |
+
+Death/respawn uses its dedicated sequence. Timings are subject to playtesting and reduced-motion behavior.
+
+## 7. Focus and demanding passages
+
+Use three presentation contexts: `calm`, `focused`, `critical`.
+
+Level designers may mark demanding passages; the engine/controller may additionally detect unexpected danger. During focused/critical passages, reduce secondary gaze motion, nonessential expressions, decorative glyphs/particles and ambient sound. Preserve critical and narrative reactions. Restore presentation progressively when the passage ends.
+
+## 8. Intensity and accessibility resolution
+
+Resolve effective presentation settings in this order:
+1. system/in-game accessibility constraints (including reduced motion);
+2. current presentation context and performance budget;
+3. per-save intensity override, if present;
+4. global intensity setting;
+5. default `normal`.
+
+Intensity affects only presentation strength and frequency. It cannot change personality, identity, gameplay, essential narrative reactions or the official expression/pose library.
+
+The settings preview must be temporary until confirmation. Cancel restores the prior effective value. Save overrides are stored with existing per-save settings/progression mechanisms; global preference remains in the existing global settings mechanism. Do not create a parallel save system.
+
+## 9. Session lifecycle and reset
+
+On session replacement, level reset or save load:
+- cancel active animation sequences and pending events from the previous session;
+- reset gaze targets and transient effects;
+- load the current progression snapshot;
+- derive initial behavior from known discoveries and activated portals;
+- never replay a previously processed discovery.
+
+On pause, stop gameplay reactions. A very slow ambient float and occasional interface glance may remain; no hints or spontaneous audio. On resume, continue smoothly.
+
+When `document.hidden` becomes true, suspend ambient animation, gaze, effects and ambient sounds. On visibility return, recompute from the latest context; do not catch up elapsed frames or replay stale reactions. The engine remains responsible for preserving gameplay events/state.
+
+## 10. Determinism and performance
+
+Use elapsed time or a monotonic presentation clock rather than assuming a stable render frame rate. Do not replay missed animation steps after a stall. Keep controller work bounded; avoid unbounded event queues and per-frame allocations where practical.
+
+Degrade progressively: decorative particles, glyph count, body deformation/movement, then nonessential transitions. Preserve official identity, readable face and essential reactions.
+
+## 11. Known implementation alignment items
+
+At the time this specification was written:
+- `web/src/games/origins/spirit.ts` procedurally reconstructs a pixel character from an outline and generated grids rather than rendering the official mascot master and approved expression assets. This conflicts with the identity-preservation requirement and must be reconciled before the mascot implementation is considered compliant.
+- `web/src/games/origins/types.ts` currently exposes a small gameplay event union and a gameplay snapshot, not the richer presentation context/event contract described above.
+- The current renderer owns player animation drawing; the dedicated controller, event prioritization, gaze, reaction intensity, per-save override and temporary settings preview described here are target work, not assumed existing features.
+
+These are explicit follow-up implementation items, not reasons to alter the approved character design. Preserve existing gameplay and save compatibility while introducing the presentation layer incrementally.
+
+## 12. Cross-reference
+
+Player-facing behavior is specified in [Digital Spirit design](digital-spirit-design.md). Verification requirements are specified in [Digital Spirit testing](digital-spirit-testing.md).
