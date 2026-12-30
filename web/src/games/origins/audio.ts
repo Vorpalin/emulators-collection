@@ -1,14 +1,7 @@
 import type { GameEvent } from './types.ts';
 
 type Sound =
-  | 'jump'
-  | 'land'
-  | 'death'
-  | 'switch'
-  | 'reject'
-  | 'discovery'
-  | 'checkpoint'
-  | 'complete';
+  'jump' | 'land' | 'death' | 'switch' | 'reject' | 'discovery' | 'checkpoint' | 'complete';
 
 export interface AudioSettings {
   musicEnabled: boolean;
@@ -141,16 +134,18 @@ export function createOriginsAudio(initial: AudioSettings = DEFAULT_SETTINGS) {
 
   function updateSettings(next: Partial<AudioSettings>): void {
     settings = { ...settings, ...next };
-    if (musicGain) musicGain.gain.setTargetAtTime(
-      settings.musicEnabled ? settings.musicVolume : 0,
-      context!.currentTime,
-      0.08,
-    );
-    if (effectsGain) effectsGain.gain.setTargetAtTime(
-      settings.effectsEnabled ? settings.effectsVolume : 0,
-      context!.currentTime,
-      0.02,
-    );
+    if (musicGain)
+      musicGain.gain.setTargetAtTime(
+        settings.musicEnabled ? settings.musicVolume : 0,
+        context!.currentTime,
+        0.08,
+      );
+    if (effectsGain)
+      effectsGain.gain.setTargetAtTime(
+        settings.effectsEnabled ? settings.effectsVolume : 0,
+        context!.currentTime,
+        0.02,
+      );
     if (settings.musicEnabled) startMusic();
     else stopMusic();
   }
