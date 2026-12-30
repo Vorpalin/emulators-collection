@@ -25,6 +25,7 @@ test('the controller starts with the official master expression', () => {
     expression: 'happy',
     reaction: null,
     gaze: { x: 0, y: 0, targetId: null, kind: null },
+    pose: 'neutral',
   });
 });
 
@@ -35,12 +36,14 @@ test('gameplay events select only approved official expressions', () => {
     expression: 'curious',
     reaction: 'discovery-found',
     gaze: { x: 0, y: 0, targetId: null, kind: null },
+    pose: 'neutral',
   });
   controller.enqueue(event('player-died', 2));
   assert.deepEqual(controller.update(snapshot(), context(200)), {
     expression: 'sad',
     reaction: 'player-died',
     gaze: { x: 0, y: 0, targetId: null, kind: null },
+    pose: 'neutral',
   });
 });
 
