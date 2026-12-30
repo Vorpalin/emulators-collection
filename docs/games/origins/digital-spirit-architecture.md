@@ -144,11 +144,11 @@ Degrade progressively: decorative particles, glyph count, body deformation/movem
 ## 11. Known implementation alignment items
 
 At the time this specification was written:
-- `web/src/games/origins/spirit.ts` procedurally reconstructs a pixel character from an outline and generated grids rather than rendering the official mascot master and approved expression assets. This conflicts with the identity-preservation requirement and must be reconciled before the mascot implementation is considered compliant.
+- `web/src/games/origins/spirit.ts` now loads the official `mascot-master.svg`; `renderer.ts` waits for that asset before the session starts rendering and keeps the artwork front-facing. Locomotion currently adds only a restrained vertical offset. The six approved expression SVGs are not yet selected dynamically, and the full gaze/reaction controller remains follow-up work.
 - `web/src/games/origins/types.ts` currently exposes a small gameplay event union and a gameplay snapshot, not the richer presentation context/event contract described above.
-- The current renderer owns player animation drawing; the dedicated controller, event prioritization, gaze, reaction intensity, per-save override and temporary settings preview described here are target work, not assumed existing features.
+- The renderer still owns player animation drawing. Dedicated controller state, event prioritization, contextual gaze, reaction intensity, global/per-save preference resolution and temporary settings preview remain target work, not assumed existing features.
 
-These are explicit follow-up implementation items, not reasons to alter the approved character design. Preserve existing gameplay and save compatibility while introducing the presentation layer incrementally.
+The official master artwork is now the rendering source of truth, but this is only the first implementation increment. Preserve existing gameplay and save compatibility while introducing the remaining presentation layer incrementally.
 
 ## 12. Cross-reference
 
