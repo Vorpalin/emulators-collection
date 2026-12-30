@@ -200,10 +200,21 @@ unsigned GBABus::chargeAccess(uint32_t address, unsigned width) {
     const bool seq=i!=0 || (sequential && i==0);
     unsigned cost=1;
     if(region==0x02u) cost=3;
-    else if(region==0x08u || region==0x09u) cost=seq?2u:4u;
-    else if(region==0x0Au || region==0x0Bu) cost=4;
-    else if(region==0x0Cu || region==0x0Du) cost=seq?8u:4u;
-    else if(region==0x0Eu) cost=5;
+    else if(region==0x08u || region==0x09u ||
+            region==0x0Au || region==0x0Bu ||
+            region==0x0Cu || region==0x0Du) {
+      const uint16_t waitcnt=static_cast<uint16_t>(io_[0x204u]|
+          (uint16_t{io_[0x205u]}<<8u));
+      const unsigned bank=(region==0x08u||region==0x09u)?0u:
+                          (region==0x0Au||region==0x0Bu)?1u:2u;
+      const unsigned firstShift[3]={2u,5u,8u};
+      const unsigned seqShift[3]={4u,7u,10u};
+      constexpr unsigned firstCycles[4]={4u,3u,2u,8u};
+      const unsigned first=firstCycles[(waitcnt>>firstShift[bank])&3u];
+      const unsigned sequential=(waitcnt&(1u<<seqShift[bank]))?
+          (bank==0u?1u:bank==1u?1u:1u):(bank==0u?2u:bank==1u?4u:8u);
+      cost=seq?sequential:first;
+    } else if(region==0x0Eu) cost=5;
     total+=cost;
     lastAccessAddress_=current;
     lastAccessRegion_=region;
