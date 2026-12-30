@@ -85,7 +85,7 @@ uint8_t GBABus::readMapped8(uint32_t address) {
   }
   if (address >= 0x07000000u && address < 0x07000400u)
     return oam_[(address - 0x07000000u) & 0x3FFu];
-  if (address >= 0x08000000u && address < 0x0E000000u) {
+  if ((saveType_ == SaveType::kEeprom512B || saveType_ == SaveType::kEeprom8K) &&\n      address >= 0x0DFFFF00u && address < 0x0E000000u)\n    return readEepromBit();\n  if (address >= 0x08000000u && address < 0x0E000000u) {
     if (rom_.empty()) return 0xFF;
     return rom_[(address - 0x08000000u) % rom_.size()];
   }
@@ -251,7 +251,7 @@ void GBABus::flashCommand(uint32_t address, uint8_t value) {
 
 void GBABus::writeEepromBit(uint8_t value) {
   eepromInput_.push_back(value & 1u);
-  const std::size_t addressBits = saveType_ == SaveType::kEeprom8K ? 14u : 6u;
+  const std::size_t addressBits = saveType_ == SaveType::kEeprom8K ? 10u : 6u;
   const std::size_t commandBits = 2u + addressBits;
   if (eepromInput_.size() < commandBits + 1u) return;
   const uint8_t command = static_cast<uint8_t>((eepromInput_[0] << 1u) | eepromInput_[1]);
