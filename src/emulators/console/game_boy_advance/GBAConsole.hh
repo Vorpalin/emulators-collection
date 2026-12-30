@@ -63,5 +63,5 @@ class GBAConsole final : public Console {
   std::array<uint32_t, 4> dmaSource_{};
   std::array<uint32_t, 4> dmaDest_{};
   std::array<uint32_t, 4> dmaCount_{};
-  double audioPhase_ = 0.0;
+  std::array<double, 2> squarePhase_{};
 };
