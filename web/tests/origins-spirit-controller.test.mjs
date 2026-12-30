@@ -66,8 +66,14 @@ test('ambient observation evolves after inactivity and resets after movement', (
 test('demanding passages and reduced motion suppress ambient reactions', () => {
   const controller = createSpiritController();
   controller.update(snapshot(), context(100));
-  assert.equal(controller.update(snapshot(), context(6_000, { demand: 'focused' })).expression, 'happy');
-  assert.equal(controller.update(snapshot(), context(6_100, { reducedMotion: true })).expression, 'happy');
+  assert.equal(
+    controller.update(snapshot(), context(6_000, { demand: 'focused' })).expression,
+    'happy',
+  );
+  assert.equal(
+    controller.update(snapshot(), context(6_100, { reducedMotion: true })).expression,
+    'happy',
+  );
 });
 
 test('hidden documents clear pending reactions without replaying them', () => {
@@ -101,12 +107,33 @@ test('gaze selects nearby visible discoveries before environmental targets', () 
   const controller = createSpiritController();
   const world = snapshot();
   world.entities = [
-    { id: 'hazard', type: 'spikes', assetId: 'spikes', activeIn: 'both', x: 38, y: 50, width: 16, height: 8 },
-    { id: 'fragment-near', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 74, y: 0, width: 12, height: 12 },
+    {
+      id: 'hazard',
+      type: 'spikes',
+      assetId: 'spikes',
+      activeIn: 'both',
+      x: 38,
+      y: 50,
+      width: 16,
+      height: 8,
+    },
+    {
+      id: 'fragment-near',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 74,
+      y: 0,
+      width: 12,
+      height: 12,
+    },
   ];
-  const presentation = controller.update(world, context(100, {
-    viewport: { x: 0, y: 0, width: 320, height: 180 },
-  }));
+  const presentation = controller.update(
+    world,
+    context(100, {
+      viewport: { x: 0, y: 0, width: 320, height: 180 },
+    }),
+  );
   assert.equal(presentation.gaze.targetId, 'fragment-near');
   assert.equal(presentation.gaze.kind, 'discovery');
   assert.equal(presentation.gaze.x, 1);
@@ -116,15 +143,63 @@ test('gaze ignores collected, inactive, off-screen and occluded discoveries', ()
   const controller = createSpiritController();
   const world = snapshot();
   world.entities = [
-    { id: 'collected', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 30, y: 0, width: 12, height: 12, collected: true },
-    { id: 'inactive', type: 'discovery', assetId: 'discovery', activeIn: 'awake', x: 30, y: 0, width: 12, height: 12 },
-    { id: 'behind-wall', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12 },
-    { id: 'wall', type: 'solid', assetId: 'solid', activeIn: 'both', x: 24, y: -10, width: 12, height: 40 },
-    { id: 'off-screen', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 500, y: 0, width: 12, height: 12 },
+    {
+      id: 'collected',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 30,
+      y: 0,
+      width: 12,
+      height: 12, collected: true,
+    },
+    {
+      id: 'inactive',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'awake',
+      x: 30,
+      y: 0,
+      width: 12,
+      height: 12,
+    },
+    {
+      id: 'behind-wall',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 60,
+      y: 0,
+      width: 12,
+      height: 12,
+    },
+    {
+      id: 'wall',
+      type: 'solid',
+      assetId: 'solid',
+      activeIn: 'both',
+      x: 24,
+      y: -10,
+      width: 12,
+      height: 40,
+    },
+    {
+      id: 'off-screen',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 500,
+      y: 0,
+      width: 12,
+      height: 12,
+    },
   ];
-  const presentation = controller.update(world, context(100, {
-    viewport: { x: 0, y: 0, width: 320, height: 180 },
-  }));
+  const presentation = controller.update(
+    world,
+    context(100, {
+      viewport: { x: 0, y: 0, width: 320, height: 180 },
+    }),
+  );
   assert.equal(presentation.gaze.targetId, null);
   assert.equal(presentation.gaze.kind, null);
 });
@@ -133,14 +208,32 @@ test('gaze holds a target to avoid rapid switching and blends toward it', () => 
   const controller = createSpiritController();
   const world = snapshot();
   world.entities = [
-    { id: 'first', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12 },
+    {
+      id: 'first',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 60,
+      y: 0,
+      width: 12,
+      height: 12,
+    },
   ];
   const first = controller.update(world, context(100));
   assert.equal(first.gaze.targetId, 'first');
   assert.equal(first.gaze.x, 0);
   const moved = snapshot();
   moved.entities = [
-    { id: 'second', type: 'exit', assetId: 'exit', activeIn: 'both', x: -40, y: 0, width: 24, height: 32 },
+    {
+      id: 'second',
+      type: 'exit',
+      assetId: 'exit',
+      activeIn: 'both',
+      x: -40,
+      y: 0,
+      width: 24,
+      height: 32,
+    },
   ];
   const held = controller.update(moved, context(200));
   assert.equal(held.gaze.targetId, 'first');
@@ -163,9 +256,21 @@ test('reduced motion and demanding passages suppress gaze motion', () => {
   const controller = createSpiritController();
   const world = snapshot();
   world.entities = [
-    { id: 'fragment', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12 },
+    {
+      id: 'fragment',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 60,
+      y: 0,
+      width: 12,
+      height: 12,
+    },
   ];
-  assert.equal(controller.update(world, context(100, { reducedMotion: true })).gaze.kind, null);
+  assert.equal(
+    controller.update(world, context(100, { reducedMotion: true })).gaze.kind,
+    null,
+  );
   const focused = controller.update(world, context(200, { demand: 'focused' }));
   assert.equal(focused.gaze.kind, null);
   assert.equal(focused.gaze.x, 0);
