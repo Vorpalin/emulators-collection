@@ -174,7 +174,7 @@ void GBAConsole::serviceInterrupt() {
 
 void GBAConsole::pushAudio(unsigned cycles) {
   const std::size_t target=static_cast<std::size_t>(
-      (static_cast<uint64_t>(frameCycles_+cycles)*static_cast<uint64_t>(sampleRate_))/16777216u);
+      (static_cast<uint64_t>frameCycles_*static_cast<uint64_t>(sampleRate_))/16777216u);
   const std::size_t current=audio_.size()/2;
   if (target<=current) return;
   const uint16_t master=io16(bus_,kSoundCnt);
