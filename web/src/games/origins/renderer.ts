@@ -74,6 +74,7 @@ export function createRenderer(
   context.imageSmoothingEnabled = false;
 
   let world: WorldState | null = null;
+  let transitionFrom: WorldState = 'dormant';
   let switchedAt = -SWITCH_TICKS;
   let animation = '';
   let animationStart = 0;
@@ -202,6 +203,44 @@ export function createRenderer(
     context.fillRect(0, 112, width, height - 112);
   }
 
+  /**
+   * Reassembles the new world from a sparse field of ASCII glyphs. The glyphs
+   * converge over the existing background, behind gameplay objects, so they
+   * never obscure collision silhouettes or the player.
+   */
+  function drawAsciiWorldTransition(age: number, from: WorldState, to: WorldState) {
+    const progress = Math.max(0, Math.min(1, age / (SWITCH_TICKS - 1)));
+    const palette = PALETTES[to];
+    const glyphs = ['0', '1', '<', '>', '/', '\\', '|', '.', ':', '*', '+', '#'];
+    context.save();
+    context.font = '7px monospace';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillStyle = palette.edge;
+
+    for (let index = 0; index < 18; index++) {
+      // Fixed positions make the transition deterministic for screenshots.
+      const column = (index * 7 + 3) % 20;
+      const row = (index * 5 + 1) % 7;
+      const targetX = 12 + column * 15;
+      const targetY = 12 + row * 17;
+      const direction = index % 2 === 0 ? 1 : -1;
+      const drift = (1 - progress) * (8 + (index % 4) * 2) * direction;
+      const verticalDrift = (1 - progress) * (index % 3 - 1) * 5;
+      const envelope = Math.min(1, (1 - progress) * 2.4 + 0.18);
+      const character = glyphs[(index + age + (from === 'dormant' ? 0 : 3)) % glyphs.length];
+
+      // A restrained two-tone trace hints at the state being left behind.
+      context.globalAlpha = envelope * 0.58;
+      context.fillStyle = PALETTES[from].edge;
+      context.fillText(character, targetX + drift * 0.45, targetY + verticalDrift);
+      context.globalAlpha = envelope;
+      context.fillStyle = palette.edge;
+      context.fillText(character, targetX + drift, targetY + verticalDrift);
+    }
+    context.restore();
+  }
+
   /** Shifts a few horizontal slices: no flash, and nothing with reduced motion. */
   function glitch(age: number) {
     const amount = SWITCH_TICKS - age;
@@ -232,8 +271,12 @@ export function createRenderer(
       if (tick < animationStart || tick < switchedAt) {
         animation = '';
         switchedAt = -SWITCH_TICKS;
+        transitionFrom = worldState;
       }
-      if (world !== null && world !== worldState) switchedAt = tick;
+      if (world !== null && world !== worldState) {
+        transitionFrom = world;
+        switchedAt = tick;
+      }
       world = worldState;
       if (animation !== player.animation) {
         animation = player.animation;
@@ -245,6 +288,11 @@ export function createRenderer(
       const cameraX = Math.round(camera.x);
       const cameraY = Math.round(camera.y);
       drawBackground(worldState, camera, tick);
+
+      const transitionAge = tick - switchedAt;
+      if (transitionAge >= 0 && transitionAge < SWITCH_TICKS && !reducedMotion()) {
+        drawAsciiWorldTransition(transitionAge, transitionFrom, worldState);
+      }
 
       for (const entity of snapshot.entities) {
         const x = Math.round(entity.x) - cameraX;
@@ -320,7 +368,7 @@ export function createRenderer(
       }
 
       const age = tick - switchedAt;
-      if (age < SWITCH_TICKS && !reducedMotion()) glitch(age);
+      if (age >= 0 && age < SWITCH_TICKS && !reducedMotion()) glitch(age);
     },
   };
 }
