@@ -287,6 +287,7 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
         targetId: null,
         expression: 'curious',
         priority: 10,
+        durationMs: 600,
         until: nowMs + 600,
       };
     }
