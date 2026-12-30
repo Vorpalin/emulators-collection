@@ -139,7 +139,7 @@ function candidateTargets(
         if ((entity.id !== activeTargetId && (!entity.hintable || entity.collected)) || Math.abs(dx) > 144 || Math.abs(dy) > 72) continue;
         kind = 'discovery';
         range = 162;
-        score = 100;
+        score = 120;
         break;
       case 'exit':
         if (distance > 184) continue;
@@ -187,6 +187,7 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
   let gazeChangedAt = 0;
   let gazeLockedUntil = 0;
   let playerGlanceDone = false;
+  let playerGlanceUntil = 0;
 
   function enqueue(event: GameEvent): void {
     if (suspended) return;
@@ -220,6 +221,7 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
     gazeChangedAt = 0;
     gazeLockedUntil = 0;
     playerGlanceDone = false;
+    playerGlanceUntil = 0;
   }
 
   function suspend(): void {
@@ -264,7 +266,10 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
     }
     if (lastActivityAt === 0 || moved || changedWorld) {
       lastActivityAt = nowMs;
-      if (moved) playerGlanceDone = false;
+      if (moved) {
+        playerGlanceDone = false;
+        playerGlanceUntil = 0;
+      }
     }
     lastPosition = { ...position };
     lastWorld = snapshot.worldState;
@@ -305,16 +310,20 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
 
     if (activeReaction?.reaction === 'player-died' || demand !== 'calm' || reducedMotion) {
       setGazeTarget({ ...ZERO_GAZE }, nowMs, true);
+    } else if (nowMs < playerGlanceUntil) {
+      setGazeTarget({ x: 0, y: -1, targetId: null, kind: 'player' }, nowMs, true);
+    } else if (idleFor >= 30_000 && !playerGlanceDone) {
+      // One short direct glance per inactivity period, even when a nearby
+      // environmental target would otherwise keep the eyes occupied.
+      playerGlanceDone = true;
+      playerGlanceUntil = nowMs + 900;
+      setGazeTarget({ x: 0, y: -1, targetId: null, kind: 'player' }, nowMs, true);
     } else if (chosen) {
       setGazeTarget(
         { x: Math.sign(chosen.point.x - playerCenter.x), y: Math.sign(chosen.point.y - playerCenter.y), targetId: chosen.id, kind: chosen.kind },
         nowMs,
         Boolean(activeTarget) || targetInvalid,
       );
-    } else if (idleFor >= 30_000 && !playerGlanceDone) {
-      // A single, brief direct glance per inactivity period keeps eye contact rare.
-      setGazeTarget({ x: 0, y: -1, targetId: null, kind: 'player' }, nowMs, true);
-      playerGlanceDone = true;
     } else {
       setGazeTarget({ ...ZERO_GAZE }, nowMs, targetInvalid);
     }
