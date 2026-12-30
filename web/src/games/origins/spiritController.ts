@@ -136,7 +136,11 @@ function candidateTargets(
     let score: number;
     switch (entity.type) {
       case 'discovery':
-        if ((entity.id !== activeTargetId && (!entity.hintable || entity.collected)) || Math.abs(dx) > 144 || Math.abs(dy) > 72) continue;
+        if (
+          (entity.id !== activeTargetId && (!entity.hintable || entity.collected)) ||
+          Math.abs(dx) > 144 ||
+          Math.abs(dy) > 72
+        ) continue;
         kind = 'discovery';
         range = 162;
         score = 120;
@@ -163,7 +167,10 @@ function candidateTargets(
       default:
         continue;
     }
-    if (distance > range || !canSee(player, point, snapshot.entities, snapshot.worldState, entity.id)) continue;
+    if (
+      distance > range ||
+      !canSee(player, point, snapshot.entities, snapshot.worldState, entity.id)
+    ) continue;
     candidates.push({ id: entity.id, kind, point, score: score - distance / range * 18 });
   }
   return candidates.sort((a, b) => b.score - a.score);
@@ -262,7 +269,13 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
       !suspended &&
       (!active || active.until <= nowMs)
     ) {
-      active = { reaction: null, targetId: null, expression: 'curious', priority: 10, until: nowMs + 600 };
+      active = {
+        reaction: null,
+        targetId: null,
+        expression: 'curious',
+        priority: 10,
+        until: nowMs + 600,
+      };
     }
     if (lastActivityAt === 0 || moved || changedWorld) {
       lastActivityAt = nowMs;
@@ -299,7 +312,12 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
     if (!activeReaction) active = null;
 
     const idleFor = Math.max(0, nowMs - lastActivityAt);
-    const candidates = candidateTargets(snapshot, context, playerCenter, activeReaction?.targetId ?? null);
+    const candidates = candidateTargets(
+      snapshot,
+      context,
+      playerCenter,
+      activeReaction?.targetId ?? null,
+    );
     const activeTarget = activeReaction?.targetId
       ? candidates.find((candidate) => candidate.id === activeReaction.targetId)
       : undefined;
@@ -320,7 +338,12 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
       setGazeTarget({ x: 0, y: -1, targetId: null, kind: 'player' }, nowMs, true);
     } else if (chosen) {
       setGazeTarget(
-        { x: Math.sign(chosen.point.x - playerCenter.x), y: Math.sign(chosen.point.y - playerCenter.y), targetId: chosen.id, kind: chosen.kind },
+        {
+          x: Math.sign(chosen.point.x - playerCenter.x),
+          y: Math.sign(chosen.point.y - playerCenter.y),
+          targetId: chosen.id,
+          kind: chosen.kind,
+        },
         nowMs,
         Boolean(activeTarget) || targetInvalid,
       );
