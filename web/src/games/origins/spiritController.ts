@@ -450,7 +450,10 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
       activeReaction?.reaction === 'checkpoint-reached'
     ) {
       pose = 'celebrating';
-    } else if (gaze.kind !== null && gaze.kind !== 'player') {
+    } else if (
+      !activeReaction &&
+      ['run', 'jump', 'fall'].includes(snapshot.player.animation)
+    ) {
       pose = 'exploring';
     } else if (!activeReaction && idleFor >= 15_000) {
       pose = 'resting';
