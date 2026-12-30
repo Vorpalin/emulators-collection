@@ -212,6 +212,14 @@ void testExceptionEntryAndReturn() {
     invalidTargetThrew = true;
   }
   require(invalidTargetThrew, "user mode cannot be an exception target");
+
+  bool invalidModeThrew = false;
+  try {
+    cpu.enterException(static_cast<ARM7TDMI::Mode>(0x16u), 0, 0);
+  } catch (const std::invalid_argument&) {
+    invalidModeThrew = true;
+  }
+  require(invalidModeThrew, "invalid modes cannot be exception targets");
 }
 
 void testAddWithCarry() {
