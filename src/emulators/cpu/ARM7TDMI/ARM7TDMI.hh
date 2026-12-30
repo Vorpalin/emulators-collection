@@ -8,8 +8,8 @@
  * @file ARM7TDMI.hh
  * @brief ARM7TDMI architectural state, banked registers and ALU primitives.
  *
- * The core models architectural state independently of instruction decoding
- * and bus timing. It is not yet a complete instruction interpreter.
+ * The core models architectural state and a growing subset of ARMv4T
+ * instruction execution independently of bus access and cycle timing.
  */
 class ARM7TDMI {
  public:
@@ -76,9 +76,9 @@ class ARM7TDMI {
   bool conditionPassed(Condition condition) const;
   static AddResult addWithCarry(uint32_t lhs, uint32_t rhs, bool carryIn);
 
-  // Execute one ARM-state data-processing instruction. reg(PC) must contain
-  // the address of the instruction being executed; memory and cycle timing
-  // are intentionally handled by later CPU/bus integration work.
+  // Execute one supplied ARM-state instruction. reg(PC) must contain the
+  // address of the instruction being executed. Memory and cycle timing are
+  // intentionally handled by later CPU/bus integration work.
   void executeArmInstruction(uint32_t instruction);
 
  private:
