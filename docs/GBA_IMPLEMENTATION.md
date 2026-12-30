@@ -15,53 +15,68 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 ### Phase 1 — ARM7TDMI foundation
 
 - [x] Define the visible register file and CPSR mode/flag representation.
-- [x] Implement ARM condition-code evaluation.
-- [x] Implement a reusable 32-bit add-with-carry primitive.
-- [x] Add native tests for reset, register bounds, condition codes and ALU flags.
-- [x] Implement mode-dependent banked registers (FIQ R8-R14, exception SP/LR).
-- [x] Implement per-exception-mode SPSRs and guarded SPSR access.
-- [x] Implement exception entry, interrupt masks and CPSR-restoring exception return.
-- [x] Implement ARM data-processing instructions (AND/EOR/SUB/RSB/ADD/ADC/SBC/RSC/TST/TEQ/CMP/CMN/ORR/MOV/BIC/MVN).
-- [x] Implement ARM Operand2 immediate rotation and immediate/register barrel shifts (LSL/LSR/ASR/ROR/RRX), including carry edge cases.
-- [x] Implement ARM condition checks, arithmetic/logical flag updates and PC writes for data-processing instructions.
-- [x] Implement ARM B/BL branch execution with signed PC-relative offsets and link-register updates.
-- [x] Implement ARM MUL/MLA and signed/unsigned long multiply/accumulate, with architectural N/Z flag semantics.
-- [x] Implement SWP/SWPB atomic exchange instructions.
-- [x] Add an injectable memory interface and implement ARM single word/byte LDR/STR addressing modes.
-- [x] Implement ARM LDRH/STRH/LDRSB/LDRSH addressing and sign extension.
-- [x] Implement ARM halfword/signed transfers, LDM/STM block transfers, MRS/MSR and SWI exception entry.
-- [ ] Complete Thumb instruction decoding and execution (ALU, high-register/BX, immediate/register transfers, signed/halfword transfers, literal, SP-relative, PUSH/POP, LDM/STM and branch groups are implemented; validate all corner cases).
-- [x] Add an instruction-step entry point that fetches ARM/Thumb opcodes through the memory callbacks and models architectural PC pipeline reads.
-- [ ] Add cycle-accurate bus timing, pipeline refill/flush timing and interrupt sampling.
+- [x] Implement mode-dependent banked registers, SPSRs and exception entry/return.
+- [x] Implement ARM data processing, barrel shifter, multiply/long multiply, SWP,
+      branches, single/halfword transfers, block transfers, PSR transfers and SWI.
+- [x] Implement the documented Thumb instruction groups and fetch/execute entry point.
+- [x] Expose complete banked CPU snapshots for save states.
+- [x] Add a first bus wait-state model for BIOS, EWRAM, IWRAM, Game Pak and SRAM.
+- [x] Add basic pipeline refill cycle accounting for control-flow changes.
+- [ ] Validate every ARMv4T/Thumb corner case against an architectural conformance suite.
+- [ ] Replace the current instruction-level timing estimate with complete ARM7TDMI
+      pipeline, prefetch-buffer, internal-cycle and interrupt-sampling accuracy.
+- [ ] Implement precise unaligned access and region-specific sequential/non-sequential
+      behavior for every instruction and transfer sequence.
 
 ### Phase 2 — GBA system bus and memory
 
 - [x] Add a platform-independent GBA bus and attach the ARM7TDMI memory callbacks.
-- [x] Implement the 16 KiB BIOS window, including BIOS-only visibility and a BIOS data latch.
-- [x] Implement mirrored EWRAM (256 KiB) and IWRAM (32 KiB).
-- [x] Implement palette RAM, VRAM (including the 0x06018000 mirror), and OAM.
-- [x] Implement byte, halfword and word access paths, including palette/VRAM byte replication and ignored OAM byte writes.
-- [x] Add open-bus fallback for unmapped reads.
-- [x] Map cartridge ROM across the Game Pak ROM windows and mirror images smaller than the window.
-- [x] Implement SRAM, Flash 64 KiB/128 KiB command handling and serial EEPROM 512 B/8 KiB block transfers.
-- [x] Add deterministic native tests for memory mirrors, BIOS access, ROM mapping, video-memory access widths, SRAM, Flash and EEPROM.
+- [x] Implement the 16 KiB BIOS window, BIOS-only visibility and BIOS data latch.
+- [x] Implement mirrored EWRAM/IWRAM, palette RAM, VRAM and OAM.
+- [x] Implement byte, halfword and word access paths, including video-memory rules.
+- [x] Map cartridge ROM and implement SRAM, Flash 64 KiB/128 KiB and EEPROM devices.
+- [x] Add I/O behavior for KEYINPUT, IF write-one-to-clear and interrupt requests.
+- [x] Add initial region-based access wait-state accounting.
+- [ ] Complete open-bus behavior, WAITCNT configuration, Game Pak prefetch and
+      sequential timing, and exact DMA/bus arbitration.
+- [ ] Validate all save-device command variants and infer EEPROM capacity reliably
+      from cartridge metadata rather than ROM-size heuristics.
 
-The current bus is the memory-map foundation, not a cycle-accurate bus. I/O addresses have backing storage but peripheral register side effects, access wait states, DMA arbitration and region-specific open-bus details are implemented in later milestones. BIOS and save-device images are supplied by the host; no copyrighted BIOS or ROM is bundled. Save-device type is currently selected explicitly by the cartridge loader rather than inferred from every commercial ROM header.
+The BIOS and ROM are supplied by the host; no copyrighted image is bundled.
 
 ### Phase 3 — Peripherals
 
-- [ ] Implement interrupts, timers and DMA.
-- [ ] Implement the PPU (tile, bitmap and affine modes, sprites, windows and blending).
-- [ ] Implement audio channels and direct sound FIFO.
-- [ ] Implement keypad input.
+- [x] Implement the keypad register, active-low button state and keypad IRQ request.
+- [x] Implement basic timer counters, prescalers, cascade overflow and timer IRQs.
+- [x] Implement immediate DMA and basic HBlank/VBlank-triggered DMA transfers.
+- [x] Implement scanline/VBlank/HBlank status and corresponding IRQ events.
+- [x] Implement bitmap display modes 3, 4 and 5.
+- [x] Implement a first text-mode BG0 renderer (4bpp/8bpp, map, scroll and flips).
+- [x] Implement non-affine tiled OBJ rendering with 4bpp/8bpp palettes and flips.
+- [ ] Implement affine BGs, BG1/BG2/BG3, priority composition, windows, mosaic,
+      OBJ affine transforms, OBJ-window and semi-transparent OBJ behavior.
+- [ ] Implement exact HBlank/VBlank DMA scheduling, DMA repeat/FIFO special modes,
+      bus arbitration and channel priority.
+- [ ] Implement all four PSG channels, sweep/envelopes/length clocks, direct-sound
+      FIFOs, timers-to-FIFO DMA, routing and hardware-accurate resampling.
+- [ ] Validate PPU timing and peripheral register edge cases against public test ROMs.
+
+The current renderer and APU are deliberately a first playable-oriented slice, not
+a complete GBA PPU/APU implementation.
 
 ### Phase 4 — Console integration
 
-- [ ] Implement `GBAConsole : Console` with 240x160 RGBA output.
-- [ ] Implement frame stepping and audio sample generation.
-- [ ] Implement save states and cartridge battery RAM.
-- [ ] Register the `gba` system in the WASM factory and frontend.
-- [ ] Add synthetic integration tests and public test-ROM coverage.
+- [x] Add `GBAConsole : Console` with a 240x160 RGBA framebuffer.
+- [x] Add frame stepping driven by CPU bus access cycles and an audio output buffer.
+- [x] Add ROM marker-based save-device selection for SRAM, Flash and EEPROM.
+- [x] Expose battery RAM load/save and dirty tracking through the Console interface.
+- [x] Add versioned save states for CPU banks, work/video memory, I/O, timers, DMA,
+      keypad and battery RAM.
+- [x] Register `gba` in the WASM factory and the web system registry (.gba/.agb).
+- [x] Add synthetic native console and factory tests.
+- [ ] Validate real homebrew/public test ROMs from reset through video/audio output.
+- [ ] Validate long-running frame pacing, save-state compatibility and browser gameplay
+      under Emscripten; commercial-game compatibility is not claimed.
 
 ## Accuracy and testing policy
 
