@@ -6,6 +6,8 @@ import type { GameEvent, GameSnapshot } from './types.ts';
 export interface SaveSlot {
   read(): Promise<string | null>;
   write(state: string): Promise<void>;
+  readSpiritIntensity?(): Promise<'discreet' | 'normal' | 'expressive' | null>;
+  writeSpiritIntensity?(value: 'discreet' | 'normal' | 'expressive' | null): Promise<void>;
 }
 
 export interface OriginsSessionDependencies {
