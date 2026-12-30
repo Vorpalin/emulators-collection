@@ -1,6 +1,14 @@
 import type { GameEvent } from './types.ts';
 
-type Sound = 'jump' | 'land' | 'death' | 'switch' | 'reject' | 'discovery' | 'checkpoint' | 'complete';
+type Sound =
+  | 'jump'
+  | 'land'
+  | 'death'
+  | 'switch'
+  | 'reject'
+  | 'discovery'
+  | 'checkpoint'
+  | 'complete';
 
 /** Small synthesized effects: no external audio assets or autoplay request. */
 export function createOriginsAudio() {
@@ -69,7 +77,9 @@ export function createOriginsAudio() {
   return {
     onEvent,
     unlock,
-    setMuted(value: boolean) { muted = value; },
+    setMuted(value: boolean) {
+      muted = value;
+    },
     dispose() {
       if (context) void context.close();
       context = null;
