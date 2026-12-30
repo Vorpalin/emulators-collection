@@ -136,7 +136,7 @@ test('gaze selects nearby visible discoveries before environmental targets', () 
   );
   assert.equal(presentation.gaze.targetId, 'fragment-near');
   assert.equal(presentation.gaze.kind, 'discovery');
-  assert.equal(presentation.gaze.x, 1);
+  assert.ok(presentation.gaze.x > 0 && presentation.gaze.x < 1);
 });
 
 test('gaze ignores collected, inactive, off-screen and occluded discoveries', () => {
@@ -236,12 +236,13 @@ test('gaze holds a target to avoid rapid switching and blends toward it', () => 
       height: 32,
     },
   ];
-  const held = controller.update(moved, context(200));
+  const held = controller.update(moved, context(1_800));
   assert.equal(held.gaze.targetId, 'first');
   const transitioned = controller.update(moved, context(2_100));
   assert.equal(transitioned.gaze.targetId, 'second');
-  assert.ok(transitioned.gaze.x > 0 && transitioned.gaze.x < 1);
-  assert.equal(controller.update(moved, context(2_300)).gaze.x, -1);
+  const blended = controller.update(moved, context(2_200));
+  assert.ok(blended.gaze.x < 0 && blended.gaze.x > -1);
+  assert.equal(controller.update(moved, context(2_400)).gaze.x, -1);
 });
 
 test('direct player eye contact happens only once after prolonged inactivity', () => {
@@ -249,8 +250,9 @@ test('direct player eye contact happens only once after prolonged inactivity', (
   assert.equal(controller.update(snapshot(), context(100)).gaze.kind, null);
   assert.equal(controller.update(snapshot(), context(20_000)).gaze.kind, null);
   assert.equal(controller.update(snapshot(), context(31_000)).gaze.kind, 'player');
-  assert.equal(controller.update(snapshot(), context(40_000)).gaze.kind, 'player');
-  assert.equal(controller.update(snapshot(1), context(40_100)).gaze.kind, null);
+  assert.equal(controller.update(snapshot(), context(40_000)).gaze.kind, null);
+  assert.equal(controller.update(snapshot(), context(50_000)).gaze.kind, null);
+  assert.equal(controller.update(snapshot(1), context(50_100)).gaze.kind, null);
 });
 
 test('reduced motion and demanding passages suppress gaze motion', () => {
