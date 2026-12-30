@@ -334,14 +334,27 @@ bool GBAConsole::consumeRamDirty() { return loaded_ && bus_.consumeSaveDirty(); 
 
 std::string GBAConsole::saveState() const {
   nlohmann::json j;
-  j["version"]=1;
-  j["cpu"]["cpsr"]=bus_.cpu().cpsr();
-  j["cpu"]["registers"]=nlohmann::json::array();
-  for(unsigned i=0;i<16;++i) j["cpu"]["registers"].push_back(bus_.cpu().reg(i));
+  const auto cpu=bus_.cpu().state();
+  j["version"]=2;
+  j["cpu"]["cpsr"]=cpu.cpsr;
+  j["cpu"]["registers"]=cpu.registers;
+  j["cpu"]["user_bank"]=cpu.userR8R14;
+  j["cpu"]["fiq_bank"]=cpu.fiqR8R14;
+  j["cpu"]["exception_banks"]=nlohmann::json::array();
+  for(const auto& bank:cpu.exceptionBanks)
+    j["cpu"]["exception_banks"].push_back({{"r13r14",bank.r13r14},{"spsr",bank.spsr}});
   j["ewram"]=bus_.ewram(); j["iwram"]=bus_.iwram();
   j["vram"]=bus_.vram(); j["palette"]=bus_.paletteRam(); j["oam"]=bus_.oam();
-  j["save"]=bus_.saveData();
-  j["keys"]=keys_; j["frame_cycles"]=frameCycles_;
+  j["io"]=bus_.io(); j["save"]=bus_.saveData();
+  j["keys"]=keys_; j["frame_cycles"]=frameCycles_; j["halted"]=halted_;
+  j["timers"]["counter"]=timerCounter_;
+  j["timers"]["reload"]=timerReload_;
+  j["timers"]["prescaler"]=timerPrescalerRemainder_;
+  j["dma"]["active"]=dmaActive_;
+  j["dma"]["source"]=dmaSource_;
+  j["dma"]["destination"]=dmaDest_;
+  j["dma"]["count"]=dmaCount_;
+  j["audio_phase"]=audioPhase_;
   return j.dump();
 }
 
@@ -349,25 +362,43 @@ bool GBAConsole::loadState(const std::string& json) {
   if(!loaded_) return false;
   try {
     const auto j=nlohmann::json::parse(json);
-    if(j.at("version").get<int>()!=1 || j.at("cpu").at("registers").size()!=16) return false;
-    for(unsigned i=0;i<16;++i) bus_.cpu().setReg(i,j["cpu"]["registers"][i].get<uint32_t>());
-    bus_.cpu().setCpsr(j["cpu"]["cpsr"].get<uint32_t>());
-    // Bus memory is intentionally restored through the mapped bus to preserve
-    // address semantics. The arrays are fixed-size and validated first.
-    if(j.at("ewram").size()!=GBABus::kEwramSize || j.at("iwram").size()!=GBABus::kIwramSize ||
-       j.at("vram").size()!=GBABus::kVramSize || j.at("palette").size()!=GBABus::kPaletteSize ||
-       j.at("oam").size()!=GBABus::kOamSize) return false;
-    for(std::size_t i=0;i<GBABus::kEwramSize;++i) bus_.write8(0x02000000u+static_cast<uint32_t>(i),j["ewram"][i].get<uint8_t>());
-    for(std::size_t i=0;i<GBABus::kIwramSize;++i) bus_.write8(0x03000000u+static_cast<uint32_t>(i),j["iwram"][i].get<uint8_t>());
-    for(std::size_t i=0;i<GBABus::kVramSize;++i) bus_.write8(0x06000000u+static_cast<uint32_t>(i),j["vram"][i].get<uint8_t>());
-    for(std::size_t i=0;i<GBABus::kPaletteSize;++i) bus_.write8(0x05000000u+static_cast<uint32_t>(i),j["palette"][i].get<uint8_t>());
-    for(std::size_t i=0;i<GBABus::kOamSize;i+=2) bus_.write16(0x07000000u+static_cast<uint32_t>(i),static_cast<uint16_t>(j["oam"][i].get<uint8_t>()|(uint16_t{j["oam"][i+1].get<uint8_t>()}<<8u)));
-    if (j.contains("save")) {
-      const auto saved=j.at("save").get<std::vector<uint8_t>>();
-      if (!bus_.loadSaveData(saved.data(),saved.size())) return false;
+    if(j.at("version").get<int>()!=2) return false;
+    ARM7TDMI::State cpu;
+    cpu.cpsr=j.at("cpu").at("cpsr").get<uint32_t>();
+    cpu.registers=j.at("cpu").at("registers").get<std::array<uint32_t,16>>();
+    cpu.userR8R14=j.at("cpu").at("user_bank").get<std::array<uint32_t,7>>();
+    cpu.fiqR8R14=j.at("cpu").at("fiq_bank").get<std::array<uint32_t,7>>();
+    const auto banks=j.at("cpu").at("exception_banks");
+    if(banks.size()!=cpu.exceptionBanks.size()) return false;
+    for(std::size_t i=0;i<cpu.exceptionBanks.size();++i) {
+      cpu.exceptionBanks[i].r13r14=banks[i].at("r13r14").get<std::array<uint32_t,2>>();
+      cpu.exceptionBanks[i].spsr=banks[i].at("spsr").get<uint32_t>();
     }
-    keys_=j.value("keys",static_cast<uint16_t>(0x03FF));
-    frameCycles_=j.value("frame_cycles",uint64_t{0});
+    const auto ewram=j.at("ewram").get<std::array<uint8_t,GBABus::kEwramSize>>();
+    const auto iwram=j.at("iwram").get<std::array<uint8_t,GBABus::kIwramSize>>();
+    const auto vram=j.at("vram").get<std::array<uint8_t,GBABus::kVramSize>>();
+    const auto palette=j.at("palette").get<std::array<uint8_t,GBABus::kPaletteSize>>();
+    const auto oam=j.at("oam").get<std::array<uint8_t,GBABus::kOamSize>>();
+    const auto io=j.at("io").get<std::array<uint8_t,GBABus::kIoSize>>();
+    const auto saved=j.at("save").get<std::vector<uint8_t>>();
+    if(!bus_.cpu().restoreState(cpu) ||
+       !bus_.restoreMemory(ewram.data(),ewram.size(),iwram.data(),iwram.size(),
+                           vram.data(),vram.size(),palette.data(),palette.size(),
+                           oam.data(),oam.size()) ||
+       !bus_.restoreIo(io.data(),io.size()) ||
+       !bus_.loadSaveData(saved.data(),saved.size())) return false;
+    keys_=j.at("keys").get<uint16_t>();
+    bus_.setKeyInput(keys_);
+    frameCycles_=j.at("frame_cycles").get<uint64_t>();
+    halted_=j.value("halted",false);
+    timerCounter_=j.at("timers").at("counter").get<std::array<uint16_t,4>>();
+    timerReload_=j.at("timers").at("reload").get<std::array<uint16_t,4>>();
+    timerPrescalerRemainder_=j.at("timers").at("prescaler").get<std::array<uint32_t,4>>();
+    dmaActive_=j.at("dma").at("active").get<std::array<uint8_t,4>>();
+    dmaSource_=j.at("dma").at("source").get<std::array<uint32_t,4>>();
+    dmaDest_=j.at("dma").at("destination").get<std::array<uint32_t,4>>();
+    dmaCount_=j.at("dma").at("count").get<std::array<uint32_t,4>>();
+    audioPhase_=j.value("audio_phase",0.0);
     renderFrame();
     return true;
   } catch(...) { return false; }
