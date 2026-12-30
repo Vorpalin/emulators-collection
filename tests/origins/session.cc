@@ -79,13 +79,13 @@ void testEventsAreDrainedOnce() {
   assert(again.empty());
 }
 
-
 void testDiscoveryHintabilityMustBeExplicit() {
   Session defaultSession = start();
   const json defaultSnapshot = defaultSession.snapshot();
   bool defaultHintable = true;
   for (const auto& entity : defaultSnapshot["entities"]) {
-    if (entity["id"] == "fragment") defaultHintable = entity.value("hintable", false);
+    if (entity["id"] == "fragment")
+      defaultHintable = entity.value("hintable", false);
   }
   assert(!defaultHintable);
 
