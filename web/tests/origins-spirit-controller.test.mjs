@@ -106,7 +106,7 @@ test('gaze selects nearby visible discoveries before environmental targets', () 
   const world = snapshot();
   world.entities = [
     { id: 'hazard', type: 'spikes', assetId: 'spikes', activeIn: 'both', x: 38, y: 50, width: 16, height: 8 },
-    { id: 'fragment-near', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 74, y: 0, width: 12, height: 12 },
+    { id: 'fragment-near', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 74, y: 0, width: 12, height: 12, hintable: true },
   ];
   const presentation = controller.update(world, context(100, {
     viewport: { x: 0, y: 0, width: 320, height: 180 },
@@ -122,7 +122,7 @@ test('gaze ignores collected, inactive, off-screen and occluded discoveries', ()
   world.entities = [
     { id: 'collected', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 30, y: 0, width: 12, height: 12, collected: true },
     { id: 'inactive', type: 'discovery', assetId: 'discovery', activeIn: 'awake', x: 30, y: 0, width: 12, height: 12 },
-    { id: 'behind-wall', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12 },
+    { id: 'behind-wall', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12, hintable: true },
     { id: 'wall', type: 'solid', assetId: 'solid', activeIn: 'both', x: 24, y: -10, width: 12, height: 40 },
     { id: 'off-screen', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 500, y: 0, width: 12, height: 12 },
   ];
@@ -137,7 +137,7 @@ test('gaze holds a target to avoid rapid switching and blends toward it', () => 
   const controller = createSpiritController();
   const world = snapshot();
   world.entities = [
-    { id: 'first', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12 },
+    { id: 'first', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12, hintable: true },
   ];
   const first = controller.update(world, context(100));
   assert.equal(first.gaze.targetId, 'first');
@@ -167,7 +167,7 @@ test('reduced motion and demanding passages suppress gaze motion', () => {
   const controller = createSpiritController();
   const world = snapshot();
   world.entities = [
-    { id: 'fragment', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12 },
+    { id: 'fragment', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12, hintable: true },
   ];
   assert.equal(controller.update(world, context(100, { reducedMotion: true })).gaze.kind, null);
   const focused = controller.update(world, context(200, { demand: 'focused' }));
@@ -192,11 +192,21 @@ test('a gaze target is released immediately when it disappears or becomes invali
   const controller = createSpiritController();
   const world = snapshot();
   world.entities = [
-    { id: 'fragment-1', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12 },
+    { id: 'fragment-1', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12, hintable: true },
   ];
   controller.update(world, context(100));
   const disappeared = controller.update(snapshot(), context(200));
   assert.equal(disappeared.gaze.targetId, null);
   assert.equal(disappeared.gaze.kind, null);
   assert.equal(controller.update(snapshot(), context(500)).gaze.x, 0);
+});
+
+
+test('undesignated discoveries are never used as ambient gaze hints', () => {
+  const controller = createSpiritController();
+  const world = snapshot();
+  world.entities = [
+    { id: 'secret', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 30, y: 0, width: 12, height: 12 },
+  ];
+  assert.equal(controller.update(world, context(100)).gaze.targetId, null);
 });
