@@ -159,7 +159,8 @@ test('direct player eye contact happens only once after prolonged inactivity', (
   assert.equal(controller.update(snapshot(), context(100)).gaze.kind, null);
   assert.equal(controller.update(snapshot(), context(20_000)).gaze.kind, null);
   assert.equal(controller.update(snapshot(), context(31_000)).gaze.kind, 'player');
-  assert.equal(controller.update(snapshot(), context(40_000)).gaze.kind, 'player');
+  assert.equal(controller.update(snapshot(), context(31_500)).gaze.kind, 'player');
+  assert.equal(controller.update(snapshot(), context(40_000)).gaze.kind, null);
   assert.equal(controller.update(snapshot(1), context(40_100)).gaze.kind, null);
 });
 
