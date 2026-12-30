@@ -15,7 +15,9 @@
     "docs": "typedoc",
     "test:browser": "node tests/browser-smoke.mjs",
     "postinstall": "patch-package",
-    "lint": "npm exec --yes --package=eslint@9.39.1 --package=typescript-eslint@8.48.1 --package=eslint-plugin-react@7.37.5 --package=eslint-plugin-react-hooks@5.2.0 --package=eslint-plugin-jsx-a11y@6.10.2 --package=globals@16.5.0 -- sh -c 'NODE_PATH=\"$(dirname \"$(dirname \"$(command -v eslint)\")\")\" eslint src --max-warnings=0'"
+    "lint": "npm exec --yes --package=eslint@9.39.1 --package=typescript-eslint@8.48.1 --package=eslint-plugin-react@7.37.5 --package=eslint-plugin-react-hooks@5.2.0 --package=eslint-plugin-jsx-a11y@6.10.2 --package=globals@16.5.0 -- sh -c 'NODE_PATH=\"$(dirname \"$(dirname \"$(command -v eslint)\")\")\" eslint src --max-warnings=0'",
+    "build:standalone": "tsc -b && vite build --config vite.standalone.config.ts",
+    "preview:standalone": "vite preview --outDir dist-standalone"
   },
   "dependencies": {
     "@capacitor/app": "^9.0.2",
