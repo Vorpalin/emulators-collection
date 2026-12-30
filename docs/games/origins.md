@@ -98,32 +98,37 @@ No text is required to progress. Archive entries are short (60 words maximum) an
 
 ## 6. Art direction
 
-PortalByte Origins uses a deliberately hybrid visual language: **artistic ASCII typography and glyph animation for its interface and atmosphere, combined with crisp pixel art for the playable world and the official Digital Spirit mascot**. It is not a generic terminal skin and must not become a conventional neon game UI.
+PortalByte Origins uses a deliberately contrasting visual language: **the complete playable environment is rendered as ASCII art, while the Digital Spirit remains the official PortalByte mascot artwork**. The world is not pixel art with ASCII decoration; characters form the actual visible terrain, architecture, hazards, collectibles, portals, and atmosphere.
 
 ### ASCII identity and interface
 
-- The title lockup places the official Digital Spirit pixel artwork to the left of a monospace wordmark: `PORTALBYTE` in warm ivory, with the smaller, widely tracked `ORIGINS` beneath it.
+- The title lockup places the official Digital Spirit artwork to the left of a monospace wordmark: `PORTALBYTE` in warm ivory, with the smaller, widely tracked `ORIGINS` beneath it.
 - On entry, a restrained reconstruction animation reveals the Digital Spirit first, then rebuilds the title glyph by glyph over roughly 1–1.5 seconds before settling.
 - Menus are centered and use a consistent monospace grid. The selected option is cyan and prefixed by `›`; unselected options remain muted light grey.
 - Glyph transitions are subtle and deliberate. Never use persistent glitching, rapid flicker, or repeated full-title reconstruction.
-- Use ASCII and compact glyph compositions for fragments, anomalies, portals, transitions, and Digital Spirit effects. The mascot's effects may combine pixel particles with ASCII glyphs, but must never alter its official silhouette or identity.
+- The in-game environment uses a dedicated character grid projected from the engine's world-space entity snapshots. The grid affects rendering only: collision geometry, physics, movement, and level data remain owned by the C++ engine.
+- Terrain, platform edges and fills, one-way platforms, spikes, corrupted blocks, memory fragments, anomalies, checkpoints, portals, and distant architecture are all drawn with printable ASCII glyphs. Do not reintroduce image-based or pixel-art scenery behind or beneath the character rendering.
+- Use restrained character density and clear shape conventions: `=` and `#` for solid structures, `-` for one-way ledges, `^` for spikes, `!` and `#` for corrupted hazards, `*` for memory fragments, `+` for checkpoints, and framed `< O >` compositions for portals.
 - The terminal/CRT treatment stays understated: faint scanlines, restrained grain/phosphor, no screen curvature, no global blur, and no permanent glitch overlay.
-- Switching between Dormant and Awake briefly gathers a sparse field of monospace glyphs toward the new world's palette. The trace is deterministic, drawn behind gameplay objects, and settles within the existing short world-switch transition; it must not obscure the player or collision silhouettes.
-- Respect reduced-motion preferences by showing the complete, stable title immediately and suppressing decorative glyph animation.
+- Switching between Dormant and Awake briefly gathers a sparse field of monospace glyphs toward the new world's palette. The trace is deterministic, drawn behind the character grid, and settles within the existing short world-switch transition.
+- Respect reduced-motion preferences by showing the complete, stable title immediately and suppressing decorative glyph animation and animated data streams.
 
-### In-world ASCII signatures
+### The two ASCII worlds
 
-The world renderer layers compact ASCII signatures over selected pixel-art objects:
-- Memory fragments: a small star/spark composition.
-- Checkpoints: a centered plus/crosshair.
-- Portals: a framed opening motif.
-- Corrupted blocks: a broken-hash warning motif.
+| | Dormant | Awake |
+| --- | --- | --- |
+| Dominant colors | Deep blue and violet | Cyan and electric blue |
+| Terrain | Quiet, sparse circuit-like character patterns | Denser character structures with illuminated traces |
+| Background | Still stars, distant ASCII ruins, large negative space | Sparse binary streams, denser data architecture |
+| Motion | Almost entirely still | Slow, low-contrast data movement |
 
-These marks are decorative reinforcement, not interaction prompts or substitutes for the pixel-art silhouettes. They must not obscure collision boundaries, hazards, or nearby platform edges. Their pulse is subtle, uses each world's established accent palette, and is fully suppressed when reduced motion is enabled. Collected fragments do not keep displaying their signature.
+The same world-space collider bounds determine the visible character geometry. The renderer must keep hazard symbols and platform boundaries legible; color is never the only cue. The character grid is a visual projection, not a second collision system.
 
-### Pixel-art world
+### Digital Spirit
 
-Detailed 16-bit-inspired pixel art, crisp edges, nearest-neighbor scaling. Mysterious and contemplative rather than noisy. The ASCII interface language complements the world; it does not replace gameplay sprites, collision readability, or the official mascot artwork.
+The Digital Spirit remains the official master SVG and approved expression artwork. It is intentionally the only major in-world character rendered as mascot artwork rather than ASCII. Its silhouette, proportions, contour, palette, and facial features remain unchanged. Its own reactions may combine the approved artwork with restrained ASCII glyphs and particles, without redefining its identity.
+
+The canvas remains 320 × 180 logical units. The initial renderer uses a 6 × 8 logical character cell; tune font size and spacing through browser playtests while preserving readable platform and hazard silhouettes. At small viewports, retain the same world language and prioritize clear collision cues over decorative density.
 
 ### Palette
 
@@ -141,16 +146,6 @@ Detailed 16-bit-inspired pixel art, crisp edges, nearest-neighbor scaling. Myste
 | Mascot teal | `#4D9B91` |
 
 This neon palette applies to the **game world only**. Menus, dialogs, and the website keep the tokens of [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md). The Digital Spirit keeps the colors and silhouette of its master artwork.
-
-### World identities
-
-| | Dormant | Awake |
-| --- | --- | --- |
-| Dominant colors | Deep blue and violet | Cyan and electric blue |
-| Platform pattern | Solid stone-like circuit blocks | Lit grid with animated traces |
-| Background | Still, sparse particles | Slow data streams |
-
-Inactive platforms are drawn as dashed outlines. Hazards always have a spiked or broken shape, so color is never the only cue.
 
 ### Player animations
 
