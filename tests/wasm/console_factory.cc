@@ -8,6 +8,7 @@ int main() {
       "chip8",
       "atari2600",
       "gameboy",
+      "gba",
       "nes",
       "mastersystem",
       "gamegear",
