@@ -50,6 +50,11 @@ jobs:
           cmake --build build-wasm --parallel
           mkdir -p web/src/wasm
           cp build-wasm/emulators.js build-wasm/emulators.wasm web/src/wasm/
+          test -s build-wasm/src/games/origins/origins.js
+          test -s build-wasm/src/games/origins/origins.wasm
+          cp build-wasm/src/games/origins/origins.js build-wasm/src/games/origins/origins.wasm web/src/wasm/
+          test -s web/src/wasm/origins.js
+          test -s web/src/wasm/origins.wasm
 
       - name: Install frontend dependencies
         working-directory: web
