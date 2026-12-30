@@ -9,7 +9,9 @@ Cover pure controller logic:
 - priority ordering and interruption;
 - duplicate coalescing and stale-event invalidation;
 - target relevance/accessibility validation, including level-authored discovery opt-in and line-of-sight occlusion;
-- gaze target selection, target invalidation, smooth transitions and rare direct eye contact;
+- gaze target selection, target invalidation, smooth transitions, occasional secondary glances and rare direct eye contact;
+- official pose selection for exploration, celebration and long-idle states;
+- pose transform interpolation, bounds and reduced-motion behavior;
 - intensity resolution and accessibility precedence;
 - inactivity phases and input reset;
 - transition cancellation and timing bounds;
@@ -20,6 +22,7 @@ Cover pure controller logic:
 Exercise the C++ event/context adapter, TypeScript controller, renderer and audio service together:
 - successful versus rejected world switch;
 - portal interaction and major narrative portal;
+- pose transitions on discovery, checkpoint, exploration and long inactivity;
 - anomaly, fragment, checkpoint and level completion;
 - death/respawn and level transition;
 - pause/resume and session replacement;
@@ -45,7 +48,7 @@ Test small viewports, mobile/touch controls, low frame rates, long frame stalls,
 
 ## 2. Identity acceptance criteria
 
-- The rendered character uses the official master artwork and approved expression/pose resources.
+- The rendered character uses the official master artwork, approved expression assets and the four official pose transforms from the shared brand component.
 - Silhouette, proportions, stepped contour, palette and face placement remain consistent with the brand assets.
 - No arms, legs, antennae, mechanical accessories, separate head/torso or invented facial states are introduced.
 - At small sizes, secondary details may simplify but identity-critical features remain recognizable.
@@ -56,6 +59,7 @@ Test small viewports, mobile/touch controls, low frame rates, long frame stalls,
 - Idle behavior progresses through the specified phases and resets on player input.
 - Gaze targets are visible and accessible; inaccessible secrets are never hinted at.
 - Direct eye contact is rare and only occurs at designated moments.
+- Exploring, celebrating and resting poses follow their corresponding context and transition without changing the official artwork.
 - Important reactions interrupt ambient reactions; stale secondary events are dropped.
 - A rejected world switch never triggers the success reaction.
 - Previously processed discoveries are not replayed after reload or revisit.
