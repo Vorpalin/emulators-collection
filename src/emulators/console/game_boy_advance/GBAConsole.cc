@@ -115,6 +115,7 @@ void GBAConsole::tickPeripherals(unsigned cycles) {
   std::array<uint32_t,4> overflows{};
   for(unsigned i=0;i<4;++i) {
     const uint16_t control=io16(bus_,static_cast<uint16_t>(kTimerBase+i*4+2));
+    timerReload_[i]=bus_.timerReload(i);
     const bool enabled=(control&0x80u)!=0;
     if(!enabled) {
       timerEnabled_[i]=false;
