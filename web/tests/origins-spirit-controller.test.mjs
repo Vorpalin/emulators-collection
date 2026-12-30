@@ -414,3 +414,33 @@ test('a gameplay discovery interrupts a rare direct player glance', () => {
   assert.equal(reaction.reaction, 'discovery-found');
   assert.equal(reaction.gaze.targetId, 'fragment-1');
 });
+
+
+test('official poses follow observation, celebration and long-idle context', () => {
+  const controller = createSpiritController();
+  const world = snapshot();
+  assert.equal(controller.update(world, context(100)).pose, 'neutral');
+
+  world.entities = [
+    {
+      id: 'fragment',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 60,
+      y: 0,
+      width: 12,
+      height: 12,
+      hintable: true,
+    },
+  ];
+  assert.equal(controller.update(world, context(200)).pose, 'exploring');
+
+  controller.enqueue(event('checkpoint-reached', 2));
+  assert.equal(controller.update(snapshot(), context(300)).pose, 'celebrating');
+
+  const resting = createSpiritController();
+  resting.update(snapshot(), context(100));
+  assert.equal(resting.update(snapshot(), context(15_100)).pose, 'resting');
+  assert.equal(resting.update(snapshot(), context(15_200, { reducedMotion: true })).pose, 'resting');
+});
