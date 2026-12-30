@@ -6,15 +6,19 @@ import test from 'node:test';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-test('Origins renders the official Digital Spirit master artwork', async () => {
+test('Origins renders only approved Digital Spirit expression artwork', async () => {
   const spirit = await readFile(resolve(root, 'src/games/origins/spirit.ts'), 'utf8');
   const renderer = await readFile(resolve(root, 'src/games/origins/renderer.ts'), 'utf8');
 
   assert.match(spirit, /brand\/mascot\/mascot-master\.svg/);
   assert.match(spirit, /loadSpiritArtwork/);
   assert.doesNotMatch(spirit, /OUTLINE|insideOutline|function draw\(/);
+  for (const expression of ['curious', 'focused', 'mischievous', 'sad', 'sleepy']) {
+    assert.ok(spirit.includes(`mascot-${expression}.svg`), `loads the official ${expression} asset`);
+  }
   assert.match(renderer, /loadSpiritArtwork\(\)/);
-  assert.match(renderer, /context\.drawImage\(spiritArtwork, x, y, SPRITE_SIZE, SPRITE_SIZE\)/);
+  assert.match(renderer, /spiritArtwork\?\.\[presentation\.expression\]/);
+  assert.match(renderer, /context\.drawImage\(expressionArtwork, x, y, SPRITE_SIZE, SPRITE_SIZE\)/);
   assert.doesNotMatch(renderer, /context\.scale\(-1, 1\)/);
 });
 
@@ -24,4 +28,5 @@ test('the game session waits for official mascot artwork before rendering', asyn
 
   assert.match(session, /await renderer\.ready/);
   assert.match(preview, /ready: renderer\.ready/);
+  assert.match(preview, /renderer\.onEvent\(event\)/);
 });
