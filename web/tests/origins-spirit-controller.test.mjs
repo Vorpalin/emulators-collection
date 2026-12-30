@@ -105,7 +105,7 @@ test('gaze selects nearby visible discoveries before environmental targets', () 
   const controller = createSpiritController();
   const world = snapshot();
   world.entities = [
-    { id: 'hazard', type: 'spikes', assetId: 'spikes', activeIn: 'both', x: 38, y: 0, width: 16, height: 8 },
+    { id: 'hazard', type: 'spikes', assetId: 'spikes', activeIn: 'both', x: 38, y: 50, width: 16, height: 8 },
     { id: 'fragment-near', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 74, y: 0, width: 12, height: 12 },
   ];
   const presentation = controller.update(world, context(100, {
@@ -150,7 +150,8 @@ test('gaze holds a target to avoid rapid switching and blends toward it', () => 
   assert.equal(held.gaze.targetId, 'first');
   const transitioned = controller.update(moved, context(2_100));
   assert.equal(transitioned.gaze.targetId, 'second');
-  assert.equal(transitioned.gaze.x, -1);
+  assert.ok(transitioned.gaze.x < first.gaze.x);
+  assert.equal(controller.update(moved, context(2_300)).gaze.x, -1);
 });
 
 test('direct player eye contact happens only once after prolonged inactivity', () => {
@@ -168,7 +169,7 @@ test('reduced motion and demanding passages suppress gaze motion', () => {
   world.entities = [
     { id: 'fragment', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12 },
   ];
-  assert.equal(controller.update(world, context(100, { reducedMotion: true })).gaze.kind, 'discovery');
+  assert.equal(controller.update(world, context(100, { reducedMotion: true })).gaze.kind, null);
   const focused = controller.update(world, context(200, { demand: 'focused' }));
   assert.equal(focused.gaze.kind, null);
   assert.equal(focused.gaze.x, 0);
