@@ -1,5 +1,12 @@
 export type SystemId =
-  'chip8' | 'atari2600' | 'gameboy' | 'gba' | 'nes' | 'mastersystem' | 'gamegear' | 'megadrive';
+  | 'chip8'
+  | 'atari2600'
+  | 'gameboy'
+  | 'gba'
+  | 'nes'
+  | 'mastersystem'
+  | 'gamegear'
+  | 'megadrive';
 
 /**
  * Defines the structure of an action within a system, including its unique identifier, display label, and associated key code.
@@ -156,16 +163,28 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     displayAspect: 3 / 2,
     frameRate: 59.7275,
     actions: [
-      { id: 'A', label: 'A', key: 0 }, { id: 'B', label: 'B', key: 1 },
-      { id: 'SELECT', label: 'Select', key: 2 }, { id: 'START', label: 'Start', key: 3 },
-      { id: 'RIGHT', label: 'Right', key: 4 }, { id: 'LEFT', label: 'Left', key: 5 },
-      { id: 'UP', label: 'Up', key: 6 }, { id: 'DOWN', label: 'Down', key: 7 },
-      { id: 'R', label: 'R', key: 8 }, { id: 'L', label: 'L', key: 9 },
+      { id: 'A', label: 'A', key: 0 },
+      { id: 'B', label: 'B', key: 1 },
+      { id: 'SELECT', label: 'Select', key: 2 },
+      { id: 'START', label: 'Start', key: 3 },
+      { id: 'RIGHT', label: 'Right', key: 4 },
+      { id: 'LEFT', label: 'Left', key: 5 },
+      { id: 'UP', label: 'Up', key: 6 },
+      { id: 'DOWN', label: 'Down', key: 7 },
+      { id: 'R', label: 'R', key: 8 },
+      { id: 'L', label: 'L', key: 9 },
     ],
     defaultBindings: {
-      A: 'KeyK', B: 'KeyL', SELECT: 'ShiftRight', START: 'Enter',
-      RIGHT: ['ArrowRight', 'KeyD'], LEFT: ['ArrowLeft', 'KeyA'],
-      UP: ['ArrowUp', 'KeyW'], DOWN: ['ArrowDown', 'KeyS'], R: 'KeyI', L: 'KeyU',
+      A: 'KeyK',
+      B: 'KeyL',
+      SELECT: 'ShiftRight',
+      START: 'Enter',
+      RIGHT: ['ArrowRight', 'KeyD'],
+      LEFT: ['ArrowLeft', 'KeyA'],
+      UP: ['ArrowUp', 'KeyW'],
+      DOWN: ['ArrowDown', 'KeyS'],
+      R: 'KeyI',
+      L: 'KeyU',
     },
   },
   nes: {
