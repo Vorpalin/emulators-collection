@@ -44,7 +44,7 @@ const DURATION_SCALE: Record<SpiritIntensity, number> = {
 export function createSpiritController(initialIntensity: SpiritIntensity = 'normal') {
   let intensity = initialIntensity;
   let pending: GameEvent[] = [];
-  let active: { reaction: GameEvent['type']; expression: SpiritExpression; priority: number; until: number } | null = null;
+  let active: { reaction: GameEvent['type'] | null; expression: SpiritExpression; priority: number; until: number } | null = null;
   let lastActivityAt = 0;
   let lastPosition: { x: number; y: number } | null = null;
   let lastWorld: GameSnapshot['worldState'] | null = null;
@@ -84,6 +84,17 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
       lastPosition !== null &&
       (Math.abs(position.x - lastPosition.x) > 0.1 || Math.abs(position.y - lastPosition.y) > 0.1);
     const changedWorld = lastWorld !== null && lastWorld !== snapshot.worldState;
+    const idleBeforeUpdate = lastActivityAt === 0 ? 0 : nowMs - lastActivityAt;
+    if (
+      moved &&
+      idleBeforeUpdate >= 15_000 &&
+      !reducedMotion &&
+      !hidden &&
+      !suspended &&
+      (!active || active.until <= nowMs)
+    ) {
+      active = { reaction: null, expression: 'curious', priority: 10, until: nowMs + 600 };
+    }
     if (lastActivityAt === 0 || moved || changedWorld) lastActivityAt = nowMs;
     lastPosition = { ...position };
     lastWorld = snapshot.worldState;
