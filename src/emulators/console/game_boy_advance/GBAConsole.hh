@@ -40,6 +40,7 @@ class GBAConsole final : public Console {
   void tickPeripherals(unsigned cycles);
   void serviceInterrupt();
   void renderFrame();
+  void buildWindowMask();
   void renderBitmapMode(unsigned mode);
   void renderBackgrounds(unsigned mode);
   void renderSprites();
@@ -54,6 +55,7 @@ class GBAConsole final : public Console {
   uint16_t keys_ = 0x03FF;
   std::array<uint8_t, kWidth*kHeight*4> framebuffer_{};
   std::array<uint8_t, kWidth*kHeight> pixelPriority_{};
+  std::array<uint8_t, kWidth*kHeight> pixelWindow_{};
   std::vector<float> audio_;
   std::array<uint16_t, 4> timerCounter_{};
   std::array<uint16_t, 4> timerReload_{};
