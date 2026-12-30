@@ -392,5 +392,13 @@ jobs:
           grep -q 'origins' dist/sw.js
           grep -q '\\.wasm' dist/sw.js
 
+      - name: Install Chromium for browser smoke tests
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Run website, Origins and standalone browser smoke tests
+        working-directory: web
+        run: npm run test:browser
+
       # Docker image builds are intentionally not part of the CI gate. They can
       # be run separately when registry availability is restored.
