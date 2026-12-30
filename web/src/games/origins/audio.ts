@@ -42,6 +42,15 @@ export function createOriginsAudio() {
     }
   }
 
+  function unlock(): void {
+    try {
+      context ??= new Audio();
+      if (context.state === 'suspended') void context.resume();
+    } catch {
+      // Some browsers may disable audio entirely.
+    }
+  }
+
   function onEvent(event: GameEvent): void {
     const sounds: Partial<Record<GameEvent['type'], Sound>> = {
       'player-jumped': 'jump',
@@ -59,6 +68,7 @@ export function createOriginsAudio() {
 
   return {
     onEvent,
+    unlock,
     setMuted(value: boolean) { muted = value; },
     dispose() {
       if (context) void context.close();
