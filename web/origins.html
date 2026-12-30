@@ -45,15 +45,28 @@
         image-rendering: pixelated;
         animation: spirit-preview-float 1.4s ease-in-out infinite;
       }
-      .spirit-preview[data-intensity='discreet'] { --float-distance: -0.6px; }
-      .spirit-preview[data-intensity='normal'] { --float-distance: -1px; }
-      .spirit-preview[data-intensity='expressive'] { --float-distance: -1.15px; }
+      .spirit-preview[data-intensity='discreet'] {
+        --float-distance: -0.6px;
+      }
+      .spirit-preview[data-intensity='normal'] {
+        --float-distance: -1px;
+      }
+      .spirit-preview[data-intensity='expressive'] {
+        --float-distance: -1.15px;
+      }
       @keyframes spirit-preview-float {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(var(--float-distance)); }
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(var(--float-distance));
+        }
       }
       @media (prefers-reduced-motion: reduce) {
-        .spirit-preview { animation: none; }
+        .spirit-preview {
+          animation: none;
+        }
       }
       #menu button {
         min-width: 260px;
@@ -78,7 +91,10 @@
         touch-action: none;
         user-select: none;
       }
-      .touch-group { display: flex; gap: 8px; }
+      .touch-group {
+        display: flex;
+        gap: 8px;
+      }
       #touch-controls button {
         min-width: 48px;
         min-height: 48px;
@@ -86,13 +102,23 @@
         border-radius: 12px;
         background: #12122add;
         color: #f4f7ff;
-        font: 600 15px system-ui, sans-serif;
+        font:
+          600 15px system-ui,
+          sans-serif;
         touch-action: none;
       }
-      #touch-controls button:active { background: #2f6bff; }
+      #touch-controls button:active {
+        background: #2f6bff;
+      }
       @media (pointer: coarse), (max-width: 760px) {
-        #touch-controls { display: flex; }
-        #controls { max-width: 90vw; text-align: center; font-size: 12px; }
+        #touch-controls {
+          display: flex;
+        }
+        #controls {
+          max-width: 90vw;
+          text-align: center;
+          font-size: 12px;
+        }
       }
       canvas {
         display: block;
