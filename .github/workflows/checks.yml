@@ -390,7 +390,7 @@ jobs:
           test -s dist/origins.html
           test -s dist/sw.js
           grep -q 'origins' dist/sw.js
-          grep -q '\\.wasm' dist/sw.js
+          grep -q '\.wasm' dist/sw.js
 
       - name: Install Chromium for browser smoke tests
         working-directory: web
