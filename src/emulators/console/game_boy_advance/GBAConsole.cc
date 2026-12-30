@@ -47,7 +47,19 @@ GBAConsole::GBAConsole() {
 }
 
 bool GBAConsole::loadProgram(const uint8_t* data, std::size_t size) {
-  if (!bus_.loadRom(data, size, GBABus::SaveType::kSram)) return false;
+  if (!data || size==0) return false;
+  const auto contains=[data,size](const char* marker) {
+    const std::size_t length=std::strlen(marker);
+    return std::search(data,data+size,marker,marker+length)!=data+size;
+  };
+  GBABus::SaveType saveType=GBABus::SaveType::kNone;
+  if (contains("FLASH1M_V")) saveType=GBABus::SaveType::kFlash128K;
+  else if (contains("FLASH512_V") || contains("FLASH_V"))
+    saveType=GBABus::SaveType::kFlash64K;
+  else if (contains("SRAM_V")) saveType=GBABus::SaveType::kSram;
+  else if (contains("EEPROM_V"))
+    saveType=size>0x01000000u?GBABus::SaveType::kEeprom8K:GBABus::SaveType::kEeprom512B;
+  if (!bus_.loadRom(data, size, saveType)) return false;
   loaded_=true;
   halted_=false;
   reset();
