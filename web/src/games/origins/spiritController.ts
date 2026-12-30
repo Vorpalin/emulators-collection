@@ -386,6 +386,8 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
       secondaryGazeUntil = 0;
     }
 
+    if (activeReaction) playerGlanceUntil = 0;
+
     if (activeReaction?.reaction === 'player-died' || demand !== 'calm' || reducedMotion) {
       setGazeTarget({ ...ZERO_GAZE }, nowMs, true);
     } else if (nowMs < playerGlanceUntil) {
@@ -395,6 +397,8 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
       // environmental target would otherwise keep the eyes occupied.
       playerGlanceDone = true;
       playerGlanceUntil = nowMs + 900;
+      primaryGazeSince = nowMs;
+      lastSecondaryGazeAt = nowMs;
       secondaryGazeTargetId = null;
       secondaryGazeUntil = 0;
       setGazeTarget({ x: 0, y: -1, targetId: null, kind: 'player' }, nowMs, true);
