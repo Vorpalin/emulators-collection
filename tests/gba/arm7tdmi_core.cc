@@ -346,6 +346,51 @@ void testArmMultiply() {
           "MUL rejects PC as a destination register");
 }
 
+void testArmLoadStore() {
+  ARM7TDMI cpu;
+  std::array<uint8_t, 256> memory{};
+  cpu.setMemoryCallbacks(
+      [&](uint32_t address) { return memory.at(address); },
+      [&](uint32_t address) {
+        const uint32_t a = address & 0xFFu;
+        return static_cast<uint32_t>(memory[a]) |
+               (static_cast<uint32_t>(memory[(a + 1u) & 0xFFu]) << 8u) |
+               (static_cast<uint32_t>(memory[(a + 2u) & 0xFFu]) << 16u) |
+               (static_cast<uint32_t>(memory[(a + 3u) & 0xFFu]) << 24u);
+      },
+      [&](uint32_t address, uint8_t value) { memory.at(address) = value; },
+      [&](uint32_t address, uint32_t value) {
+        for (unsigned i = 0; i < 4; ++i)
+          memory[(address + i) & 0xFFu] = static_cast<uint8_t>(value >> (i * 8u));
+      });
+  cpu.setReg(ARM7TDMI::kPc, 0x08006000u);
+  cpu.setReg(1, 0x20u);
+  cpu.setReg(2, 0x12345678u);
+  cpu.executeArmInstruction(0xE5812004u);  // STR r2, [r1, #4]
+  require(memory[0x24] == 0x78 && memory[0x25] == 0x56 &&
+              memory[0x26] == 0x34 && memory[0x27] == 0x12,
+          "STR stores a word in little-endian order");
+  cpu.executeArmInstruction(0xE5913004u);  // LDR r3, [r1, #4]
+  require(cpu.reg(3) == 0x12345678u, "LDR reads a word from memory");
+  cpu.setReg(2, 0xABu);
+  cpu.executeArmInstruction(0xE5C12000u);  // STRB r2, [r1]
+  cpu.executeArmInstruction(0xE5D14000u);  // LDRB r4, [r1]
+  require(cpu.reg(4) == 0xABu, "LDRB and STRB transfer one byte");
+  cpu.setReg(ARM7TDMI::kPc, 0x08006010u);
+  cpu.executeArmInstruction(0xE4915004u);  // LDR r5, [r1], #4
+  require(cpu.reg(5) == 0x123456ABu && cpu.reg(1) == 0x24u,
+          "post-indexed LDR writes back the adjusted base");
+
+  bool missingBusRejected = false;
+  try {
+    ARM7TDMI noBus;
+    noBus.executeArmInstruction(0xE5900000u);
+  } catch (const std::logic_error&) {
+    missingBusRejected = true;
+  }
+  require(missingBusRejected, "memory opcodes require an attached bus");
+}
+
 void testAddWithCarry() {
   const auto carry = ARM7TDMI::addWithCarry(
       std::numeric_limits<uint32_t>::max(), 0, true);
@@ -373,6 +418,7 @@ int main() {
   testExceptionEntryAndReturn();
   testArmDataProcessing();
   testArmMultiply();
+  testArmLoadStore();
   testAddWithCarry();
   std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;
