@@ -336,7 +336,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: build-wasm
-          key: wasm-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'src/emulators/**', 'src/wasm/**') }}
+          key: wasm-${{ runner.os }}-${{ hashFiles('CMakeLists.txt', 'src/emulators/**', 'src/wasm/**', 'src/games/origins/**') }}
           restore-keys: |
             wasm-${{ runner.os }}-
 
@@ -352,6 +352,9 @@ jobs:
           cmake --build build-wasm --parallel
           mkdir -p web/src/wasm
           cp build-wasm/emulators.js build-wasm/emulators.wasm web/src/wasm/
+          test -s build-wasm/src/games/origins/origins.js
+          test -s build-wasm/src/games/origins/origins.wasm
+          cp build-wasm/src/games/origins/origins.js build-wasm/src/games/origins/origins.wasm web/src/wasm/
 
       - name: Report WebAssembly artifact size
         run: |
