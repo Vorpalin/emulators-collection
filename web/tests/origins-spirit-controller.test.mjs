@@ -80,6 +80,15 @@ test('hidden documents clear pending reactions without replaying them', () => {
   assert.equal(controller.update(snapshot(), context(200)).reaction, null);
 });
 
+test('suspended sessions discard events and resume without replaying them', () => {
+  const controller = createSpiritController();
+  controller.suspend();
+  controller.enqueue(event('discovery-found'));
+  assert.equal(controller.update(snapshot(), context(100)).reaction, null);
+  controller.resume();
+  assert.equal(controller.update(snapshot(), context(200)).reaction, null);
+});
+
 test('intensity changes reaction duration without changing the selected expression', () => {
   const controller = createSpiritController('discreet');
   controller.enqueue(event('discovery-found'));
