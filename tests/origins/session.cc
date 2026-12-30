@@ -82,8 +82,9 @@ void testEventsAreDrainedOnce() {
 
 void testDiscoveryHintabilityMustBeExplicit() {
   Session defaultSession = start();
+  const json defaultSnapshot = defaultSession.snapshot();
   bool defaultHintable = true;
-  for (const auto& entity : defaultSession.snapshot()["entities"]) {
+  for (const auto& entity : defaultSnapshot["entities"]) {
     if (entity["id"] == "fragment") defaultHintable = entity.value("hintable", false);
   }
   assert(!defaultHintable);
@@ -92,8 +93,9 @@ void testDiscoveryHintabilityMustBeExplicit() {
   data["gameplay"]["discoveries"][0]["hintable"] = true;
   Session hinted;
   assert(hinted.initialize(data.dump()));
+  const json hintedSnapshot = hinted.snapshot();
   bool optedIn = false;
-  for (const auto& entity : hinted.snapshot()["entities"]) {
+  for (const auto& entity : hintedSnapshot["entities"]) {
     if (entity["id"] == "fragment") optedIn = entity.value("hintable", false);
   }
   assert(optedIn);
