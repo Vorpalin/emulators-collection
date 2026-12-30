@@ -579,6 +579,26 @@ void testAddWithCarry() {
           "ordinary addition leaves carry and overflow clear");
 }
 
+
+void testStepPipelineCycleAccounting() {
+  ARM7TDMI cpu;
+  cpu.setReg(ARM7TDMI::kPc,0x08000000u);
+  uint32_t opcode=0xE3A00001u; // MOV r0,#1
+  cpu.setMemoryCallbacks(
+      [&opcode](uint32_t address){ return static_cast<uint8_t>((opcode>>(8u*(address&3u)))&0xFFu); },
+      [&opcode](uint32_t){ return opcode; },
+      [](uint32_t,uint8_t){},
+      [](uint32_t,uint32_t){});
+  cpu.step();
+  require(cpu.reg(0)==1u && cpu.lastStepCycles()==1u,
+          "sequential ARM instruction reports its internal cycle");
+  opcode=0xEAFFFFFEu; // B to the same instruction address
+  cpu.setReg(ARM7TDMI::kPc,0x08000004u);
+  cpu.step();
+  require(cpu.reg(ARM7TDMI::kPc)==0x08000004u && cpu.lastStepCycles()==3u,
+          "taken ARM branch includes pipeline refill cycles");
+}
+
 }  // namespace
 
 int main() {
