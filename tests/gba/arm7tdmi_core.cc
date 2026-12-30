@@ -18,6 +18,9 @@ void testResetAndRegisterFile() {
   ARM7TDMI cpu;
   require(cpu.mode() == ARM7TDMI::Mode::kSupervisor,
           "reset enters supervisor mode");
+  require((cpu.cpsr() & (ARM7TDMI::kFlagI | ARM7TDMI::kFlagF)) ==
+              (ARM7TDMI::kFlagI | ARM7TDMI::kFlagF),
+          "reset masks IRQ and FIQ");
   require(!cpu.thumbState(), "reset starts in ARM state");
   for (std::size_t i = 0; i < 16; ++i) {
     require(cpu.reg(i) == 0, "reset clears registers");
@@ -160,6 +163,57 @@ void testFlagsAndConditions() {
           "LT passes when N differs from V");
 }
 
+void testExceptionEntryAndReturn() {
+  ARM7TDMI cpu;
+  const uint32_t originalStatus =
+      static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) | ARM7TDMI::kFlagT |
+      ARM7TDMI::kFlagN | ARM7TDMI::kFlagC;
+  cpu.setCpsr(originalStatus);
+
+  cpu.enterException(ARM7TDMI::Mode::kIrq, 0x18u, 0x08000105u);
+  require(cpu.mode() == ARM7TDMI::Mode::kIrq,
+          "IRQ entry switches to IRQ mode");
+  require(!cpu.thumbState(), "exception entry switches to ARM state");
+  require((cpu.cpsr() & ARM7TDMI::kFlagI) != 0,
+          "IRQ entry masks further IRQs");
+  require((cpu.cpsr() & ARM7TDMI::kFlagF) == 0,
+          "IRQ entry preserves the FIQ mask");
+  require(cpu.spsr() == originalStatus,
+          "IRQ entry saves the previous CPSR in SPSR_irq");
+  require(cpu.reg(ARM7TDMI::kLr) == 0x08000105u,
+          "IRQ entry stores the supplied return address in LR_irq");
+  require(cpu.reg(ARM7TDMI::kPc) == 0x18u,
+          "IRQ entry jumps to the exception vector");
+
+  cpu.returnFromException();
+  require(cpu.cpsr() == originalStatus,
+          "exception return restores the saved CPSR");
+  require(cpu.mode() == ARM7TDMI::Mode::kSystem && cpu.thumbState(),
+          "exception return restores the previous mode and instruction set");
+  require(cpu.reg(ARM7TDMI::kPc) == 0x08000104u,
+          "Thumb exception return aligns the restored PC");
+
+  cpu.enterException(ARM7TDMI::Mode::kFiq, 0x1Cu, 0x08001008u);
+  require((cpu.cpsr() & (ARM7TDMI::kFlagI | ARM7TDMI::kFlagF)) ==
+              (ARM7TDMI::kFlagI | ARM7TDMI::kFlagF),
+          "FIQ entry masks both IRQ and FIQ");
+  require(cpu.spsr() == originalStatus,
+          "FIQ entry saves the previous CPSR in SPSR_fiq");
+  cpu.returnFromException();
+  require(cpu.cpsr() == originalStatus,
+          "FIQ exception return restores the previous CPSR");
+  require(cpu.reg(ARM7TDMI::kPc) == 0x08001004u,
+          "Thumb exception return aligns an odd or unaligned LR");
+
+  bool invalidTargetThrew = false;
+  try {
+    cpu.enterException(ARM7TDMI::Mode::kUser, 0, 0);
+  } catch (const std::invalid_argument&) {
+    invalidTargetThrew = true;
+  }
+  require(invalidTargetThrew, "user mode cannot be an exception target");
+}
+
 void testAddWithCarry() {
   const auto carry = ARM7TDMI::addWithCarry(
       std::numeric_limits<uint32_t>::max(), 0, true);
@@ -184,6 +238,7 @@ int main() {
   testBankedRegisters();
   testSavedProgramStatusRegisters();
   testFlagsAndConditions();
+  testExceptionEntryAndReturn();
   testAddWithCarry();
   std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;
