@@ -109,7 +109,6 @@ test('intensity changes reaction duration without changing the selected expressi
   assert.equal(controller.update(snapshot(), context(1_900)).expression, 'curious');
 });
 
-
 test('gaze selects nearby visible discoveries before environmental targets', () => {
   const controller = createSpiritController();
   const world = snapshot();
@@ -136,14 +135,20 @@ test('gaze selects nearby visible discoveries before environmental targets', () 
       hintable: true,
     },
   ];
-  const presentation = controller.update(world, context(100, {
-    viewport: { x: 0, y: 0, width: 320, height: 180 },
-  }));
+  const presentation = controller.update(
+    world,
+    context(100, {
+      viewport: { x: 0, y: 0, width: 320, height: 180 },
+    }),
+  );
   assert.equal(presentation.gaze.targetId, 'fragment-near');
   assert.equal(presentation.gaze.kind, 'discovery');
-  const settled = controller.update(world, context(300, {
-    viewport: { x: 0, y: 0, width: 320, height: 180 },
-  }));
+  const settled = controller.update(
+    world,
+    context(300, {
+      viewport: { x: 0, y: 0, width: 320, height: 180 },
+    }),
+  );
   assert.equal(settled.gaze.x, 1);
 });
 
@@ -204,9 +209,12 @@ test('gaze ignores collected, inactive, off-screen and occluded discoveries', ()
       height: 12,
     },
   ];
-  const presentation = controller.update(world, context(100, {
-    viewport: { x: 0, y: 0, width: 320, height: 180 },
-  }));
+  const presentation = controller.update(
+    world,
+    context(100, {
+      viewport: { x: 0, y: 0, width: 320, height: 180 },
+    }),
+  );
   assert.equal(presentation.gaze.targetId, null);
   assert.equal(presentation.gaze.kind, null);
 });
@@ -283,7 +291,6 @@ test('reduced motion and demanding passages suppress gaze motion', () => {
   assert.equal(focused.gaze.x, 0);
 });
 
-
 test('a just-collected discovery remains the focus of its discovery reaction', () => {
   const controller = createSpiritController();
   const world = snapshot();
@@ -329,7 +336,6 @@ test('a gaze target is released immediately when it disappears or becomes invali
   assert.equal(controller.update(snapshot(), context(500)).gaze.x, 0);
 });
 
-
 test('undesignated discoveries are never used as ambient gaze hints', () => {
   const controller = createSpiritController();
   const world = snapshot();
@@ -347,7 +353,6 @@ test('undesignated discoveries are never used as ambient gaze hints', () => {
   ];
   assert.equal(controller.update(world, context(100)).gaze.targetId, null);
 });
-
 
 test('the Spirit occasionally glances at a secondary target, then returns to priority', () => {
   const controller = createSpiritController();
