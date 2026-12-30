@@ -138,7 +138,34 @@ void GBABus::writeMapped8(uint32_t address, uint8_t value) {
   }
 }
 
+unsigned GBABus::chargeAccess(uint32_t address, unsigned width) {
+  const uint32_t region=address>>24u;
+  const bool sequential=hasLastAccess_ && lastAccessRegion_==region &&
+                        lastAccessAddress_+lastAccessWidth_==address;
+  const unsigned halves=width==4u?2u:1u;
+  unsigned total=0;
+  for(unsigned i=0;i<halves;++i) {
+    const uint32_t current=address+i*2u;
+    const bool seq=i!=0 || (sequential && i==0);
+    unsigned cost=1;
+    if(region==0x02u) cost=3;
+    else if(region==0x08u || region==0x09u) cost=seq?2u:4u;
+    else if(region==0x0Au || region==0x0Bu) cost=4;
+    else if(region==0x0Cu || region==0x0Du) cost=seq?8u:4u;
+    else if(region==0x0Eu) cost=5;
+    total+=cost;
+    lastAccessAddress_=current;
+    lastAccessRegion_=region;
+    lastAccessWidth_=2;
+    hasLastAccess_=true;
+  }
+  if(width==1u) lastAccessWidth_=1;
+  accessCycles_+=total;
+  return total;
+}
+
 uint8_t GBABus::read8(uint32_t address) {
+  chargeAccess(address,1);
   const uint8_t value = readMapped8(address);
   const unsigned shift = (address & 3u) * 8u;
   openBus_ = (openBus_ & ~(0xFFu << shift)) | (uint32_t{value} << shift);
@@ -149,6 +176,7 @@ uint8_t GBABus::read8(uint32_t address) {
 }
 
 uint16_t GBABus::read16(uint32_t address) {
+  chargeAccess(address & ~1u,2);
   if ((saveType_ == SaveType::kEeprom512B || saveType_ == SaveType::kEeprom8K) &&
       address >= 0x0DFFFF00u && address < 0x0E000000u)
     return readEepromBit();
@@ -159,6 +187,7 @@ uint16_t GBABus::read16(uint32_t address) {
 }
 
 uint32_t GBABus::read32(uint32_t address) {
+  chargeAccess(address & ~3u,4);
   const uint32_t aligned = address & ~3u;
   const uint32_t value = uint32_t{readMapped8(aligned)} |
       (uint32_t{readMapped8(aligned + 1u)} << 8u) |
@@ -171,12 +200,14 @@ uint32_t GBABus::read32(uint32_t address) {
 }
 
 void GBABus::write8(uint32_t address, uint8_t value) {
+  chargeAccess(address,1);
   writeMapped8(address, value);
   const unsigned shift = (address & 3u) * 8u;
   openBus_ = (openBus_ & ~(0xFFu << shift)) | (uint32_t{value} << shift);
 }
 
 void GBABus::write16(uint32_t address, uint16_t value) {
+  chargeAccess(address & ~1u,2);
   if ((saveType_ == SaveType::kEeprom512B || saveType_ == SaveType::kEeprom8K) &&
       address >= 0x0DFFFF00u && address < 0x0E000000u) {
     writeEepromBit(static_cast<uint8_t>(value & 1u));
