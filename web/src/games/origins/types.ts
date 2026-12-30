@@ -22,6 +22,7 @@ export interface EntitySnapshot extends Point {
   width: number;
   height: number;
   collected?: boolean;
+  hintable?: boolean;
 }
 
 export interface GameSnapshot {
