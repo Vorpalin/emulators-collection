@@ -1,6 +1,5 @@
-import type { Grid } from './pixels.ts';
 import { PALETTES, TILE, createScenery } from './scenery.ts';
-import { SPIRIT_ANIMATIONS, SPRITE_SIZE, frameIndex } from './spirit.ts';
+import { SPRITE_SIZE, loadSpiritArtwork, verticalOffset } from './spirit.ts';
 import type { EntitySnapshot, GameSnapshot, Point, WorldState } from './types.ts';
 
 /** World switch transition: 120 ms. */
@@ -51,15 +50,14 @@ export function createRenderer(
 ) {
   const { width, height } = context.canvas;
   const art = { dormant: bake('dormant'), awake: bake('awake') };
-  const spirit = Object.fromEntries(
-    Object.entries(SPIRIT_ANIMATIONS).map(([name, { frames }]) => [name, frames.map(toCanvas)]),
-  );
+  const spiritReady = loadSpiritArtwork();
   context.imageSmoothingEnabled = false;
 
   let world: WorldState | null = null;
   let switchedAt = -SWITCH_TICKS;
   let animation = '';
   let animationStart = 0;
+  let animationStartedAt = 0;
 
   /** Repeats an image over a rectangle, cropping the last row and column. */
   function tile(images: HTMLCanvasElement[], x: number, y: number, w: number, h: number) {
@@ -160,6 +158,7 @@ export function createRenderer(
   }
 
   return {
+    ready: spiritReady,
     draw(snapshot: GameSnapshot, alpha: number) {
       const { player, tick, worldState } = snapshot;
       // The tick goes back to zero when a save is loaded.
@@ -172,6 +171,7 @@ export function createRenderer(
       if (animation !== player.animation) {
         animation = player.animation;
         animationStart = tick;
+        animationStartedAt = performance.now();
       }
 
       const camera = interpolate(snapshot.camera.previous, snapshot.camera.current, alpha);
@@ -189,17 +189,21 @@ export function createRenderer(
 
       const position = interpolate(player.previous, player.current, alpha);
       const x = Math.round(position.x + player.width / 2) - cameraX - SPRITE_SIZE / 2;
-      const y = Math.round(position.y) - cameraY + player.height - SPRITE_SIZE + 1;
-      const frame = spirit[player.animation][frameIndex(player.animation, tick - animationStart)];
-      if (player.facing === 'left') {
-        context.save();
-        context.translate(x + SPRITE_SIZE, y);
-        context.scale(-1, 1);
-        context.drawImage(frame, 0, 0);
-        context.restore();
-      } else {
-        context.drawImage(frame, x, y);
-      }
+      const elapsed = Math.max(0, performance.now() - animationStartedAt);
+      const y =
+        Math.round(position.y) -
+        cameraY +
+        player.height -
+        SPRITE_SIZE +
+        1 +
+        verticalOffset(player.animation, elapsed);
+      // Keep the official artwork front-facing: mirroring would reverse its
+      // asymmetrical brand shading and particle composition.
+      spiritReady.then(({ master }) => {
+        if (master.complete && master.naturalWidth > 0) {
+          context.drawImage(master, x, y, SPRITE_SIZE, SPRITE_SIZE);
+        }
+      });
 
       const age = tick - switchedAt;
       if (age < SWITCH_TICKS && !reducedMotion()) glitch(age);
