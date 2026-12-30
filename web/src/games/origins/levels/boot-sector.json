@@ -263,7 +263,7 @@
       {
         "id": "anomaly-1",
         "type": "anomaly",
-        "hintable": false,
+        "hintable": true,
         "archiveId": "boot-anomaly-1",
         "x": 1712,
         "y": 268,
