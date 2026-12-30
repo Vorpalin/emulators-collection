@@ -243,13 +243,13 @@ test('gaze holds a target to avoid rapid switching and blends toward it', () => 
     },
     {
       id: 'second',
-      type: 'exit',
-      assetId: 'exit',
+      type: 'discovery',
+      assetId: 'discovery',
       activeIn: 'both',
-      x: -40,
+      x: 0,
       y: 0,
-      width: 24,
-      height: 32,
+      width: 12,
+      height: 12,
     },
   ];
   const held = controller.update(moved, context(1_800));
