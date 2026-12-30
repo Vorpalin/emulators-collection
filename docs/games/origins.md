@@ -108,6 +108,7 @@ PortalByte Origins uses a deliberately hybrid visual language: **artistic ASCII 
 - Glyph transitions are subtle and deliberate. Never use persistent glitching, rapid flicker, or repeated full-title reconstruction.
 - Use ASCII and compact glyph compositions for fragments, anomalies, portals, transitions, and Digital Spirit effects. The mascot's effects may combine pixel particles with ASCII glyphs, but must never alter its official silhouette or identity.
 - The terminal/CRT treatment stays understated: faint scanlines, restrained grain/phosphor, no screen curvature, no global blur, and no permanent glitch overlay.
+- Switching between Dormant and Awake briefly gathers a sparse field of monospace glyphs toward the new world's palette. The trace is deterministic, drawn behind gameplay objects, and settles within the existing short world-switch transition; it must not obscure the player or collision silhouettes.
 - Respect reduced-motion preferences by showing the complete, stable title immediately and suppressing decorative glyph animation.
 
 ### In-world ASCII signatures
