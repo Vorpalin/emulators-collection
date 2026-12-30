@@ -415,7 +415,6 @@ test('a gameplay discovery interrupts a rare direct player glance', () => {
   assert.equal(reaction.gaze.targetId, 'fragment-1');
 });
 
-
 test('official poses follow observation, celebration and long-idle context', () => {
   const controller = createSpiritController();
   const world = snapshot();
@@ -442,5 +441,8 @@ test('official poses follow observation, celebration and long-idle context', () 
   const resting = createSpiritController();
   resting.update(snapshot(), context(100));
   assert.equal(resting.update(snapshot(), context(15_100)).pose, 'resting');
-  assert.equal(resting.update(snapshot(), context(15_200, { reducedMotion: true })).pose, 'resting');
+  assert.equal(
+    resting.update(snapshot(), context(15_200, { reducedMotion: true })).pose,
+    'resting',
+  );
 });
