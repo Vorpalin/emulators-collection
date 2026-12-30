@@ -243,6 +243,7 @@
       {
         "id": "fragment-1",
         "type": "fragment",
+        "hintable": true,
         "archiveId": "boot-fragment-1",
         "x": 214,
         "y": 268,
@@ -252,6 +253,7 @@
       {
         "id": "fragment-2",
         "type": "fragment",
+        "hintable": true,
         "archiveId": "boot-fragment-2",
         "x": 1400,
         "y": 300,
@@ -261,6 +263,7 @@
       {
         "id": "anomaly-1",
         "type": "anomaly",
+        "hintable": false,
         "archiveId": "boot-anomaly-1",
         "x": 1712,
         "y": 268,
@@ -270,6 +273,7 @@
       {
         "id": "fragment-3",
         "type": "fragment",
+        "hintable": true,
         "archiveId": "boot-fragment-3",
         "x": 2778,
         "y": 300,
@@ -279,6 +283,7 @@
       {
         "id": "fragment-4",
         "type": "fragment",
+        "hintable": true,
         "archiveId": "boot-fragment-4",
         "x": 3090,
         "y": 300,
@@ -288,6 +293,7 @@
       {
         "id": "anomaly-2",
         "type": "anomaly",
+        "hintable": false,
         "archiveId": "boot-anomaly-2",
         "x": 3572,
         "y": 236,
@@ -297,6 +303,7 @@
       {
         "id": "fragment-5",
         "type": "fragment",
+        "hintable": true,
         "archiveId": "boot-fragment-5",
         "x": 4506,
         "y": 268,
@@ -306,6 +313,7 @@
       {
         "id": "anomaly-3",
         "type": "anomaly",
+        "hintable": false,
         "archiveId": "boot-anomaly-3",
         "x": 4640,
         "y": 236,
