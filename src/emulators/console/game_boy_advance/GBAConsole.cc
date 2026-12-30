@@ -167,7 +167,8 @@ void GBAConsole::tickPeripherals(unsigned cycles) {
     setIo32(bus_,base,src);
     if (control&0x4000u)
       raiseInterrupt(bus_,static_cast<uint16_t>(1u<<(8u+i)));
-    if (!(control&0x0200u)) setIo16(bus_,static_cast<uint16_t>(base+10),static_cast<uint16_t>(control&~0x8000u));
+    if (!(control&0x0200u) || timing==0)
+      setIo16(bus_,static_cast<uint16_t>(base+10),static_cast<uint16_t>(control&~0x8000u));
     dmaActive_[i]=0;
   }
 }
