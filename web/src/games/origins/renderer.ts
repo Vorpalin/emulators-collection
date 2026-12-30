@@ -1,7 +1,14 @@
 import type { Grid } from './pixels.ts';
 import { PALETTES, TILE, createScenery } from './scenery.ts';
-import { SPRITE_SIZE, loadSpiritArtwork, verticalOffset } from './spirit.ts';
+import {
+  SPRITE_SIZE,
+  getSpiritPoseTransform,
+  interpolateSpiritPose,
+  loadSpiritArtwork,
+  verticalOffset,
+} from './spirit.ts';
 import { createSpiritController, type SpiritIntensity } from './spiritController.ts';
+import type { SpiritPose } from './spirit.ts';
 import type { GameEvent } from './types.ts';
 import type { EntitySnapshot, GameSnapshot, Point, WorldState } from './types.ts';
 
@@ -71,6 +78,10 @@ export function createRenderer(
   let animation = '';
   let animationStart = 0;
   let animationStartedAt = 0;
+  let currentPose: SpiritPose = 'neutral';
+  let poseFrom = getSpiritPoseTransform('neutral');
+  let poseTarget = getSpiritPoseTransform('neutral');
+  let poseChangedAt = 0;
 
   /** Repeats an image over a rectangle, cropping the last row and column. */
   function tile(images: HTMLCanvasElement[], x: number, y: number, w: number, h: number) {
@@ -233,8 +244,35 @@ export function createRenderer(
         reducedMotion: motionReduced,
         viewport: { x: cameraX, y: cameraY, width, height },
       });
+      if (presentation.pose !== currentPose) {
+        poseFrom = motionReduced
+          ? getSpiritPoseTransform(presentation.pose)
+          : interpolateSpiritPose(
+              poseFrom,
+              poseTarget,
+              Math.min(1, Math.max(0, nowMs - poseChangedAt) / 240),
+            );
+        currentPose = presentation.pose;
+        poseTarget = getSpiritPoseTransform(presentation.pose);
+        poseChangedAt = nowMs;
+      }
+      const pose = motionReduced
+        ? poseTarget
+        : interpolateSpiritPose(
+            poseFrom,
+            poseTarget,
+            Math.min(1, Math.max(0, nowMs - poseChangedAt) / 240),
+          );
       const expressionArtwork = spiritArtwork?.[presentation.expression];
       if (expressionArtwork?.complete && expressionArtwork.naturalWidth > 0) {
+        context.save();
+        context.translate(
+          x + SPRITE_SIZE / 2 + pose.x,
+          y + SPRITE_SIZE / 2 + pose.y,
+        );
+        context.rotate(pose.rotation);
+        context.scale(pose.scaleX, pose.scaleY);
+        context.translate(-x - SPRITE_SIZE / 2, -y - SPRITE_SIZE / 2);
         context.drawImage(expressionArtwork, x, y, SPRITE_SIZE, SPRITE_SIZE);
         if (!motionReduced && presentation.gaze.kind !== null) {
           // Tiny cream glints move within the official dark eye shapes. The
@@ -250,8 +288,8 @@ export function createRenderer(
               0.62,
             );
           }
-          context.restore();
         }
+        context.restore();
       }
 
       const age = tick - switchedAt;
