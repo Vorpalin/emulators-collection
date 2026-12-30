@@ -1,7 +1,7 @@
 import type { Grid } from './pixels.ts';
 import { PALETTES, TILE, createScenery } from './scenery.ts';
 import { SPRITE_SIZE, loadSpiritArtwork, verticalOffset } from './spirit.ts';
-import { createSpiritController } from './spiritController.ts';
+import { createSpiritController, type SpiritIntensity } from './spiritController.ts';
 import type { GameEvent } from './types.ts';
 import type { EntitySnapshot, GameSnapshot, Point, WorldState } from './types.ts';
 
@@ -55,6 +55,8 @@ export function createRenderer(
   const art = { dormant: bake('dormant'), awake: bake('awake') };
   let spiritArtwork: Awaited<ReturnType<typeof loadSpiritArtwork>> | null = null;
   const spiritController = createSpiritController();
+  let intensity: SpiritIntensity = 'normal';
+  const motionScale: Record<SpiritIntensity, number> = { discreet: 0.6, normal: 1, expressive: 1.15 };
   const spiritReady = loadSpiritArtwork().then((artwork) => {
     spiritArtwork = artwork;
   });
@@ -166,6 +168,10 @@ export function createRenderer(
 
   return {
     ready: spiritReady,
+    setIntensity(next: SpiritIntensity) {
+      intensity = next;
+      spiritController.setIntensity(next);
+    },
     onEvent(event: GameEvent) {
       spiritController.enqueue(event);
     },
@@ -213,7 +219,7 @@ export function createRenderer(
         player.height -
         SPRITE_SIZE +
         1 +
-        (motionReduced ? 0 : verticalOffset(player.animation, elapsed));
+        (motionReduced ? 0 : verticalOffset(player.animation, elapsed) * motionScale[intensity]);
       // Keep the official artwork front-facing: mirroring would reverse its
       // asymmetrical brand shading and particle composition.
       const presentation = spiritController.update(snapshot, {
