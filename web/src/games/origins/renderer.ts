@@ -222,14 +222,32 @@ export function createRenderer(
         (motionReduced ? 0 : verticalOffset(player.animation, elapsed) * motionScale[intensity]);
       // Keep the official artwork front-facing: mirroring would reverse its
       // asymmetrical brand shading and particle composition.
+      const nowMs = performance.now();
       const presentation = spiritController.update(snapshot, {
-        nowMs: performance.now(),
+        nowMs,
         hidden: document.hidden,
         reducedMotion: motionReduced,
+        viewport: { x: cameraX, y: cameraY, width, height },
       });
       const expressionArtwork = spiritArtwork?.[presentation.expression];
       if (expressionArtwork?.complete && expressionArtwork.naturalWidth > 0) {
         context.drawImage(expressionArtwork, x, y, SPRITE_SIZE, SPRITE_SIZE);
+        if (!motionReduced && presentation.gaze.kind !== null) {
+          // Tiny cream glints move within the official dark eye shapes. The
+          // mascot silhouette, eye shape and facial artwork remain untouched.
+          context.save();
+          context.fillStyle = 'rgba(255, 248, 232, 0.72)';
+          const eyeX = [9, 15];
+          for (const centerX of eyeX) {
+            context.fillRect(
+              x + centerX + presentation.gaze.x * 0.32,
+              y + 11.4 + presentation.gaze.y * 0.38,
+              0.62,
+              0.62,
+            );
+          }
+          context.restore();
+        }
       }
 
       const age = tick - switchedAt;
