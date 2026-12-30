@@ -384,5 +384,13 @@ jobs:
           test -s dist-standalone/origins.html
           find dist-standalone -type f -name 'origins*.wasm' -size +0c | grep -q .
 
+      - name: Verify Origins assets are included in the PWA precache
+        working-directory: web
+        run: |
+          test -s dist/origins.html
+          test -s dist/sw.js
+          grep -q 'origins' dist/sw.js
+          grep -q '\\.wasm' dist/sw.js
+
       # Docker image builds are intentionally not part of the CI gate. They can
       # be run separately when registry availability is restored.
