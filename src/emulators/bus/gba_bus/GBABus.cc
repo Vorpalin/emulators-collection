@@ -169,8 +169,6 @@ void GBABus::writeMapped8(uint32_t address, uint8_t value) {
     ewram_[(address - 0x02000000u) & 0x3FFFFu] = value;
   } else if (address >= 0x03000000u && address < 0x04000000u) {
     iwram_[(address - 0x03000000u) & 0x7FFFu] = value;
-  } else if (address >= 0x04000000u && address < 0x04000400u) {
-    io_[address - 0x04000000u] = value;
   } else if (address >= 0x05000000u && address < 0x06000000u) {
     const auto offset = (address - 0x05000000u) & 0x3FEu;
     palette_[offset] = value;
