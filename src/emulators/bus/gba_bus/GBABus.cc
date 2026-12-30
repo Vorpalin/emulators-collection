@@ -67,6 +67,11 @@ void GBABus::reset() {
   eepromInput_.clear();
   eepromOutput_.clear();
   eepromOutputBit_ = 0;
+  accessCycles_ = 0;
+  lastAccessAddress_ = 0;
+  lastAccessRegion_ = 0xFFFFFFFFu;
+  lastAccessWidth_ = 0;
+  hasLastAccess_ = false;
   cpu_.reset();
 }
 
