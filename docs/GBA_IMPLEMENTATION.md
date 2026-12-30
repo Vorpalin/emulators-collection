@@ -22,6 +22,7 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 - [x] Expose complete banked CPU snapshots for save states.
 - [x] Add a first bus wait-state model for BIOS, EWRAM, IWRAM, Game Pak and SRAM.
 - [x] Add basic pipeline refill cycle accounting for control-flow changes.
+- [x] Account for ARM/Thumb multiply internal cycles based on multiplier width.
 - [ ] Validate every ARMv4T/Thumb corner case against an architectural conformance suite.
 - [ ] Replace the current instruction-level timing estimate with complete ARM7TDMI
       pipeline, prefetch-buffer, internal-cycle and interrupt-sampling accuracy.
