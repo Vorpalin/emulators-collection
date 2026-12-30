@@ -53,6 +53,7 @@ class GBAConsole final : public Console {
   uint64_t frameCycles_ = 0;
   uint16_t keys_ = 0x03FF;
   std::array<uint8_t, kWidth*kHeight*4> framebuffer_{};
+  std::array<uint8_t, kWidth*kHeight> pixelPriority_{};
   std::vector<float> audio_;
   std::array<uint16_t, 4> timerCounter_{};
   std::array<uint16_t, 4> timerReload_{};
