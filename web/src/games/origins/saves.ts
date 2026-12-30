@@ -82,11 +82,19 @@ export async function openIndexedDbSaves(
     return ((await run('readonly', (store) => store.get(key(index))) as Record<string, unknown> | undefined) ?? {});
   }
 
-  async function updateRecord(index: number, patch: Record<string, unknown>): Promise<void> {
-    const current = await readRecord(index);
-    await run('readwrite', (store) =>
-      store.put({ ...current, schemaVersion: 1, gameId, ...patch }, key(index)),
-    );
+  function updateRecord(index: number, patch: Record<string, unknown>): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(STORE, 'readwrite');
+      const store = transaction.objectStore(STORE);
+      const request = store.get(key(index));
+      request.onsuccess = () => {
+        const current = (request.result as Record<string, unknown> | undefined) ?? {};
+        store.put({ ...current, schemaVersion: 1, gameId, ...patch }, key(index));
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error);
+      transaction.onerror = () => reject(transaction.error);
+    });
   }
 
   return {
