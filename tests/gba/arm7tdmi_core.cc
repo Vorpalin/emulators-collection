@@ -9,7 +9,7 @@ namespace {
 
 void require(bool condition, const char* message) {
   if (!condition) {
-    std::cerr << "FAIL: " << message << '\n';
+    std::cerr << "FAIL: " << message << '\\n';
     std::exit(EXIT_FAILURE);
   }
 }
@@ -72,7 +72,7 @@ void testBankedRegisters() {
   require(cpu.reg(ARM7TDMI::kR8) == 0x88u,
           "leaving FIQ restores the shared R8-R12 bank");
   require(cpu.reg(ARM7TDMI::kSp) == 0x1300u &&
-          cpu.reg(ARM7TDMI::kLr) == 0x13FFu,
+              cpu.reg(ARM7TDMI::kLr) == 0x13FFu,
           "supervisor SP/LR survive a mode switch");
 
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kIrq));
@@ -82,19 +82,18 @@ void testBankedRegisters() {
   cpu.setReg(ARM7TDMI::kLr, 0x12FFu);
 
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kUser));
-  require(cpu.reg(ARM7TDMI::kSp) == 0 &&
-          cpu.reg(ARM7TDMI::kLr) == 0,
+  require(cpu.reg(ARM7TDMI::kSp) == 0 && cpu.reg(ARM7TDMI::kLr) == 0,
           "user mode sees its own SP/LR bank");
   cpu.setReg(ARM7TDMI::kSp, 0x1000u);
   cpu.setReg(ARM7TDMI::kLr, 0x10FFu);
 
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
   require(cpu.reg(ARM7TDMI::kSp) == 0x1000u &&
-          cpu.reg(ARM7TDMI::kLr) == 0x10FFu,
+              cpu.reg(ARM7TDMI::kLr) == 0x10FFu,
           "user and system modes share SP/LR");
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kIrq));
   require(cpu.reg(ARM7TDMI::kSp) == 0x1200u &&
-          cpu.reg(ARM7TDMI::kLr) == 0x12FFu,
+              cpu.reg(ARM7TDMI::kLr) == 0x12FFu,
           "IRQ bank is preserved independently");
 }
 
@@ -142,16 +141,21 @@ void testFlagsAndConditions() {
   cpu.setNz(0x80000000u);
   require(cpu.flagN() && !cpu.flagZ(), "negative result sets N only");
   cpu.setCarry(true);
-  cpu.setOverflow(false);
+  cpu.setOverflow(true);
 
   require(cpu.conditionPassed(ARM7TDMI::kCS), "CS checks carry set");
   require(cpu.conditionPassed(ARM7TDMI::kHI), "HI checks C and !Z");
   require(!cpu.conditionPassed(ARM7TDMI::kLS), "LS is inverse of HI");
   require(cpu.conditionPassed(ARM7TDMI::kGE), "GE checks N equals V");
+  require(!cpu.conditionPassed(ARM7TDMI::kLT), "LT checks N differs from V");
   require(cpu.conditionPassed(ARM7TDMI::kGT),
           "GT checks !Z and N equals V");
   require(cpu.conditionPassed(ARM7TDMI::kAL), "AL always passes");
   require(!cpu.conditionPassed(ARM7TDMI::kNV), "NV never passes");
+
+  cpu.setOverflow(false);
+  require(!cpu.conditionPassed(ARM7TDMI::kGE), "GE fails when N differs from V");
+  require(cpu.conditionPassed(ARM7TDMI::kLT), "LT passes when N differs from V");
 }
 
 void testAddWithCarry() {
@@ -179,6 +183,6 @@ int main() {
   testSavedProgramStatusRegisters();
   testFlagsAndConditions();
   testAddWithCarry();
-  std::cout << "ARM7TDMI architectural state tests passed\n";
+  std::cout << "ARM7TDMI architectural state tests passed\\n";
   return EXIT_SUCCESS;
 }
