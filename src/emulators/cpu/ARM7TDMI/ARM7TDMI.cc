@@ -1043,6 +1043,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
         setNz(result);
         break;
       case 13:
+        lastStepCycles_=multiplyInternalCycles(rhs,false);
         result = lhs * rhs;
         setNz(result);
         break;
