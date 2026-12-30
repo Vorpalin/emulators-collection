@@ -54,9 +54,8 @@ export function createRenderer(
   let poseChangedAt = 0;
 
   /**
-   * Reassembles the new world from a sparse field of ASCII glyphs. The glyphs
-   * converge over the existing background, behind gameplay objects, so they
-   * never obscure collision silhouettes or the player.
+   * Reassembles the new world with a sparse field of ASCII glyphs. The trace
+   * is a brief overlay on the character scene and never replaces its geometry.
    */
   function drawAsciiWorldTransition(age: number, from: WorldState, to: WorldState) {
     const progress = Math.max(0, Math.min(1, age / (SWITCH_TICKS - 1)));
