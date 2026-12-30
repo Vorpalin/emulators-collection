@@ -55,6 +55,29 @@ void testRomAndBios() {
   require(bus.read8(0x08000004u) == 0x78, "mirrors short ROM images");
 }
 
+void testEeprom() {
+  GBABus bus;
+  const std::array<uint8_t, 1> rom{0};
+  require(bus.loadRom(rom.data(), rom.size(), GBABus::SaveType::kEeprom512B),
+          "loads EEPROM cartridge");
+  const auto send = [&bus](uint16_t bit) { bus.write16(0x0DFFFF00u, bit); };
+  send(1); send(0);  // WRITE command (10b).
+  for (int bit = 5; bit >= 0; --bit) send(static_cast<uint16_t>((3u >> bit) & 1u));
+  constexpr uint64_t payload = 0xA55A3CC3F00F9696ull;
+  for (int bit = 63; bit >= 0; --bit)
+    send(static_cast<uint16_t>((payload >> bit) & 1u));
+  send(0);  // Stop bit.
+
+  send(1); send(1);  // READ command (11b).
+  for (int bit = 5; bit >= 0; --bit) send(static_cast<uint16_t>((3u >> bit) & 1u));
+  send(0);
+  for (int i = 0; i < 4; ++i) (void)bus.read16(0x0DFFFF00u);
+  uint64_t actual = 0;
+  for (int i = 0; i < 64; ++i)
+    actual = (actual << 1u) | (bus.read16(0x0DFFFF00u) & 1u);
+  require(actual == payload, "EEPROM serial block write/read round-trips");
+}
+
 void testSramAndFlash() {
   GBABus bus;
   const std::array<uint8_t, 1> rom{0};
@@ -87,7 +110,7 @@ int main() {
     testWorkRamAndMirrors();
     testVideoMemory();
     testRomAndBios();
-    testSramAndFlash();
+    testSramAndFlash();\n    testEeprom();
   } catch (const std::exception& error) {
     std::cerr << "FAIL: " << error.what() << '\n';
     return 1;
