@@ -92,8 +92,11 @@ bool Engine::loadLevel(const nlohmann::json& level) {
     }
     for (const auto& item : gameplay.at("checkpoints"))
       next.checkpoints_.push_back({readId(item, ids), readRect(item)});
-    for (const auto& item : gameplay.at("discoveries"))
-      next.discoveries_.push_back({readId(item, ids), readRect(item)});
+    for (const auto& item : gameplay.at("discoveries")) {
+      Trigger discovery{readId(item, ids), readRect(item)};
+      discovery.hintable = item.value("hintable", false);
+      next.discoveries_.push_back(std::move(discovery));
+    }
     next.exit_ = readRect(gameplay.at("exit"));
 
     const auto& spawn = gameplay.at("spawn");
