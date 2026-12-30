@@ -11,6 +11,7 @@ const LoginPage = lazy(() => import('./pages/LoginPage'));
 const LibraryPage = lazy(() => import('./pages/LibraryPage'));
 const PlayerPage = lazy(() => import('./pages/PlayerPage'));
 const ControlsPage = lazy(() => import('./pages/ControlsPage'));
+const OriginsPage = lazy(() => import('./pages/OriginsPage'));
 const OAuthConsentPage = lazy(() => import('./pages/OAuthConsentPage'));
 
 const isNative = Capacitor.isNativePlatform();
@@ -47,6 +48,7 @@ export default function App() {
             <Route index element={<LibraryPage />} />
             <Route path="play/:gameId" element={<PlayerPage />} />
             <Route path="controls" element={<ControlsPage />} />
+            <Route path="origins" element={<OriginsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
