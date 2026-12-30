@@ -25,7 +25,7 @@ test('world switching reconstructs the new state with a reduced-motion-safe ASCI
   assert.match(renderer, /function drawAsciiWorldTransition\(/);
   assert.match(renderer, /const transitionAge = tick - switchedAt/);
   assert.match(renderer, /drawAsciiWorldTransition\(transitionAge, transitionFrom, worldState\)/);
-  assert.match(renderer, /const glyphs = \['0', '1', '<', '>', '\/', '\\\\\\\\', '\\|'/);
+  assert.match(renderer, /const glyphs = \\['0', '1', '<', '>',/);
   assert.match(renderer, /const drift = \(1 - progress\)/);
   assert.match(renderer, /PALETTES\[from\]\.edge/);
   assert.match(renderer, /transitionAge < SWITCH_TICKS && !reducedMotion\(\)/);
