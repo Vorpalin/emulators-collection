@@ -10,7 +10,7 @@ void ARM7TDMI::reset() {
   userR8R14_.fill(0);
   fiqR8R14_.fill(0);
   exceptionBanks_.fill({});
-  cpsr_ = static_cast<uint32_t>(Mode::kSupervisor);
+  cpsr_ = static_cast<uint32_t>(Mode::kSupervisor) | kFlagI | kFlagF;
 }
 
 bool ARM7TDMI::isValidMode(Mode mode) {
@@ -128,6 +128,39 @@ void ARM7TDMI::setSpsr(uint32_t value) {
     throw std::logic_error("ARM7TDMI user/system mode has no SPSR");
   }
   exceptionBanks_[exceptionBankIndex(mode())].spsr = value;
+}
+
+void ARM7TDMI::enterException(Mode targetMode, uint32_t vectorAddress,
+                              uint32_t returnAddress) {
+  if (targetMode == Mode::kUser || targetMode == Mode::kSystem) {
+    throw std::invalid_argument("ARM7TDMI exception target must be privileged");
+  }
+
+  exceptionBanks_[exceptionBankIndex(targetMode)].spsr = cpsr_;
+
+  uint32_t exceptionCpsr =
+      (cpsr_ & ~(kModeMask | kFlagT)) | static_cast<uint32_t>(targetMode) |
+      kFlagI;
+  if (targetMode == Mode::kFiq) {
+    exceptionCpsr |= kFlagF;
+  }
+
+  setCpsr(exceptionCpsr);
+  registers_[kLr] = returnAddress;
+  registers_[kPc] = vectorAddress;
+}
+
+void ARM7TDMI::returnFromException() {
+  if (!hasSpsr()) {
+    throw std::logic_error("ARM7TDMI exception return requires an SPSR");
+  }
+
+  const uint32_t savedStatus = spsr();
+  const uint32_t returnAddress = registers_[kLr];
+  setCpsr(savedStatus);
+
+  const uint32_t alignmentMask = thumbState() ? ~1u : ~3u;
+  registers_[kPc] = returnAddress & alignmentMask;
 }
 
 void ARM7TDMI::setNz(uint32_t value) {
