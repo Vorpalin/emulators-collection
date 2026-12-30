@@ -470,9 +470,13 @@ void GBAConsole::renderSprites() {
       const uint16_t a1=static_cast<uint16_t>(oam[base+2]|(uint16_t{oam[base+3]}<<8u));
       const uint16_t a2=static_cast<uint16_t>(oam[base+4]|(uint16_t{oam[base+5]}<<8u));
       const unsigned shape=a0>>14u, size=(a1>>14u)&3u;
-      if(shape==3u || ((a0>>10u)&3u)!=0u ||
-         ((a0&0x0100u)==0u && (a0&0x0200u)!=0u) || (a0&0x0100u)!=0u) continue;
+      const bool affine=(a0&0x0100u)!=0;
+      const unsigned objectMode=(a0>>10u)&3u;
+      if(shape==3u || objectMode!=0u || (!affine && (a0&0x0200u)!=0u)) continue;
       const unsigned width=dimensions[shape][size][0],height=dimensions[shape][size][1];
+      const bool doubleSize=affine && (a0&0x0200u)!=0u;
+      const unsigned drawWidth=doubleSize?width*2u:width;
+      const unsigned drawHeight=doubleSize?height*2u:height;
       if(((a2>>10u)&3u)!=static_cast<unsigned>(priority)) continue;
       const bool color256=(a0&0x2000u)!=0;
       const unsigned tileBase=color256?((a2&0x03FFu)&~1u):(a2&0x03FFu);
@@ -480,15 +484,39 @@ void GBAConsole::renderSprites() {
       int originX=a1&0x01FFu,originY=a0&0x00FFu;
       if(originX>=256) originX-=512;
       if(originY>=160) originY-=256;
-      const bool hflip=(a1&0x1000u)!=0,vflip=(a1&0x2000u)!=0;
-      for(unsigned dy=0;dy<height;++dy) {
+      const bool hflip=!affine && (a1&0x1000u)!=0;
+      const bool vflip=!affine && (a1&0x2000u)!=0;
+      const unsigned matrixIndex=(a1>>9u)&31u;
+      const std::size_t matrixBase=static_cast<std::size_t>(matrixIndex)*32u;
+      const auto readOam16=[&oam](std::size_t offset) {
+        return static_cast<int16_t>(oam[offset]|(uint16_t{oam[offset+1u]}<<8u));
+      };
+      const int pa=affine?readOam16(matrixBase+6u):0x100;
+      const int pb=affine?readOam16(matrixBase+14u):0;
+      const int pc=affine?readOam16(matrixBase+22u):0;
+      const int pd=affine?readOam16(matrixBase+30u):0x100;
+      for(unsigned dy=0;dy<drawHeight;++dy) {
         const int y=originY+static_cast<int>(dy);
         if(y<0||y>=kHeight) continue;
-        const unsigned py=vflip?height-1u-dy:dy;
-        for(unsigned dx=0;dx<width;++dx) {
+        for(unsigned dx=0;dx<drawWidth;++dx) {
           const int x=originX+static_cast<int>(dx);
           if(x<0||x>=kWidth) continue;
-          const unsigned px=hflip?width-1u-dx:dx;
+          int sourceX=0,sourceY=0;
+          if(affine) {
+            sourceX=((pa*(static_cast<int>(dx)-static_cast<int>(drawWidth/2u))+
+                      pb*(static_cast<int>(dy)-static_cast<int>(drawHeight/2u)))>>8)+
+                    static_cast<int>(width/2u);
+            sourceY=((pc*(static_cast<int>(dx)-static_cast<int>(drawWidth/2u))+
+                      pd*(static_cast<int>(dy)-static_cast<int>(drawHeight/2u)))>>8)+
+                    static_cast<int>(height/2u);
+            if(sourceX<0||sourceY<0||sourceX>=static_cast<int>(width)||
+               sourceY>=static_cast<int>(height)) continue;
+          } else {
+            sourceX=hflip?static_cast<int>(width-1u-dx):static_cast<int>(dx);
+            sourceY=vflip?static_cast<int>(height-1u-dy):static_cast<int>(dy);
+          }
+          const unsigned px=static_cast<unsigned>(sourceX);
+          const unsigned py=static_cast<unsigned>(sourceY);
           const unsigned tileX=px/8u,tileY=py/8u;
           const unsigned tilesPerRow=oneDimensional?width/8u:32u;
           const unsigned tile=tileBase+(tileY*tilesPerRow+tileX)*(color256?2u:1u);
