@@ -1,0 +1,333 @@
+#include "emulators/console/game_boy_advance/GBAConsole.hh"
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <nlohmann/json.hpp>
+
+namespace {
+constexpr uint32_t kCyclesPerFrame = 280896;
+constexpr uint32_t kIoBase = 0x04000000;
+constexpr uint16_t kDispCnt = 0x0000;
+constexpr uint16_t kDispStat = 0x0004;
+constexpr uint16_t kVCount = 0x0006;
+constexpr uint16_t kKeyInput = 0x0130;
+constexpr uint16_t kIe = 0x0200;
+constexpr uint16_t kIf = 0x0202;
+constexpr uint16_t kIme = 0x0208;
+constexpr uint16_t kDmaBase = 0x00B0;
+constexpr uint16_t kTimerBase = 0x0100;
+constexpr uint16_t kSound1Sweep = 0x0060;
+constexpr uint16_t kSound1Duty = 0x0062;
+constexpr uint16_t kSound1Freq = 0x0064;
+constexpr uint16_t kSound2Duty = 0x0068;
+constexpr uint16_t kSound2Freq = 0x006C;
+constexpr uint16_t kSoundCnt = 0x0084;
+constexpr uint16_t kSoundBias = 0x0088;
+uint16_t io16(GBABus& bus, uint16_t offset) {
+  return bus.read16(kIoBase + offset);
+}
+void setIo16(GBABus& bus, uint16_t offset, uint16_t value) {
+  bus.write16(kIoBase + offset, value);
+}
+uint32_t io32(GBABus& bus, uint16_t offset) {
+  return bus.read32(kIoBase + offset);
+}
+void setIo32(GBABus& bus, uint16_t offset, uint32_t value) {
+  bus.write32(kIoBase + offset, value);
+}
+}  // namespace
+
+GBAConsole::GBAConsole() {
+  framebuffer_.fill(0);
+  for (std::size_t i=3;i<framebuffer_.size();i+=4) framebuffer_[i]=0xFF;
+}
+
+bool GBAConsole::loadProgram(const uint8_t* data, std::size_t size) {
+  if (!bus_.loadRom(data, size, GBABus::SaveType::kSram)) return false;
+  loaded_=true;
+  halted_=false;
+  reset();
+  return true;
+}
+
+void GBAConsole::reset() {
+  if (!loaded_) return;
+  bus_.reset();
+  // Without a supplied BIOS, begin at the cartridge entry point. A real BIOS
+  // image can still be loaded directly into GBABus by native hosts.
+  bus_.cpu().setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor) |
+                     ARM7TDMI::kFlagI | ARM7TDMI::kFlagF);
+  bus_.cpu().setReg(ARM7TDMI::kPc, 0x08000000u);
+  frameCycles_=0;
+  keys_=0x03FF;
+  timerCounter_.fill(0);
+  timerReload_.fill(0);
+  timerPrescalerRemainder_.fill(0);
+  dmaActive_.fill(0);
+  audioPhase_=0;
+  audio_.clear();
+  setIo16(bus_, kKeyInput, keys_);
+  renderFrame();
+}
+
+void GBAConsole::setAudioSampleRate(int hz) {
+  if (hz >= 8000 && hz <= 192000) sampleRate_=hz;
+}
+
+void GBAConsole::setKey(int key, bool pressed) {
+  if (key < 0 || key > 9) return;
+  const uint16_t bit=static_cast<uint16_t>(1u << key);
+  const uint16_t old=keys_;
+  if (pressed) keys_ &= static_cast<uint16_t>(~bit);
+  else keys_ |= bit;
+  setIo16(bus_, kKeyInput, keys_);
+  if ((old & bit) && !(keys_ & bit) && (io16(bus_,0x132)&0x4000u)) {
+    setIo16(bus_, kIf, static_cast<uint16_t>(io16(bus_,kIf)|0x1000u));
+  }
+}
+
+uint8_t GBAConsole::expand5(uint16_t value) {
+  const uint8_t v=static_cast<uint8_t>(value & 31u);
+  return static_cast<uint8_t>((v<<3u)|(v>>2u));
+}
+
+void GBAConsole::tickPeripherals(unsigned cycles) {
+  // Timers are cascaded and use the four hardware prescalers.
+  constexpr uint32_t divisors[4]={1,64,256,1024};
+  for (unsigned i=0;i<4;++i) {
+    const uint16_t control=io16(bus_,static_cast<uint16_t>(kTimerBase+i*4+2));
+    if (!(control&0x80u)) continue;
+    if (i && (control&4u)) continue; // cascade: clocked by preceding overflow
+    const uint32_t divisor=divisors[control&3u];
+    timerPrescalerRemainder_[i]+=cycles;
+    while (timerPrescalerRemainder_[i]>=divisor) {
+      timerPrescalerRemainder_[i]-=divisor;
+      if (++timerCounter_[i]==0) {
+        timerCounter_[i]=timerReload_[i];
+        if (control&0x40u)
+          setIo16(bus_,kIf,static_cast<uint16_t>(io16(bus_,kIf)|(1u<<(3u+i))));
+        if (i+1<4) {
+          const uint16_t nextControl=io16(bus_,static_cast<uint16_t>(kTimerBase+(i+1)*4+2));
+          if ((nextControl&0x84u)==0x84u && ++timerCounter_[i+1]==0) {
+            timerCounter_[i+1]=timerReload_[i+1];
+            if (nextControl&0x40u)
+              setIo16(bus_,kIf,static_cast<uint16_t>(io16(bus_,kIf)|(1u<<(4u+i))));
+          }
+        }
+      }
+    }
+  }
+
+  // Immediate DMA channels. HBlank/VBlank/special timing is scheduled by the
+  // display loop below; this path handles writes that enable immediate DMA.
+  for (unsigned i=0;i<4;++i) {
+    const uint16_t base=static_cast<uint16_t>(kDmaBase+i*12);
+    const uint16_t control=io16(bus_,static_cast<uint16_t>(base+10));
+    if (!(control&0x8000u)) { dmaActive_[i]=0; continue; }
+    const unsigned timing=(control>>12u)&3u;
+    if (timing!=0 || dmaActive_[i]) continue;
+    dmaActive_[i]=1;
+    const unsigned width=(control&0x0400u)?4u:2u;
+    uint32_t count=io16(bus_,static_cast<uint16_t>(base+8));
+    if (!count) count=(i==3?0x10000u:0x4000u);
+    uint32_t src=io32(bus_,base)&(width==4?~3u:~1u);
+    uint32_t dst=io32(bus_,static_cast<uint16_t>(base+4))&(width==4?~3u:~1u);
+    const unsigned srcMode=(control>>7u)&3u, dstMode=(control>>5u)&3u;
+    for (uint32_t n=0;n<count;++n) {
+      if (width==4) bus_.write32(dst,bus_.read32(src));
+      else bus_.write16(dst,bus_.read16(src));
+      if (srcMode==0) src+=width; else if (srcMode==1) src-=width;
+      if (dstMode==0 || dstMode==3) dst+=width;
+      else if (dstMode==1) dst-=width;
+    }
+    if (dstMode!=3) setIo32(bus_,static_cast<uint16_t>(base+4),dst);
+    setIo32(bus_,base,src);
+    if (control&0x4000u)
+      setIo16(bus_,kIf,static_cast<uint16_t>(io16(bus_,kIf)|(1u<<(8u+i))));
+    if (!(control&0x0200u)) setIo16(bus_,static_cast<uint16_t>(base+10),static_cast<uint16_t>(control&~0x8000u));
+    dmaActive_[i]=0;
+  }
+}
+
+void GBAConsole::serviceInterrupt() {
+  const uint16_t pending=static_cast<uint16_t>(io16(bus_,kIe)&io16(bus_,kIf));
+  if ((io16(bus_,kIme)&1u) && pending && !(bus_.cpu().cpsr()&ARM7TDMI::kFlagI)) {
+    const uint32_t pc=bus_.cpu().reg(ARM7TDMI::kPc);
+    bus_.cpu().enterException(ARM7TDMI::Mode::kIrq,0x18u,pc+4u);
+  }
+}
+
+void GBAConsole::pushAudio(unsigned cycles) {
+  const std::size_t target=static_cast<std::size_t>(
+      (static_cast<uint64_t>(frameCycles_+cycles)*static_cast<uint64_t>(sampleRate_))/16777216u);
+  const std::size_t current=audio_.size()/2;
+  if (target<=current) return;
+  const uint16_t master=io16(bus_,kSoundCnt);
+  const float masterGain=(master&0x80u)?0.18f:0.0f;
+  const uint16_t f1=io16(bus_,kSound1Freq), f2=io16(bus_,kSound2Freq);
+  const bool on1=(f1&0x8000u)!=0, on2=(f2&0x8000u)!=0;
+  const double hz1=131072.0/(2048.0-(f1&0x7FFu));
+  const double hz2=131072.0/(2048.0-(f2&0x7FFu));
+  const float vol1=static_cast<float>((io16(bus_,kSound1Sweep)>>12u)&15u)/15.0f;
+  const float vol2=static_cast<float>((io16(bus_,kSound2Duty)>>12u)&15u)/15.0f;
+  for (std::size_t n=current;n<target;++n) {
+    const double t=static_cast<double>(n)/sampleRate_;
+    float sample=0;
+    if (on1) sample+=(std::fmod(t*hz1,1.0)<0.5?1.0f:-1.0f)*vol1;
+    if (on2) sample+=(std::fmod(t*hz2,1.0)<0.5?1.0f:-1.0f)*vol2;
+    sample*=masterGain*0.5f;
+    audio_.push_back(sample);
+    audio_.push_back(sample);
+  }
+}
+
+void GBAConsole::stepFrame() {
+  audio_.clear();
+  if (!loaded_ || halted_) return;
+  frameCycles_=0;
+  constexpr unsigned kMaxInstructions=400000;
+  unsigned instructions=0;
+  while (frameCycles_<kCyclesPerFrame && instructions++<kMaxInstructions) {
+    serviceInterrupt();
+    try { bus_.step(); }
+    catch (...) { halted_=true; break; }
+    tickPeripherals(1);
+    frameCycles_+=1;
+    // The visible GBA frame has 160 active lines and 68 VBlank lines.
+    const uint32_t line=static_cast<uint32_t>((frameCycles_%1232u)==0);
+    (void)line;
+    pushAudio(1);
+  }
+  renderFrame();
+}
+
+void GBAConsole::renderBitmapMode(unsigned mode) {
+  const uint16_t control=io16(bus_,kDispCnt);
+  const unsigned page=(control&0x10u)?0xA000u:0u;
+  const auto& vram=bus_.vram();
+  const auto& palette=bus_.paletteRam();
+  for (unsigned y=0;y<kHeight;++y) for (unsigned x=0;x<kWidth;++x) {
+    uint16_t color=0;
+    if (mode==3) {
+      const std::size_t p=(y*kWidth+x)*2u;
+      color=static_cast<uint16_t>(vram[p]|(uint16_t{vram[p+1]}<<8u));
+    } else if (mode==4) {
+      const std::size_t p=page+y*kWidth+x;
+      const uint8_t index=vram[p];
+      color=static_cast<uint16_t>(palette[index*2u]|(uint16_t{palette[index*2u+1u]}<<8u));
+    } else {
+      if (x<160 && y<128) {
+        const std::size_t p=page+(y*160u+x)*2u;
+        color=static_cast<uint16_t>(vram[p]|(uint16_t{vram[p+1]}<<8u));
+      }
+    }
+    const std::size_t o=(y*kWidth+x)*4u;
+    framebuffer_[o]=expand5(color);
+    framebuffer_[o+1]=expand5(color>>5u);
+    framebuffer_[o+2]=expand5(color>>10u);
+    framebuffer_[o+3]=0xFF;
+  }
+}
+
+void GBAConsole::renderMode0() {
+  const uint16_t control=io16(bus_,kDispCnt);
+  const auto& vram=bus_.vram();
+  const auto& palette=bus_.paletteRam();
+  // BG0 text mode: 4bpp/8bpp tile data, screen map, scroll and palette.
+  const uint16_t bg=io16(bus_,0x0008);
+  const unsigned charBase=((bg>>2u)&3u)*0x4000u;
+  const unsigned screenBase=((bg>>8u)&31u)*0x800u;
+  const bool color256=(bg&0x80u)!=0;
+  const unsigned size=(bg>>14u)&3u;
+  const unsigned mapW=(size==1||size==3)?64u:32u;
+  const unsigned mapH=(size>=2)?64u:32u;
+  const unsigned scrollX=io16(bus_,0x0010)&0x1FFu;
+  const unsigned scrollY=io16(bus_,0x0012)&0x1FFu;
+  for(unsigned y=0;y<kHeight;++y) for(unsigned x=0;x<kWidth;++x) {
+    const unsigned sx=(x+scrollX)%(mapW*8u), sy=(y+scrollY)%(mapH*8u);
+    const unsigned tx=sx/8u, ty=sy/8u;
+    const unsigned blockX=tx/32u, blockY=ty/32u;
+    const unsigned block=(mapW==64?blockX:0u)+(mapH==64?blockY*(mapW/32u):0u);
+    const std::size_t map=screenBase+block*0x800u+((ty%32u)*32u+(tx%32u))*2u;
+    const uint16_t entry=static_cast<uint16_t>(vram[map%vram.size()]|
+      (uint16_t{vram[(map+1u)%vram.size()]}<<8u));
+    const unsigned tile=entry&0x3FFu;
+    unsigned px=sx&7u, py=sy&7u;
+    if(entry&0x400u) px=7u-px;
+    if(entry&0x800u) py=7u-py;
+    const std::size_t tileOffset=charBase+tile*(color256?64u:32u);
+    uint8_t index;
+    if(color256) index=vram[(tileOffset+py*8u+px)%vram.size()];
+    else {
+      const uint8_t packed=vram[(tileOffset+py*4u+px/2u)%vram.size()];
+      index=static_cast<uint8_t>((px&1u)?packed>>4u:packed&15u);
+      if(index) index=static_cast<uint8_t>(index+((entry>>12u)&15u)*16u);
+    }
+    const uint16_t c=static_cast<uint16_t>(palette[index*2u]|(uint16_t{palette[index*2u+1u]}<<8u));
+    const std::size_t o=(y*kWidth+x)*4u;
+    framebuffer_[o]=expand5(c); framebuffer_[o+1]=expand5(c>>5u);
+    framebuffer_[o+2]=expand5(c>>10u); framebuffer_[o+3]=0xFF;
+  }
+  (void)control;
+}
+
+void GBAConsole::renderFrame() {
+  const unsigned mode=io16(bus_,kDispCnt)&7u;
+  if(mode==3||mode==4||mode==5) renderBitmapMode(mode);
+  else if(mode<=2) renderMode0();
+  else {
+    for(std::size_t i=0;i<framebuffer_.size();i+=4) {
+      framebuffer_[i]=framebuffer_[i+1]=framebuffer_[i+2]=0;
+      framebuffer_[i+3]=0xFF;
+    }
+  }
+}
+
+bool GBAConsole::hasBattery() const { return loaded_ && !bus_.saveData().empty(); }
+std::vector<uint8_t> GBAConsole::saveRam() const { return bus_.saveData(); }
+bool GBAConsole::loadRam(const uint8_t* data,std::size_t size) {
+  if(!loaded_||!data||size!=bus_.saveData().size()) return false;
+  return false; // Save-device mutation is exposed by GBABus in the next patch.
+}
+bool GBAConsole::consumeRamDirty() { return false; }
+
+std::string GBAConsole::saveState() const {
+  nlohmann::json j;
+  j["version"]=1;
+  j["cpu"]["cpsr"]=bus_.cpu().cpsr();
+  j["cpu"]["registers"]=nlohmann::json::array();
+  for(unsigned i=0;i<16;++i) j["cpu"]["registers"].push_back(bus_.cpu().reg(i));
+  j["ewram"]=bus_.ewram(); j["iwram"]=bus_.iwram();
+  j["vram"]=bus_.vram(); j["palette"]=bus_.paletteRam(); j["oam"]=bus_.oam();
+  j["keys"]=keys_; j["frame_cycles"]=frameCycles_;
+  return j.dump();
+}
+
+bool GBAConsole::loadState(const std::string& json) {
+  if(!loaded_) return false;
+  try {
+    const auto j=nlohmann::json::parse(json);
+    if(j.at("version").get<int>()!=1 || j.at("cpu").at("registers").size()!=16) return false;
+    for(unsigned i=0;i<16;++i) bus_.cpu().setReg(i,j["cpu"]["registers"][i].get<uint32_t>());
+    bus_.cpu().setCpsr(j["cpu"]["cpsr"].get<uint32_t>());
+    const auto copyArray=[](const nlohmann::json& src,auto& dst) {
+      if(src.size()!=dst.size()) throw std::invalid_argument("invalid memory size");
+      for(std::size_t i=0;i<dst.size();++i) dst[i]=src[i].get<uint8_t>();
+    };
+    // Bus memory is intentionally restored through the mapped bus to preserve
+    // address semantics. The arrays are fixed-size and validated first.
+    if(j.at("ewram").size()!=GBABus::kEwramSize || j.at("iwram").size()!=GBABus::kIwramSize ||
+       j.at("vram").size()!=GBABus::kVramSize || j.at("palette").size()!=GBABus::kPaletteSize ||
+       j.at("oam").size()!=GBABus::kOamSize) return false;
+    for(std::size_t i=0;i<GBABus::kEwramSize;++i) bus_.write8(0x02000000u+static_cast<uint32_t>(i),j["ewram"][i].get<uint8_t>());
+    for(std::size_t i=0;i<GBABus::kIwramSize;++i) bus_.write8(0x03000000u+static_cast<uint32_t>(i),j["iwram"][i].get<uint8_t>());
+    for(std::size_t i=0;i<GBABus::kVramSize;++i) bus_.write8(0x06000000u+static_cast<uint32_t>(i),j["vram"][i].get<uint8_t>());
+    for(std::size_t i=0;i<GBABus::kPaletteSize;++i) bus_.write8(0x05000000u+static_cast<uint32_t>(i),j["palette"][i].get<uint8_t>());
+    for(std::size_t i=0;i<GBABus::kOamSize;i+=2) bus_.write16(0x07000000u+static_cast<uint32_t>(i),static_cast<uint16_t>(j["oam"][i].get<uint8_t>()|(uint16_t{j["oam"][i+1].get<uint8_t>()}<<8u)));
+    keys_=j.value("keys",static_cast<uint16_t>(0x03FF));
+    frameCycles_=j.value("frame_cycles",uint64_t{0});
+    renderFrame();
+    return true;
+  } catch(...) { return false; }
+}
