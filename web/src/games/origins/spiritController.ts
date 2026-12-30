@@ -257,7 +257,14 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
       !suspended &&
       (!active || active.until <= nowMs)
     ) {
-      active = { reaction: null, targetId: null, expression: 'curious', priority: 10, until: nowMs + 600 };
+      active = {
+        reaction: null,
+        targetId: null,
+        expression: 'curious',
+        priority: 10,
+        durationMs: 600,
+        until: nowMs + 600,
+      };
     }
     if (lastActivityAt === 0 || moved || changedWorld) {
       lastActivityAt = nowMs;

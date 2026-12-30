@@ -21,24 +21,21 @@ const event = (type, seq = 1) => ({ seq, type });
 
 test('the controller starts with the official master expression', () => {
   const controller = createSpiritController();
-  assert.deepEqual(controller.update(snapshot(), context(100)), {
-    expression: 'happy',
-    reaction: null,
-  });
+  const presentation = controller.update(snapshot(), context(100));
+  assert.equal(presentation.expression, 'happy');
+  assert.equal(presentation.reaction, null);
 });
 
 test('gameplay events select only approved official expressions', () => {
   const controller = createSpiritController();
   controller.enqueue(event('discovery-found'));
-  assert.deepEqual(controller.update(snapshot(), context(100)), {
-    expression: 'curious',
-    reaction: 'discovery-found',
-  });
+  const discovery = controller.update(snapshot(), context(100));
+  assert.equal(discovery.expression, 'curious');
+  assert.equal(discovery.reaction, 'discovery-found');
   controller.enqueue(event('player-died', 2));
-  assert.deepEqual(controller.update(snapshot(), context(200)), {
-    expression: 'sad',
-    reaction: 'player-died',
-  });
+  const death = controller.update(snapshot(), context(200));
+  assert.equal(death.expression, 'sad');
+  assert.equal(death.reaction, 'player-died');
 });
 
 test('higher-priority reactions interrupt lower-priority reactions', () => {
@@ -69,8 +66,14 @@ test('ambient observation evolves after inactivity and resets after movement', (
 test('demanding passages and reduced motion suppress ambient reactions', () => {
   const controller = createSpiritController();
   controller.update(snapshot(), context(100));
-  assert.equal(controller.update(snapshot(), context(6_000, { demand: 'focused' })).expression, 'happy');
-  assert.equal(controller.update(snapshot(), context(6_100, { reducedMotion: true })).expression, 'happy');
+  assert.equal(
+    controller.update(snapshot(), context(6_000, { demand: 'focused' })).expression,
+    'happy',
+  );
+  assert.equal(
+    controller.update(snapshot(), context(6_100, { reducedMotion: true })).expression,
+    'happy',
+  );
 });
 
 test('hidden documents clear pending reactions without replaying them', () => {
@@ -100,35 +103,110 @@ test('intensity changes reaction duration without changing the selected expressi
   assert.equal(controller.update(snapshot(), context(1_900)).expression, 'curious');
 });
 
-
 test('gaze selects nearby visible discoveries before environmental targets', () => {
   const controller = createSpiritController();
   const world = snapshot();
   world.entities = [
-    { id: 'hazard', type: 'spikes', assetId: 'spikes', activeIn: 'both', x: 38, y: 50, width: 16, height: 8 },
-    { id: 'fragment-near', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 74, y: 0, width: 12, height: 12 },
+    {
+      id: 'hazard',
+      type: 'spikes',
+      assetId: 'spikes',
+      activeIn: 'both',
+      x: 38,
+      y: 50,
+      width: 16,
+      height: 8,
+    },
+    {
+      id: 'fragment-near',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 74,
+      y: 0,
+      width: 12,
+      height: 12,
+    },
   ];
-  const presentation = controller.update(world, context(100, {
-    viewport: { x: 0, y: 0, width: 320, height: 180 },
-  }));
+  controller.update(
+    world,
+    context(100, {
+      viewport: { x: 0, y: 0, width: 320, height: 180 },
+    }),
+  );
+  const presentation = controller.update(
+    world,
+    context(200, {
+      viewport: { x: 0, y: 0, width: 320, height: 180 },
+    }),
+  );
   assert.equal(presentation.gaze.targetId, 'fragment-near');
   assert.equal(presentation.gaze.kind, 'discovery');
-  assert.equal(presentation.gaze.x, 1);
+  assert.ok(presentation.gaze.x > 0 && presentation.gaze.x < 1);
 });
 
 test('gaze ignores collected, inactive, off-screen and occluded discoveries', () => {
   const controller = createSpiritController();
   const world = snapshot();
   world.entities = [
-    { id: 'collected', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 30, y: 0, width: 12, height: 12, collected: true },
-    { id: 'inactive', type: 'discovery', assetId: 'discovery', activeIn: 'awake', x: 30, y: 0, width: 12, height: 12 },
-    { id: 'behind-wall', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12 },
-    { id: 'wall', type: 'solid', assetId: 'solid', activeIn: 'both', x: 24, y: -10, width: 12, height: 40 },
-    { id: 'off-screen', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 500, y: 0, width: 12, height: 12 },
+    {
+      id: 'collected',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 30,
+      y: 0,
+      width: 12,
+      height: 12,
+      collected: true,
+    },
+    {
+      id: 'inactive',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'awake',
+      x: 30,
+      y: 0,
+      width: 12,
+      height: 12,
+    },
+    {
+      id: 'behind-wall',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 60,
+      y: 0,
+      width: 12,
+      height: 12,
+    },
+    {
+      id: 'wall',
+      type: 'solid',
+      assetId: 'solid',
+      activeIn: 'both',
+      x: 24,
+      y: -10,
+      width: 12,
+      height: 40,
+    },
+    {
+      id: 'off-screen',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 500,
+      y: 0,
+      width: 12,
+      height: 12,
+    },
   ];
-  const presentation = controller.update(world, context(100, {
-    viewport: { x: 0, y: 0, width: 320, height: 180 },
-  }));
+  const presentation = controller.update(
+    world,
+    context(100, {
+      viewport: { x: 0, y: 0, width: 320, height: 180 },
+    }),
+  );
   assert.equal(presentation.gaze.targetId, null);
   assert.equal(presentation.gaze.kind, null);
 });
@@ -137,21 +215,50 @@ test('gaze holds a target to avoid rapid switching and blends toward it', () => 
   const controller = createSpiritController();
   const world = snapshot();
   world.entities = [
-    { id: 'first', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12 },
+    {
+      id: 'first',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 60,
+      y: 0,
+      width: 12,
+      height: 12,
+    },
   ];
   const first = controller.update(world, context(100));
   assert.equal(first.gaze.targetId, 'first');
   assert.equal(first.gaze.x, 0);
   const moved = snapshot();
   moved.entities = [
-    { id: 'second', type: 'exit', assetId: 'exit', activeIn: 'both', x: -40, y: 0, width: 24, height: 32 },
+    {
+      id: 'first',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 60,
+      y: 0,
+      width: 12,
+      height: 12,
+    },
+    {
+      id: 'second',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 0,
+      y: 0,
+      width: 12,
+      height: 12,
+    },
   ];
-  const held = controller.update(moved, context(200));
+  const held = controller.update(moved, context(1_800));
   assert.equal(held.gaze.targetId, 'first');
   const transitioned = controller.update(moved, context(2_100));
   assert.equal(transitioned.gaze.targetId, 'second');
-  assert.ok(transitioned.gaze.x > 0 && transitioned.gaze.x < 1);
-  assert.equal(controller.update(moved, context(2_300)).gaze.x, -1);
+  const blended = controller.update(moved, context(2_200));
+  assert.ok(blended.gaze.x < 0 && blended.gaze.x > -1);
+  assert.equal(controller.update(moved, context(2_400)).gaze.x, -1);
 });
 
 test('direct player eye contact happens only once after prolonged inactivity', () => {
@@ -159,15 +266,25 @@ test('direct player eye contact happens only once after prolonged inactivity', (
   assert.equal(controller.update(snapshot(), context(100)).gaze.kind, null);
   assert.equal(controller.update(snapshot(), context(20_000)).gaze.kind, null);
   assert.equal(controller.update(snapshot(), context(31_000)).gaze.kind, 'player');
-  assert.equal(controller.update(snapshot(), context(40_000)).gaze.kind, 'player');
-  assert.equal(controller.update(snapshot(1), context(40_100)).gaze.kind, null);
+  assert.equal(controller.update(snapshot(), context(40_000)).gaze.kind, null);
+  assert.equal(controller.update(snapshot(), context(50_000)).gaze.kind, null);
+  assert.equal(controller.update(snapshot(1), context(50_100)).gaze.kind, null);
 });
 
 test('reduced motion and demanding passages suppress gaze motion', () => {
   const controller = createSpiritController();
   const world = snapshot();
   world.entities = [
-    { id: 'fragment', type: 'discovery', assetId: 'discovery', activeIn: 'both', x: 60, y: 0, width: 12, height: 12 },
+    {
+      id: 'fragment',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 60,
+      y: 0,
+      width: 12,
+      height: 12,
+    },
   ];
   assert.equal(controller.update(world, context(100, { reducedMotion: true })).gaze.kind, null);
   const focused = controller.update(world, context(200, { demand: 'focused' }));

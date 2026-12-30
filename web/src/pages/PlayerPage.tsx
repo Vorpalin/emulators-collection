@@ -160,8 +160,13 @@ export default function PlayerPage() {
           <span>{error}</span>
         </div>
 
-        <Link to="/" className="text-sm text-amber-400 hover:underline">
-          ← {t('returnLibrary')}
+        <Link
+          to="/"
+          aria-label={t('returnLibrary')}
+          className="inline-flex min-h-12 items-center gap-3 self-start rounded-full border border-cyan-500/60 px-5 py-3 text-sm font-medium text-slate-100 transition-colors hover:border-cyan-400 hover:bg-cyan-400/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 sm:text-base"
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          <span>{t('returnLibrary')}</span>
         </Link>
       </div>
     );
@@ -196,10 +201,11 @@ export default function PlayerPage() {
       {!immersive && (
         <Link
           to="/"
-          className="inline-flex items-center space-x-1.5 text-sm text-slate-400 hover:text-amber-400"
+          aria-label={t('returnLibrary')}
+          className="inline-flex min-h-12 items-center gap-3 rounded-full border border-cyan-500/60 px-5 py-3 text-sm font-medium text-slate-100 transition-colors hover:border-cyan-400 hover:bg-cyan-400/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 sm:text-base"
         >
-          <ArrowLeft className="w-4 h-4" />
-          <span>{t('library')}</span>
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          <span>{t('returnLibrary')}</span>
         </Link>
       )}
 

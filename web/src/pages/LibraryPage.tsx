@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { AlertCircle, Plus, Search, X, SlidersHorizontal } from 'lucide-react';
 import AddGameForm from '../components/AddGameForm';
 import GameCard from '../components/GameCard';
-import LibraryBackup from '../components/LibraryBackup';
 import { useGames } from '../hooks/useGames';
 import { ACCEPTED_EXTENSIONS, SYSTEM_LIST, type SystemId } from '../emulator/systems';
 import type { Game } from '../types';
@@ -12,7 +11,7 @@ import { toErrorMessage } from '../lib/errorMessage';
 import RetroGhostMascot from '../components/RetroGhostMascot';
 
 export default function LibraryPage() {
-  const { games, loading, error, add, rename, remove, refresh } = useGames();
+  const { games, loading, error, add, rename, remove } = useGames();
   const { t } = useI18n();
   const [filter, setFilter] = useState<SystemId | 'all'>('all');
   const [query, setQuery] = useState('');
@@ -220,8 +219,6 @@ export default function LibraryPage() {
           )}
         </div>
       )}
-
-      <LibraryBackup canExport={games.length > 0} onImported={refresh} onError={setActionError} />
 
       <section className="ec-library-section space-y-4" aria-busy={loading}>
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
