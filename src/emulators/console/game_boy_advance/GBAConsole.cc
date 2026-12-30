@@ -308,6 +308,7 @@ void GBAConsole::renderMode0() {
     const std::size_t o=(y*kWidth+x)*4u;
     framebuffer_[o]=expand5(c); framebuffer_[o+1]=expand5(c>>5u);
     framebuffer_[o+2]=expand5(c>>10u); framebuffer_[o+3]=0xFF;
+    pixelPriority_[static_cast<std::size_t>(y)*kWidth+x]=index?static_cast<uint8_t>(bg&3u):4u;
   }
   (void)control;
 }
@@ -362,6 +363,9 @@ void GBAConsole::renderSprites() {
             if(index) index=static_cast<uint8_t>(index+paletteBank*16u);
           }
           if(index==0) continue;
+          const std::size_t pixel=static_cast<std::size_t>(y)*kWidth+static_cast<std::size_t>(x);
+          if(priority>pixelPriority_[pixel]) continue;
+          pixelPriority_[pixel]=static_cast<uint8_t>(priority);
           const uint16_t color=static_cast<uint16_t>(palette[0x200u+index*2u]|
               (uint16_t{palette[0x201u+index*2u]}<<8u));
           const std::size_t out=(static_cast<std::size_t>(y)*kWidth+
@@ -377,8 +381,12 @@ void GBAConsole::renderSprites() {
 }
 
 void GBAConsole::renderFrame() {
+  pixelPriority_.fill(4u);
   const unsigned mode=io16(bus_,kDispCnt)&7u;
-  if(mode==3||mode==4||mode==5) renderBitmapMode(mode);
+  if(mode==3||mode==4||mode==5) {
+    renderBitmapMode(mode);
+    pixelPriority_.fill(static_cast<uint8_t>(io16(bus_,0x000Cu)&3u));
+  }
   else if(mode<=2) renderMode0();
   else {
     for(std::size_t i=0;i<framebuffer_.size();i+=4) {
