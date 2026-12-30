@@ -41,7 +41,7 @@ class GBAConsole final : public Console {
   void serviceInterrupt();
   void renderFrame();
   void renderBitmapMode(unsigned mode);
-  void renderMode0();
+  void renderBackgrounds(unsigned mode);
   void renderSprites();
   void pushAudio();
   static uint8_t expand5(uint16_t value);
