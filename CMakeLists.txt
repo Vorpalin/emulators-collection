@@ -326,6 +326,7 @@ if(EMSCRIPTEN)
             chip8
             atari2600
             gameboy
+            gba
             mastersystem
             megadrive
             nes
