@@ -292,6 +292,35 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // Halfword and signed transfers (LDRH/STRH/LDRSB/LDRSH).
+  if ((instruction & 0x0E000090u) == 0x00000090u &&
+      ((instruction >> 5u) & 0x3u) != 0u) {
+    if (!read8_ || !write8_) throw std::logic_error("ARM7TDMI halfword transfer requires memory callbacks");
+    const bool pre=(instruction&(1u<<24u))!=0, up=(instruction&(1u<<23u))!=0;
+    const bool immediate=(instruction&(1u<<22u))!=0, writeBack=(instruction&(1u<<21u))!=0;
+    const bool load=(instruction&(1u<<20u))!=0;
+    const uint32_t rn=(instruction>>16u)&15u, rd=(instruction>>12u)&15u;
+    const uint32_t sh=(instruction>>5u)&3u;
+    if (!load && sh!=1u) throw std::invalid_argument("Invalid ARM signed store encoding");
+    if (writeBack && (rn==kPc || (load && rn==rd))) throw std::invalid_argument("Unpredictable ARM halfword transfer writeback");
+    const uint32_t base=readRegister(rn);
+    const uint32_t offset=immediate ? (((instruction>>8u)&15u)<<4u)|(instruction&15u) : readRegister(instruction&15u);
+    const uint32_t adjusted=up?base+offset:base-offset, address=pre?adjusted:base;
+    uint32_t value=0;
+    if (load) {
+      if (sh==1u) value=read8_(address)|(static_cast<uint32_t>(read8_(address+1u))<<8u);
+      else if (sh==2u) value=static_cast<uint32_t>(static_cast<int32_t>(static_cast<int8_t>(read8_(address))));
+      else { const uint32_t half=read8_(address)|(static_cast<uint32_t>(read8_(address+1u))<<8u); value=static_cast<uint32_t>(static_cast<int32_t>(static_cast<int16_t>(half))); }
+      if(rd==kPc) { registers_[kPc]=value&~3u; if(writeBack||!pre) registers_[rn]=adjusted; return; }
+      registers_[rd]=value;
+    } else {
+      const uint32_t source=readRegister(rd);
+      write8_(address,static_cast<uint8_t>(source)); write8_(address+1u,static_cast<uint8_t>(source>>8u));
+    }
+    if(writeBack||!pre) registers_[rn]=adjusted;
+    registers_[kPc]=sequentialPc; return;
+  }
+
   // Single data transfer: LDR/STR and LDRB/STRB (immediate or shifted
   // register offset, pre/post indexing, optional writeback).
   if (((instruction >> 26u) & 0x3u) == 0x1u) {
