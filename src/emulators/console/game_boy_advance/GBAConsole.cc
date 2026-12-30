@@ -11,6 +11,12 @@ constexpr uint32_t kIoBase = 0x04000000;
 constexpr uint16_t kDispCnt = 0x0000;
 constexpr uint16_t kDispStat = 0x0004;
 constexpr uint16_t kVCount = 0x0006;
+constexpr uint16_t kDispStatVBlank = 1u;
+constexpr uint16_t kDispStatHBlank = 2u;
+constexpr uint16_t kDispStatMatch = 4u;
+void raiseInterrupt(GBABus& bus, uint16_t mask) {
+  setIo16(bus, kIf, static_cast<uint16_t>(io16(bus, kIf) | mask));
+}
 constexpr uint16_t kKeyInput = 0x0130;
 constexpr uint16_t kIe = 0x0200;
 constexpr uint16_t kIf = 0x0202;
@@ -97,7 +103,8 @@ void GBAConsole::tickPeripherals(unsigned cycles) {
   constexpr uint32_t divisors[4]={1,64,256,1024};
   for (unsigned i=0;i<4;++i) {
     const uint16_t control=io16(bus_,static_cast<uint16_t>(kTimerBase+i*4+2));
-    if (!(control&0x80u)) continue;
+    timerReload_[i]=io16(bus_,static_cast<uint16_t>(kTimerBase+i*4));
+    if (!(control&0x80u)) { timerCounter_[i]=timerReload_[i]; continue; }
     if (i && (control&4u)) continue; // cascade: clocked by preceding overflow
     const uint32_t divisor=divisors[control&3u];
     timerPrescalerRemainder_[i]+=cycles;
@@ -105,28 +112,31 @@ void GBAConsole::tickPeripherals(unsigned cycles) {
       timerPrescalerRemainder_[i]-=divisor;
       if (++timerCounter_[i]==0) {
         timerCounter_[i]=timerReload_[i];
-        if (control&0x40u)
-          setIo16(bus_,kIf,static_cast<uint16_t>(io16(bus_,kIf)|(1u<<(3u+i))));
+        if (control&0x40u) raiseInterrupt(bus_,static_cast<uint16_t>(1u<<(3u+i)));
         if (i+1<4) {
           const uint16_t nextControl=io16(bus_,static_cast<uint16_t>(kTimerBase+(i+1)*4+2));
           if ((nextControl&0x84u)==0x84u && ++timerCounter_[i+1]==0) {
             timerCounter_[i+1]=timerReload_[i+1];
-            if (nextControl&0x40u)
-              setIo16(bus_,kIf,static_cast<uint16_t>(io16(bus_,kIf)|(1u<<(4u+i))));
+            if (nextControl&0x40u) raiseInterrupt(bus_,static_cast<uint16_t>(1u<<(4u+i)));
           }
         }
       }
     }
+    setIo16(bus_,static_cast<uint16_t>(kTimerBase+i*4),timerCounter_[i]);
   }
 
-  // Immediate DMA channels. HBlank/VBlank/special timing is scheduled by the
+  // Immediate and display-synchronised DMA channels. HBlank/VBlank/special timing is scheduled by the
   // display loop below; this path handles writes that enable immediate DMA.
   for (unsigned i=0;i<4;++i) {
     const uint16_t base=static_cast<uint16_t>(kDmaBase+i*12);
     const uint16_t control=io16(bus_,static_cast<uint16_t>(base+10));
     if (!(control&0x8000u)) { dmaActive_[i]=0; continue; }
     const unsigned timing=(control>>12u)&3u;
-    if (timing!=0 || dmaActive_[i]) continue;
+    const uint32_t lineCycle=static_cast<uint32_t>(frameCycles_%1232u);
+    const uint32_t line=static_cast<uint32_t>((frameCycles_/1232u)%228u);
+    const bool trigger=timing==0 || (timing==1 && lineCycle==960u) ||
+                       (timing==2 && line==160u && lineCycle==0u);
+    if (!trigger || dmaActive_[i]) continue;
     dmaActive_[i]=1;
     const unsigned width=(control&0x0400u)?4u:2u;
     uint32_t count=io16(bus_,static_cast<uint16_t>(base+8));
@@ -144,7 +154,7 @@ void GBAConsole::tickPeripherals(unsigned cycles) {
     if (dstMode!=3) setIo32(bus_,static_cast<uint16_t>(base+4),dst);
     setIo32(bus_,base,src);
     if (control&0x4000u)
-      setIo16(bus_,kIf,static_cast<uint16_t>(io16(bus_,kIf)|(1u<<(8u+i))));
+      raiseInterrupt(bus_,static_cast<uint16_t>(1u<<(8u+i)));
     if (!(control&0x0200u)) setIo16(bus_,static_cast<uint16_t>(base+10),static_cast<uint16_t>(control&~0x8000u));
     dmaActive_[i]=0;
   }
@@ -192,11 +202,22 @@ void GBAConsole::stepFrame() {
     serviceInterrupt();
     try { bus_.step(); }
     catch (...) { halted_=true; break; }
-    tickPeripherals(1);
     frameCycles_+=1;
-    // The visible GBA frame has 160 active lines and 68 VBlank lines.
-    const uint32_t line=static_cast<uint32_t>((frameCycles_%1232u)==0);
-    (void)line;
+    tickPeripherals(1);
+    const uint32_t line=static_cast<uint32_t>((frameCycles_/1232u)%228u);
+    const uint32_t hcycle=static_cast<uint32_t>(frameCycles_%1232u);
+    uint16_t status=io16(bus_,kDispStat);
+    status=static_cast<uint16_t>(status & ~(kDispStatVBlank|kDispStatHBlank|kDispStatMatch));
+    if(line>=160u) status|=kDispStatVBlank;
+    if(hcycle>=960u) status|=kDispStatHBlank;
+    if(line==(status>>8u)) status|=kDispStatMatch;
+    setIo16(bus_,kDispStat,status);
+    setIo16(bus_,kVCount,static_cast<uint16_t>(line));
+    if(hcycle==960u && (status&0x10u)) raiseInterrupt(bus_,1u<<1u);
+    if(line==160u && hcycle==0u) {
+      if(status&0x08u) raiseInterrupt(bus_,1u);
+    }
+    if(hcycle==0u && line==(status>>8u) && (status&0x20u)) raiseInterrupt(bus_,1u<<2u);
     pushAudio(1);
   }
   renderFrame();
