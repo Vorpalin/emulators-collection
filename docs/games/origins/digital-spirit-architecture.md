@@ -143,12 +143,13 @@ Degrade progressively: decorative particles, glyph count, body deformation/movem
 
 ## 11. Known implementation alignment items
 
-At the time this specification was written:
-- `web/src/games/origins/spirit.ts` now loads the official `mascot-master.svg`; `renderer.ts` waits for that asset before the session starts rendering and keeps the artwork front-facing. Locomotion currently adds only a restrained vertical offset. The six approved expression SVGs are not yet selected dynamically, and the full gaze/reaction controller remains follow-up work.
-- `web/src/games/origins/types.ts` currently exposes a small gameplay event union and a gameplay snapshot, not the richer presentation context/event contract described above.
-- The renderer still owns player animation drawing. Dedicated controller state, event prioritization, contextual gaze, reaction intensity, global/per-save preference resolution and temporary settings preview remain target work, not assumed existing features.
+At the time of this update:
+- `web/src/games/origins/spirit.ts` loads the official master and all five available expression variants (`curious`, `focused`, `mischievous`, `sad`, `sleepy`). The master is the approved `happy` expression. The renderer waits for all assets before session rendering and selects only these approved resources.
+- `web/src/games/origins/spiritController.ts` consumes the current gameplay event union, coalesces duplicate same-target events in a frame, applies reaction priorities/durations, supports the three intensity duration scales, evolves idle expressions, and can suspend/resume transient reactions. It does not yet resolve gaze targets or the full save-derived context.
+- `web/src/games/origins/renderer.ts` presents the controller's expression state. Reduced motion suppresses locomotion offsets and ambient expression changes. `preview.ts` forwards gameplay events and suspends the controller when gameplay is paused.
+- The current event union and snapshot remain intentionally small. Gaze rendering, authored pose selection, narrative event expansion, global/per-save intensity settings, accessibility preference resolution and temporary settings preview remain follow-up work.
 
-The official master artwork is now the rendering source of truth, but this is only the first implementation increment. Preserve existing gameplay and save compatibility while introducing the remaining presentation layer incrementally.
+This is a first working presentation-controller increment, not completion of the full specification. Preserve existing gameplay and save compatibility while extending it incrementally.
 
 ## 12. Cross-reference
 
