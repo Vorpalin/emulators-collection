@@ -26,7 +26,7 @@ bool GBABus::loadRom(const uint8_t* data, std::size_t size, SaveType type) {
   std::size_t saveSize = 0;
   switch (type) {
     case SaveType::kNone: saveSize = 0; break;
-    case SaveType::kSram:
+    case SaveType::kSram: saveSize = 0x8000; break;
     case SaveType::kFlash64K: saveSize = 0x10000; break;
     case SaveType::kFlash128K: saveSize = 0x20000; break;
     case SaveType::kEeprom512B: saveSize = 0x200; break;
