@@ -45,9 +45,15 @@ try {
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   const pageErrors = [];
+  const consoleErrors = [];
+  const failedRequests = [];
   const failedResponses = [];
   const wasmResponses = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  });
+  page.on('requestfailed', (request) => failedRequests.push(`${request.method()} ${request.url()}: ${request.failure()?.errorText ?? 'failed'}`));
   page.on('response', (response) => {
     if (/\.wasm(?:$|\?)/.test(response.url())) wasmResponses.push(response);
     if (response.status() >= 400) failedResponses.push(`${response.status()} ${response.url()}`);
@@ -67,7 +73,15 @@ try {
   );
 
   await menuButtons.first().click();
-  await menu.waitFor({ state: 'hidden', timeout: 15_000 });
+  try {
+    await menu.waitFor({ state: 'hidden', timeout: 15_000 });
+  } catch {
+    throw new Error(
+      `Origins did not leave the title menu. Menu: ${await menu.innerText()}; ` +
+      `page errors: ${pageErrors.join(' | ')}; console errors: ${consoleErrors.join(' | ')}; ` +
+      `failed requests: ${failedRequests.join(' | ')}; failed responses: ${failedResponses.join(' | ')}`,
+    );
+  }
   await page.waitForFunction(
     () => {
       const canvas = document.querySelector('canvas');
