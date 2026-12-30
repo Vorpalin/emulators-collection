@@ -767,7 +767,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
   }
   if ((instruction & 0xF800u) == 0xF800u) {
     const uint32_t target=registers_[kLr]+((instruction&0x7FFu)<<1u);
-    registers_[kLr]=(next-2u)|1u; registers_[kPc]=target&~1u; return;
+    registers_[kLr]=next|1u; registers_[kPc]=target&~1u; return;
   }
 
   // Remaining encodings are deliberately rejected rather than silently
