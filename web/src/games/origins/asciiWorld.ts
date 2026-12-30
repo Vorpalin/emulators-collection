@@ -55,7 +55,7 @@ function drawSky(grid: CellGrid, state: WorldState, camera: Point, tick: number,
         } else if (noise % 19 === 0) {
           put(grid, column, row, ':', palette.line, 0.48);
         }
-      } else if (noise % 31 === 0) {
+      } else if (state === 'dormant' && noise % 31 === 0) {
         put(grid, column, row, noise % 2 ? '.' : '*', palette.spark, 0.5);
       }
     }
@@ -164,7 +164,7 @@ function drawEntityGlyph(grid: CellGrid, entity: EntitySnapshot, camera: Point, 
         put(grid, centerColumn - 1, centerRow, '.', palette.window, 0.72);
         put(grid, centerColumn, centerRow, entity.type === 'anomaly' ? '?' : '*', '#E9E0CC', 1);
         put(grid, centerColumn + 1, centerRow, '.', palette.window, 0.72);
-        if (!entity.collected && tick % 60 < 45) put(grid, centerColumn, centerRow - 1, '+', palette.edge, 0.7);
+        if (tick % 60 < 45) put(grid, centerColumn, centerRow - 1, '+', palette.edge, 0.7);
       }
       break;
     case 'checkpoint':
