@@ -120,7 +120,7 @@ Resolve effective presentation settings in this order:
 
 Intensity affects only presentation strength and frequency. It cannot change personality, identity, gameplay, essential narrative reactions or the official expression/pose library.
 
-The settings preview must be temporary until confirmation. Cancel restores the prior effective value. Save overrides are stored with existing per-save settings/progression mechanisms; global preference remains in the existing global settings mechanism. Do not create a parallel save system.
+The settings preview is temporary until confirmation; cancelling discards the draft. The global preference is stored in local browser settings. A per-save override is stored as metadata in the same IndexedDB save-slot record as progression, and clearing a slot clears its override. The effective value is resolved from the per-save override, then global preference, then `normal`. The menu previews the official mascot artwork at the selected intensity before confirmation.
 
 ## 9. Session lifecycle and reset
 
@@ -146,8 +146,9 @@ Degrade progressively: decorative particles, glyph count, body deformation/movem
 At the time of this update:
 - `web/src/games/origins/spirit.ts` loads the official master and all five available expression variants (`curious`, `focused`, `mischievous`, `sad`, `sleepy`). The master is the approved `happy` expression. The renderer waits for all assets before session rendering and selects only these approved resources.
 - `web/src/games/origins/spiritController.ts` consumes the current gameplay event union, coalesces duplicate same-target events in a frame, applies reaction priorities/durations, supports the three intensity duration scales, evolves idle expressions, provides a brief curious return-from-idle glance, and can suspend/resume transient reactions. It does not yet resolve gaze targets or the full save-derived context.
-- `web/src/games/origins/renderer.ts` presents the controller's expression state. Reduced motion suppresses locomotion offsets and ambient expression changes. `preview.ts` forwards gameplay events and suspends the controller when gameplay is paused.
-- The current event union and snapshot remain intentionally small. Gaze rendering, authored pose selection, narrative event expansion, global/per-save intensity settings, accessibility preference resolution and temporary settings preview remain follow-up work.
+- `web/src/games/origins/renderer.ts` presents the controller's expression state and applies intensity to reaction duration and restrained locomotion amplitude. Reduced motion suppresses locomotion offsets and ambient expression changes. `preview.ts` forwards gameplay events and suspends the controller when gameplay is paused.
+- `web/src/games/origins/spiritSettings.ts` validates the three intensity levels and resolves per-save overrides over the global `normal` default. Global preference uses local storage; per-save overrides are stored atomically as metadata alongside the existing save record. The settings menu offers a temporary official-art preview, Apply and Cancel.
+- The current event union and snapshot remain intentionally small. Gaze rendering, authored pose selection, narrative event expansion and broader in-game accessibility preference integration remain follow-up work.
 
 This is a first working presentation-controller increment, not completion of the full specification. Preserve existing gameplay and save compatibility while extending it incrementally.
 
