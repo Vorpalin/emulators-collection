@@ -34,9 +34,123 @@
       #menu[hidden] {
         display: none;
       }
+      #menu {
+        --ascii-ink: #e9e0cc;
+        --ascii-muted: #9b9ba8;
+        --ascii-cyan: #76d9d4;
+        box-sizing: border-box;
+        padding: 22px 16px;
+        color: var(--ascii-ink);
+        font: 14px/1.5 "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+        letter-spacing: 0.025em;
+        text-align: center;
+        background:
+          repeating-linear-gradient(to bottom, rgb(233 224 204 / 2%) 0 1px, transparent 1px 3px),
+          rgb(7 7 15 / 94%);
+      }
       #menu h1,
       #menu p {
         margin: 0;
+      }
+      #menu h1 {
+        font: inherit;
+      }
+      .origins-brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        min-height: 66px;
+        margin: 0 0 14px;
+      }
+      .origins-brand__spirit {
+        width: 52px;
+        height: 52px;
+        object-fit: contain;
+        image-rendering: pixelated;
+        opacity: 0;
+        animation: origins-spirit-arrive 300ms steps(3, end) 150ms forwards;
+      }
+      .origins-brand__wordmark {
+        display: grid;
+        gap: 0;
+        justify-items: start;
+      }
+      .origins-brand__portalbyte {
+        color: var(--ascii-ink);
+        font-size: clamp(17px, 4vw, 23px);
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+        clip-path: inset(0 100% 0 0);
+        animation: origins-title-reveal 500ms steps(10, end) 450ms forwards;
+      }
+      .origins-brand__origins {
+        color: var(--ascii-muted);
+        font-size: 11px;
+        letter-spacing: 0.42em;
+        padding-left: 0.42em;
+        opacity: 0;
+        animation: origins-subtitle-arrive 250ms steps(4, end) 850ms forwards;
+      }
+      #menu p {
+        min-height: 1.5em;
+        color: var(--ascii-muted);
+        font-size: 12px;
+      }
+      #menu .origins-menu__item {
+        display: grid;
+        grid-template-columns: 1.2em minmax(0, 1fr);
+        align-items: center;
+        min-width: min(280px, 78vw);
+        padding: 5px 10px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--ascii-muted);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: color 120ms linear, border-color 120ms linear;
+      }
+      #menu .origins-menu__marker {
+        color: transparent;
+      }
+      #menu .origins-menu__item.is-selected,
+      #menu .origins-menu__item:focus-visible {
+        border-color: rgb(118 217 212 / 35%);
+        color: var(--ascii-cyan);
+        outline: none;
+      }
+      #menu .origins-menu__item.is-selected .origins-menu__marker,
+      #menu .origins-menu__item:focus-visible .origins-menu__marker {
+        color: var(--ascii-cyan);
+      }
+      #menu .origins-menu__item:hover {
+        color: var(--ascii-ink);
+      }
+      #menu .spirit-preview {
+        margin: 8px 0;
+      }
+      @keyframes origins-spirit-arrive {
+        from { opacity: 0; transform: translateY(3px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes origins-title-reveal {
+        from { clip-path: inset(0 100% 0 0); }
+        to { clip-path: inset(0 0 0 0); }
+      }
+      @keyframes origins-subtitle-arrive {
+        from { opacity: 0; letter-spacing: 0.7em; }
+        to { opacity: 1; letter-spacing: 0.42em; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .origins-brand__spirit,
+        .origins-brand__portalbyte,
+        .origins-brand__origins {
+          animation: none;
+          opacity: 1;
+          clip-path: none;
+        }
       }
       .spirit-preview {
         --float-distance: -1px;
