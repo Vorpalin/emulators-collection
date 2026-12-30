@@ -42,7 +42,7 @@ class GBAConsole final : public Console {
   void renderFrame();
   void renderBitmapMode(unsigned mode);
   void renderMode0();
-  void pushAudio(unsigned cycles);
+  void pushAudio();
   static uint8_t expand5(uint16_t value);
 
   GBABus bus_;
