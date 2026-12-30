@@ -4,15 +4,16 @@ import type { SpiritExpression } from './spiritController.ts';
 export type Animation = GameSnapshot['player']['animation'];
 
 export const SPRITE_SIZE = 24;
-export const SPIRIT_ARTWORK_URL = `${import.meta.env.BASE_URL}brand/mascot/mascot-master.svg`;
+const BASE_URL = import.meta.env?.BASE_URL ?? '/';
+export const SPIRIT_ARTWORK_URL = `${BASE_URL}brand/mascot/mascot-master.svg`;
 
 const EXPRESSION_URLS: Record<SpiritExpression, string> = {
   happy: SPIRIT_ARTWORK_URL,
-  curious: `${import.meta.env.BASE_URL}brand/mascot/expressions/mascot-curious.svg`,
-  mischievous: `${import.meta.env.BASE_URL}brand/mascot/expressions/mascot-mischievous.svg`,
-  sad: `${import.meta.env.BASE_URL}brand/mascot/expressions/mascot-sad.svg`,
-  sleepy: `${import.meta.env.BASE_URL}brand/mascot/expressions/mascot-sleepy.svg`,
-  focused: `${import.meta.env.BASE_URL}brand/mascot/expressions/mascot-focused.svg`,
+  curious: `${BASE_URL}brand/mascot/expressions/mascot-curious.svg`,
+  mischievous: `${BASE_URL}brand/mascot/expressions/mascot-mischievous.svg`,
+  sad: `${BASE_URL}brand/mascot/expressions/mascot-sad.svg`,
+  sleepy: `${BASE_URL}brand/mascot/expressions/mascot-sleepy.svg`,
+  focused: `${BASE_URL}brand/mascot/expressions/mascot-focused.svg`,
 };
 
 export type SpiritArtwork = Record<SpiritExpression, HTMLImageElement>;
