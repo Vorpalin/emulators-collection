@@ -317,7 +317,7 @@ void testArmMultiply() {
   require(cpu.reg(ARM7TDMI::kPc) == 0x08004004u,
           "MUL advances the ARM program counter");
   cpu.setReg(4, 5u);
-  cpu.executeArmInstruction(0xE0203291u);  // MLA r3, r1, r2, r4
+  cpu.executeArmInstruction(0xE0234291u);  // MLA r3, r1, r2, r4
   require(cpu.reg(3) == 47u, "MLA adds the accumulator to the product");
   cpu.setCarry(true);
   cpu.setOverflow(true);
