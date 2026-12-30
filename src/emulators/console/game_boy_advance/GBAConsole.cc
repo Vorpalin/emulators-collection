@@ -311,6 +311,69 @@ void GBAConsole::renderMode0() {
   (void)control;
 }
 
+void GBAConsole::renderSprites() {
+  const auto& vram=bus_.vram();
+  const auto& palette=bus_.paletteRam();
+  const auto& oam=bus_.oam();
+  const bool oneDimensional=(io16(bus_,kDispCnt)&0x40u)!=0;
+  constexpr unsigned dimensions[3][4][2]={
+    {{8,8},{16,16},{32,32},{64,64}},
+    {{16,8},{32,8},{32,16},{64,32}},
+    {{8,16},{8,32},{16,32},{32,64}}
+  };
+  // Lower numeric OBJ priority wins; reverse OAM order keeps lower indices
+  // in front when priorities are equal.
+  for(int priority=3;priority>=0;--priority) {
+    for(int object=127;object>=0;--object) {
+      const std::size_t base=static_cast<std::size_t>(object)*8u;
+      const uint16_t a0=static_cast<uint16_t>(oam[base]|(uint16_t{oam[base+1]}<<8u));
+      const uint16_t a1=static_cast<uint16_t>(oam[base+2]|(uint16_t{oam[base+3]}<<8u));
+      const uint16_t a2=static_cast<uint16_t>(oam[base+4]|(uint16_t{oam[base+5]}<<8u));
+      const unsigned shape=a0>>14u, size=(a1>>14u)&3u;
+      if(shape==3u || ((a0>>10u)&3u)!=0u || (a0&0x0100u)) continue;
+      const unsigned width=dimensions[shape][size][0],height=dimensions[shape][size][1];
+      if(((a2>>10u)&3u)!=static_cast<unsigned>(priority)) continue;
+      const bool color256=(a0&0x2000u)!=0;
+      const unsigned tileBase=a2&0x03FFu;
+      const unsigned paletteBank=(a2>>12u)&15u;
+      int originX=a1&0x01FFu,originY=a0&0x00FFu;
+      if(originX>=256) originX-=512;
+      if(originY>=160) originY-=256;
+      const bool hflip=(a1&0x1000u)!=0,vflip=(a1&0x2000u)!=0;
+      for(unsigned dy=0;dy<height;++dy) {
+        const int y=originY+static_cast<int>(dy);
+        if(y<0||y>=kHeight) continue;
+        const unsigned py=vflip?height-1u-dy:dy;
+        for(unsigned dx=0;dx<width;++dx) {
+          const int x=originX+static_cast<int>(dx);
+          if(x<0||x>=kWidth) continue;
+          const unsigned px=hflip?width-1u-dx:dx;
+          const unsigned tileX=px/8u,tileY=py/8u;
+          const unsigned tilesPerRow=oneDimensional?width/8u:32u;
+          const unsigned tile=tileBase+tileY*tilesPerRow+tileX;
+          const std::size_t tileOffset=0x10000u+static_cast<std::size_t>(tile)*(color256?64u:32u);
+          uint8_t index=0;
+          if(color256) index=vram[(tileOffset+(py&7u)*8u+(px&7u))%vram.size()];
+          else {
+            const uint8_t packed=vram[(tileOffset+(py&7u)*4u+(px&7u)/2u)%vram.size()];
+            index=static_cast<uint8_t>(((px&1u)?packed>>4u:packed)&15u);
+            if(index) index=static_cast<uint8_t>(index+paletteBank*16u);
+          }
+          if(index==0) continue;
+          const uint16_t color=static_cast<uint16_t>(palette[0x200u+index*2u]|
+              (uint16_t{palette[0x201u+index*2u]}<<8u));
+          const std::size_t out=(static_cast<std::size_t>(y)*kWidth+
+                                 static_cast<std::size_t>(x))*4u;
+          framebuffer_[out]=expand5(color);
+          framebuffer_[out+1]=expand5(color>>5u);
+          framebuffer_[out+2]=expand5(color>>10u);
+          framebuffer_[out+3]=0xFF;
+        }
+      }
+    }
+  }
+}
+
 void GBAConsole::renderFrame() {
   const unsigned mode=io16(bus_,kDispCnt)&7u;
   if(mode==3||mode==4||mode==5) renderBitmapMode(mode);
@@ -321,6 +384,7 @@ void GBAConsole::renderFrame() {
       framebuffer_[i+3]=0xFF;
     }
   }
+  renderSprites();
 }
 
 bool GBAConsole::hasBattery() const { return loaded_ && !bus_.saveData().empty(); }
