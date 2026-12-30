@@ -182,6 +182,7 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
   let lastWorld: GameSnapshot['worldState'] | null = null;
   let suspended = false;
   let gaze = { ...ZERO_GAZE };
+  let gazeFrom = { ...ZERO_GAZE };
   let gazeTarget = { ...ZERO_GAZE };
   let gazeChangedAt = 0;
   let gazeLockedUntil = 0;
@@ -206,6 +207,7 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
       next.kind !== 'player'
     ) return;
     if (next.targetId === gazeTarget.targetId && next.kind === gazeTarget.kind) return;
+    gazeFrom = { ...gaze };
     gazeTarget = next;
     gazeChangedAt = nowMs;
     gazeLockedUntil = nowMs + GAZE_LOCK_MS;
@@ -213,6 +215,7 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
 
   function resetGaze(): void {
     gaze = { ...ZERO_GAZE };
+    gazeFrom = { ...ZERO_GAZE };
     gazeTarget = { ...ZERO_GAZE };
     gazeChangedAt = 0;
     gazeLockedUntil = 0;
@@ -320,11 +323,12 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
       gaze = { ...ZERO_GAZE };
     } else {
       const elapsed = Math.max(0, nowMs - gazeChangedAt);
-      const blend = Math.min(1, elapsed / GAZE_BLEND_MS);
+      const linear = Math.min(1, elapsed / GAZE_BLEND_MS);
+      const blend = linear * linear * (3 - 2 * linear);
       gaze = {
         ...gazeTarget,
-        x: gaze.x + (gazeTarget.x - gaze.x) * blend,
-        y: gaze.y + (gazeTarget.y - gaze.y) * blend,
+        x: gazeFrom.x + (gazeTarget.x - gazeFrom.x) * blend,
+        y: gazeFrom.y + (gazeTarget.y - gazeFrom.y) * blend,
       };
     }
 
