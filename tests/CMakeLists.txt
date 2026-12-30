@@ -10,6 +10,11 @@ add_executable(arm7tdmi_core gba/arm7tdmi_core.cc)
 target_link_libraries(arm7tdmi_core PRIVATE arm7tdmi)
 add_test(NAME gba.arm7tdmi_core COMMAND arm7tdmi_core)
 
+# GBA bus: memory regions, mirrors, BIOS, cartridge ROM and save memory.
+add_executable(gba_bus_core gba/gba_bus.cc)
+target_link_libraries(gba_bus_core PRIVATE gba_bus)
+add_test(NAME gba.bus_core COMMAND gba_bus_core)
+
 # NES MMC3 IRQ counter reload, enable and acknowledgement.
 add_executable(nes_mmc3_irq nes/mmc3_irq.cc)
 target_link_libraries(nes_mmc3_irq PRIVATE nes)
