@@ -80,7 +80,7 @@ void GBAConsole::reset() {
   timerPrescalerRemainder_.fill(0);
   timerEnabled_.fill(false);
   dmaActive_.fill(0);
-  audioPhase_=0;
+  squarePhase_.fill(0.0);
   audio_.clear();
   bus_.setKeyInput(keys_);
   renderFrame();
@@ -203,27 +203,53 @@ void GBAConsole::serviceInterrupt() {
 void GBAConsole::pushAudio() {
   const std::size_t target=static_cast<std::size_t>(
       (static_cast<uint64_t>(frameCycles_)*static_cast<uint64_t>(sampleRate_))/16777216u);
-  const std::size_t current=audio_.size()/2;
-  if (target<=current) return;
+  const std::size_t current=audio_.size()/2u;
+  if(target<=current) return;
+
   const uint16_t master=io16(bus_,kSoundCnt);
-  const float masterGain=(master&0x80u)?0.18f:0.0f;
-  const uint16_t f1=io16(bus_,kSound1Freq), f2=io16(bus_,kSound2Freq);
-  const bool on1=(f1&0x8000u)!=0, on2=(f2&0x8000u)!=0;
-  const double hz1=131072.0/(2048.0-(f1&0x7FFu));
-  const double hz2=131072.0/(2048.0-(f2&0x7FFu));
-  const float vol1=static_cast<float>((io16(bus_,kSound1Sweep)>>12u)&15u)/15.0f;
-  const float vol2=static_cast<float>((io16(bus_,kSound2Duty)>>12u)&15u)/15.0f;
-  for (std::size_t n=current;n<target;++n) {
-    const double t=static_cast<double>(n)/sampleRate_;
-    float sample=0;
-    if (on1) sample+=(std::fmod(t*hz1,1.0)<0.5?1.0f:-1.0f)*vol1;
-    if (on2) sample+=(std::fmod(t*hz2,1.0)<0.5?1.0f:-1.0f)*vol2;
-    sample*=masterGain*0.5f;
-    audio_.push_back(sample);
-    audio_.push_back(sample);
+  if((master&0x80u)==0) {
+    audio_.insert(audio_.end(),(target-current)*2u,0.0f);
+    return;
+  }
+  const uint16_t routing=io16(bus_,0x0080u);
+  const uint16_t ratio=io16(bus_,0x0082u);
+  const float psgRatio=(ratio&3u)==0u?0.25f:(ratio&3u)==1u?0.5f:1.0f;
+  const float leftGain=(static_cast<float>((routing>>4u)&7u)+1.0f)/8.0f;
+  const float rightGain=(static_cast<float>(routing&7u)+1.0f)/8.0f;
+  const uint16_t regs[2]={kSound1Freq,kSound2Freq};
+  const uint16_t envelopes[2]={kSound1Duty,kSound2Duty};
+  const uint16_t routeLeft[2]={1u<<12u,1u<<13u};
+  const uint16_t routeRight[2]={1u<<8u,1u<<9u};
+  const uint8_t dutyMasks[4]={0x01u,0x81u,0x87u,0x7Eu};
+  double frequencies[2]{};
+  float amplitudes[2]{};
+  unsigned duties[2]{};
+  bool enabled[2]{};
+  for(unsigned channel=0;channel<2;++channel) {
+    const uint16_t frequency=io16(bus_,regs[channel]);
+    const uint16_t envelope=io16(bus_,envelopes[channel]);
+    const unsigned period=2048u-(frequency&0x07FFu);
+    frequencies[channel]=131072.0/static_cast<double>(std::max(1u,period));
+    amplitudes[channel]=static_cast<float>((envelope>>12u)&15u)/15.0f;
+    duties[channel]=(envelope>>6u)&3u;
+    enabled[channel]=(frequency&0x8000u)!=0;
+  }
+  for(std::size_t n=current;n<target;++n) {
+    float left=0.0f,right=0.0f;
+    for(unsigned channel=0;channel<2;++channel) {
+      if(!enabled[channel]) continue;
+      squarePhase_[channel]+=frequencies[channel]/static_cast<double>(sampleRate_);
+      squarePhase_[channel]-=std::floor(squarePhase_[channel]);
+      const unsigned step=static_cast<unsigned>(squarePhase_[channel]*8.0)&7u;
+      const float wave=(dutyMasks[duties[channel]]&(1u<<step))?1.0f:-1.0f;
+      const float sample=wave*amplitudes[channel]*psgRatio*0.25f;
+      if(routing&routeLeft[channel]) left+=sample;
+      if(routing&routeRight[channel]) right+=sample;
+    }
+    audio_.push_back(left*leftGain);
+    audio_.push_back(right*rightGain);
   }
 }
-
 void GBAConsole::stepFrame() {
   audio_.clear();
   if (!loaded_ || halted_) return;
@@ -515,7 +541,7 @@ std::string GBAConsole::saveState() const {
   j["dma"]["source"]=dmaSource_;
   j["dma"]["destination"]=dmaDest_;
   j["dma"]["count"]=dmaCount_;
-  j["audio_phase"]=audioPhase_;
+  j["square_phase"]=squarePhase_;
   return j.dump();
 }
 
@@ -560,7 +586,7 @@ bool GBAConsole::loadState(const std::string& json) {
     dmaSource_=j.at("dma").at("source").get<std::array<uint32_t,4>>();
     dmaDest_=j.at("dma").at("destination").get<std::array<uint32_t,4>>();
     dmaCount_=j.at("dma").at("count").get<std::array<uint32_t,4>>();
-    audioPhase_=j.value("audio_phase",0.0);
+    squarePhase_=j.value("square_phase",std::array<double,2>{});
     renderFrame();
     return true;
   } catch(...) { return false; }
