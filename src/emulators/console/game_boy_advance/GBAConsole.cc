@@ -71,7 +71,7 @@ void GBAConsole::reset() {
   dmaActive_.fill(0);
   audioPhase_=0;
   audio_.clear();
-  setIo16(bus_, kKeyInput, keys_);
+  bus_.setKeyInput(keys_);
   renderFrame();
 }
 
