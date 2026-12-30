@@ -8,6 +8,7 @@ export interface Screen {
   text?: string;
   items: MenuItem[];
   preview?: { src: string; alt: string; intensity: 'discreet' | 'normal' | 'expressive' };
+  brand?: { spiritSrc: string };
   /** Escape, or the east face button. */
   back?(): void;
 }
@@ -34,13 +35,36 @@ export function createMenu(root: HTMLElement, onStart: () => void) {
     if (!buttons.length) return;
     selected = wrapIndex(index, buttons.length);
     buttons[selected].focus();
+    buttons.forEach((entry, itemIndex) => entry.classList.toggle('is-selected', itemIndex === selected));
   }
 
   function show(next: Screen): void {
     screen = next;
     armed = false;
+    const brand = document.createElement('header');
+    brand.className = 'origins-brand';
     const title = document.createElement('h1');
-    title.textContent = next.title;
+    title.className = 'origins-brand__title';
+    title.setAttribute('aria-label', 'PortalByte Origins');
+    const spirit = next.brand ? document.createElement('img') : null;
+    if (spirit && next.brand) {
+      spirit.className = 'origins-brand__spirit';
+      spirit.src = next.brand.spiritSrc;
+      spirit.alt = '';
+      spirit.setAttribute('aria-hidden', 'true');
+    }
+    const wordmark = document.createElement('span');
+    wordmark.className = 'origins-brand__wordmark';
+    const portalbyte = document.createElement('span');
+    portalbyte.className = 'origins-brand__portalbyte';
+    portalbyte.textContent = 'PORTALBYTE';
+    const origins = document.createElement('span');
+    origins.className = 'origins-brand__origins';
+    origins.textContent = 'ORIGINS';
+    wordmark.append(portalbyte, origins);
+    if (spirit) brand.append(spirit);
+    brand.append(wordmark);
+    title.append(brand);
     const text = document.createElement('p');
     text.textContent = next.text ?? '';
     const preview = next.preview ? document.createElement('img') : null;
@@ -53,12 +77,23 @@ export function createMenu(root: HTMLElement, onStart: () => void) {
     buttons = next.items.map((item, index) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = item.label;
+      button.className = 'origins-menu__item';
+      const marker = document.createElement('span');
+      marker.className = 'origins-menu__marker';
+      marker.textContent = '›';
+      marker.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span');
+      label.textContent = item.label;
+      button.append(marker, label);
       button.addEventListener('click', item.select);
-      button.addEventListener('focus', () => (selected = index));
+      button.addEventListener('focus', () => {
+        selected = index;
+        buttons.forEach((entry) => entry.classList.toggle('is-selected', entry === button));
+      });
       return button;
     });
     root.replaceChildren(title, text, ...(preview ? [preview] : []), ...buttons);
+    root.classList.add('origins-menu--ascii');
     root.hidden = false;
     focus(0);
   }
