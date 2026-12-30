@@ -56,7 +56,11 @@ export function createRenderer(
   let spiritArtwork: Awaited<ReturnType<typeof loadSpiritArtwork>> | null = null;
   const spiritController = createSpiritController();
   let intensity: SpiritIntensity = 'normal';
-  const motionScale: Record<SpiritIntensity, number> = { discreet: 0.6, normal: 1, expressive: 1.15 };
+  const motionScale: Record<SpiritIntensity, number> = {
+    discreet: 0.6,
+    normal: 1,
+    expressive: 1.15,
+  };
   const spiritReady = loadSpiritArtwork().then((artwork) => {
     spiritArtwork = artwork;
   });
