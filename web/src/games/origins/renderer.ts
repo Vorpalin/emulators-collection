@@ -205,6 +205,7 @@ export function createRenderer(
 
       const position = interpolate(player.previous, player.current, alpha);
       const x = Math.round(position.x + player.width / 2) - cameraX - SPRITE_SIZE / 2;
+      const motionReduced = reducedMotion();
       const elapsed = Math.max(0, performance.now() - animationStartedAt);
       const y =
         Math.round(position.y) -
@@ -212,13 +213,13 @@ export function createRenderer(
         player.height -
         SPRITE_SIZE +
         1 +
-        verticalOffset(player.animation, elapsed);
+        (motionReduced ? 0 : verticalOffset(player.animation, elapsed));
       // Keep the official artwork front-facing: mirroring would reverse its
       // asymmetrical brand shading and particle composition.
       const presentation = spiritController.update(snapshot, {
         nowMs: performance.now(),
         hidden: document.hidden,
-        reducedMotion: reducedMotion(),
+        reducedMotion: motionReduced,
       });
       const expressionArtwork = spiritArtwork?.[presentation.expression];
       if (expressionArtwork?.complete && expressionArtwork.naturalWidth > 0) {
