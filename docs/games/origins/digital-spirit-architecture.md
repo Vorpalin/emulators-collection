@@ -145,7 +145,7 @@ Degrade progressively: decorative particles, glyph count, body deformation/movem
 
 At the time of this update:
 - `web/src/games/origins/spirit.ts` loads the official master and all five available expression variants (`curious`, `focused`, `mischievous`, `sad`, `sleepy`). The master is the approved `happy` expression. The renderer waits for all assets before session rendering and selects only these approved resources.
-- `web/src/games/origins/spiritController.ts` consumes the current gameplay event union, coalesces duplicate same-target events in a frame, applies reaction priorities/durations, supports the three intensity duration scales, evolves idle expressions, and can suspend/resume transient reactions. It does not yet resolve gaze targets or the full save-derived context.
+- `web/src/games/origins/spiritController.ts` consumes the current gameplay event union, coalesces duplicate same-target events in a frame, applies reaction priorities/durations, supports the three intensity duration scales, evolves idle expressions, provides a brief curious return-from-idle glance, and can suspend/resume transient reactions. It does not yet resolve gaze targets or the full save-derived context.
 - `web/src/games/origins/renderer.ts` presents the controller's expression state. Reduced motion suppresses locomotion offsets and ambient expression changes. `preview.ts` forwards gameplay events and suspends the controller when gameplay is paused.
 - The current event union and snapshot remain intentionally small. Gaze rendering, authored pose selection, narrative event expansion, global/per-save intensity settings, accessibility preference resolution and temporary settings preview remain follow-up work.
 
