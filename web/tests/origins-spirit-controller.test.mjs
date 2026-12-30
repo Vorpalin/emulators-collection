@@ -344,3 +344,63 @@ test('undesignated discoveries are never used as ambient gaze hints', () => {
   ];
   assert.equal(controller.update(world, context(100)).gaze.targetId, null);
 });
+
+
+test('the Spirit occasionally glances at a secondary target, then returns to priority', () => {
+  const controller = createSpiritController();
+  const world = snapshot();
+  world.entities = [
+    {
+      id: 'primary-fragment',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 60,
+      y: 0,
+      width: 12,
+      height: 12,
+      hintable: true,
+    },
+    {
+      id: 'secondary-portal',
+      type: 'exit',
+      assetId: 'exit',
+      activeIn: 'both',
+      x: 120,
+      y: 0,
+      width: 24,
+      height: 32,
+    },
+  ];
+
+  assert.equal(controller.update(world, context(100)).gaze.targetId, 'primary-fragment');
+  assert.equal(controller.update(world, context(3_400)).gaze.targetId, 'secondary-portal');
+  assert.equal(controller.update(world, context(3_700)).gaze.targetId, 'secondary-portal');
+  assert.equal(controller.update(world, context(4_200)).gaze.targetId, 'primary-fragment');
+  assert.equal(controller.update(world, context(9_000)).gaze.targetId, 'primary-fragment');
+});
+
+test('a gameplay discovery interrupts a rare direct player glance', () => {
+  const controller = createSpiritController();
+  const world = snapshot();
+  world.entities = [
+    {
+      id: 'fragment-1',
+      type: 'discovery',
+      assetId: 'discovery',
+      activeIn: 'both',
+      x: 60,
+      y: 0,
+      width: 12,
+      height: 12,
+      hintable: true,
+    },
+  ];
+
+  controller.update(world, context(100));
+  assert.equal(controller.update(world, context(31_000)).gaze.kind, 'player');
+  controller.enqueue({ ...event('discovery-found', 2), entityId: 'fragment-1' });
+  const reaction = controller.update(world, context(31_500));
+  assert.equal(reaction.reaction, 'discovery-found');
+  assert.equal(reaction.gaze.targetId, 'fragment-1');
+});
