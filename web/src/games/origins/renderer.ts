@@ -144,6 +144,36 @@ export function createRenderer(
     }
   }
 
+  /**
+   * Small ASCII signatures reinforce object identity without replacing the
+   * pixel-art sprites or changing collision/readability cues.
+   */
+  function drawAsciiSignature(entity: EntitySnapshot, x: number, y: number, tick: number) {
+    if (reducedMotion()) return;
+    const signatures: Partial<Record<string, { rows: string[]; color: string }>> = {
+      discovery: { rows: ['. * .', ' /|\\ ', '. * .'], color: '#E9E0CC' },
+      checkpoint: { rows: ['  +  ', ' <+> ', '  +  '], color: '#4D9B91' },
+      exit: { rows: [' /==\\ ', '<|<>|>', ' \\==/ '], color: '#3FE0FF' },
+      corrupted: { rows: ['! # !', ' #!# ', '! # !'], color: '#FF4D8D' },
+    };
+    const signature = signatures[entity.type];
+    if (!signature || (entity.type === 'discovery' && entity.collected)) return;
+
+    const pulse = 0.72 + Math.sin(tick * 0.08 + entity.x * 0.03) * 0.12;
+    context.save();
+    context.globalAlpha = pulse;
+    context.fillStyle = signature.color;
+    context.font = '5px monospace';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    const centerX = Math.round(x + entity.width / 2);
+    const top = Math.round(y - 12);
+    signature.rows.forEach((line, index) => {
+      context.fillText(line, centerX, top + index * 5);
+    });
+    context.restore();
+  }
+
   function drawBackground(state: WorldState, camera: Point, tick: number) {
     const [top, bottom] = PALETTES[state].sky;
     const sky = context.createLinearGradient(0, 0, 0, height);
@@ -222,6 +252,7 @@ export function createRenderer(
         // Sprites may be a little larger than their box.
         if (x + entity.width < -TILE || x > width + TILE) continue;
         drawEntity(entity, worldState, x, y);
+        drawAsciiSignature(entity, x, y, tick);
       }
 
       const position = interpolate(player.previous, player.current, alpha);
