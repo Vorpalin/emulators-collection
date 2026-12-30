@@ -122,6 +122,7 @@ class ARM7TDMI {
   // cycle accounting remain the responsibility of the machine scheduler.
   // Fetch and execute one opcode through the attached memory callbacks.
   void step();
+  unsigned lastStepCycles() const { return lastStepCycles_; }
   void executeArmInstruction(uint32_t instruction);
   void executeThumbInstruction(uint16_t instruction);
 
@@ -145,4 +146,5 @@ class ARM7TDMI {
   Read32 read32_{};
   Write8 write8_{};
   Write32 write32_{};
+  unsigned lastStepCycles_ = 1;
 };
