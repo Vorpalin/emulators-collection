@@ -44,6 +44,8 @@ class GBABus {
   const std::array<uint8_t, kPaletteSize>& paletteRam() const { return palette_; }
   const std::array<uint8_t, kOamSize>& oam() const { return oam_; }
   const std::vector<uint8_t>& saveData() const { return save_; }
+  bool loadSaveData(const uint8_t* data, std::size_t size);
+  bool consumeSaveDirty();
 
  private:
   uint8_t readMapped8(uint32_t address);
@@ -65,6 +67,7 @@ class GBABus {
   std::array<uint8_t, kOamSize> oam_{};
   std::vector<uint8_t> rom_;
   std::vector<uint8_t> save_;
+  bool saveDirty_ = false;
   SaveType saveType_ = SaveType::kNone;
   uint32_t openBus_ = 0;
   uint32_t biosLatch_ = 0;
