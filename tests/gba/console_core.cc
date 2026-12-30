@@ -1,0 +1,30 @@
+#include "emulators/console/game_boy_advance/GBAConsole.hh"
+
+#include <array>
+#include <cstdint>
+#include <iostream>
+#include <vector>
+
+int main() {
+  GBAConsole gba;
+  std::vector<uint8_t> rom(0x10000, 0);
+  // A tiny ARM branch-to-self keeps execution deterministic in this smoke test.
+  rom[0]=0xFE; rom[1]=0xFF; rom[2]=0xFF; rom[3]=0xEA;
+  if (!gba.loadProgram(rom.data(),rom.size())) return 1;
+  if (gba.width()!=240 || gba.height()!=160 || gba.isHalted()) return 2;
+  for (std::size_t i=3;i<240u*160u*4u;i+=4)
+    if (gba.framebuffer()[i]!=0xFF) return 3;
+  gba.setAudioSampleRate(44100);
+  gba.setKey(GBAConsole::kA,true);
+  gba.stepFrame();
+  if (gba.isHalted() || gba.audioSamples()==nullptr) return 4;
+  const std::string state=gba.saveState();
+  if (state.empty()) return 5;
+  gba.stepFrame();
+  if (!gba.loadState(state)) return 6;
+  const auto ram=gba.saveRam();
+  if (ram.size()!=0x10000 || !gba.hasBattery()) return 7;
+  if (!gba.loadRam(ram.data(),ram.size())) return 8;
+  if (gba.loadRam(ram.data(),ram.size()-1)) return 9;
+  return 0;
+}
