@@ -110,6 +110,16 @@ PortalByte Origins uses a deliberately hybrid visual language: **artistic ASCII 
 - The terminal/CRT treatment stays understated: faint scanlines, restrained grain/phosphor, no screen curvature, no global blur, and no permanent glitch overlay.
 - Respect reduced-motion preferences by showing the complete, stable title immediately and suppressing decorative glyph animation.
 
+### In-world ASCII signatures
+
+The world renderer layers compact ASCII signatures over selected pixel-art objects:
+- Memory fragments: a small star/spark composition.
+- Checkpoints: a centered plus/crosshair.
+- Portals: a framed opening motif.
+- Corrupted blocks: a broken-hash warning motif.
+
+These marks are decorative reinforcement, not interaction prompts or substitutes for the pixel-art silhouettes. They must not obscure collision boundaries, hazards, or nearby platform edges. Their pulse is subtle, uses each world's established accent palette, and is fully suppressed when reduced motion is enabled. Collected fragments do not keep displaying their signature.
+
 ### Pixel-art world
 
 Detailed 16-bit-inspired pixel art, crisp edges, nearest-neighbor scaling. Mysterious and contemplative rather than noisy. The ASCII interface language complements the world; it does not replace gameplay sprites, collision readability, or the official mascot artwork.
