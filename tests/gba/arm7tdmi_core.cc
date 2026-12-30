@@ -615,6 +615,7 @@ int main() {
   testArmSystemInstructions();
   testArmBlockTransfers();
   testCpuStepFetch();
+  testStepPipelineCycleAccounting();
   testThumbStackAndHighRegisters();
   testAddWithCarry();
   std::cout << "ARM7TDMI architectural state tests passed\n";
