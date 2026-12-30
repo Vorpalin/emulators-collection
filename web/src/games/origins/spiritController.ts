@@ -63,6 +63,9 @@ const DURATION_SCALE: Record<SpiritIntensity, number> = {
 const ZERO_GAZE: SpiritGaze = { x: 0, y: 0, targetId: null, kind: null };
 const GAZE_BLEND_MS = 190;
 const GAZE_LOCK_MS = 1_800;
+const SECONDARY_GLANCE_AFTER_MS = 3_200;
+const SECONDARY_GLANCE_DURATION_MS = 700;
+const SECONDARY_GLANCE_COOLDOWN_MS = 8_000;
 
 function activeInWorld(entity: EntitySnapshot, world: GameSnapshot['worldState']): boolean {
   return entity.activeIn === 'both' || entity.activeIn === world;
@@ -195,6 +198,11 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
   let gazeLockedUntil = 0;
   let playerGlanceDone = false;
   let playerGlanceUntil = 0;
+  let primaryGazeTargetId: string | null = null;
+  let primaryGazeSince = 0;
+  let secondaryGazeTargetId: string | null = null;
+  let secondaryGazeUntil = 0;
+  let lastSecondaryGazeAt = Number.NEGATIVE_INFINITY;
 
   function enqueue(event: GameEvent): void {
     if (suspended) return;
@@ -229,6 +237,11 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
     gazeLockedUntil = 0;
     playerGlanceDone = false;
     playerGlanceUntil = 0;
+    primaryGazeTargetId = null;
+    primaryGazeSince = 0;
+    secondaryGazeTargetId = null;
+    secondaryGazeUntil = 0;
+    lastSecondaryGazeAt = Number.NEGATIVE_INFINITY;
   }
 
   function suspend(): void {
@@ -279,9 +292,13 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
     }
     if (lastActivityAt === 0 || moved || changedWorld) {
       lastActivityAt = nowMs;
-      if (moved) {
+      if (moved || changedWorld) {
         playerGlanceDone = false;
         playerGlanceUntil = 0;
+        primaryGazeTargetId = null;
+        primaryGazeSince = nowMs;
+        secondaryGazeTargetId = null;
+        secondaryGazeUntil = 0;
       }
     }
     lastPosition = { ...position };
@@ -322,9 +339,52 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
       ? candidates.find((candidate) => candidate.id === activeReaction.targetId)
       : undefined;
     const chosen = activeTarget ?? candidates[0];
+    let gazeChoice = chosen;
+    let forceGazeChoice = Boolean(activeTarget);
     const targetInvalid = Boolean(
       gazeTarget.targetId && !candidates.some((candidate) => candidate.id === gazeTarget.targetId),
     );
+
+    if (chosen) {
+      if (chosen.id !== primaryGazeTargetId) {
+        primaryGazeTargetId = chosen.id;
+        primaryGazeSince = nowMs;
+        secondaryGazeTargetId = null;
+        secondaryGazeUntil = 0;
+      }
+      if (activeTarget) {
+        secondaryGazeTargetId = null;
+        secondaryGazeUntil = 0;
+      } else if (secondaryGazeTargetId) {
+        const secondary = candidates.find((candidate) => candidate.id === secondaryGazeTargetId);
+        if (secondary && nowMs < secondaryGazeUntil) {
+          gazeChoice = secondary;
+          forceGazeChoice = true;
+        } else {
+          secondaryGazeTargetId = null;
+          secondaryGazeUntil = 0;
+          forceGazeChoice = true;
+        }
+      } else if (
+        candidates.length > 1 &&
+        nowMs - primaryGazeSince >= SECONDARY_GLANCE_AFTER_MS &&
+        nowMs - lastSecondaryGazeAt >= SECONDARY_GLANCE_COOLDOWN_MS
+      ) {
+        const secondary = candidates.find((candidate) => candidate.id !== chosen.id);
+        if (secondary) {
+          secondaryGazeTargetId = secondary.id;
+          secondaryGazeUntil = nowMs + SECONDARY_GLANCE_DURATION_MS;
+          lastSecondaryGazeAt = nowMs;
+          gazeChoice = secondary;
+          forceGazeChoice = true;
+        }
+      }
+    } else {
+      primaryGazeTargetId = null;
+      primaryGazeSince = nowMs;
+      secondaryGazeTargetId = null;
+      secondaryGazeUntil = 0;
+    }
 
     if (activeReaction?.reaction === 'player-died' || demand !== 'calm' || reducedMotion) {
       setGazeTarget({ ...ZERO_GAZE }, nowMs, true);
@@ -335,17 +395,19 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
       // environmental target would otherwise keep the eyes occupied.
       playerGlanceDone = true;
       playerGlanceUntil = nowMs + 900;
+      secondaryGazeTargetId = null;
+      secondaryGazeUntil = 0;
       setGazeTarget({ x: 0, y: -1, targetId: null, kind: 'player' }, nowMs, true);
-    } else if (chosen) {
+    } else if (gazeChoice) {
       setGazeTarget(
         {
-          x: Math.sign(chosen.point.x - playerCenter.x),
-          y: Math.sign(chosen.point.y - playerCenter.y),
-          targetId: chosen.id,
-          kind: chosen.kind,
+          x: Math.sign(gazeChoice.point.x - playerCenter.x),
+          y: Math.sign(gazeChoice.point.y - playerCenter.y),
+          targetId: gazeChoice.id,
+          kind: gazeChoice.kind,
         },
         nowMs,
-        Boolean(activeTarget) || targetInvalid,
+        forceGazeChoice || targetInvalid,
       );
     } else {
       setGazeTarget({ ...ZERO_GAZE }, nowMs, targetInvalid);
