@@ -1,5 +1,6 @@
 #include "emulators/cpu/ARM7TDMI/ARM7TDMI.hh"
 
+#include <array>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
