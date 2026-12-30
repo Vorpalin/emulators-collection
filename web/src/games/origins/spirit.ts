@@ -22,7 +22,8 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error(`Unable to load official Digital Spirit artwork: ${url}`));
+    image.onerror = () =>
+      reject(new Error(`Unable to load official Digital Spirit artwork: ${url}`));
     image.src = url;
     if (image.complete && image.naturalWidth > 0) resolve(image);
   });
@@ -31,10 +32,9 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 /** Load only approved brand expression assets; no facial artwork is generated procedurally. */
 export async function loadSpiritArtwork(): Promise<SpiritArtwork> {
   const entries = await Promise.all(
-    Object.entries(EXPRESSION_URLS).map(async ([expression, url]) => [
-      expression,
-      await loadImage(url),
-    ] as const),
+    Object.entries(EXPRESSION_URLS).map(
+      async ([expression, url]) => [expression, await loadImage(url)] as const,
+    ),
   );
   return Object.fromEntries(entries) as SpiritArtwork;
 }
