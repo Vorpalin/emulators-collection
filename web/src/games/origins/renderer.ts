@@ -50,7 +50,10 @@ export function createRenderer(
 ) {
   const { width, height } = context.canvas;
   const art = { dormant: bake('dormant'), awake: bake('awake') };
-  const spiritReady = loadSpiritArtwork();
+  let spiritArtwork: HTMLImageElement | null = null;
+  const spiritReady = loadSpiritArtwork().then(({ master }) => {
+    spiritArtwork = master;
+  });
   context.imageSmoothingEnabled = false;
 
   let world: WorldState | null = null;
@@ -199,11 +202,9 @@ export function createRenderer(
         verticalOffset(player.animation, elapsed);
       // Keep the official artwork front-facing: mirroring would reverse its
       // asymmetrical brand shading and particle composition.
-      spiritReady.then(({ master }) => {
-        if (master.complete && master.naturalWidth > 0) {
-          context.drawImage(master, x, y, SPRITE_SIZE, SPRITE_SIZE);
-        }
-      });
+      if (spiritArtwork?.complete && spiritArtwork.naturalWidth > 0) {
+        context.drawImage(spiritArtwork, x, y, SPRITE_SIZE, SPRITE_SIZE);
+      }
 
       const age = tick - switchedAt;
       if (age < SWITCH_TICKS && !reducedMotion()) glitch(age);
