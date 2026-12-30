@@ -162,6 +162,10 @@ jobs:
       - name: Run pre-commit
         run: pre-commit run --all-files
 
+      - name: Show formatting diff when pre-commit fails
+        if: failure()
+        run: git diff -- .
+
   cpp-unit-tests:
     name: C++ Unit Tests (fast)
     runs-on: ubuntu-24.04
