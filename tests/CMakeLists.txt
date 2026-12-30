@@ -5,6 +5,11 @@
 set(TEST_ROMS_DIR "${CMAKE_BINARY_DIR}/test-roms" CACHE PATH
     "Directory containing the downloaded test ROMs")
 
+# GBA console, video/audio output, save-state and battery-memory integration.
+add_executable(gba_console_core gba/console_core.cc)
+target_link_libraries(gba_console_core PRIVATE gba)
+add_test(NAME gba.console COMMAND gba_console_core)
+
 # GBA ARM7TDMI architectural state and instruction execution tests.
 add_executable(arm7tdmi_core gba/arm7tdmi_core.cc)
 target_link_libraries(arm7tdmi_core PRIVATE arm7tdmi)
@@ -171,6 +176,6 @@ include(${CMAKE_CURRENT_LIST_DIR}/M68000Tests.cmake)
 
 # WebAssembly system registration factory (native construction contract).
 add_executable(wasm_console_factory wasm/console_factory.cc ../src/wasm/console_factory.cc)
-target_link_libraries(wasm_console_factory PRIVATE chip8 atari2600 gameboy mastersystem megadrive nes)
+target_link_libraries(wasm_console_factory PRIVATE chip8 atari2600 gameboy gba mastersystem megadrive nes)
 target_include_directories(wasm_console_factory PRIVATE ../src/wasm)
 add_test(NAME wasm.console_factory COMMAND wasm_console_factory)
