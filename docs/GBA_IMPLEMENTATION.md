@@ -20,6 +20,7 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 - [x] Add native tests for reset, register bounds, condition codes and ALU flags.
 - [x] Implement mode-dependent banked registers (FIQ R8-R14, exception SP/LR).
 - [x] Implement per-exception-mode SPSRs and guarded SPSR access.
+- [x] Implement exception entry, interrupt masks and CPSR-restoring exception return.
 - [ ] Implement ARM instruction decoding and execution.
 - [ ] Implement Thumb instruction decoding and execution.
 - [ ] Add instruction timing and pipeline behaviour.
