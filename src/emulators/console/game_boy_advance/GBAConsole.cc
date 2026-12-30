@@ -312,6 +312,7 @@ void GBAConsole::renderMode0() {
 }
 
 void GBAConsole::renderSprites() {
+  if ((io16(bus_,kDispCnt)&0x1000u)==0) return;
   const auto& vram=bus_.vram();
   const auto& palette=bus_.paletteRam();
   const auto& oam=bus_.oam();
@@ -351,7 +352,7 @@ void GBAConsole::renderSprites() {
           const unsigned tileX=px/8u,tileY=py/8u;
           const unsigned tilesPerRow=oneDimensional?width/8u:32u;
           const unsigned tile=tileBase+tileY*tilesPerRow+tileX;
-          const std::size_t tileOffset=0x10000u+static_cast<std::size_t>(tile)*(color256?64u:32u);
+          const std::size_t tileOffset=0x10000u+(static_cast<std::size_t>(tile)*(color256?64u:32u)%0x8000u);
           uint8_t index=0;
           if(color256) index=vram[(tileOffset+(py&7u)*8u+(px&7u))%vram.size()];
           else {
