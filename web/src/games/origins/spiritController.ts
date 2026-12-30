@@ -1,4 +1,5 @@
 import type { EntitySnapshot, GameEvent, GameSnapshot, Point } from './types.ts';
+import type { SpiritPose } from './spirit.ts';
 
 export type SpiritExpression = 'happy' | 'curious' | 'mischievous' | 'sad' | 'sleepy' | 'focused';
 export type SpiritIntensity = 'discreet' | 'normal' | 'expressive';
@@ -16,6 +17,7 @@ export interface SpiritPresentation {
   expression: SpiritExpression;
   reaction: GameEvent['type'] | null;
   gaze: SpiritGaze;
+  pose: SpiritPose;
 }
 
 export interface SpiritPresentationContext {
@@ -309,7 +311,7 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
       pending = [];
       active = null;
       resetGaze();
-      return { expression: 'happy', reaction: null, gaze: { ...ZERO_GAZE } };
+      return { expression: 'happy', reaction: null, gaze: { ...ZERO_GAZE }, pose: 'neutral' };
     }
 
     for (const event of pending) {
@@ -442,10 +444,20 @@ export function createSpiritController(initialIntensity: SpiritIntensity = 'norm
       expression = 'curious';
     }
 
+    let pose: SpiritPose = 'neutral';
+    if (activeReaction?.reaction === 'level-completed' || activeReaction?.reaction === 'checkpoint-reached') {
+      pose = 'celebrating';
+    } else if (gaze.kind !== null && gaze.kind !== 'player') {
+      pose = 'exploring';
+    } else if (!activeReaction && idleFor >= 15_000) {
+      pose = 'resting';
+    }
+
     return {
       expression,
       reaction: activeReaction?.reaction ?? null,
       gaze: { ...gaze },
+      pose,
     };
   }
 
