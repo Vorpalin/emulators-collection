@@ -380,6 +380,7 @@ void GBABus::write16(uint32_t address, uint16_t value) {
 void GBABus::write32(uint32_t address, uint32_t value) {
   const uint32_t aligned = address & ~3u;
   if (aligned==0x040000A0u || aligned==0x040000A4u) {
+    chargeAccess(aligned,4u);
     const unsigned fifo=aligned==0x040000A0u?0u:1u;
     for (unsigned i=0;i<4;++i) {
       if (soundFifoCount_[fifo]==32u) break;
