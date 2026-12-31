@@ -456,8 +456,10 @@ void GBABios::differenceFilter(unsigned outputWidth) {
   std::vector<uint8_t> output;
   output.reserve(outputWidth == 2u ? size * 2u : size);
   if (outputWidth == 4u) {
+    // Diff16's header length counts 16-bit samples, unlike the byte-oriented
+    // Diff8 variants. Each source halfword produces one accumulated halfword.
     uint16_t accumulator = 0;
-    for (std::size_t i = 0; i < size; i += 2u) {
+    for (std::size_t i = 0; i < size; ++i) {
       accumulator = static_cast<uint16_t>(accumulator + bus_.read16(source));
       source += 2u;
       output.push_back(static_cast<uint8_t>(accumulator));
