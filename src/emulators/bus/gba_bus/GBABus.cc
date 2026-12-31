@@ -165,16 +165,11 @@ void GBABus::step() {
     }
     cpuHalted_ = false;
   }
-  const uint32_t instructionAddress = cpu_.reg(ARM7TDMI::kPc);
-  const bool thumb = cpu_.thumbState();
   cpu_.step();
   // The CPU reports redirects explicitly: comparing the destination PC with
   // the sequential address is insufficient for a branch whose target happens
   // to be the very next instruction.
-  if (cpu_.lastStepFlushedPipeline())
-    invalidateSequentialAccess();
-  (void)instructionAddress;
-  (void)thumb;
+  if (cpu_.lastStepFlushedPipeline()) invalidateSequentialAccess();
 }
 
 uint16_t GBABus::io16(uint32_t offset) const {
