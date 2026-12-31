@@ -30,5 +30,8 @@
     "@cloudflare/workers-types": "5.20261217.1",
     "typescript": "5.9.3",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "ws": "8.23.4"
   }
 }
