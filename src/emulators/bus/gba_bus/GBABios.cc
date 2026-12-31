@@ -695,9 +695,10 @@ void GBABios::musicPlayerMain() {
       // MPlayMain's triangle LFO is clocked once per track tick. It advances
       // an 8-bit phase accumulator, applies the configured delay, and stores
       // the signed modM value used by TrkVolPitSet.
+      const uint8_t trackWait = bus_.read8(t + 1u);
       const unsigned lfoSpeed = bus_.read8(t + 0x19u);
       const unsigned modDepth = bus_.read8(t + 0x17u);
-      if (lfoSpeed != 0u && modDepth != 0u) {
+      if (trackWait != 0u && lfoSpeed != 0u && modDepth != 0u) {
         uint8_t delayCounter = bus_.read8(t + 0x1Cu);
         if (delayCounter != 0u) {
           bus_.write8(t + 0x1Cu, static_cast<uint8_t>(delayCounter - 1u));
