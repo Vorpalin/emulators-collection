@@ -284,11 +284,10 @@ void GBAConsole::clockSoundFifos(unsigned timer, uint32_t overflows) {
 void GBAConsole::mixDirectSound(float& left, float& right) {
   const uint16_t routing=io16(bus_,0x0080u);
   const uint16_t control=io16(bus_,0x0082u);
-  const float master=(control&4u)?1.0f:0.5f;
   for (unsigned fifo=0;fifo<2;++fifo) {
     const unsigned volumeBit= fifo==0 ? 2u : 3u;
     const float volume=(control&(1u<<volumeBit))?1.0f:0.5f;
-    const float sample=static_cast<float>(soundCurrentSample_[fifo])/128.0f*master*volume;
+    const float sample=static_cast<float>(soundCurrentSample_[fifo])/128.0f*volume;
     if (routing&(1u<<(8u+fifo))) right+=sample;
     if (routing&(1u<<(12u+fifo))) left+=sample;
   }
