@@ -229,6 +229,7 @@ void GBAConsole::runDma(unsigned channel, unsigned timing) {
   uint32_t count=fifoTransfer?4u:io16(bus_,static_cast<uint16_t>(base+8u));
   if (count==0) count=channel==3u?0x10000u:0x4000u;
   uint32_t source=io32(bus_,base)&(width==4u?~3u:~1u);
+  dmaSource_[channel]=source; dmaDest_[channel]=destination; dmaCount_[channel]=count;
   uint32_t destination=io32(bus_,static_cast<uint16_t>(base+4u))&(width==4u?~3u:~1u);
   const unsigned sourceMode=(control>>7u)&3u;
   const unsigned destinationMode=fifoTransfer?2u:((control>>5u)&3u);
@@ -244,6 +245,7 @@ void GBAConsole::runDma(unsigned channel, unsigned timing) {
     else if (destinationMode==1u) destination-=width;
   }
   setIo32(bus_,base,source);
+  dmaSource_[channel]=source; dmaDest_[channel]=destination; dmaCount_[channel]=0;
   if (!fifoTransfer && destinationMode!=3u)
     setIo32(bus_,static_cast<uint16_t>(base+4u),destination);
   if (control&0x4000u) raiseInterrupt(bus_,static_cast<uint16_t>(1u<<(8u+channel)));
@@ -798,6 +800,12 @@ std::string GBAConsole::saveState() const {
   j["dma"]["destination"]=dmaDest_;
   j["dma"]["count"]=dmaCount_;
   j["square_phase"]=squarePhase_;
+  const auto fifo=bus_.soundFifoState();
+  j["sound_fifo"]["data"]=fifo.data;
+  j["sound_fifo"]["read"]=fifo.read;
+  j["sound_fifo"]["write"]=fifo.write;
+  j["sound_fifo"]["count"]=fifo.count;
+  j["sound_current_sample"]=soundCurrentSample_;
   return j.dump();
 }
 
@@ -850,6 +858,15 @@ bool GBAConsole::loadState(const std::string& json) {
     dmaDest_=j.at("dma").at("destination").get<std::array<uint32_t,4>>();
     dmaCount_=j.at("dma").at("count").get<std::array<uint32_t,4>>();
     squarePhase_=j.value("square_phase",std::array<double,2>{});
+    if (j.contains("sound_fifo")) {
+      GBABus::SoundFifoState fifo;
+      fifo.data=j.at("sound_fifo").at("data").get<decltype(fifo.data)>();
+      fifo.read=j.at("sound_fifo").at("read").get<decltype(fifo.read)>();
+      fifo.write=j.at("sound_fifo").at("write").get<decltype(fifo.write)>();
+      fifo.count=j.at("sound_fifo").at("count").get<decltype(fifo.count)>();
+      if (!bus_.restoreSoundFifoState(fifo)) return false;
+    }
+    soundCurrentSample_=j.value("sound_current_sample",std::array<int8_t,2>{});
     renderFrame();
     return true;
   } catch(...) { return false; }
