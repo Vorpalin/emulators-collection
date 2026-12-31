@@ -456,7 +456,7 @@ void testMusicPlayerCreatesPcmVoice() {
           "MPlay EOT releases the matching tied note");
 }
 
- 
+
 void testBiosPcmAdsrStages() {
   Machine m({0xEF1A0000u, 0xEF1C0000u, 0xEF1C0000u,
              0xEF1C0000u, 0xEF1C0000u});
@@ -482,7 +482,6 @@ void testBiosPcmAdsrStages() {
   m.bus.write32(voice + 0x20u, 13379u);
   m.bus.write32(voice + 0x24u, wave);
   m.bus.write32(voice + 0x28u, data);
-  m.bus.run(0);
   m.run(1);
   require(m.bus.read8(voice + 9u) == 127u &&
               (m.bus.read8(voice) & 3u) == 2u,
@@ -500,7 +499,7 @@ void testBiosPcmAdsrStages() {
           "PCM ADSR release continues from the current envelope level");
 }
 
- 
+
 void testMusicPlayerExtendedToneCommands() {
   Machine m({0xEF1A0000u, 0xEF200000u, 0xEF210000u, 0xEF1C0000u});
   constexpr uint32_t area = 0x02001000u;
