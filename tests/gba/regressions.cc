@@ -300,13 +300,13 @@ void testBiosSoundDriverMainMixesPcm() {
   Machine m({0xEF1A0000u, 0xEF1C0000u});
   constexpr uint32_t area = 0x02001000u;
   constexpr uint32_t wave = 0x02002000u;
-  constexpr uint32_t data = wave + 0x10u;
+  constexpr uint32_t data = wave + 0x0Cu;
   m.bus.cpu().setReg(0, area);
   m.run(1);
   // Four signed 8-bit PCM samples at the configured default rate.
-  m.bus.write32(wave + 4u, 13379u);
-  m.bus.write32(wave + 8u, 0u);
-  m.bus.write32(wave + 12u, 4u);
+  m.bus.write16(wave + 2u, 13379u);
+  m.bus.write32(wave + 4u, 0u);
+  m.bus.write32(wave + 8u, 4u);
   m.bus.write8(data + 0u, 64u);
   m.bus.write8(data + 1u, 32u);
   m.bus.write8(data + 2u, 0xC0u);

@@ -583,7 +583,7 @@ void GBABios::musicPlayerMain() {
           const uint8_t operation = bus_.read8(pc++);
           const uint8_t offset = bus_.read8(pc++);
           const uint8_t value = bus_.read8(pc++);
-          const uint32_t mem = bus_.read32(player + 0x10u);
+          const uint32_t mem = bus_.read32(player + 0x18u);
           if (!validRam(mem, 256u) || offset >= 256u) { flags = 0; break; }
           const uint32_t address = mem + offset;
           const uint8_t current = bus_.read8(address);
@@ -707,13 +707,13 @@ void GBABios::soundDriverMain() {
     const uint32_t wave = bus_.read32(voice + 0x24u);
     uint32_t position = bus_.read32(voice + 0x1Cu);
     uint32_t samplePointer = bus_.read32(voice + 0x28u);
-    const uint32_t frequency = bus_.read32(wave + 4u);
-    const uint32_t loopStart = bus_.read32(wave + 8u);
-    const uint32_t sampleLength = bus_.read32(wave + 12u);
+    const uint32_t frequency = bus_.read16(wave + 2u);
+    const uint32_t loopStart = bus_.read32(wave + 4u);
+    const uint32_t sampleLength = bus_.read32(wave + 8u);
     if (wave < 0x02000000u || wave >= 0x0E000000u ||
         samplePointer < 0x02000000u || samplePointer >= 0x0E000000u ||
         sampleLength == 0u || sampleLength > 0x01000000u ||
-        samplePointer < wave + 0x10u) {
+        samplePointer < wave + 0x0Cu) {
       bus_.write8(voice, static_cast<uint8_t>(status & 0x3Fu));
       continue;
     }
