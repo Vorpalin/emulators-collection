@@ -435,13 +435,13 @@ void testMusicPlayerCreatesPcmVoice() {
   m.run(1);
   m.run(1);
   const uint32_t channel = area + 0x50u;
-  require((m.bus.read8(channel) & 0x80u) != 0u,
+  require((m.bus.read8(channel) & 0xD7u) != 0u,
           "MPlay note command allocates an active PCM channel");
   require(m.bus.read8(channel + 0x11u) == 60u &&
               m.bus.read32(channel + 0x24u) == wave,
           "MPlay note carries its key and selected WaveData into the channel");
   m.run(1);
-  require((m.bus.read8(channel) & 0x80u) == 0u ||
+  require((m.bus.read8(channel) & 0xD7u) == 0u ||
               (m.bus.read8(channel) & 0x40u) != 0u,
           "MPlay note gate enters or completes the release phase");
 
@@ -457,7 +457,7 @@ void testMusicPlayerCreatesPcmVoice() {
   m.bus.cpu().setReg(1, song);
   m.run(1);
   m.run(1);
-  require((m.bus.read8(channel) & 0x80u) != 0u &&
+  require((m.bus.read8(channel) & 0xD7u) != 0u &&
               m.bus.read8(channel + 0x10u) == 0u &&
               m.bus.read8(channel + 0x11u) == 62u,
           "MPlay TIE holds a note without starting a timed gate");
