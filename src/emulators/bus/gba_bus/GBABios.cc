@@ -145,6 +145,9 @@ bool GBABios::softwareInterrupt(uint32_t number) {
     case 0x17:
       differenceFilter(2);
       return true;
+    case 0x18:
+      differenceFilter(4);
+      return true;
     case 0x19:  // SoundBias
       return true;
     default:
@@ -332,29 +335,88 @@ void GBABios::runLength(unsigned width) {
   writeBlock(cpu.reg(1), out.data(), size, width);
 }
 
-void GBABios::differenceFilter(unsigned width) {
+void GBABios::differenceFilter(unsigned outputWidth) {
   ARM7TDMI& cpu = bus_.cpu();
   uint32_t source = cpu.reg(0);
   const std::size_t size =
       std::min<std::size_t>(bus_.read32(source) >> 8u, kMaxOutput);
   source += 4u;
   std::vector<uint8_t> output;
-  output.reserve(size);
-  if (width == 1u) {
-    uint8_t accumulator = 0;
-    for (std::size_t i = 0; i < size; ++i) {
-      accumulator = static_cast<uint8_t>(accumulator + bus_.read8(source++));
-      output.push_back(accumulator);
-    }
-  } else {
+  output.reserve(outputWidth == 2u ? size * 2u : size);
+  if (outputWidth == 4u) {
     uint16_t accumulator = 0;
     for (std::size_t i = 0; i < size; i += 2u) {
       accumulator = static_cast<uint16_t>(accumulator + bus_.read16(source));
       source += 2u;
       output.push_back(static_cast<uint8_t>(accumulator));
-      if (i + 1u < size)
-        output.push_back(static_cast<uint8_t>(accumulator >> 8u));
+      output.push_back(static_cast<uint8_t>(accumulator >> 8u));
+    }
+    writeBlock(cpu.reg(1), output.data(), output.size(), 2u);
+    return;
+  }
+  uint8_t accumulator = 0;
+  for (std::size_t i = 0; i < size; ++i) {
+    accumulator = static_cast<uint8_t>(accumulator + bus_.read8(source++));
+    output.push_back(accumulator);
+    if (outputWidth == 2u) output.push_back(0);
+  }
+  writeBlock(cpu.reg(1), output.data(), output.size(), outputWidth);
+}
+
+void GBABios::huffman() {
+  ARM7TDMI& cpu = bus_.cpu();
+  uint32_t source = cpu.reg(0) & ~3u;
+  const uint32_t header = bus_.read32(source);
+  const unsigned symbolBits = header & 0x0Fu;
+  const std::size_t outputSize =
+      std::min<std::size_t>(header >> 8u, kMaxOutput);
+  if ((symbolBits != 4u && symbolBits != 8u) || outputSize == 0) return;
+
+  const unsigned treeSize = static_cast<unsigned>(bus_.read8(source + 4u)) * 2u + 1u;
+  const uint32_t treeBase = source + 5u;
+  source = treeBase + treeSize;
+  uint32_t bitWord = bus_.read32(source);
+  source += 4u;
+  unsigned bitsRemaining = 32u;
+  uint32_t nodeAddress = treeBase;
+  uint32_t packed = 0;
+  unsigned packedBits = 0;
+  std::size_t produced = 0;
+  while (produced < outputSize) {
+    if (bitsRemaining == 0) {
+      bitWord = bus_.read32(source);
+      source += 4u;
+      bitsRemaining = 32u;
+    }
+    const unsigned branch = bitWord >> 31u;
+    bitWord <<= 1u;
+    --bitsRemaining;
+
+    const uint8_t node = bus_.read8(nodeAddress);
+    const uint32_t childAddress =
+        (nodeAddress & ~1u) + ((static_cast<uint32_t>(node & 0x3Fu) + 1u) << 1u) +
+        branch;
+    const bool isLeaf = (node & (branch == 0u ? 0x80u : 0x40u)) != 0;
+    if (!isLeaf) {
+      nodeAddress = childAddress;
+      continue;
+    }
+
+    const uint32_t symbol = bus_.read8(childAddress) &
+                            ((1u << symbolBits) - 1u);
+    packed |= symbol << packedBits;
+    packedBits += symbolBits;
+    produced += symbolBits / 8u;
+    nodeAddress = treeBase;
+    if (packedBits == 32u) {
+      bus_.write32(cpu.reg(1), packed);
+      cpu.setReg(1, cpu.reg(1) + 4u);
+      packed = 0;
+      packedBits = 0;
     }
   }
-  writeBlock(cpu.reg(1), output.data(), output.size(), width);
+  if (packedBits != 0) {
+    bus_.write32(cpu.reg(1), packed);
+    cpu.setReg(1, cpu.reg(1) + 4u);
+  }
 }
