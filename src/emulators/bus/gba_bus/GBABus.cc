@@ -148,6 +148,13 @@ void GBABus::restoreTimerReload(const std::array<uint16_t,4>& values) {
   timerReload_=values;
 }
 
+void GBABus::updateInterruptLines() {
+  const uint16_t flags=static_cast<uint16_t>(io_[0x202u]|(uint16_t{io_[0x203u]}<<8u));
+  const uint16_t enabled=static_cast<uint16_t>(io_[0x200u]|(uint16_t{io_[0x201u]}<<8u));
+  cpu_.setIrqLine((io_[0x208u]&1u)!=0 && (flags&enabled)!=0);
+  cpu_.setFiqLine(false);
+}
+
 void GBABus::requestInterrupt(uint16_t mask) {
   const uint16_t flags=static_cast<uint16_t>(io_[0x202u]|(uint16_t{io_[0x203u]}<<8u));
   const uint16_t next=static_cast<uint16_t>(flags|mask);
