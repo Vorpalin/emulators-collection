@@ -284,13 +284,13 @@ std::string GBAConsole::saveState() const {
   j["dma"]["source"]=dmaSource_;
   j["dma"]["destination"]=dmaDest_;
   j["dma"]["count"]=dmaCount_;
-  j["square_phase"]=squarePhase_;
+  j["square_phase"]=apu_.squarePhase();
   const auto fifo=bus_.soundFifoState();
   j["sound_fifo"]["data"]=fifo.data;
   j["sound_fifo"]["read"]=fifo.read;
   j["sound_fifo"]["write"]=fifo.write;
   j["sound_fifo"]["count"]=fifo.count;
-  j["sound_current_sample"]=soundCurrentSample_;
+  j["sound_current_sample"]=apu_.currentSamples();
   return j.dump();
 }
 
@@ -342,7 +342,7 @@ bool GBAConsole::loadState(const std::string& json) {
     dmaSource_=j.at("dma").at("source").get<std::array<uint32_t,4>>();
     dmaDest_=j.at("dma").at("destination").get<std::array<uint32_t,4>>();
     dmaCount_=j.at("dma").at("count").get<std::array<uint32_t,4>>();
-    squarePhase_=j.value("square_phase",std::array<double,2>{});
+    const auto squarePhase=j.value("square_phase",std::array<double,2>{});
     if (j.contains("sound_fifo")) {
       GBABus::SoundFifoState fifo;
       fifo.data=j.at("sound_fifo").at("data").get<decltype(fifo.data)>();
@@ -351,7 +351,8 @@ bool GBAConsole::loadState(const std::string& json) {
       fifo.count=j.at("sound_fifo").at("count").get<decltype(fifo.count)>();
       if (!bus_.restoreSoundFifoState(fifo)) return false;
     }
-    soundCurrentSample_=j.value("sound_current_sample",std::array<int8_t,2>{});
+    const auto soundSamples=j.value("sound_current_sample",std::array<int8_t,2>{});
+    apu_.restoreState(squarePhase,soundSamples);
     ppu_.renderFrame();
     return true;
   } catch(...) { return false; }
