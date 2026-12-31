@@ -156,7 +156,7 @@ void testBiosDifferentialFilters() {
 
 
 void testBiosSoundHelpers() {
-  Machine m({0xEF1F0000u, 0xEF1F0000u, 0xEF190000u});
+  Machine m({0xEF1F0000u, 0xEF1F0000u, 0xEF190000u, 0xEF190000u});
   constexpr uint32_t waveData = 0x02000100u;
   m.bus.write32(waveData + 4u, 44000u);
   m.bus.cpu().setReg(0, waveData);
