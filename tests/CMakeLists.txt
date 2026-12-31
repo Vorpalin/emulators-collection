@@ -27,7 +27,7 @@ add_test(NAME gba.apu_core COMMAND gba_apu_core)
 
 # ARM/Thumb, HLE BIOS and interrupt regressions on the whole bus.
 add_executable(gba_regressions gba/regressions.cc)
-target_link_libraries(gba_regressions PRIVATE gba_bus)
+target_link_libraries(gba_regressions PRIVATE gba)
 add_test(NAME gba.regressions COMMAND gba_regressions)
 
 # NES MMC3 IRQ counter reload, enable and acknowledgement.
