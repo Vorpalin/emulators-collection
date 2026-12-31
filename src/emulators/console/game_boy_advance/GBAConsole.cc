@@ -241,8 +241,6 @@ void GBAConsole::stepFrame() {
     if (line == (status >> 8u)) status |= kDispStatMatch;
     bus_.setDisplayStatus(static_cast<uint16_t>(line), status);
     const uint64_t previous = frameCycles_ - elapsed;
-    const bool enteredHblank = (previous / 1232u == frameCycles_ / 1232u) &&
-                               (previous % 1232u) < 960u && hcycle >= 960u;
     const uint32_t previousLine =
         static_cast<uint32_t>((previous / 1232u) % 228u);
     const uint64_t previousAbsoluteLine = previous / 1232u;
@@ -252,23 +250,32 @@ void GBAConsole::stepFrame() {
       const unsigned completedLine = static_cast<unsigned>(completed % 228u);
       if (completedLine < 160u) ppu_.renderScanline(completedLine);
     }
-    const bool enteredVblank = previousLine < 160u && line >= 160u;
-    if (enteredHblank) {
-      if (status & 0x10u) raiseInterrupt(bus_, 1u << 1u);
-      for (unsigned channel = 0; channel < 4; ++channel) {
-        const uint16_t base = static_cast<uint16_t>(kDmaBase + channel * 12u);
-        const uint16_t control = io16(bus_, static_cast<uint16_t>(base + 10u));
-        if ((control & 0x8000u) && ((control >> 12u) & 3u) == 2u)
-          runDma(channel, 2u);
+    const uint64_t firstAbsoluteLine = previous / 1232u;
+    const uint64_t lastAbsoluteLine = frameCycles_ / 1232u;
+    for (uint64_t absoluteLine = firstAbsoluteLine;
+         absoluteLine <= lastAbsoluteLine; ++absoluteLine) {
+      const uint64_t hblankCycle = absoluteLine * 1232u + 960u;
+      if (previous < hblankCycle && hblankCycle <= frameCycles_) {
+        const uint16_t edgeStatus = io16(bus_, kDispStat);
+        if (edgeStatus & 0x10u) raiseInterrupt(bus_, 1u << 1u);
+        for (unsigned channel = 0; channel < 4; ++channel) {
+          const uint16_t base = static_cast<uint16_t>(kDmaBase + channel * 12u);
+          const uint16_t control = io16(bus_, static_cast<uint16_t>(base + 10u));
+          if ((control & 0x8000u) && ((control >> 12u) & 3u) == 2u)
+            runDma(channel, 2u);
+        }
       }
-    }
-    if (enteredVblank) {
-      if (status & 0x08u) raiseInterrupt(bus_, 1u);
-      for (unsigned channel = 0; channel < 4; ++channel) {
-        const uint16_t base = static_cast<uint16_t>(kDmaBase + channel * 12u);
-        const uint16_t control = io16(bus_, static_cast<uint16_t>(base + 10u));
-        if ((control & 0x8000u) && ((control >> 12u) & 3u) == 1u)
-          runDma(channel, 1u);
+      const uint64_t lineStart = absoluteLine * 1232u;
+      if ((absoluteLine % 228u) == 160u && previous < lineStart &&
+          lineStart <= frameCycles_) {
+        const uint16_t edgeStatus = io16(bus_, kDispStat);
+        if (edgeStatus & 0x08u) raiseInterrupt(bus_, 1u);
+        for (unsigned channel = 0; channel < 4; ++channel) {
+          const uint16_t base = static_cast<uint16_t>(kDmaBase + channel * 12u);
+          const uint16_t control = io16(bus_, static_cast<uint16_t>(base + 10u));
+          if ((control & 0x8000u) && ((control >> 12u) & 3u) == 1u)
+            runDma(channel, 1u);
+        }
       }
     }
     if (line == (status >> 8u) && (status & 0x20u) && previousLine != line)
