@@ -738,7 +738,7 @@ void GBABios::musicPlayerMain() {
             bus_.write8(channel + 6u, bus_.read8(t + 0x2Eu));
             bus_.write8(channel + 7u, bus_.read8(t + 0x2Fu));
             bus_.write8(channel + 8u, key);
-            bus_.write8(channel + 9u, 0u);
+            bus_.write8(channel + 9u, 127u);
             bus_.write8(channel + 10u, static_cast<uint8_t>(right));
             bus_.write8(channel + 11u, static_cast<uint8_t>(left));
             bus_.write8(channel + 0x10u, static_cast<uint8_t>(std::max<unsigned>(1u, clocks[std::min<unsigned>(op - 0xD0u, 47u)])));
