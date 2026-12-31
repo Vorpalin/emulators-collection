@@ -100,6 +100,38 @@ void testWordReadInterleavesItsTwoBusBeats() {
           "interleaved writes remain visible after the word read");
 }
 
+void testExceptionReturnAddressUsesInstructionState() {
+  Machine arm({0xE1A00000u});  // nop
+  const uint32_t armPc = arm.bus.cpu().reg(ARM7TDMI::kPc);
+  arm.bus.cpu().setCpsr(arm.bus.cpu().cpsr() & ~ARM7TDMI::kFlagI);
+  arm.bus.cpu().setIrqLine(true);
+  arm.bus.step();
+  require(arm.bus.cpu().mode() == ARM7TDMI::Mode::kIrq,
+          "ARM IRQ enters IRQ mode");
+  require(arm.bus.cpu().reg(ARM7TDMI::kLr) == armPc + 8u,
+          "ARM IRQ LR skips the next instruction using ARM pipeline offset");
+
+  Machine thumb(std::vector<uint8_t>{0x00u, 0x46u, 0x00u, 0x46u}, true);
+  const uint32_t thumbPc = thumb.bus.cpu().reg(ARM7TDMI::kPc);
+  thumb.bus.cpu().setCpsr((thumb.bus.cpu().cpsr() | ARM7TDMI::kFlagT) &
+                          ~ARM7TDMI::kFlagI);
+  thumb.bus.cpu().setIrqLine(true);
+  thumb.bus.step();
+  require(thumb.bus.cpu().mode() == ARM7TDMI::Mode::kIrq,
+          "Thumb IRQ enters IRQ mode");
+  require(thumb.bus.cpu().reg(ARM7TDMI::kLr) == thumbPc + 4u,
+          "Thumb IRQ LR uses the Thumb pipeline offset");
+
+  Machine fiq({0xE1A00000u});
+  const uint32_t fiqPc = fiq.bus.cpu().reg(ARM7TDMI::kPc);
+  fiq.bus.cpu().setCpsr(fiq.bus.cpu().cpsr() & ~ARM7TDMI::kFlagF);
+  fiq.bus.cpu().setFiqLine(true);
+  fiq.bus.step();
+  require(fiq.bus.cpu().mode() == ARM7TDMI::Mode::kFiq &&
+              fiq.bus.cpu().reg(ARM7TDMI::kLr) == fiqPc + 8u,
+          "ARM FIQ uses the ARM pipeline return offset");
+}
+
 void testControlFlowRestartsGamePakFetchTiming() {
   Machine branch({0xEA000000u,  // b to the instruction at +8
                   0xE2800001u,  // skipped: add r0, r0, #1
@@ -890,6 +922,7 @@ int main() {
   testBusAndCpuCycleCallback();
   testMultiplyInternalCyclesReachScheduler();
   testWordReadInterleavesItsTwoBusBeats();
+  testExceptionReturnAddressUsesInstructionState();
   testControlFlowRestartsGamePakFetchTiming();
   testDmaBreaksCpuSequentialBusHistory();
   testGamePakWindowBoundariesPreserveWaitStateBank();
