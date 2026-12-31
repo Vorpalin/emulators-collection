@@ -205,8 +205,7 @@ float GBAAPU::samplePsg(GBABus& bus, unsigned channel, int sampleRate) {
     const unsigned shift = (noise >> 4u) & 15u;
     const unsigned divisor = ratio == 0 ? 8u : ratio * 16u;
     const double frequency = 524288.0 / divisor / (1u << shift);
-    state.phase += static_cast<uint32_t>(
-        std::max(1.0, frequency * 4294967296.0 / sampleRate));
+    state.phase += phaseIncrement(frequency, sampleRate);
     while (state.phase >= 0x10000000u) {
       state.phase -= 0x10000000u;
       const uint16_t feedback =
