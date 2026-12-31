@@ -348,6 +348,7 @@ void testBiosSoundDriverMainMixesPcm() {
           "SoundDriverMain retires a one-shot voice at sample end");
 
   m.bus.write8(voice, 0x80u);
+  m.bus.write8(wave + 3u, 0xC0u); // M4A WAVE_DATA_FLAG_LOOP
   m.bus.write8(voice + 2u, 0u);
   m.bus.write8(voice + 3u, 255u);
   m.bus.write8(voice + 9u, 0u);
@@ -360,6 +361,8 @@ void testBiosSoundDriverMainMixesPcm() {
   require(m.bus.read8(area + 0x350u) == 0u &&
               m.bus.read8(area + 0x980u) != 0u,
           "SoundDriverMain routes left-only PCM to the left DMA buffer");
+  require((m.bus.read8(voice) & 0xD7u) != 0u,
+          "SoundDriverMain loops samples when WaveData has the M4A loop flag");
 }
 
 
