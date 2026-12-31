@@ -52,7 +52,10 @@ class GBAConsole final : public Console {
  private:
   void tickPeripherals(unsigned cycles);
   void advanceMachineCycles(unsigned cycles);
-  void renderPpuUntil(uint64_t targetCycle);
+  void syncMachine();
+  void runCycles(unsigned cycles);
+  unsigned cyclesUntilEvent() const;
+  void renderCurrentLine();
   void advanceDisplayClock(unsigned cycles);
   void runDma(unsigned channel, unsigned timing);
 
@@ -66,6 +69,8 @@ class GBAConsole final : public Console {
   uint64_t frameCycles_ = 0;
   uint64_t audioFrameStartCycle_ = 0;
   uint64_t pendingCycles_ = 0;
+  unsigned deferredCycles_ = 0;
+  unsigned eventBudget_ = 0;
   uint64_t ppuRenderedLineAbsolute_ = ~uint64_t{0};
   unsigned ppuRenderedX_ = 0;
   bool advancingCycles_ = false;

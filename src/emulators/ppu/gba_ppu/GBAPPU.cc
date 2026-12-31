@@ -64,7 +64,8 @@ uint16_t GBAPPU::applyColorEffects(uint16_t color, unsigned layer,
   return result;
 }
 
-void GBAPPU::renderBitmapMode(unsigned mode, unsigned line, unsigned xStart, unsigned xEnd) {
+void GBAPPU::renderBitmapMode(unsigned mode, unsigned line, unsigned xStart,
+                              unsigned xEnd) {
   const uint16_t control = io16(bus_, kDispCnt);
   const unsigned page = (control & 0x10u) ? 0xA000u : 0u;
   const unsigned priority = io16(bus_, 0x000Cu) & 3u;
@@ -174,12 +175,16 @@ void GBAPPU::buildWindowMask(unsigned line, unsigned xStart, unsigned xEnd) {
     const int pb = affine ? readOam16(matrixBase + 14u) : 0;
     const int pc = affine ? readOam16(matrixBase + 22u) : 0;
     const int pd = affine ? readOam16(matrixBase + 30u) : 0x100;
-    for (unsigned dy = 0; dy < drawHeight; ++dy) {
-      const int y = originY + static_cast<int>(dy);
-      if (y < 0 || y >= kHeight || static_cast<unsigned>(y) != line) continue;
+    // Only the sprite row that falls on this line, if any.
+    const int row = static_cast<int>(line) - originY;
+    const bool onLine = row >= 0 && row < static_cast<int>(drawHeight);
+    for (unsigned dy = onLine ? static_cast<unsigned>(row) : drawHeight;
+         dy < drawHeight; dy += drawHeight) {
+      const int y = static_cast<int>(line);
       for (unsigned dx = 0; dx < drawWidth; ++dx) {
         const int x = originX + static_cast<int>(dx);
-        if (x < static_cast<int>(xStart) || x >= static_cast<int>(xEnd)) continue;
+        if (x < static_cast<int>(xStart) || x >= static_cast<int>(xEnd))
+          continue;
         int sourceX = 0, sourceY = 0;
         if (affine) {
           sourceX =
@@ -236,7 +241,8 @@ void GBAPPU::buildWindowMask(unsigned line, unsigned xStart, unsigned xEnd) {
   }
 }
 
-void GBAPPU::renderBackgrounds(unsigned mode, unsigned line, unsigned xStart, unsigned xEnd) {
+void GBAPPU::renderBackgrounds(unsigned mode, unsigned line, unsigned xStart,
+                               unsigned xEnd) {
   const uint16_t display = io16(bus_, kDispCnt);
   const auto& vram = bus_.vram();
   const auto& palette = bus_.paletteRam();
@@ -450,12 +456,16 @@ void GBAPPU::renderSprites(unsigned line, unsigned xStart, unsigned xEnd) {
       const int pb = affine ? readOam16(matrixBase + 14u) : 0;
       const int pc = affine ? readOam16(matrixBase + 22u) : 0;
       const int pd = affine ? readOam16(matrixBase + 30u) : 0x100;
-      for (unsigned dy = 0; dy < drawHeight; ++dy) {
-        const int y = originY + static_cast<int>(dy);
-        if (y < 0 || y >= kHeight || static_cast<unsigned>(y) != line) continue;
+      // Only the sprite row that falls on this line, if any.
+      const int row = static_cast<int>(line) - originY;
+      const bool onLine = row >= 0 && row < static_cast<int>(drawHeight);
+      for (unsigned dy = onLine ? static_cast<unsigned>(row) : drawHeight;
+           dy < drawHeight; dy += drawHeight) {
+        const int y = static_cast<int>(line);
         for (unsigned dx = 0; dx < drawWidth; ++dx) {
           const int x = originX + static_cast<int>(dx);
-          if (x < static_cast<int>(xStart) || x >= static_cast<int>(xEnd)) continue;
+          if (x < static_cast<int>(xStart) || x >= static_cast<int>(xEnd))
+            continue;
           const unsigned sampleDx = mosaic ? (dx / mosaicX) * mosaicX : dx;
           const unsigned sampleDy = mosaic ? (dy / mosaicY) * mosaicY : dy;
           int sourceX = 0, sourceY = 0;
@@ -550,8 +560,10 @@ void GBAPPU::renderSegment(unsigned line, unsigned xStart, unsigned xEnd) {
 
   if ((io16(bus_, kDispCnt) & 0x80u) != 0) {
     for (unsigned x = xStart; x < xEnd; ++x) {
-      const std::size_t out = (static_cast<std::size_t>(line) * kWidth + x) * 4u;
-      framebuffer_[out] = framebuffer_[out + 1u] = framebuffer_[out + 2u] = 0xFF;
+      const std::size_t out =
+          (static_cast<std::size_t>(line) * kWidth + x) * 4u;
+      framebuffer_[out] = framebuffer_[out + 1u] = framebuffer_[out + 2u] =
+          0xFF;
     }
     return;
   }
@@ -564,7 +576,8 @@ void GBAPPU::renderSegment(unsigned line, unsigned xStart, unsigned xEnd) {
     renderBackgrounds(mode, line, xStart, xEnd);
   else {
     for (unsigned x = xStart; x < xEnd; ++x) {
-      const std::size_t out = (static_cast<std::size_t>(line) * kWidth + x) * 4u;
+      const std::size_t out =
+          (static_cast<std::size_t>(line) * kWidth + x) * 4u;
       framebuffer_[out] = framebuffer_[out + 1u] = framebuffer_[out + 2u] = 0;
     }
   }

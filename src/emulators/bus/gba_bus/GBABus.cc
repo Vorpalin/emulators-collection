@@ -154,8 +154,7 @@ void GBABus::reset() {
 }
 
 void GBABus::advanceInternalCycles(unsigned cycles) {
-  if (!cycleCallback_) return;
-  for (unsigned cycle = 0; cycle < cycles; ++cycle) cycleCallback_(1u);
+  if (cycleCallback_ && cycles != 0u) cycleCallback_(cycles);
 }
 
 void GBABus::step() {
@@ -322,7 +321,15 @@ uint8_t GBABus::readMapped8(uint32_t address) {
   return static_cast<uint8_t>(openBus_ >> ((address & 3u) * 8u));
 }
 
+void GBABus::notifyVideoWrite(uint32_t address) {
+  const bool displayRegister = address >= 0x04000000u && address < 0x04000060u;
+  const bool videoMemory = address >= 0x05000000u && address < 0x08000000u;
+  if (videoWriteCallback_ && (displayRegister || videoMemory))
+    videoWriteCallback_();
+}
+
 void GBABus::writeMapped8(uint32_t address, uint8_t value) {
+  notifyVideoWrite(address);
   if (address >= 0x04000000u && address < 0x04000400u) {
     const uint32_t offset = address - 0x04000000u;
     if ((offset >= 0x00A0u && offset <= 0x00A7u) || offset == 0x0130u ||
@@ -429,6 +436,9 @@ unsigned GBABus::chargeAccess(uint32_t address, unsigned width) {
     total += cost;
     accessCycles_ += cost;
     if (cycleCallback_) cycleCallback_(cost);
+    // Registers are observable state: peripherals must be up to date. Video
+    // memory only matters on writes (see notifyVideoWrite).
+    if (syncCallback_ && region == 0x04u) syncCallback_();
   }
   return total;
 }
@@ -504,6 +514,8 @@ void GBABus::write16(uint32_t address, uint16_t value) {
   const uint32_t aligned = address & ~1u;
   const uint8_t low = static_cast<uint8_t>(value);
   const uint8_t high = static_cast<uint8_t>(value >> 8u);
+  if (aligned >= 0x05000000u && aligned < 0x08000000u)
+    notifyVideoWrite(aligned);
   if (aligned >= 0x05000000u && aligned < 0x06000000u) {
     const auto offset = (aligned - 0x05000000u) & 0x3FEu;
     palette_[offset] = low;

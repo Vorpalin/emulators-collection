@@ -4,8 +4,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <vector>
 #include <utility>
+#include <vector>
 
 #include "emulators/bus/gba_bus/GBABios.hh"
 #include "emulators/cpu/ARM7TDMI/ARM7TDMI.hh"
@@ -39,7 +39,9 @@ class GBABus {
 
   using CycleCallback = std::function<void(unsigned)>;
   GBABus();
-  void setCycleCallback(CycleCallback callback) { cycleCallback_ = std::move(callback); }
+  void setCycleCallback(CycleCallback callback) {
+    cycleCallback_ = std::move(callback);
+  }
   void advanceInternalCycles(unsigned cycles);
 
   bool loadBios(const uint8_t* data, std::size_t size);
@@ -89,6 +91,13 @@ class GBABus {
   const std::array<uint8_t, kPaletteSize>& paletteRam() const {
     return palette_;
   }
+  // Called before video memory or a display register changes.
+  void setVideoWriteCallback(std::function<void()> callback) {
+    videoWriteCallback_ = std::move(callback);
+  }
+  void setSyncCallback(std::function<void()> callback) {
+    syncCallback_ = std::move(callback);
+  }
   const std::array<uint8_t, kOamSize>& oam() const { return oam_; }
   const std::array<uint8_t, kIoSize>& io() const { return io_; }
   bool restoreIo(const uint8_t* data, std::size_t size);
@@ -115,6 +124,9 @@ class GBABus {
   void updateInterruptLines();
 
   CycleCallback cycleCallback_{};
+  std::function<void()> syncCallback_{};
+  std::function<void()> videoWriteCallback_{};
+  void notifyVideoWrite(uint32_t address);
   ARM7TDMI cpu_;
   std::array<uint8_t, kBiosSize> bios_{};
   std::array<uint8_t, kEwramSize> ewram_{};
