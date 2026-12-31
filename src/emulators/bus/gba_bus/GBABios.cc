@@ -578,11 +578,35 @@ void GBABios::musicPlayerMain() {
           pc += 4u;
           if (!validRam(target, 1u)) { flags = 0; break; }
           if (repeats) { --repeats; bus_.write8(t + 3u, repeats); pc = target; }
+        } else if (op == 0xB9u) {
+          if (!validRam(pc, 3u)) { flags = 0; break; }
+          const uint8_t operation = bus_.read8(pc++);
+          const uint8_t offset = bus_.read8(pc++);
+          const uint8_t value = bus_.read8(pc++);
+          const uint32_t mem = bus_.read32(player + 0x10u);
+          if (!validRam(mem, 256u) || offset >= 256u) { flags = 0; break; }
+          const uint32_t address = mem + offset;
+          const uint8_t current = bus_.read8(address);
+          if (operation == 0u) bus_.write8(address, value);
+          else if (operation == 1u) bus_.write8(address, static_cast<uint8_t>(current + value));
+          else if (operation == 2u) bus_.write8(address, static_cast<uint8_t>(current - value));
+          else if (operation == 6u && current == value) {
+            if (!validRam(pc, 4u)) { flags = 0; break; }
+            const uint32_t target = bus_.read32(pc);
+            if (!validRam(target, 1u)) { flags = 0; break; }
+            pc = target;
+          }
+        } else if (op >= 0xBAu && op <= 0xBCu) {
+          if (!validRam(pc, 1u)) { flags = 0; break; }
+          const uint8_t value = bus_.read8(pc++);
+          if (op == 0xBAu) bus_.write8(t + 0x1Du, value);
+          if (op == 0xBBu) bus_.write16(player + 0x1Cu, static_cast<uint16_t>(value) << 1u);
+          if (op == 0xBCu) bus_.write8(t + 0x0Au, value);
         } else if (op >= 0xBDu && op <= 0xC8u) {
           if (!validRam(pc, 1u)) { flags = 0; break; }
           const uint8_t value = bus_.read8(pc++);
           bus_.write8(t + 7u, op);
-          if (op == 0xBDu) bus_.write8(t + 0x1Du, value);
+          if (op == 0xBDu) bus_.write8(t + 0x24u, value);
           else if (op == 0xBEu) bus_.write8(t + 0x12u, value);
           else if (op == 0xBFu) bus_.write8(t + 0x14u, value);
           else if (op == 0xC0u) bus_.write8(t + 0x0Eu, value);
@@ -591,8 +615,8 @@ void GBABios::musicPlayerMain() {
           if (!validRam(pc, 2u)) { flags = 0; break; }
           const uint8_t sub = bus_.read8(pc++);
           const uint8_t value = bus_.read8(pc++);
-          if (sub == 0x08u) bus_.write8(t + 0x11u, value);
-          if (sub == 0x09u) bus_.write8(t + 0x12u, value);
+          if (sub == 0x08u) bus_.write8(t + 0x1Eu, value);
+          if (sub == 0x09u) bus_.write8(t + 0x1Fu, value);
         } else if (op == 0xCEu) {
           uint8_t key = 0;
           if (validRam(pc, 1u) && (key = bus_.read8(pc)) < 0x80u) ++pc;
