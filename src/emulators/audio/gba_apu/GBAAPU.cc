@@ -178,6 +178,7 @@ float GBAAPU::samplePsg(GBABus& bus, unsigned channel, int sampleRate) {
     wave = (kDutyMasks[duty] & (1u << step)) ? 1.0f : -1.0f;
   } else if (channel == 2) {
     const uint16_t control = io16(bus, 0x0070u);
+    const uint16_t waveControl = io16(bus, 0x0072u);
     if ((control & 0x0080u) == 0) return 0.0f;
     const unsigned divisor = 2048u - state.frequency;
     const double frequency = 2097152.0 / std::max(1u, divisor) / 32.0;
@@ -186,7 +187,7 @@ float GBAAPU::samplePsg(GBABus& bus, unsigned channel, int sampleRate) {
     const unsigned position = static_cast<unsigned>(state.phase >> 28u) & 31u;
     const uint8_t packed = io8(bus, static_cast<uint16_t>(0x0090u + position / 2u));
     const unsigned nibble = (position & 1u) ? packed >> 4u : packed & 15u;
-    const unsigned volumeCode = (control >> 13u) & 3u;
+    const unsigned volumeCode = (waveControl >> 13u) & 3u;
     const unsigned volumeShift = volumeCode == 0 ? 4u : volumeCode == 1 ? 0u :
                                  volumeCode == 2 ? 1u : 2u;
     wave = (static_cast<float>(nibble >> volumeShift) / 7.5f) - 1.0f;
@@ -233,7 +234,6 @@ void GBAAPU::pushAudio(GBABus& bus, int sampleRate, uint64_t frameCycles,
       (frameCycles * static_cast<uint64_t>(sampleRate)) / kCpuHz);
   const std::size_t current = audio.size() / 2u;
   if (target <= current) return;
-  const double cyclesPerSample = static_cast<double>(kCpuHz) / sampleRate;
   const uint16_t master = io16(bus, kSoundCnt);
   const uint16_t routing = io16(bus, 0x0080u);
   const uint16_t ratio = io16(bus, 0x0082u);
@@ -245,7 +245,14 @@ void GBAAPU::pushAudio(GBABus& bus, int sampleRate, uint64_t frameCycles,
   const uint16_t rightRoute[4] = {1u << 8u, 1u << 9u, 1u << 10u, 1u << 11u};
 
   for (std::size_t n = current; n < target; ++n) {
-    state_.sequencerCycles += static_cast<uint32_t>(cyclesPerSample);
+    const uint64_t sampleEndCycle =
+        (static_cast<uint64_t>(n + 1u) * kCpuHz) /
+        static_cast<uint64_t>(sampleRate);
+    const uint64_t sampleStartCycle =
+        (static_cast<uint64_t>(n) * kCpuHz) /
+        static_cast<uint64_t>(sampleRate);
+    state_.sequencerCycles += static_cast<uint32_t>(
+        sampleEndCycle - sampleStartCycle);
     while (state_.sequencerCycles >= 32768u) {
       state_.sequencerCycles -= 32768u;
       clockSequencer(bus);
