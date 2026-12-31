@@ -596,6 +596,62 @@ void GBABios::musicPlayerMain() {
       }
       if (!tick) continue;
 
+      // Apply pending TrkVolPitSet updates to an already sounding channel.
+      if ((flags & 0x0Fu) != 0u) {
+        const uint32_t channel = bus_.read32(t + 0x20u);
+        const uint8_t modType = bus_.read8(t + 0x18u);
+        const int modM = static_cast<int8_t>(bus_.read8(t + 0x16u));
+        if (flags & 0x03u) {
+          int volume = static_cast<int>(
+              (static_cast<unsigned>(bus_.read8(t + 0x12u)) *
+               bus_.read8(t + 0x13u)) >> 5u);
+          if (modType == 1u) volume = (volume * (modM + 128)) >> 7;
+          int pan = 2 * static_cast<int8_t>(bus_.read8(t + 0x14u)) +
+                    static_cast<int8_t>(bus_.read8(t + 0x15u));
+          if (modType == 2u) pan += modM;
+          pan = std::clamp(pan, -128, 127);
+          const unsigned rightBase = static_cast<unsigned>(std::clamp(
+              ((pan + 128) * volume) >> 8, 0, 255));
+          const unsigned leftBase = static_cast<unsigned>(std::clamp(
+              ((127 - pan) * volume) >> 8, 0, 255));
+          bus_.write8(t + 0x10u, static_cast<uint8_t>(rightBase));
+          bus_.write8(t + 0x11u, static_cast<uint8_t>(leftBase));
+          if (validRam(channel, 0x40u)) {
+            const unsigned velocity = bus_.read8(channel + 0x12u);
+            bus_.write8(channel + 2u, static_cast<uint8_t>(
+                (rightBase * velocity) / 127u));
+            bus_.write8(channel + 3u, static_cast<uint8_t>(
+                (leftBase * velocity) / 127u));
+          }
+        }
+        if (flags & 0x0Cu) {
+          const int bend = static_cast<int8_t>(bus_.read8(t + 0x0Eu)) *
+                           static_cast<int>(bus_.read8(t + 0x0Fu));
+          const int pitch =
+              (static_cast<int8_t>(bus_.read8(t + 0x0Cu)) + bend) * 4 +
+              static_cast<int8_t>(bus_.read8(t + 0x0Au)) * 256 +
+              static_cast<int8_t>(bus_.read8(t + 0x0Bu)) * 256 +
+              static_cast<int8_t>(bus_.read8(t + 0x0Du)) +
+              (modType == 0u ? modM * 16 : 0);
+          const int keyM = pitch >= 0 ? pitch / 256 : -((-pitch + 255) / 256);
+          const uint8_t pitM = static_cast<uint8_t>(pitch);
+          bus_.write8(t + 8u, static_cast<uint8_t>(keyM));
+          bus_.write8(t + 9u, pitM);
+          if (validRam(channel, 0x40u)) {
+            const uint32_t wave = bus_.read32(channel + 0x24u);
+            if (validRam(wave, 16u)) {
+              const int adjustedKey = std::max(
+                  0, static_cast<int>(bus_.read8(channel + 8u)) + keyM);
+              bus_.write32(channel + 0x20u,
+                           midiKeyToFrequency(bus_.read32(wave + 4u),
+                                              adjustedKey, pitM));
+            }
+          }
+        }
+        flags &= static_cast<uint8_t>(~0x0Fu);
+        bus_.write8(t, flags);
+      }
+
       // MPlayMain's triangle LFO is clocked once per track tick. It advances
       // an 8-bit phase accumulator, applies the configured delay, and stores
       // the signed modM value used by TrkVolPitSet.
@@ -629,36 +685,39 @@ void GBABios::musicPlayerMain() {
                         static_cast<int8_t>(bus_.read8(t + 0x15u));
               if (modType == 2u) pan += modM;
               pan = std::clamp(pan, -128, 127);
+              const unsigned velocity = bus_.read8(channel + 0x12u);
               const unsigned right = static_cast<unsigned>(std::clamp(
                   ((pan + 128) * volume) >> 8, 0, 255));
               const unsigned left = static_cast<unsigned>(std::clamp(
                   ((127 - pan) * volume) >> 8, 0, 255));
-              bus_.write8(channel + 2u, static_cast<uint8_t>(right));
-              bus_.write8(channel + 3u, static_cast<uint8_t>(left));
+              bus_.write8(t + 0x10u, static_cast<uint8_t>(right));
+              bus_.write8(t + 0x11u, static_cast<uint8_t>(left));
+              bus_.write8(channel + 2u, static_cast<uint8_t>(
+                  (right * velocity) / 127u));
+              bus_.write8(channel + 3u, static_cast<uint8_t>(
+                  (left * velocity) / 127u));
 
               if (modType == 0u) {
                 const int bend =
                     static_cast<int8_t>(bus_.read8(t + 0x0Eu)) *
                     static_cast<int>(bus_.read8(t + 0x0Fu));
-                const int pitch256 =
-                    (static_cast<int>(bus_.read8(channel + 8u)) -
-                     static_cast<int>(bus_.read8(t + 0x25u)) +
-                     static_cast<int8_t>(bus_.read8(t + 0x0Au)) +
-                     static_cast<int8_t>(bus_.read8(t + 0x0Bu))) * 256 +
+                const int pitch =
                     (static_cast<int8_t>(bus_.read8(t + 0x0Cu)) + bend) * 4 +
-                    static_cast<int8_t>(bus_.read8(t + 0x0Du)) +
-                    modM * 16;
+                    static_cast<int8_t>(bus_.read8(t + 0x0Au)) * 256 +
+                    static_cast<int8_t>(bus_.read8(t + 0x0Bu)) * 256 +
+                    static_cast<int8_t>(bus_.read8(t + 0x0Du)) + modM * 16;
+                const int keyM =
+                    pitch >= 0 ? pitch / 256 : -((-pitch + 255) / 256);
+                const uint8_t pitM = static_cast<uint8_t>(pitch);
+                bus_.write8(t + 8u, static_cast<uint8_t>(keyM));
+                bus_.write8(t + 9u, pitM);
                 const uint32_t wave = bus_.read32(channel + 0x24u);
                 if (validRam(wave, 16u)) {
-                  const uint32_t baseFrequency = bus_.read32(wave + 4u);
-                  const double semitones =
-                      static_cast<double>(pitch256) / 256.0;
-                  const uint32_t frequency = static_cast<uint32_t>(
-                      std::clamp<double>(
-                          static_cast<double>(baseFrequency) *
-                              std::pow(2.0, semitones / 12.0),
-                          1.0, 4294967295.0));
-                  bus_.write32(channel + 0x20u, frequency);
+                  const int adjustedKey = std::max(
+                      0, static_cast<int>(bus_.read8(channel + 8u)) + keyM);
+                  bus_.write32(channel + 0x20u,
+                               midiKeyToFrequency(bus_.read32(wave + 4u),
+                                                  adjustedKey, pitM));
                 }
               }
             }
