@@ -1081,6 +1081,7 @@ void GBABios::musicPlayerMain() {
               bus_.read8(pc) < 0x80u)
             gateTime += bus_.read8(pc++);
           gateTime = std::min<unsigned>(gateTime, 255u);
+          bus_.write8(t + 4u, static_cast<uint8_t>(gateTime));
           bus_.write8(t + 5u, key);
           bus_.write8(t + 6u, velocity);
           const uint32_t wave = bus_.read32(t + 0x28u);
@@ -1177,6 +1178,10 @@ void GBABios::musicPlayerMain() {
             bus_.write8(channel + 7u, bus_.read8(t + 0x2Fu));
             bus_.write8(channel + 8u, key);
             bus_.write8(channel + 9u, 0u);
+            bus_.write8(channel + 0x0Au, 0u);
+            bus_.write8(channel + 0x0Bu, 0u);
+            bus_.write8(channel + 0x0Eu, 0u);
+            bus_.write8(channel + 0x0Fu, 0u);
             bus_.write8(channel + 0x0Cu, bus_.read8(t + 0x1Eu));
             bus_.write8(channel + 0x0Du, bus_.read8(t + 0x1Fu));
             bus_.write8(channel + 0x10u, static_cast<uint8_t>(gateTime));
@@ -1186,6 +1191,7 @@ void GBABios::musicPlayerMain() {
                 255u, static_cast<unsigned>(bus_.read8(player + 9u)) +
                           bus_.read8(t + 0x1Du));
             bus_.write8(channel + 0x13u, static_cast<uint8_t>(channelPriority));
+            bus_.write8(channel + 0x14u, 0u);
             bus_.write32(channel + 0x18u, bus_.read32(t + 0x3Cu));
             bus_.write32(channel + 0x1Cu, 0u);
             bus_.write32(channel + 0x20u, frequency);
