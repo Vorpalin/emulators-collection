@@ -35,7 +35,9 @@ class GBAAPU {
   };
 
   void reset();
-  const std::array<double, 2>& squarePhase() const { return state_.squarePhase; }
+  const std::array<double, 2>& squarePhase() const {
+    return state_.squarePhase;
+  }
   const std::array<int8_t, 2>& currentSamples() const {
     return state_.currentSamples;
   }
