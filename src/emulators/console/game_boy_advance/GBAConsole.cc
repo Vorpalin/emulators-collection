@@ -281,8 +281,6 @@ void GBAConsole::stepFrame() {
     bus_.setDisplayStatus(static_cast<uint16_t>(line), status);
     const uint32_t previousLine =
         static_cast<uint32_t>((previous / 1232u) % 228u);
-    const uint64_t previousAbsoluteLine = previous / 1232u;
-    const uint64_t currentAbsoluteLine = frameCycles_ / 1232u;
     const uint64_t firstAbsoluteLine = previous / 1232u;
     const uint64_t lastAbsoluteLine = frameCycles_ / 1232u;
     for (uint64_t absoluteLine = firstAbsoluteLine;
