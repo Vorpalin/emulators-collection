@@ -20,6 +20,11 @@ add_executable(gba_bus_core gba/gba_bus.cc)
 target_link_libraries(gba_bus_core PRIVATE gba_bus)
 add_test(NAME gba.bus_core COMMAND gba_bus_core)
 
+# GBA PSG: square envelopes/length, wave RAM, noise LFSR and save-state snapshot.
+add_executable(gba_apu_core gba/apu_core.cc)
+target_link_libraries(gba_apu_core PRIVATE gba)
+add_test(NAME gba.apu_core COMMAND gba_apu_core)
+
 # ARM/Thumb, HLE BIOS and interrupt regressions on the whole bus.
 add_executable(gba_regressions gba/regressions.cc)
 target_link_libraries(gba_regressions PRIVATE gba_bus)
