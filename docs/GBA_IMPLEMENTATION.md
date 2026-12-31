@@ -44,8 +44,10 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 - [x] Account for halfword reads in the open-bus latch and native halfword CPU transactions.
 - [ ] Complete hardware-accurate open-bus behavior, Game Pak prefetch and
       exact DMA/bus arbitration.
-- [ ] Validate all save-device command variants and infer EEPROM capacity reliably
-      from DMA transfer lengths rather than the current ROM-size heuristic.
+- [x] Infer EEPROM capacity from the cartridge's serial DMA transfer length (9/73
+      halfwords for 512 bytes, 17/81 for 8 KiB) instead of ROM-size heuristics.
+- [ ] Validate all save-device command variants against commercial/homebrew EEPROM
+      test cases, including interrupted and repeated DMA transactions.
 
 The ROM is supplied by the host; no copyrighted image is bundled. A native host
 may load a real BIOS. Without one (the web build), `GBABios` installs a minimal
