@@ -308,7 +308,7 @@ void testMusicPlayerLifecycle() {
 
 
 void testBiosSoundDriverMainMixesPcm() {
-  Machine m({0xEF1A0000u, 0xEF1C0000u});
+  Machine m({0xEF1A0000u, 0xEF1C0000u, 0xEF1C0000u});
   constexpr uint32_t area = 0x02001000u;
   constexpr uint32_t wave = 0x02002000u;
   constexpr uint32_t data = wave + 0x10u;
@@ -327,7 +327,7 @@ void testBiosSoundDriverMainMixesPcm() {
   const uint32_t voice = area + 0x50u;
   m.bus.write8(voice, 0x80u);
   m.bus.write8(voice + 2u, 255u);
-  m.bus.write8(voice + 3u, 255u);
+  m.bus.write8(voice + 3u, 0u);
   m.bus.write8(voice + 4u, 255u);
   m.bus.write8(voice + 5u, 128u);
   m.bus.write8(voice + 6u, 0u);
@@ -342,10 +342,24 @@ void testBiosSoundDriverMainMixesPcm() {
   require(m.bus.read32(area) == 0x68736D53u,
           "SoundDriverMain releases its SoundArea lock");
   require(m.bus.read8(area + 0x350u) != 0u &&
-              m.bus.read8(area + 0x980u) != 0u,
-          "SoundDriverMain writes the left and right PCM mix buffers");
+              m.bus.read8(area + 0x980u) == 0u,
+          "SoundDriverMain routes right-only PCM to the right DMA buffer");
   require(m.bus.read8(voice) == 0u,
           "SoundDriverMain retires a one-shot voice at sample end");
+
+  m.bus.write8(voice, 0x80u);
+  m.bus.write8(voice + 2u, 0u);
+  m.bus.write8(voice + 3u, 255u);
+  m.bus.write8(voice + 9u, 0u);
+  m.bus.write32(voice + 0x18u, 0u);
+  m.bus.write32(voice + 0x1Cu, 0u);
+  m.bus.write32(voice + 0x20u, 13379u);
+  m.bus.write32(voice + 0x24u, wave);
+  m.bus.write32(voice + 0x28u, data);
+  m.run(1);
+  require(m.bus.read8(area + 0x350u) == 0u &&
+              m.bus.read8(area + 0x980u) != 0u,
+          "SoundDriverMain routes left-only PCM to the left DMA buffer");
 }
 
 
