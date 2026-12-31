@@ -87,6 +87,26 @@ void testEeprom() {
   require(actual == payload, "EEPROM serial block write/read round-trips");
 }
 
+
+void testEepromCapacityDetection() {
+  GBABus bus;
+  const std::array<uint8_t, 1> rom{0};
+  require(bus.loadRom(rom.data(), rom.size(), GBABus::SaveType::kEepromAuto),
+          "loads an EEPROM with deferred capacity detection");
+  require(bus.saveData().size() == 0x2000u,
+          "keeps enough storage until the EEPROM protocol is identified");
+  require(bus.configureEepromFromDmaCount(73u),
+          "detects 512-byte EEPROM from its write DMA length");
+  require(bus.saveData().size() == 0x200u,
+          "shrinks storage to the 512-byte EEPROM capacity");
+  require(bus.configureEepromFromDmaCount(81u),
+          "detects 8-KiB EEPROM from its write DMA length");
+  require(bus.saveData().size() == 0x2000u,
+          "expands storage to the 8-KiB EEPROM capacity");
+  require(!bus.configureEepromFromDmaCount(32u),
+          "ignores unrelated DMA transfer lengths");
+}
+
 void testSramAndFlash() {
   GBABus bus;
   const std::array<uint8_t, 1> rom{0};
@@ -234,6 +254,7 @@ int main() {
     testRomAndBios();
     testSramAndFlash();
     testEeprom();
+    testEepromCapacityDetection();
     testIoSideEffectsAndWaitStates();
     testInterruptControllerDrivesCpu();
     testThumbFetchUsesSingleHalfwordBusCycle();
