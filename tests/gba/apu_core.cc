@@ -16,7 +16,7 @@ void testSquareEnvelopeAndLength() {
   GBABus bus;
   GBAAPU apu;
   std::vector<float> audio;
-  set(bus, 0x0080u, 0x7700u);  // Route PSG channels to both speakers.
+  set(bus, 0x0080u, 0x7777u);  // Maximum PSG volume and route channels to both speakers.
   set(bus, 0x0084u, 0x0080u);
   set(bus, 0x0062u, 0xF280u);  // Duty 2, increasing envelope, period 2.
   set(bus, 0x0064u, 0xC200u);  // Trigger, length enabled, frequency.
