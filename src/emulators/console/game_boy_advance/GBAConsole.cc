@@ -321,6 +321,23 @@ std::string GBAConsole::saveState() const {
   j["dma"]["destination"] = dmaDest_;
   j["dma"]["count"] = dmaCount_;
   j["square_phase"] = apu_.squarePhase();
+  const auto& apuState = apu_.state();
+  j["apu"]["sequencer_cycles"] = apuState.sequencerCycles;
+  j["apu"]["sequencer_step"] = apuState.sequencerStep;
+  j["apu"]["wave_position"] = apuState.wavePosition;
+  j["apu"]["noise_lfsr"] = apuState.noiseLfsr;
+  j["apu"]["noise_divider"] = apuState.noiseDivider;
+  j["apu"]["previous_control"] = apuState.previousControl;
+  j["apu"]["channels"] = nlohmann::json::array();
+  for (const auto& channel : apuState.channels) {
+    j["apu"]["channels"].push_back({
+        {"phase", channel.phase}, {"frequency", channel.frequency},
+        {"length", channel.length}, {"envelope_volume", channel.envelopeVolume},
+        {"envelope_timer", channel.envelopeTimer}, {"sweep_timer", channel.sweepTimer},
+        {"sweep_shadow", channel.sweepShadow}, {"enabled", channel.enabled},
+        {"envelope_increase", channel.envelopeIncrease},
+        {"sweep_negate_used", channel.sweepNegateUsed}});
+  }
   const auto fifo = bus_.soundFifoState();
   j["sound_fifo"]["data"] = fifo.data;
   j["sound_fifo"]["read"] = fifo.read;
@@ -400,6 +417,34 @@ bool GBAConsole::loadState(const std::string& json) {
     const auto soundSamples =
         j.value("sound_current_sample", std::array<int8_t, 2>{});
     apu_.restoreState(squarePhase, soundSamples);
+    if (j.contains("apu")) {
+      GBAAPU::State restored = apu_.state();
+      restored.sequencerCycles = j.at("apu").value("sequencer_cycles", 0u);
+      restored.sequencerStep = j.at("apu").value("sequencer_step", uint8_t{0});
+      restored.wavePosition = j.at("apu").value("wave_position", uint8_t{0});
+      restored.noiseLfsr = j.at("apu").value("noise_lfsr", uint16_t{0x7FFF});
+      restored.noiseDivider = j.at("apu").value("noise_divider", uint8_t{0});
+      if (j.at("apu").contains("previous_control"))
+        restored.previousControl =
+            j.at("apu").at("previous_control").get<std::array<uint16_t, 4>>();
+      const auto& channels = j.at("apu").at("channels");
+      if (channels.size() != restored.channels.size()) return false;
+      for (std::size_t i = 0; i < restored.channels.size(); ++i) {
+        auto& channel = restored.channels[i];
+        const auto& saved = channels[i];
+        channel.phase = saved.at("phase").get<uint32_t>();
+        channel.frequency = saved.at("frequency").get<uint16_t>();
+        channel.length = saved.at("length").get<uint16_t>();
+        channel.envelopeVolume = saved.at("envelope_volume").get<uint8_t>();
+        channel.envelopeTimer = saved.at("envelope_timer").get<uint8_t>();
+        channel.sweepTimer = saved.at("sweep_timer").get<uint8_t>();
+        channel.sweepShadow = saved.at("sweep_shadow").get<int16_t>();
+        channel.enabled = saved.at("enabled").get<bool>();
+        channel.envelopeIncrease = saved.at("envelope_increase").get<bool>();
+        channel.sweepNegateUsed = saved.at("sweep_negate_used").get<bool>();
+      }
+      apu_.restoreState(restored);
+    }
     ppu_.renderFrame();
     return true;
   } catch (...) {
