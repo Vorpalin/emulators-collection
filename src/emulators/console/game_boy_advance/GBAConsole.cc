@@ -111,19 +111,66 @@ void GBAConsole::renderPpuUntil(uint64_t targetCycle) {
   }
 }
 
+void GBAConsole::advanceDisplayClock(unsigned cycles) {
+  uint64_t remaining = cycles;
+  while (remaining != 0u) {
+    const uint64_t lineStart = (frameCycles_ / 1232u) * 1232u;
+    const uint64_t nextLine = lineStart + 1232u;
+    const uint64_t hcycle = frameCycles_ - lineStart;
+    const uint64_t nextHblank = hcycle < 960u ? lineStart + 960u : nextLine;
+    const uint64_t boundary = std::min(nextLine, nextHblank);
+    const uint64_t elapsed = std::min(remaining, boundary - frameCycles_);
+    renderPpuUntil(frameCycles_ + elapsed);
+    frameCycles_ += elapsed;
+    remaining -= elapsed;
+
+    const uint32_t line = static_cast<uint32_t>((frameCycles_ / 1232u) % 228u);
+    const uint32_t currentHcycle = static_cast<uint32_t>(frameCycles_ % 1232u);
+    uint16_t status = io16(bus_, kDispStat);
+    status = static_cast<uint16_t>(
+        status & ~(kDispStatVBlank | kDispStatHBlank | kDispStatMatch));
+    if (line >= 160u) status |= kDispStatVBlank;
+    if (currentHcycle >= 960u) status |= kDispStatHBlank;
+    const uint32_t compare = (status >> 8u) & 0xFFu;
+    if (line == compare) status |= kDispStatMatch;
+    bus_.setDisplayStatus(static_cast<uint16_t>(line), status);
+
+    if (currentHcycle == 960u) {
+      if (status & 0x10u) raiseInterrupt(bus_, 1u << 1u);
+      for (unsigned channel = 0; channel < 4; ++channel) {
+        const uint16_t base = static_cast<uint16_t>(kDmaBase + channel * 12u);
+        const uint16_t control = io16(bus_, static_cast<uint16_t>(base + 10u));
+        if ((control & 0x8000u) && ((control >> 12u) & 3u) == 2u)
+          runDma(channel, 2u);
+      }
+    }
+    if (currentHcycle == 0u && frameCycles_ != 0u) {
+      if (line == 160u) {
+        if (status & 0x08u) raiseInterrupt(bus_, 1u);
+        for (unsigned channel = 0; channel < 4; ++channel) {
+          const uint16_t base = static_cast<uint16_t>(kDmaBase + channel * 12u);
+          const uint16_t control = io16(bus_, static_cast<uint16_t>(base + 10u));
+          if ((control & 0x8000u) && ((control >> 12u) & 3u) == 1u)
+            runDma(channel, 1u);
+        }
+      }
+      if (line == compare && (status & 0x20u))
+        raiseInterrupt(bus_, 1u << 2u);
+    }
+  }
+}
+
 void GBAConsole::advanceMachineCycles(unsigned cycles) {
   if (cycles == 0u) return;
   if (advancingCycles_) {
-    renderPpuUntil(frameCycles_ + cycles);
-    frameCycles_ += cycles;
+    advanceDisplayClock(cycles);
     pendingCycles_ += cycles;
     return;
   }
 
   advancingCycles_ = true;
-  renderPpuUntil(frameCycles_ + cycles);
-  frameCycles_ += cycles;
-  tickPeripherals(cycles);
+  advanceDisplayClock(cycles);
+  pendingCycles_ += cycles;
   while (pendingCycles_ != 0u) {
     const unsigned elapsed = static_cast<unsigned>(
         std::min<uint64_t>(pendingCycles_, 0xFFFFFFFFu));
@@ -265,14 +312,13 @@ void GBAConsole::runDma(unsigned channel, unsigned timing) {
 void GBAConsole::stepFrame() {
   audio_.clear();
   if (!loaded_ || halted_) return;
-  frameCycles_ = 0;
   pendingCycles_ = 0;
   advancingCycles_ = false;
-  ppuRenderedLineAbsolute_ = ~uint64_t{0};
-  ppuRenderedX_ = 0;
+  const uint64_t targetFrame =
+      (frameCycles_ / kCyclesPerFrame + 1u) * kCyclesPerFrame;
   constexpr unsigned kMaxInstructions = 400000;
   unsigned instructions = 0;
-  while (frameCycles_ < kCyclesPerFrame && instructions++ < kMaxInstructions) {
+  while (frameCycles_ < targetFrame && instructions++ < kMaxInstructions) {
     const uint64_t previous = frameCycles_;
     try {
       bus_.step();
@@ -280,50 +326,7 @@ void GBAConsole::stepFrame() {
       halted_ = true;
       break;
     }
-    const unsigned elapsed = static_cast<unsigned>(frameCycles_ - previous);
-    if (elapsed == 0) advanceMachineCycles(1u);
-    const uint32_t line = static_cast<uint32_t>((frameCycles_ / 1232u) % 228u);
-    const uint32_t hcycle = static_cast<uint32_t>(frameCycles_ % 1232u);
-    uint16_t status = io16(bus_, kDispStat);
-    status = static_cast<uint16_t>(
-        status & ~(kDispStatVBlank | kDispStatHBlank | kDispStatMatch));
-    if (line >= 160u) status |= kDispStatVBlank;
-    if (hcycle >= 960u) status |= kDispStatHBlank;
-    if (line == (status >> 8u)) status |= kDispStatMatch;
-    bus_.setDisplayStatus(static_cast<uint16_t>(line), status);
-    const uint32_t previousLine =
-        static_cast<uint32_t>((previous / 1232u) % 228u);
-    const uint64_t firstAbsoluteLine = previous / 1232u;
-    const uint64_t lastAbsoluteLine = frameCycles_ / 1232u;
-    for (uint64_t absoluteLine = firstAbsoluteLine;
-         absoluteLine <= lastAbsoluteLine; ++absoluteLine) {
-      const uint64_t hblankCycle = absoluteLine * 1232u + 960u;
-      if (previous < hblankCycle && hblankCycle <= frameCycles_) {
-        const uint16_t edgeStatus = io16(bus_, kDispStat);
-        if (edgeStatus & 0x10u) raiseInterrupt(bus_, 1u << 1u);
-        for (unsigned channel = 0; channel < 4; ++channel) {
-          const uint16_t base = static_cast<uint16_t>(kDmaBase + channel * 12u);
-          const uint16_t control =
-              io16(bus_, static_cast<uint16_t>(base + 10u));
-          if ((control & 0x8000u) && ((control >> 12u) & 3u) == 2u)
-            runDma(channel, 2u);
-        }
-      }
-      const uint64_t lineStart = absoluteLine * 1232u;
-      if ((absoluteLine % 228u) == 160u && previous < lineStart &&
-          lineStart <= frameCycles_) {
-        const uint16_t edgeStatus = io16(bus_, kDispStat);
-        if (edgeStatus & 0x08u) raiseInterrupt(bus_, 1u);
-        for (unsigned channel = 0; channel < 4; ++channel) {
-          const uint16_t base = static_cast<uint16_t>(kDmaBase + channel * 12u);
-          const uint16_t control = io16(bus_, static_cast<uint16_t>(base + 10u));
-          if ((control & 0x8000u) && ((control >> 12u) & 3u) == 1u)
-            runDma(channel, 1u);
-        }
-      }
-    }
-    if (line == (status >> 8u) && (status & 0x20u) && previousLine != line)
-      raiseInterrupt(bus_, 1u << 2u);
+    if (frameCycles_ == previous) advanceMachineCycles(1u);
     apu_.pushAudio(bus_, sampleRate_, frameCycles_, audio_);
   }
 }
@@ -441,6 +444,8 @@ bool GBAConsole::loadState(const std::string& json) {
     controller_.restoreKeys(j.at("keys").get<uint16_t>());
     bus_.setCpuHalted(j.value("cpu_halted", false));
     frameCycles_ = j.at("frame_cycles").get<uint64_t>();
+    ppuRenderedLineAbsolute_ = ~uint64_t{0};
+    ppuRenderedX_ = 0;
     halted_ = j.value("halted", false);
     timerCounter_ = j.at("timers").at("counter").get<std::array<uint16_t, 4>>();
     timerReload_ = j.at("timers").at("reload").get<std::array<uint16_t, 4>>();
