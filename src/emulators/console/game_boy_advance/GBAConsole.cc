@@ -165,22 +165,37 @@ void GBAConsole::advanceDisplayClock(unsigned cycles) {
 
 void GBAConsole::advanceMachineCycles(unsigned cycles) {
   if (cycles == 0u) return;
+
+  const auto tickOneCycle = [this]() {
+    tickingPeripherals_ = true;
+    tickPeripherals(1u);
+    tickingPeripherals_ = false;
+    while (pendingCycles_ != 0u) {
+      --pendingCycles_;
+      tickingPeripherals_ = true;
+      tickPeripherals(1u);
+      tickingPeripherals_ = false;
+    }
+  };
+
   if (advancingCycles_) {
-    advanceDisplayClock(cycles);
-    pendingCycles_ += cycles;
+    for (unsigned cycle = 0; cycle < cycles; ++cycle) {
+      advanceDisplayClock(1u);
+      // A timer-triggered DMA can re-enter the bus while timers are being
+      // updated. Defer only those nested timer ticks until the current tick
+      // finishes; other DMA bus cycles are fully interleaved.
+      if (tickingPeripherals_)
+        ++pendingCycles_;
+      else
+        tickOneCycle();
+    }
     return;
   }
 
   advancingCycles_ = true;
   for (unsigned cycle = 0; cycle < cycles; ++cycle) {
     advanceDisplayClock(1u);
-    tickPeripherals(1u);
-    // DMA/FIFO bus accesses advance the display clock immediately, while
-    // their timer clocks are drained here in the same one-cycle granularity.
-    while (pendingCycles_ != 0u) {
-      --pendingCycles_;
-      tickPeripherals(1u);
-    }
+    tickOneCycle();
   }
   advancingCycles_ = false;
 }
@@ -320,6 +335,7 @@ void GBAConsole::stepFrame() {
   if (!loaded_ || halted_) return;
   pendingCycles_ = 0;
   advancingCycles_ = false;
+  tickingPeripherals_ = false;
   const uint64_t targetFrame =
       (frameCycles_ / kCyclesPerFrame + 1u) * kCyclesPerFrame;
   constexpr unsigned kMaxInstructions = 400000;

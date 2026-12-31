@@ -69,6 +69,7 @@ class GBAConsole final : public Console {
   uint64_t ppuRenderedLineAbsolute_ = ~uint64_t{0};
   unsigned ppuRenderedX_ = 0;
   bool advancingCycles_ = false;
+  bool tickingPeripherals_ = false;
   std::vector<float> audio_;
   std::array<uint16_t, 4> timerCounter_{};
   std::array<uint16_t, 4> timerReload_{};
