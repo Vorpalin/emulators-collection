@@ -541,7 +541,11 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
           "ARM7TDMI multiply instruction uses an unpredictable register "
           "encoding");
     }
-    lastStepCycles_ = multiplyInternalCycles(registers_[rs], accumulate);
+    const unsigned multiplyCycles =
+        multiplyInternalCycles(registers_[rs], accumulate);
+    if (multiplyCycles > lastStepCycles_ && internalCycleCallback_)
+      internalCycleCallback_(multiplyCycles - lastStepCycles_);
+    lastStepCycles_ = multiplyCycles;
     const uint64_t product =
         static_cast<uint64_t>(registers_[rm]) * registers_[rs];
     uint32_t result = static_cast<uint32_t>(product);
@@ -1125,11 +1129,15 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
         result = lhs | rhs;
         setNz(result);
         break;
-      case 13:
-        lastStepCycles_ = multiplyInternalCycles(rhs, false);
+      case 13: {
+        const unsigned multiplyCycles = multiplyInternalCycles(rhs, false);
+        if (multiplyCycles > lastStepCycles_ && internalCycleCallback_)
+          internalCycleCallback_(multiplyCycles - lastStepCycles_);
+        lastStepCycles_ = multiplyCycles;
         result = lhs * rhs;
         setNz(result);
         break;
+      }
       case 14:
         result = lhs & ~rhs;
         setNz(result);
