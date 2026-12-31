@@ -725,17 +725,32 @@ void GBABios::musicPlayerMain() {
         }
       }
 
-      const uint32_t activeChannel = bus_.read32(t + 0x20u);
-      if (validRam(activeChannel, 0x40u) &&
-          (bus_.read8(activeChannel) & 0xD7u) != 0u) {
-        uint8_t gate = bus_.read8(activeChannel + 0x10u);
-        if (gate != 0u) {
-          --gate;
-          bus_.write8(activeChannel + 0x10u, gate);
-          if (gate == 0u)
-            bus_.write8(activeChannel, static_cast<uint8_t>(
-                bus_.read8(activeChannel) | 0x40u));
+      uint32_t activeChannel = bus_.read32(t + 0x20u);
+      while (validRam(activeChannel, 0x40u)) {
+        const uint32_t next = bus_.read32(activeChannel + 0x34u);
+        const uint8_t channelStatus = bus_.read8(activeChannel);
+        if ((channelStatus & 0xD7u) == 0u) {
+          const uint32_t previous = bus_.read32(activeChannel + 0x30u);
+          if (validRam(previous, 0x40u))
+            bus_.write32(previous + 0x34u, next);
+          else
+            bus_.write32(t + 0x20u, next);
+          if (validRam(next, 0x40u))
+            bus_.write32(next + 0x30u, previous);
+          bus_.write32(activeChannel + 0x2Cu, 0u);
+          bus_.write32(activeChannel + 0x30u, 0u);
+          bus_.write32(activeChannel + 0x34u, 0u);
+        } else {
+          uint8_t gate = bus_.read8(activeChannel + 0x10u);
+          if (gate != 0u) {
+            --gate;
+            bus_.write8(activeChannel + 0x10u, gate);
+            if (gate == 0u)
+              bus_.write8(activeChannel, static_cast<uint8_t>(
+                  channelStatus | 0x40u));
+          }
         }
+        activeChannel = next;
       }
       uint8_t wait = bus_.read8(t + 1u);
       if (wait) { bus_.write8(t + 1u, static_cast<uint8_t>(wait - 1u)); continue; }
@@ -761,10 +776,17 @@ void GBABios::musicPlayerMain() {
         } else if (op == 0xB1u || (op >= 0xB6u && op <= 0xB8u) ||
                    op == 0xC6u || op == 0xC7u ||
                    (op >= 0xC9u && op <= 0xCBu)) {
-          const uint32_t channel = bus_.read32(t + 0x20u);
-          if (validRam(channel, 0x40u) &&
-              (bus_.read8(channel) & 0xD7u) != 0u)
-            bus_.write8(channel, static_cast<uint8_t>(bus_.read8(channel) | 0x40u));
+          uint32_t channel = bus_.read32(t + 0x20u);
+          while (validRam(channel, 0x40u)) {
+            const uint32_t next = bus_.read32(channel + 0x34u);
+            const uint8_t channelStatus = bus_.read8(channel);
+            if ((channelStatus & 0xD7u) != 0u)
+              bus_.write8(channel, static_cast<uint8_t>(channelStatus | 0x40u));
+            bus_.write32(channel + 0x2Cu, 0u);
+            bus_.write32(channel + 0x30u, 0u);
+            bus_.write32(channel + 0x34u, 0u);
+            channel = next;
+          }
           bus_.write32(t + 0x20u, 0u);
           flags = 0u;
           yielded = true;
@@ -956,12 +978,15 @@ void GBABios::musicPlayerMain() {
           if (validRam(pc, 1u) && bus_.read8(pc) < 0x80u)
             key = bus_.read8(pc++);
           bus_.write8(t + 5u, key);
-          const uint32_t channel = bus_.read32(t + 0x20u);
-          if (validRam(channel, 0x40u) &&
-              bus_.read8(channel + 0x11u) == key) {
+          uint32_t channel = bus_.read32(t + 0x20u);
+          while (validRam(channel, 0x40u)) {
+            const uint32_t next = bus_.read32(channel + 0x34u);
             const uint8_t channelStatus = bus_.read8(channel);
-            if ((channelStatus & 0x40u) == 0u)
+            if ((channelStatus & 0xD7u) != 0u &&
+                (channelStatus & 0x40u) == 0u &&
+                bus_.read8(channel + 0x11u) == key)
               bus_.write8(channel, static_cast<uint8_t>(channelStatus | 0x40u));
+            channel = next;
           }
         } else if (op >= 0xCFu) { // Note / TIE
           uint8_t key = bus_.read8(t + 5u);
@@ -1055,9 +1080,14 @@ void GBABios::musicPlayerMain() {
             bus_.write32(channel + 0x20u, frequency);
             bus_.write32(channel + 0x24u, wave);
             bus_.write32(channel + 0x28u, wave + 16u);
+            const uint32_t oldHead = bus_.read32(t + 0x20u);
             bus_.write32(channel + 0x2Cu, t);
             bus_.write32(channel + 0x30u, 0u);
-            bus_.write32(channel + 0x34u, 0u);
+            bus_.write32(channel + 0x34u,
+                         validRam(oldHead, 0x40u) ? oldHead : 0u);
+            if (validRam(oldHead, 0x40u))
+              bus_.write32(oldHead + 0x30u, channel);
+            bus_.write32(t + 0x20u, channel);
           } else {
             flags = 0u;
           }
