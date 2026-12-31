@@ -311,16 +311,23 @@ void ARM7TDMI::step() {
       throw std::logic_error(
           "Thumb instruction fetch requires memory callbacks");
     const uint16_t opcode = read16_(instructionAddress & ~1u);
+    if (internalCycleCallback_) internalCycleCallback_(1u);
     executeThumbInstruction(opcode);
-    if (registers_[kPc] != instructionAddress + 2u) lastStepCycles_ += 2u;
-    if (internalCycleCallback_) internalCycleCallback_(lastStepCycles_);
+    if (registers_[kPc] != instructionAddress + 2u) {
+      lastStepCycles_ += 2u;
+      if (internalCycleCallback_) internalCycleCallback_(2u);
+    }
     return;
   }
   if (!read32_)
     throw std::logic_error("ARM instruction fetch requires memory callbacks");
-  executeArmInstruction(read32_(instructionAddress & ~3u));
-  if (registers_[kPc] != instructionAddress + 4u) lastStepCycles_ += 2u;
-  if (internalCycleCallback_) internalCycleCallback_(lastStepCycles_);
+  const uint32_t opcode = read32_(instructionAddress & ~3u);
+  if (internalCycleCallback_) internalCycleCallback_(1u);
+  executeArmInstruction(opcode);
+  if (registers_[kPc] != instructionAddress + 4u) {
+    lastStepCycles_ += 2u;
+    if (internalCycleCallback_) internalCycleCallback_(2u);
+  }
 }
 
 void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
@@ -376,7 +383,10 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     if (rdHi == kPc || rdLo == kPc || rs == kPc || rm == kPc || rdHi == rdLo)
       throw std::invalid_argument(
           "Invalid ARM long multiply register encoding");
-    lastStepCycles_ = multiplyInternalCycles(registers_[rs], accumulate);
+    const unsigned multiplyCycles = multiplyInternalCycles(registers_[rs], accumulate);
+    if (multiplyCycles > lastStepCycles_ && internalCycleCallback_)
+      internalCycleCallback_(multiplyCycles - lastStepCycles_);
+    lastStepCycles_ = multiplyCycles;
     uint64_t product = 0;
     if (signedMultiply)
       product = static_cast<uint64_t>(
