@@ -73,10 +73,5 @@ class GBAConsole final : public Console {
   std::array<uint32_t, 4> dmaDest_{};
   std::array<uint32_t, 4> dmaCount_{};
   std::array<double, 2> squarePhase_{};
-  std::array<std::array<int8_t, 32>, 2> soundFifo_{};
-  std::array<unsigned, 2> soundFifoRead_{};
-  std::array<unsigned, 2> soundFifoWrite_{};
-  std::array<unsigned, 2> soundFifoCount_{};
   std::array<int8_t, 2> soundCurrentSample_{};
-  std::array<bool, 2> soundDmaPending_{};
 };
