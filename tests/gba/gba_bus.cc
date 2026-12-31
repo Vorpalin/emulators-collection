@@ -107,6 +107,25 @@ void testSramAndFlash() {
   require(bus.read8(0x0E000010u) == 0xF0, "Flash bank switching works");
 }
 
+void testInterruptControllerDrivesCpu() {
+  GBABus bus;
+  bus.cpu().setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+  bus.cpu().setReg(ARM7TDMI::kPc,0x08000000u);
+  const std::array<uint8_t,4> rom{0x00,0x00,0xA0,0xE1}; // MOV r0,r0
+  require(bus.loadRom(rom.data(),rom.size(),GBABus::SaveType::kNone),"loads IRQ test ROM");
+  bus.cpu().setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+  bus.cpu().setReg(ARM7TDMI::kPc,0x08000000u);
+  bus.write16(0x04000200u,0x0001u); // IE: VBlank
+  bus.write16(0x04000208u,0x0001u); // IME
+  bus.requestInterrupt(0x0001u);    // IF
+  require(bus.cpu().irqLine(),"enabled pending interrupt asserts the CPU IRQ line");
+  bus.cpu().step();
+  require(bus.cpu().mode()==ARM7TDMI::Mode::kIrq && bus.cpu().reg(ARM7TDMI::kPc)==0x18u,
+          "GBA interrupt controller enters the ARM IRQ vector");
+  bus.write16(0x04000202u,0x0001u);
+  require(!bus.cpu().irqLine(),"acknowledging IF deasserts the CPU IRQ line");
+}
+
 void testIoSideEffectsAndWaitStates() {
   GBABus bus;
   bus.requestInterrupt(0x0005u);
@@ -148,7 +167,7 @@ int main() {
     testRomAndBios();
     testSramAndFlash();
     testEeprom();
-    testIoSideEffectsAndWaitStates();
+    testIoSideEffectsAndWaitStates();\n    testInterruptControllerDrivesCpu();
   } catch (const std::exception& error) {
     std::cerr << "FAIL: " << error.what() << '\n';
     return 1;
