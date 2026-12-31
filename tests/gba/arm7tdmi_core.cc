@@ -615,44 +615,44 @@ void testThumbInterruptReturnAddress() {
   ARM7TDMI cpu;
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
               ARM7TDMI::kFlagT);
-  cpu.setReg(ARM7TDMI::kPc,0x08001000u);
-  cpu.setMemoryCallbacks(
-      [](uint32_t) { return uint8_t{0}; },
-      [](uint32_t) { return uint32_t{0}; },
-      [](uint32_t,uint8_t) {},
-      [](uint32_t,uint32_t) {},
-      [](uint32_t) { return uint16_t{0x46C0u}; });
+  cpu.setReg(ARM7TDMI::kPc, 0x08001000u);
+  cpu.setMemoryCallbacks([](uint32_t) { return uint8_t{0}; },
+                         [](uint32_t) { return uint32_t{0}; },
+                         [](uint32_t, uint8_t) {}, [](uint32_t, uint32_t) {},
+                         [](uint32_t) { return uint16_t{0x46C0u}; });
   cpu.setIrqLine(true);
   cpu.step();
-  require(cpu.mode()==ARM7TDMI::Mode::kIrq,"Thumb IRQ enters IRQ mode");
-  require(cpu.reg(ARM7TDMI::kLr)==0x08001006u,
-          "Thumb IRQ LR includes the two-byte instruction width and IRQ offset");
+  require(cpu.mode() == ARM7TDMI::Mode::kIrq, "Thumb IRQ enters IRQ mode");
+  require(cpu.reg(ARM7TDMI::kLr) == 0x08001004u,
+          "Thumb IRQ LR is the next instruction plus four");
 }
 
 void testInterruptSampling() {
   ARM7TDMI cpu;
   cpu.setReg(ARM7TDMI::kPc, 0x08001000u);
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
-  cpu.setMemoryCallbacks(
-      [](uint32_t) { return uint8_t{0}; }, [](uint32_t) { return uint32_t{0xE1A00000u}; },
-      [](uint32_t,uint8_t) {}, [](uint32_t,uint32_t) {});
+  cpu.setMemoryCallbacks([](uint32_t) { return uint8_t{0}; },
+                         [](uint32_t) { return uint32_t{0xE1A00000u}; },
+                         [](uint32_t, uint8_t) {}, [](uint32_t, uint32_t) {});
   cpu.setIrqLine(true);
   cpu.step();
-  require(cpu.mode()==ARM7TDMI::Mode::kIrq && cpu.reg(ARM7TDMI::kPc)==0x18u,
+  require(cpu.mode() == ARM7TDMI::Mode::kIrq && cpu.reg(ARM7TDMI::kPc) == 0x18u,
           "unmasked IRQ is sampled before the next instruction");
-  require(cpu.reg(ARM7TDMI::kLr)==0x08001004u,
+  require(cpu.reg(ARM7TDMI::kLr) == 0x08001004u,
           "IRQ saves the next instruction plus the ARM pipeline offset");
 
-  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem)|ARM7TDMI::kFlagI);
-  cpu.setReg(ARM7TDMI::kPc,0x08002000u);
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
+              ARM7TDMI::kFlagI);
+  cpu.setReg(ARM7TDMI::kPc, 0x08002000u);
   cpu.step();
-  require(cpu.mode()==ARM7TDMI::Mode::kSystem && cpu.reg(ARM7TDMI::kPc)==0x08002004u,
+  require(cpu.mode() == ARM7TDMI::Mode::kSystem &&
+              cpu.reg(ARM7TDMI::kPc) == 0x08002004u,
           "CPSR I mask suppresses IRQ sampling");
 
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
   cpu.setFiqLine(true);
   cpu.step();
-  require(cpu.mode()==ARM7TDMI::Mode::kFiq && cpu.reg(ARM7TDMI::kPc)==0x1Cu,
+  require(cpu.mode() == ARM7TDMI::Mode::kFiq && cpu.reg(ARM7TDMI::kPc) == 0x1Cu,
           "unmasked FIQ has priority over IRQ and enters vector 0x1C");
 }
 
@@ -671,51 +671,54 @@ void testAddWithCarry() {
           "ordinary addition leaves carry and overflow clear");
 }
 
-
 void testMultiplyCycleAccounting() {
   ARM7TDMI cpu;
-  uint32_t opcode=0xE0000291u; // MUL r0,r1,r2
+  uint32_t opcode = 0xE0000291u;  // MUL r0,r1,r2
   cpu.setMemoryCallbacks(
       [&opcode](uint32_t address) {
-        return static_cast<uint8_t>((opcode>>(8u*(address&3u)))&0xFFu);
+        return static_cast<uint8_t>((opcode >> (8u * (address & 3u))) & 0xFFu);
       },
-      [&opcode](uint32_t) { return opcode; },
-      [](uint32_t,uint8_t) {},
-      [](uint32_t,uint32_t) {});
-  cpu.setReg(ARM7TDMI::kPc,0x08000000u);
-  cpu.setReg(1,7u);
-  cpu.setReg(2,0x7Fu);
+      [&opcode](uint32_t) { return opcode; }, [](uint32_t, uint8_t) {},
+      [](uint32_t, uint32_t) {});
+  cpu.setReg(ARM7TDMI::kPc, 0x08000000u);
+  cpu.setReg(1, 7u);
+  cpu.setReg(2, 0x7Fu);
   cpu.step();
-  require(cpu.lastStepCycles()==1u,"8-bit ARM multiplier uses one internal cycle");
-  cpu.setReg(ARM7TDMI::kPc,0x08000004u);
-  cpu.setReg(2,0x12345678u);
+  require(cpu.lastStepCycles() == 1u,
+          "8-bit ARM multiplier uses one internal cycle");
+  cpu.setReg(ARM7TDMI::kPc, 0x08000004u);
+  cpu.setReg(2, 0x12345678u);
   cpu.step();
-  require(cpu.lastStepCycles()==4u,"32-bit ARM multiplier uses four internal cycles");
+  require(cpu.lastStepCycles() == 4u,
+          "32-bit ARM multiplier uses four internal cycles");
 
-  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem)|ARM7TDMI::kFlagT);
-  opcode=0x4348u; // MUL r0,r1
-  cpu.setReg(ARM7TDMI::kPc,0x08000008u);
-  cpu.setReg(1,0x7Fu);
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
+              ARM7TDMI::kFlagT);
+  opcode = 0x4348u;  // MUL r0,r1
+  cpu.setReg(ARM7TDMI::kPc, 0x08000008u);
+  cpu.setReg(1, 0x7Fu);
   cpu.step();
-  require(cpu.lastStepCycles()==1u,"Thumb MUL uses variable multiplier timing");
+  require(cpu.lastStepCycles() == 1u,
+          "Thumb MUL uses variable multiplier timing");
 }
 
 void testStepPipelineCycleAccounting() {
   ARM7TDMI cpu;
-  cpu.setReg(ARM7TDMI::kPc,0x08000000u);
-  uint32_t opcode=0xE3A00001u; // MOV r0,#1
+  cpu.setReg(ARM7TDMI::kPc, 0x08000000u);
+  uint32_t opcode = 0xE3A00001u;  // MOV r0,#1
   cpu.setMemoryCallbacks(
-      [&opcode](uint32_t address){ return static_cast<uint8_t>((opcode>>(8u*(address&3u)))&0xFFu); },
-      [&opcode](uint32_t){ return opcode; },
-      [](uint32_t,uint8_t){},
-      [](uint32_t,uint32_t){});
+      [&opcode](uint32_t address) {
+        return static_cast<uint8_t>((opcode >> (8u * (address & 3u))) & 0xFFu);
+      },
+      [&opcode](uint32_t) { return opcode; }, [](uint32_t, uint8_t) {},
+      [](uint32_t, uint32_t) {});
   cpu.step();
-  require(cpu.reg(0)==1u && cpu.lastStepCycles()==1u,
+  require(cpu.reg(0) == 1u && cpu.lastStepCycles() == 1u,
           "sequential ARM instruction reports its internal cycle");
-  opcode=0xEAFFFFFEu; // B to the same instruction address
-  cpu.setReg(ARM7TDMI::kPc,0x08000004u);
+  opcode = 0xEAFFFFFEu;  // B to the same instruction address
+  cpu.setReg(ARM7TDMI::kPc, 0x08000004u);
   cpu.step();
-  require(cpu.reg(ARM7TDMI::kPc)==0x08000004u && cpu.lastStepCycles()==3u,
+  require(cpu.reg(ARM7TDMI::kPc) == 0x08000004u && cpu.lastStepCycles() == 3u,
           "taken ARM branch includes pipeline refill cycles");
 }
 
@@ -739,7 +742,8 @@ int main() {
   testMultiplyCycleAccounting();
   testThumbStackAndHighRegisters();
   testUserBankBlockTransfers();
-  testAddWithCarry();\n  testInterruptSampling();
+  testAddWithCarry();
+  testInterruptSampling();
   testThumbInterruptReturnAddress();
   std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;

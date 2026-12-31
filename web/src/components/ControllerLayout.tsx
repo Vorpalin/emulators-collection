@@ -180,6 +180,12 @@ export default function ControllerLayout({
           </>
         ) : (
           <>
+            {system.id === 'gba' && (
+              <div className="grid w-full min-w-0 grid-cols-2 gap-1">
+                {control('L')}
+                {control('R')}
+              </div>
+            )}
             <div className="grid w-full min-w-0 grid-cols-2 gap-1">
               {control('A', system.id === 'mastersystem' || system.id === 'gamegear' ? '1' : 'A')}
               {control('B', system.id === 'mastersystem' || system.id === 'gamegear' ? '2' : 'B')}

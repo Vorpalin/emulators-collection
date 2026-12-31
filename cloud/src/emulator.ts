@@ -12,6 +12,7 @@ const SYSTEM_FRAME_RATES: Record<string, number> = {
   chip8: 60,
   atari2600: 59.92,
   gameboy: 59.7275,
+  gba: 59.7275,
   nes: 60.0988,
   mastersystem: 59.92,
   gamegear: 59.92,

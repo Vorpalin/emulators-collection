@@ -4,13 +4,19 @@
 #include <stdexcept>
 
 GBABus::GBABus() {
-  cpu_.setMemoryCallbacks(
-      [this](uint32_t a) { return read8(a); },
-      [this](uint32_t a) { return read32(a); },
-      [this](uint32_t a, uint8_t v) { write8(a, v); },
-      [this](uint32_t a, uint32_t v) { write32(a, v); },
-      [this](uint32_t a) { return read16(a); },
-      [this](uint32_t a, uint16_t v) { write16(a, v); });
+  cpu_.setMemoryCallbacks([this](uint32_t a) { return read8(a); },
+                          [this](uint32_t a) { return read32(a); },
+                          [this](uint32_t a, uint8_t v) { write8(a, v); },
+                          [this](uint32_t a, uint32_t v) { write32(a, v); },
+                          [this](uint32_t a) { return read16(a); },
+                          [this](uint32_t a, uint16_t v) { write16(a, v); });
+  cpu_.setSoftwareInterruptHandler([this](uint32_t comment) {
+    if (biosLoaded_) return false;
+    // Without firmware the exception vector is empty: unimplemented calls
+    // (mostly the BIOS sound driver) are ignored instead.
+    hle_.softwareInterrupt(comment);
+    return true;
+  });
   reset();
 }
 
@@ -27,12 +33,24 @@ bool GBABus::loadRom(const uint8_t* data, std::size_t size, SaveType type) {
   saveType_ = type;
   std::size_t saveSize = 0;
   switch (type) {
-    case SaveType::kNone: saveSize = 0; break;
-    case SaveType::kSram: saveSize = 0x8000; break;
-    case SaveType::kFlash64K: saveSize = 0x10000; break;
-    case SaveType::kFlash128K: saveSize = 0x20000; break;
-    case SaveType::kEeprom512B: saveSize = 0x200; break;
-    case SaveType::kEeprom8K: saveSize = 0x2000; break;
+    case SaveType::kNone:
+      saveSize = 0;
+      break;
+    case SaveType::kSram:
+      saveSize = 0x8000;
+      break;
+    case SaveType::kFlash64K:
+      saveSize = 0x10000;
+      break;
+    case SaveType::kFlash128K:
+      saveSize = 0x20000;
+      break;
+    case SaveType::kEeprom512B:
+      saveSize = 0x200;
+      break;
+    case SaveType::kEeprom8K:
+      saveSize = 0x2000;
+      break;
   }
   save_.assign(saveSize, 0xFF);
   saveDirty_ = false;
@@ -40,25 +58,27 @@ bool GBABus::loadRom(const uint8_t* data, std::size_t size, SaveType type) {
   return true;
 }
 
-bool GBABus::restoreMemory(const uint8_t* ewram,std::size_t ewramSize,
-                           const uint8_t* iwram,std::size_t iwramSize,
-                           const uint8_t* vram,std::size_t vramSize,
-                           const uint8_t* palette,std::size_t paletteSize,
-                           const uint8_t* oam,std::size_t oamSize) {
-  if(!ewram||!iwram||!vram||!palette||!oam || ewramSize!=ewram_.size() ||
-     iwramSize!=iwram_.size() || vramSize!=vram_.size() ||
-     paletteSize!=palette_.size() || oamSize!=oam_.size()) return false;
-  std::copy_n(ewram,ewramSize,ewram_.begin());
-  std::copy_n(iwram,iwramSize,iwram_.begin());
-  std::copy_n(vram,vramSize,vram_.begin());
-  std::copy_n(palette,paletteSize,palette_.begin());
-  std::copy_n(oam,oamSize,oam_.begin());
+bool GBABus::restoreMemory(const uint8_t* ewram, std::size_t ewramSize,
+                           const uint8_t* iwram, std::size_t iwramSize,
+                           const uint8_t* vram, std::size_t vramSize,
+                           const uint8_t* palette, std::size_t paletteSize,
+                           const uint8_t* oam, std::size_t oamSize) {
+  if (!ewram || !iwram || !vram || !palette || !oam ||
+      ewramSize != ewram_.size() || iwramSize != iwram_.size() ||
+      vramSize != vram_.size() || paletteSize != palette_.size() ||
+      oamSize != oam_.size())
+    return false;
+  std::copy_n(ewram, ewramSize, ewram_.begin());
+  std::copy_n(iwram, iwramSize, iwram_.begin());
+  std::copy_n(vram, vramSize, vram_.begin());
+  std::copy_n(palette, paletteSize, palette_.begin());
+  std::copy_n(oam, oamSize, oam_.begin());
   return true;
 }
 
 bool GBABus::restoreIo(const uint8_t* data, std::size_t size) {
-  if(data==nullptr || size!=io_.size()) return false;
-  std::copy_n(data,size,io_.begin());
+  if (data == nullptr || size != io_.size()) return false;
+  std::copy_n(data, size, io_.begin());
   updateInterruptLines();
   return true;
 }
@@ -87,6 +107,8 @@ void GBABus::reset() {
   oam_.fill(0);
   openBus_ = 0;
   biosLatch_ = 0;
+  cpuHalted_ = false;
+  if (!biosLoaded_) GBABios::installStub(bios_);
   flashIdMode_ = false;
   flashCommandState_ = 0;
   flashBank_ = 0;
@@ -95,7 +117,7 @@ void GBABus::reset() {
   eepromOutput_.clear();
   eepromOutputBit_ = 0;
   accessCycles_ = 0;
-  for (unsigned i=0;i<2;++i) clearSoundFifo(i);
+  for (unsigned i = 0; i < 2; ++i) clearSoundFifo(i);
   cpu_.setIrqLine(false);
   cpu_.setFiqLine(false);
   lastAccessAddress_ = 0;
@@ -105,83 +127,119 @@ void GBABus::reset() {
   cpu_.reset();
 }
 
+void GBABus::step() {
+  if (cpuHalted_) {
+    if ((io16(0x200u) & io16(0x202u)) == 0) {
+      accessCycles_ += 16u;
+      return;
+    }
+    cpuHalted_ = false;
+  }
+  cpu_.step();
+}
+
+uint16_t GBABus::io16(uint32_t offset) const {
+  if (offset + 1u >= io_.size()) return 0;
+  return static_cast<uint16_t>(io_[offset] |
+                               (uint16_t{io_[offset + 1u]} << 8u));
+}
+
+uint32_t GBABus::io32(uint32_t offset) const {
+  return uint32_t{io16(offset)} | (uint32_t{io16(offset + 2u)} << 16u);
+}
+
+void GBABus::pokeIo16(uint32_t offset, uint16_t value) {
+  if (offset + 1u >= io_.size()) return;
+  io_[offset] = static_cast<uint8_t>(value);
+  io_[offset + 1u] = static_cast<uint8_t>(value >> 8u);
+}
+
+void GBABus::setDisplayStatus(uint16_t line, uint16_t flags) {
+  pokeIo16(0x004u, static_cast<uint16_t>((io16(0x004u) & ~7u) | (flags & 7u)));
+  pokeIo16(0x006u, line);
+}
+
 uint32_t GBABus::rotateRight(uint32_t value, unsigned amount) {
   amount &= 31u;
   return amount == 0 ? value : (value >> amount) | (value << (32u - amount));
 }
 
 unsigned GBABus::soundFifoLevel(unsigned fifo) const {
-  if (fifo>=2) throw std::out_of_range("GBA sound FIFO index");
+  if (fifo >= 2) throw std::out_of_range("GBA sound FIFO index");
   return soundFifoCount_[fifo];
 }
 
 int8_t GBABus::popSoundFifo(unsigned fifo) {
-  if (fifo>=2) throw std::out_of_range("GBA sound FIFO index");
-  if (soundFifoCount_[fifo]==0) return 0;
-  const int8_t value=soundFifos_[fifo][soundFifoRead_[fifo]];
-  soundFifoRead_[fifo]=(soundFifoRead_[fifo]+1u)&31u;
+  if (fifo >= 2) throw std::out_of_range("GBA sound FIFO index");
+  if (soundFifoCount_[fifo] == 0) return 0;
+  const int8_t value = soundFifos_[fifo][soundFifoRead_[fifo]];
+  soundFifoRead_[fifo] = (soundFifoRead_[fifo] + 1u) & 31u;
   --soundFifoCount_[fifo];
   return value;
 }
 
 void GBABus::clearSoundFifo(unsigned fifo) {
-  if (fifo>=2) throw std::out_of_range("GBA sound FIFO index");
-  soundFifoRead_[fifo]=soundFifoWrite_[fifo]=soundFifoCount_[fifo]=0;
+  if (fifo >= 2) throw std::out_of_range("GBA sound FIFO index");
+  soundFifoRead_[fifo] = soundFifoWrite_[fifo] = soundFifoCount_[fifo] = 0;
 }
 
 GBABus::SoundFifoState GBABus::soundFifoState() const {
-  return {soundFifos_,soundFifoRead_,soundFifoWrite_,soundFifoCount_};
+  return {soundFifos_, soundFifoRead_, soundFifoWrite_, soundFifoCount_};
 }
 
 bool GBABus::restoreSoundFifoState(const SoundFifoState& state) {
-  for (unsigned i=0;i<2;++i)
-    if (state.read[i]>=32u || state.write[i]>=32u || state.count[i]>32u) return false;
-  soundFifos_=state.data;
-  soundFifoRead_=state.read;
-  soundFifoWrite_=state.write;
-  soundFifoCount_=state.count;
+  for (unsigned i = 0; i < 2; ++i)
+    if (state.read[i] >= 32u || state.write[i] >= 32u || state.count[i] > 32u)
+      return false;
+  soundFifos_ = state.data;
+  soundFifoRead_ = state.read;
+  soundFifoWrite_ = state.write;
+  soundFifoCount_ = state.count;
   return true;
 }
 
 void GBABus::setKeyInput(uint16_t activeLowKeys) {
-  io_[0x130u]=static_cast<uint8_t>(activeLowKeys);
-  io_[0x131u]=static_cast<uint8_t>(activeLowKeys>>8u);
+  io_[0x130u] = static_cast<uint8_t>(activeLowKeys);
+  io_[0x131u] = static_cast<uint8_t>(activeLowKeys >> 8u);
 }
 
 uint16_t GBABus::timerReload(unsigned index) const {
-  if(index>=timerReload_.size()) throw std::out_of_range("GBA timer index");
+  if (index >= timerReload_.size()) throw std::out_of_range("GBA timer index");
   return timerReload_[index];
 }
 
-void GBABus::setTimerCounter(unsigned index,uint16_t value) {
-  if(index>=timerReload_.size()) throw std::out_of_range("GBA timer index");
-  const std::size_t offset=0x100u+index*4u;
-  io_[offset]=static_cast<uint8_t>(value);
-  io_[offset+1u]=static_cast<uint8_t>(value>>8u);
+void GBABus::setTimerCounter(unsigned index, uint16_t value) {
+  if (index >= timerReload_.size()) throw std::out_of_range("GBA timer index");
+  const std::size_t offset = 0x100u + index * 4u;
+  io_[offset] = static_cast<uint8_t>(value);
+  io_[offset + 1u] = static_cast<uint8_t>(value >> 8u);
 }
 
-void GBABus::restoreTimerReload(const std::array<uint16_t,4>& values) {
-  timerReload_=values;
+void GBABus::restoreTimerReload(const std::array<uint16_t, 4>& values) {
+  timerReload_ = values;
 }
 
 void GBABus::updateInterruptLines() {
-  const uint16_t flags=static_cast<uint16_t>(io_[0x202u]|(uint16_t{io_[0x203u]}<<8u));
-  const uint16_t enabled=static_cast<uint16_t>(io_[0x200u]|(uint16_t{io_[0x201u]}<<8u));
-  cpu_.setIrqLine((io_[0x208u]&1u)!=0 && (flags&enabled)!=0);
+  const uint16_t flags =
+      static_cast<uint16_t>(io_[0x202u] | (uint16_t{io_[0x203u]} << 8u));
+  const uint16_t enabled =
+      static_cast<uint16_t>(io_[0x200u] | (uint16_t{io_[0x201u]} << 8u));
+  cpu_.setIrqLine((io_[0x208u] & 1u) != 0 && (flags & enabled) != 0);
   cpu_.setFiqLine(false);
 }
 
 void GBABus::requestInterrupt(uint16_t mask) {
-  const uint16_t flags=static_cast<uint16_t>(io_[0x202u]|(uint16_t{io_[0x203u]}<<8u));
-  const uint16_t next=static_cast<uint16_t>(flags|mask);
-  io_[0x202u]=static_cast<uint8_t>(next);
-  io_[0x203u]=static_cast<uint8_t>(next>>8u);
+  const uint16_t flags =
+      static_cast<uint16_t>(io_[0x202u] | (uint16_t{io_[0x203u]} << 8u));
+  const uint16_t next = static_cast<uint16_t>(flags | mask);
+  io_[0x202u] = static_cast<uint8_t>(next);
+  io_[0x203u] = static_cast<uint8_t>(next >> 8u);
   updateInterruptLines();
 }
 
 uint8_t GBABus::readMapped8(uint32_t address) {
   if (address < 0x00004000u) {
-    if (!biosLoaded_) return 0xFF;
+    if (!biosLoaded_) return bios_[address];
     if (cpu_.reg(ARM7TDMI::kPc) < 0x00004000u) {
       const uint8_t value = bios_[address];
       return value;
@@ -203,41 +261,50 @@ uint8_t GBABus::readMapped8(uint32_t address) {
   }
   if (address >= 0x07000000u && address < 0x08000000u)
     return oam_[(address - 0x07000000u) & 0x3FFu];
-  if ((saveType_ == SaveType::kEeprom512B || saveType_ == SaveType::kEeprom8K) &&
+  if ((saveType_ == SaveType::kEeprom512B ||
+       saveType_ == SaveType::kEeprom8K) &&
       address >= 0x0DFFFF00u && address < 0x0E000000u)
     return readEepromBit();
   if (address >= 0x08000000u && address < 0x0E000000u) {
     if (rom_.empty()) return 0xFF;
     return rom_[(address - 0x08000000u) % rom_.size()];
   }
-  if (address >= 0x0E000000u && address < 0x0E010000u)
-    return readSave(address);
+  if (address >= 0x0E000000u && address < 0x0E010000u) return readSave(address);
   return static_cast<uint8_t>(openBus_ >> ((address & 3u) * 8u));
 }
 
 void GBABus::writeMapped8(uint32_t address, uint8_t value) {
   if (address >= 0x04000000u && address < 0x04000400u) {
-    const uint32_t offset=address-0x04000000u;
-    if ((offset>=0x00A0u && offset<=0x00A7u) || offset==0x0130u || offset==0x0131u || offset==0x0006u || offset==0x0007u)
-      return; // KEYINPUT and VCOUNT are read-only.
-    if (offset==0x0202u || offset==0x0203u) {
-      io_[offset]=static_cast<uint8_t>(io_[offset]&~value); // IF is W1C.
+    const uint32_t offset = address - 0x04000000u;
+    if ((offset >= 0x00A0u && offset <= 0x00A7u) || offset == 0x0130u ||
+        offset == 0x0131u || offset == 0x0006u || offset == 0x0007u)
+      return;  // KEYINPUT and VCOUNT are read-only.
+    if (offset == 0x0202u || offset == 0x0203u) {
+      io_[offset] = static_cast<uint8_t>(io_[offset] & ~value);  // IF is W1C.
       updateInterruptLines();
       return;
     }
-    if (offset==0x0004u) {
-      io_[offset]=static_cast<uint8_t>((io_[offset]&0xC7u)|(value&0x38u));
+    if (offset == 0x0004u) {
+      io_[offset] =
+          static_cast<uint8_t>((io_[offset] & 0xC7u) | (value & 0x38u));
       return;
     }
-    io_[offset]=value;
-    if (offset==0x0082u && (value&0x08u)) clearSoundFifo(0);
-    if (offset==0x0083u && (value&0x80u)) clearSoundFifo(1);
-    if(offset==0x0200u || offset==0x0201u || offset==0x0208u) updateInterruptLines();
-    if(offset>=0x0100u && offset<0x0110u && ((offset-0x0100u)&3u)<2u) {
-      const unsigned timer=(offset-0x0100u)/4u;
-      const unsigned shift=((offset-0x0100u)&1u)*8u;
-      timerReload_[timer]=static_cast<uint16_t>(
-          (timerReload_[timer]&~(0xFFu<<shift))|(uint16_t{value}<<shift));
+    if (offset == 0x0301u) {
+      cpuHalted_ = true;  // HALTCNT (STOP is treated like HALT).
+      return;
+    }
+    io_[offset] = value;
+    if (offset == 0x0083u && (value & 0x08u)) clearSoundFifo(0);
+    if (offset == 0x0083u && (value & 0x80u)) clearSoundFifo(1);
+    if (offset == 0x0200u || offset == 0x0201u || offset == 0x0208u)
+      updateInterruptLines();
+    if (offset >= 0x0100u && offset < 0x0110u &&
+        ((offset - 0x0100u) & 3u) < 2u) {
+      const unsigned timer = (offset - 0x0100u) / 4u;
+      const unsigned shift = ((offset - 0x0100u) & 1u) * 8u;
+      timerReload_[timer] =
+          static_cast<uint16_t>((timerReload_[timer] & ~(0xFFu << shift)) |
+                                (uint16_t{value} << shift));
     }
   } else if (address >= 0x02000000u && address < 0x03000000u) {
     ewram_[(address - 0x02000000u) & 0x3FFFFu] = value;
@@ -255,7 +322,8 @@ void GBABus::writeMapped8(uint32_t address, uint8_t value) {
     vram_[offset + 1u] = value;
   } else if (address >= 0x07000000u && address < 0x08000000u) {
     // OAM ignores byte writes; halfword/word writes are handled by the bus.
-  } else if ((saveType_ == SaveType::kEeprom512B || saveType_ == SaveType::kEeprom8K) &&
+  } else if ((saveType_ == SaveType::kEeprom512B ||
+              saveType_ == SaveType::kEeprom8K) &&
              address >= 0x0DFFFF00u && address < 0x0E000000u) {
     writeEepromBit(value & 1u);
   } else if (address >= 0x0E000000u && address < 0x0E010000u) {
@@ -264,94 +332,104 @@ void GBABus::writeMapped8(uint32_t address, uint8_t value) {
 }
 
 unsigned GBABus::chargeAccess(uint32_t address, unsigned width) {
-  const uint32_t region=address>>24u;
-  const bool sequential=hasLastAccess_ && lastAccessRegion_==region &&
-                        lastAccessAddress_+lastAccessWidth_==address;
-  const unsigned halves=width==4u?2u:1u;
-  unsigned total=0;
-  for(unsigned i=0;i<halves;++i) {
-    const uint32_t current=address+i*2u;
-    const bool seq=i!=0 || (sequential && i==0);
-    unsigned cost=1;
-    if(region==0x02u) cost=3;
-    else if(region==0x08u || region==0x09u ||
-            region==0x0Au || region==0x0Bu ||
-            region==0x0Cu || region==0x0Du) {
-      const uint16_t waitcnt=static_cast<uint16_t>(io_[0x204u]|
-          (uint16_t{io_[0x205u]}<<8u));
-      const unsigned bank=(region==0x08u||region==0x09u)?0u:
-                          (region==0x0Au||region==0x0Bu)?1u:2u;
-      const unsigned firstShift[3]={2u,5u,8u};
-      const unsigned seqShift[3]={4u,7u,10u};
-      constexpr unsigned firstCycles[4]={4u,3u,2u,8u};
-      const unsigned first=firstCycles[(waitcnt>>firstShift[bank])&3u];
-      const unsigned sequential=(waitcnt&(1u<<seqShift[bank]))?
-          (bank==0u?1u:bank==1u?1u:1u):(bank==0u?2u:bank==1u?4u:8u);
-      cost=seq?sequential:first;
-    } else if(region==0x0Eu) cost=5;
-    total+=cost;
-    lastAccessAddress_=current;
-    lastAccessRegion_=region;
-    lastAccessWidth_=2;
-    hasLastAccess_=true;
+  const uint32_t region = address >> 24u;
+  const bool sequential = hasLastAccess_ && lastAccessRegion_ == region &&
+                          lastAccessAddress_ + lastAccessWidth_ == address;
+  const unsigned halves = width == 4u ? 2u : 1u;
+  unsigned total = 0;
+  for (unsigned i = 0; i < halves; ++i) {
+    const uint32_t current = address + i * 2u;
+    const bool seq = i != 0 || (sequential && i == 0);
+    unsigned cost = 1;
+    if (region == 0x02u)
+      cost = 3;
+    else if (region == 0x08u || region == 0x09u || region == 0x0Au ||
+             region == 0x0Bu || region == 0x0Cu || region == 0x0Du) {
+      const uint16_t waitcnt =
+          static_cast<uint16_t>(io_[0x204u] | (uint16_t{io_[0x205u]} << 8u));
+      const unsigned bank = (region == 0x08u || region == 0x09u)   ? 0u
+                            : (region == 0x0Au || region == 0x0Bu) ? 1u
+                                                                   : 2u;
+      const unsigned firstShift[3] = {2u, 5u, 8u};
+      const unsigned seqShift[3] = {4u, 7u, 10u};
+      constexpr unsigned firstCycles[4] = {4u, 3u, 2u, 8u};
+      const unsigned first = firstCycles[(waitcnt >> firstShift[bank]) & 3u];
+      const unsigned sequential = (waitcnt & (1u << seqShift[bank]))
+                                      ? (bank == 0u   ? 1u
+                                         : bank == 1u ? 1u
+                                                      : 1u)
+                                      : (bank == 0u   ? 2u
+                                         : bank == 1u ? 4u
+                                                      : 8u);
+      cost = seq ? sequential : first;
+    } else if (region == 0x0Eu)
+      cost = 5;
+    total += cost;
+    lastAccessAddress_ = current;
+    lastAccessRegion_ = region;
+    lastAccessWidth_ = 2;
+    hasLastAccess_ = true;
   }
-  if(width==1u) lastAccessWidth_=1;
-  accessCycles_+=total;
+  if (width == 1u) lastAccessWidth_ = 1;
+  accessCycles_ += total;
   return total;
 }
 
 uint8_t GBABus::read8(uint32_t address) {
-  chargeAccess(address,1);
+  chargeAccess(address, 1);
   const uint8_t value = readMapped8(address);
   const unsigned shift = (address & 3u) * 8u;
   openBus_ = (openBus_ & ~(0xFFu << shift)) | (uint32_t{value} << shift);
-  if (address < 0x4000u && biosLoaded_ &&
-      cpu_.reg(ARM7TDMI::kPc) < 0x4000u && (address & 3u) == 3u) {
+  if (address < 0x4000u && biosLoaded_ && cpu_.reg(ARM7TDMI::kPc) < 0x4000u &&
+      (address & 3u) == 3u) {
     const uint32_t base = address & ~3u;
     biosLatch_ = uint32_t{readMapped8(base)} |
-        (uint32_t{readMapped8(base + 1u)} << 8u) |
-        (uint32_t{readMapped8(base + 2u)} << 16u) |
-        (uint32_t{readMapped8(base + 3u)} << 24u);
+                 (uint32_t{readMapped8(base + 1u)} << 8u) |
+                 (uint32_t{readMapped8(base + 2u)} << 16u) |
+                 (uint32_t{readMapped8(base + 3u)} << 24u);
   }
   return value;
 }
 
 uint16_t GBABus::read16(uint32_t address) {
-  chargeAccess(address & ~1u,2);
-  if ((saveType_ == SaveType::kEeprom512B || saveType_ == SaveType::kEeprom8K) &&
+  chargeAccess(address & ~1u, 2);
+  if ((saveType_ == SaveType::kEeprom512B ||
+       saveType_ == SaveType::kEeprom8K) &&
       address >= 0x0DFFFF00u && address < 0x0E000000u)
     return readEepromBit();
   const uint32_t aligned = address & ~1u;
-  const uint16_t value = static_cast<uint16_t>(readMapped8(aligned) |
-      (uint16_t{readMapped8(aligned + 1u)} << 8u));
-  const unsigned lane=(aligned&2u)*8u;
-  openBus_=(openBus_&~(0xFFFFu<<lane))|(uint32_t{value}<<lane);
-  return (address & 1u) ? static_cast<uint16_t>((value >> 8u) | (value << 8u)) : value;
+  const uint16_t value = static_cast<uint16_t>(
+      readMapped8(aligned) | (uint16_t{readMapped8(aligned + 1u)} << 8u));
+  const unsigned lane = (aligned & 2u) * 8u;
+  openBus_ = (openBus_ & ~(0xFFFFu << lane)) | (uint32_t{value} << lane);
+  return (address & 1u) ? static_cast<uint16_t>((value >> 8u) | (value << 8u))
+                        : value;
 }
 
 uint32_t GBABus::read32(uint32_t address) {
-  chargeAccess(address & ~3u,4);
+  chargeAccess(address & ~3u, 4);
   const uint32_t aligned = address & ~3u;
   const uint32_t value = uint32_t{readMapped8(aligned)} |
-      (uint32_t{readMapped8(aligned + 1u)} << 8u) |
-      (uint32_t{readMapped8(aligned + 2u)} << 16u) |
-      (uint32_t{readMapped8(aligned + 3u)} << 24u);
-  if (address < 0x4000u && biosLoaded_ &&
-      cpu_.reg(ARM7TDMI::kPc) < 0x4000u) biosLatch_ = value;
+                         (uint32_t{readMapped8(aligned + 1u)} << 8u) |
+                         (uint32_t{readMapped8(aligned + 2u)} << 16u) |
+                         (uint32_t{readMapped8(aligned + 3u)} << 24u);
+  if (address < 0x4000u && biosLoaded_ && cpu_.reg(ARM7TDMI::kPc) < 0x4000u)
+    biosLatch_ = value;
   openBus_ = value;
   return rotateRight(value, (address & 3u) * 8u);
 }
 
 void GBABus::write8(uint32_t address, uint8_t value) {
-  chargeAccess(address,1);
+  chargeAccess(address, 1);
   writeMapped8(address, value);
   const unsigned shift = (address & 3u) * 8u;
   openBus_ = (openBus_ & ~(0xFFu << shift)) | (uint32_t{value} << shift);
 }
 
 void GBABus::write16(uint32_t address, uint16_t value) {
-  chargeAccess(address & ~1u,2);
-  if ((saveType_ == SaveType::kEeprom512B || saveType_ == SaveType::kEeprom8K) &&
+  chargeAccess(address & ~1u, 2);
+  if ((saveType_ == SaveType::kEeprom512B ||
+       saveType_ == SaveType::kEeprom8K) &&
       address >= 0x0DFFFF00u && address < 0x0E000000u) {
     writeEepromBit(static_cast<uint8_t>(value & 1u));
     return;
@@ -383,16 +461,17 @@ void GBABus::write16(uint32_t address, uint16_t value) {
 
 void GBABus::write32(uint32_t address, uint32_t value) {
   const uint32_t aligned = address & ~3u;
-  if (aligned==0x040000A0u || aligned==0x040000A4u) {
-    chargeAccess(aligned,4u);
-    const unsigned fifo=aligned==0x040000A0u?0u:1u;
-    for (unsigned i=0;i<4;++i) {
-      if (soundFifoCount_[fifo]==32u) break;
-      soundFifos_[fifo][soundFifoWrite_[fifo]]=static_cast<int8_t>(value>>(i*8u));
-      soundFifoWrite_[fifo]=(soundFifoWrite_[fifo]+1u)&31u;
+  if (aligned == 0x040000A0u || aligned == 0x040000A4u) {
+    chargeAccess(aligned, 4u);
+    const unsigned fifo = aligned == 0x040000A0u ? 0u : 1u;
+    for (unsigned i = 0; i < 4; ++i) {
+      if (soundFifoCount_[fifo] == 32u) break;
+      soundFifos_[fifo][soundFifoWrite_[fifo]] =
+          static_cast<int8_t>(value >> (i * 8u));
+      soundFifoWrite_[fifo] = (soundFifoWrite_[fifo] + 1u) & 31u;
       ++soundFifoCount_[fifo];
     }
-    openBus_=value;
+    openBus_ = value;
     return;
   }
   write16(aligned, static_cast<uint16_t>(value));
@@ -411,7 +490,8 @@ uint8_t GBABus::readSave(uint32_t address) {
       if (offset == 1) return saveType_ == SaveType::kFlash128K ? 0x09 : 0x1C;
     }
     const std::size_t bankOffset = saveType_ == SaveType::kFlash128K
-        ? std::size_t{flashBank_} * 0x10000u : 0u;
+                                       ? std::size_t{flashBank_} * 0x10000u
+                                       : 0u;
     return save_[(bankOffset + offset) % save_.size()];
   }
   return save_[offset % save_.size()];
@@ -428,7 +508,10 @@ void GBABus::writeSave(uint32_t address, uint8_t value) {
     return;
   }
   auto& byte = save_[(address & 0xFFFFu) % save_.size()];
-  if (byte != value) { byte = value; saveDirty_ = true; }
+  if (byte != value) {
+    byte = value;
+    saveDirty_ = true;
+  }
 }
 
 void GBABus::flashCommand(uint32_t address, uint8_t value) {
@@ -442,10 +525,14 @@ void GBABus::flashCommand(uint32_t address, uint8_t value) {
     case 2:
       flashCommandState_ = 0;
       if (address != 0x5555u) break;
-      if (value == 0x90u) flashIdMode_ = true;
-      else if (value == 0xF0u) flashIdMode_ = false;
-      else if (value == 0xA0u) flashCommandState_ = 3;
-      else if (value == 0x80u) flashCommandState_ = 4;
+      if (value == 0x90u)
+        flashIdMode_ = true;
+      else if (value == 0xF0u)
+        flashIdMode_ = false;
+      else if (value == 0xA0u)
+        flashCommandState_ = 3;
+      else if (value == 0x80u)
+        flashCommandState_ = 4;
       else if (value == 0xB0u && saveType_ == SaveType::kFlash128K)
         flashCommandState_ = 6;
       break;
@@ -453,7 +540,10 @@ void GBABus::flashCommand(uint32_t address, uint8_t value) {
       const std::size_t bankOffset = std::size_t{flashBank_} * 0x10000u;
       auto& byte = save_[(bankOffset + address) % save_.size()];
       const uint8_t next = static_cast<uint8_t>(byte & value);
-      if (next != byte) { byte = next; saveDirty_ = true; }
+      if (next != byte) {
+        byte = next;
+        saveDirty_ = true;
+      }
       flashCommandState_ = 0;
       break;
     }
@@ -471,7 +561,8 @@ void GBABus::flashCommand(uint32_t address, uint8_t value) {
         const std::size_t bankOffset = std::size_t{flashBank_} * 0x10000u;
         const std::size_t sector = (bankOffset + address) & ~std::size_t{0xFFF};
         std::fill(save_.begin() + sector,
-                  save_.begin() + std::min(sector + 0x1000u, save_.size()), 0xFF);
+                  save_.begin() + std::min(sector + 0x1000u, save_.size()),
+                  0xFF);
         saveDirty_ = true;
       }
       flashCommandState_ = 0;
@@ -480,16 +571,19 @@ void GBABus::flashCommand(uint32_t address, uint8_t value) {
       flashBank_ = value & 1u;
       flashCommandState_ = 0;
       break;
-    default: flashCommandState_ = 0; break;
+    default:
+      flashCommandState_ = 0;
+      break;
   }
 }
 
 void GBABus::writeEepromBit(uint8_t value) {
   eepromInput_.push_back(value & 1u);
-  const std::size_t addressBits = saveType_ == SaveType::kEeprom8K ? 10u : 6u;
+  const std::size_t addressBits = saveType_ == SaveType::kEeprom8K ? 14u : 6u;
   const std::size_t commandBits = 2u + addressBits;
   if (eepromInput_.size() < commandBits + 1u) return;
-  const uint8_t command = static_cast<uint8_t>((eepromInput_[0] << 1u) | eepromInput_[1]);
+  const uint8_t command =
+      static_cast<uint8_t>((eepromInput_[0] << 1u) | eepromInput_[1]);
   uint32_t block = 0;
   for (std::size_t i = 0; i < addressBits; ++i)
     block = (block << 1u) | eepromInput_[2u + i];
@@ -498,9 +592,10 @@ void GBABus::writeEepromBit(uint8_t value) {
     for (std::size_t i = 0; i < 8; ++i) {
       uint8_t byte = 0;
       for (std::size_t bit = 0; bit < 8; ++bit)
-        byte = static_cast<uint8_t>((byte << 1u) | eepromInput_[commandBits + i * 8u + bit]);
+        byte = static_cast<uint8_t>((byte << 1u) |
+                                    eepromInput_[commandBits + i * 8u + bit]);
       save_[offset + i] = byte;
-    saveDirty_ = true;
+      saveDirty_ = true;
     }
     eepromInput_.clear();
   } else if (command == 3u && eepromInput_.size() >= commandBits + 1u) {

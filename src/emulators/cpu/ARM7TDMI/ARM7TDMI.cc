@@ -7,18 +7,22 @@
 
 namespace {
 unsigned multiplyInternalCycles(uint32_t value, bool accumulate) {
-  unsigned cycles=4;
-  if((value&0xFFFFFF00u)==0u || (value&0xFFFFFF00u)==0xFFFFFF00u) cycles=1;
-  else if((value&0xFFFF0000u)==0u || (value&0xFFFF0000u)==0xFFFF0000u) cycles=2;
-  else if((value&0xFF000000u)==0u || (value&0xFF000000u)==0xFF000000u) cycles=3;
-  return cycles+(accumulate?1u:0u);
+  unsigned cycles = 4;
+  if ((value & 0xFFFFFF00u) == 0u || (value & 0xFFFFFF00u) == 0xFFFFFF00u)
+    cycles = 1;
+  else if ((value & 0xFFFF0000u) == 0u || (value & 0xFFFF0000u) == 0xFFFF0000u)
+    cycles = 2;
+  else if ((value & 0xFF000000u) == 0u || (value & 0xFF000000u) == 0xFF000000u)
+    cycles = 3;
+  return cycles + (accumulate ? 1u : 0u);
 }
 }  // namespace
 
 ARM7TDMI::ARM7TDMI() { reset(); }
 
 void ARM7TDMI::setMemoryCallbacks(Read8 read8, Read32 read32, Write8 write8,
-                                  Write32 write32, Read16 read16, Write16 write16) {
+                                  Write32 write32, Read16 read16,
+                                  Write16 write16) {
   if (!read8 || !read32 || !write8 || !write32) {
     throw std::invalid_argument("ARM7TDMI memory callbacks must all be set");
   }
@@ -28,26 +32,27 @@ void ARM7TDMI::setMemoryCallbacks(Read8 read8, Read32 read32, Write8 write8,
   });
   read32_ = std::move(read32);
   write8_ = std::move(write8);
-  write16_ = write16 ? std::move(write16) : Write16([this](uint32_t a, uint16_t v) {
-    write8_(a, static_cast<uint8_t>(v));
-    write8_(a + 1u, static_cast<uint8_t>(v >> 8u));
-  });
+  write16_ =
+      write16 ? std::move(write16) : Write16([this](uint32_t a, uint16_t v) {
+        write8_(a, static_cast<uint8_t>(v));
+        write8_(a + 1u, static_cast<uint8_t>(v >> 8u));
+      });
   write32_ = std::move(write32);
 }
 
 ARM7TDMI::State ARM7TDMI::state() const {
-  return {registers_,userR8R14_,fiqR8R14_,exceptionBanks_,cpsr_};
+  return {registers_, userR8R14_, fiqR8R14_, exceptionBanks_, cpsr_};
 }
 
 bool ARM7TDMI::restoreState(const State& state) {
-  const Mode restoredMode=static_cast<Mode>(state.cpsr&kModeMask);
-  if(!isValidMode(restoredMode)) return false;
-  registers_=state.registers;
-  userR8R14_=state.userR8R14;
-  fiqR8R14_=state.fiqR8R14;
-  exceptionBanks_=state.exceptionBanks;
-  cpsr_=state.cpsr;
-  registers_[kPc]&=thumbState()?~1u:~3u;
+  const Mode restoredMode = static_cast<Mode>(state.cpsr & kModeMask);
+  if (!isValidMode(restoredMode)) return false;
+  registers_ = state.registers;
+  userR8R14_ = state.userR8R14;
+  fiqR8R14_ = state.fiqR8R14;
+  exceptionBanks_ = state.exceptionBanks;
+  cpsr_ = state.cpsr;
+  registers_[kPc] &= thumbState() ? ~1u : ~3u;
   return true;
 }
 
@@ -284,23 +289,25 @@ ARM7TDMI::AddResult ARM7TDMI::addWithCarry(uint32_t lhs, uint32_t rhs,
 void ARM7TDMI::step() {
   const bool thumb = thumbState();
   const uint32_t instructionAddress = registers_[kPc];
-  lastStepCycles_ = 1;  // Internal execute cycle; bus fetch/data waits are external.
+  lastStepCycles_ =
+      1;  // Internal execute cycle; bus fetch/data waits are external.
   // ARM7TDMI samples asynchronous interrupt lines at instruction boundaries.
   // The return address is the next instruction plus the architectural IRQ/FIQ
   // pipeline offset; exception entry also flushes the fetch pipeline.
   if (fiqLine_ && (cpsr_ & kFlagF) == 0) {
-    enterException(Mode::kFiq, 0x1Cu, instructionAddress + (thumb ? 6u : 4u));
+    enterException(Mode::kFiq, 0x1Cu, instructionAddress + 4u);
     lastStepCycles_ = 3u;
     return;
   }
   if (irqLine_ && (cpsr_ & kFlagI) == 0) {
-    enterException(Mode::kIrq, 0x18u, instructionAddress + (thumb ? 6u : 4u));
+    enterException(Mode::kIrq, 0x18u, instructionAddress + 4u);
     lastStepCycles_ = 3u;
     return;
   }
   if (thumb) {
     if (!read16_)
-      throw std::logic_error("Thumb instruction fetch requires memory callbacks");
+      throw std::logic_error(
+          "Thumb instruction fetch requires memory callbacks");
     const uint16_t opcode = read16_(instructionAddress & ~1u);
     executeThumbInstruction(opcode);
     if (registers_[kPc] != instructionAddress + 2u) lastStepCycles_ += 2u;
@@ -365,7 +372,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     if (rdHi == kPc || rdLo == kPc || rs == kPc || rm == kPc || rdHi == rdLo)
       throw std::invalid_argument(
           "Invalid ARM long multiply register encoding");
-    lastStepCycles_=multiplyInternalCycles(registers_[rs],accumulate);
+    lastStepCycles_ = multiplyInternalCycles(registers_[rs], accumulate);
     uint64_t product = 0;
     if (signedMultiply)
       product = static_cast<uint64_t>(
@@ -389,7 +396,19 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
 
   // Software interrupt enters Supervisor mode using the ARM SWI vector.
   if ((instruction & 0x0F000000u) == 0x0F000000u) {
+    registers_[kPc] = sequentialPc;
+    if (softwareInterrupt_ && softwareInterrupt_((instruction >> 16u) & 0xFFu))
+      return;
     enterException(Mode::kSupervisor, 0x08u, sequentialPc);
+    return;
+  }
+
+  // BX switches instruction set according to bit 0 of the target.
+  if ((instruction & 0x0FFFFFF0u) == 0x012FFF10u) {
+    const uint32_t target = readRegister(instruction & 15u);
+    const bool thumb = (target & 1u) != 0;
+    cpsr_ = thumb ? (cpsr_ | kFlagT) : (cpsr_ & ~kFlagT);
+    registers_[kPc] = target & (thumb ? ~1u : ~3u);
     return;
   }
 
@@ -482,12 +501,13 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
           registers_[regIndex] = value;
         }
       } else {
-        write32_(address, user ? readUserRegister(regIndex)
-                              : readRegister(regIndex));
+        write32_(address,
+                 user ? readUserRegister(regIndex) : readRegister(regIndex));
       }
       address += 4u;
     }
-    if (writeBack) registers_[rn] = up ? base + 4u * count : base - 4u * count;
+    if (writeBack && !(load && (list & (1u << rn)) != 0))
+      registers_[rn] = up ? base + 4u * count : base - 4u * count;
     if (!(load && (list & (1u << kPc)))) registers_[kPc] = sequentialPc;
     return;
   }
@@ -507,7 +527,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
           "ARM7TDMI multiply instruction uses an unpredictable register "
           "encoding");
     }
-    lastStepCycles_=multiplyInternalCycles(registers_[rs],accumulate);
+    lastStepCycles_ = multiplyInternalCycles(registers_[rs], accumulate);
     const uint64_t product =
         static_cast<uint64_t>(registers_[rm]) * registers_[rs];
     uint32_t result = static_cast<uint32_t>(product);
@@ -600,7 +620,26 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     if (registerOffset) {
       const uint32_t rm = instruction & 0xFu;
       const uint32_t shift = (instruction >> 7u) & 0x1Fu;
-      offset = shift == 0 ? readRegister(rm) : readRegister(rm) << shift;
+      const uint32_t value = readRegister(rm);
+      switch ((instruction >> 5u) & 3u) {
+        case 0:  // LSL
+          offset = value << shift;
+          break;
+        case 1:  // LSR, #0 encodes #32
+          offset = shift == 0 ? 0u : value >> shift;
+          break;
+        case 2: {  // ASR, #0 encodes #32
+          const uint32_t amount = shift == 0 ? 31u : shift;
+          const uint32_t fill =
+              (value & kFlagN) != 0 && amount != 0 ? ~(~0u >> amount) : 0u;
+          offset = (value >> amount) | fill;
+          break;
+        }
+        default:  // ROR, #0 encodes RRX
+          offset = shift == 0 ? (flagC() ? kFlagN : 0u) | (value >> 1u)
+                              : std::rotr(value, static_cast<int>(shift));
+          break;
+      }
     }
     const uint32_t adjusted = addOffset ? base + offset : base - offset;
     const uint32_t address = preIndex ? adjusted : base;
@@ -1073,7 +1112,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
         setNz(result);
         break;
       case 13:
-        lastStepCycles_=multiplyInternalCycles(rhs,false);
+        lastStepCycles_ = multiplyInternalCycles(rhs, false);
         result = lhs * rhs;
         setNz(result);
         break;
@@ -1096,7 +1135,10 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
     const uint32_t op = (instruction >> 8u) & 3u;
     const uint32_t rd = (instruction & 7u) | ((instruction >> 4u) & 8u);
     const uint32_t rs = (instruction >> 3u) & 15u;
-    const uint32_t lhs = readReg(rd), rhs = readReg(rs);
+    // Only BX aligns PC; the other high-register forms see address + 4.
+    const uint32_t lhs = rd == kPc ? pipeline : registers_[rd];
+    const uint32_t rhs =
+        rs == kPc ? (op == 3u ? pipeline & ~3u : pipeline) : registers_[rs];
     if (op == 0u) {
       const uint32_t value = lhs + rhs;
       if (rd == kPc)
@@ -1190,36 +1232,43 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
   if ((instruction & 0xF000u) == 0x5000u) {
     if (!read8_ || !write8_)
       throw std::logic_error("Thumb register transfer requires byte callbacks");
-    const bool load = (instruction & (1u << 11u)) != 0,
-               half = (instruction & (1u << 10u)) != 0,
-               sign = (instruction & (1u << 9u)) != 0;
+    // Bits 11..9 select STR, STRH, STRB, LDSB, LDR, LDRH, LDRB and LDSH.
+    const uint32_t op = (instruction >> 9u) & 7u;
     const uint32_t ro = (instruction >> 6u) & 7u, rb = (instruction >> 3u) & 7u,
                    rd = instruction & 7u;
     const uint32_t address = registers_[rb] + registers_[ro];
-    if (!load && !half && !sign) {
-      if (!write32_) throw std::logic_error("Thumb STR requires word callback");
-      write32_(address & ~3u, registers_[rd]);
-    } else if (!load && !half && sign) {
-      write8_(address, static_cast<uint8_t>(registers_[rd]));
-    } else if (!load && half && !sign) {
-      write8_(address, static_cast<uint8_t>(registers_[rd]));
-      write8_(address + 1u, static_cast<uint8_t>(registers_[rd] >> 8u));
-    } else if (load && !half && !sign) {
-      if (!read32_) throw std::logic_error("Thumb LDR requires word callback");
-      registers_[rd] = std::rotr(read32_(address & ~3u),
-                                 static_cast<int>((address & 3u) * 8u));
-    } else if (load && !half && sign) {
-      registers_[rd] = static_cast<uint32_t>(
-          static_cast<int32_t>(static_cast<int8_t>(read8_(address))));
-    } else if (load && half && !sign) {
-      const uint32_t value =
-          read8_(address) | (static_cast<uint32_t>(read8_(address + 1u)) << 8u);
-      registers_[rd] = value;
-    } else if (load && half && sign) {
-      const uint32_t value =
-          read8_(address) | (static_cast<uint32_t>(read8_(address + 1u)) << 8u);
-      registers_[rd] = static_cast<uint32_t>(
-          static_cast<int32_t>(static_cast<int16_t>(value)));
+    switch (op) {
+      case 0:
+        if (!write32_)
+          throw std::logic_error("Thumb STR requires word callback");
+        write32_(address & ~3u, registers_[rd]);
+        break;
+      case 1:
+        write16(address & ~1u, static_cast<uint16_t>(registers_[rd]));
+        break;
+      case 2:
+        write8_(address, static_cast<uint8_t>(registers_[rd]));
+        break;
+      case 3:
+        registers_[rd] = static_cast<uint32_t>(
+            static_cast<int32_t>(static_cast<int8_t>(read8_(address))));
+        break;
+      case 4:
+        if (!read32_)
+          throw std::logic_error("Thumb LDR requires word callback");
+        registers_[rd] = std::rotr(read32_(address & ~3u),
+                                   static_cast<int>((address & 3u) * 8u));
+        break;
+      case 5:
+        registers_[rd] = read16(address);
+        break;
+      case 6:
+        registers_[rd] = read8_(address);
+        break;
+      default:
+        registers_[rd] = static_cast<uint32_t>(
+            static_cast<int32_t>(static_cast<int16_t>(read16(address))));
+        break;
     }
     registers_[kPc] = next;
     return;
@@ -1305,7 +1354,9 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
   if ((instruction & 0xF000u) == 0xD000u) {
     const uint32_t cond = (instruction >> 8u) & 0xFu;
     if (cond == 0xFu) {
-      enterException(Mode::kSupervisor, 0x08u, next + 2u);
+      registers_[kPc] = next;
+      if (softwareInterrupt_ && softwareInterrupt_(instruction & 0xFFu)) return;
+      enterException(Mode::kSupervisor, 0x08u, next);
       return;
     }
     if (cond == 0xEu)

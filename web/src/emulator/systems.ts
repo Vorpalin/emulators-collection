@@ -1,12 +1,5 @@
 export type SystemId =
-  | 'chip8'
-  | 'atari2600'
-  | 'gameboy'
-  | 'gba'
-  | 'nes'
-  | 'mastersystem'
-  | 'gamegear'
-  | 'megadrive';
+  'chip8' | 'atari2600' | 'gameboy' | 'gba' | 'nes' | 'mastersystem' | 'gamegear' | 'megadrive';
 
 /**
  * Defines the structure of an action within a system, including its unique identifier, display label, and associated key code.
@@ -92,11 +85,7 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     frameRate: 60,
     actions: HEX.map((h) => ({ id: h, label: h, key: parseInt(h, 16) })),
     defaultBindings: Object.fromEntries(
-      HEX.map((h) => [
-        h,
-        CHIP8_DIRECTION_BINDINGS[h] ??
-          (/\d/.test(h) ? `Digit${h}` : `Key${h}`),
-      ]),
+      HEX.map((h) => [h, CHIP8_DIRECTION_BINDINGS[h] ?? (/\d/.test(h) ? `Digit${h}` : `Key${h}`)]),
     ),
   },
   atari2600: {

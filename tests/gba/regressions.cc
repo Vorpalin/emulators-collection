@@ -1,0 +1,112 @@
+// Regression tests: hand-assembled programs running on the whole GBA bus
+// without a BIOS image.
+#include <cstdint>
+#include <cstdlib>
+#include <iostream>
+#include <vector>
+
+#include "emulators/bus/gba_bus/GBABus.hh"
+
+namespace {
+void require(bool condition, const char* message) {
+  if (!condition) {
+    std::cerr << "FAILED: " << message << '\n';
+    std::exit(1);
+  }
+}
+
+struct Machine {
+  GBABus bus;
+  explicit Machine(const std::vector<uint32_t>& program) {
+    std::vector<uint8_t> rom;
+    for (const uint32_t word : program)
+      for (unsigned shift = 0; shift < 32; shift += 8)
+        rom.push_back(static_cast<uint8_t>(word >> shift));
+    require(bus.loadRom(rom.data(), rom.size()), "loads the program");
+    GBABios::directBoot(bus.cpu());
+  }
+  void run(unsigned steps) {
+    for (unsigned i = 0; i < steps; ++i) bus.step();
+  }
+};
+
+void testArmBx() {
+  // add r0, pc, #1 ; bx r0 ; (Thumb) movs r1, #7
+  Machine m({0xE28F0001u, 0xE12FFF10u, 0x00002107u});
+  m.run(3);
+  require(m.bus.cpu().thumbState(), "ARM BX enters Thumb state");
+  require(m.bus.cpu().reg(1) == 7, "the Thumb target is executed");
+}
+
+void testThumbRegisterTransfers() {
+  Machine m({0xE1A00000u});
+  auto& cpu = m.bus.cpu();
+  cpu.setCpsr(cpu.cpsr() | ARM7TDMI::kFlagT);
+  cpu.setReg(1, 0x02000000u);
+  cpu.setReg(2, 4);
+  m.bus.write32(0x02000004u, 0xAABBCCDDu);
+  cpu.setReg(0, 0x11223344u);
+  cpu.executeThumbInstruction(0x5488u);  // strb r0, [r1, r2]
+  require(m.bus.read32(0x02000004u) == 0xAABBCC44u, "STRB writes one byte");
+  cpu.executeThumbInstruction(0x5288u);  // strh r0, [r1, r2]
+  require(m.bus.read32(0x02000004u) == 0xAABB3344u, "STRH writes a halfword");
+  cpu.executeThumbInstruction(0x5C8Bu);  // ldrb r3, [r1, r2]
+  require(cpu.reg(3) == 0x44u, "LDRB reads one byte");
+  cpu.executeThumbInstruction(0x5A8Bu);  // ldrh r3, [r1, r2]
+  require(cpu.reg(3) == 0x3344u, "LDRH reads a halfword");
+}
+
+void testSoftwareInterruptDivide() {
+  Machine m({0xEF060000u});  // swi 0x06
+  m.bus.cpu().setReg(0, static_cast<uint32_t>(-7));
+  m.bus.cpu().setReg(1, 2);
+  m.run(1);
+  require(m.bus.cpu().reg(0) == static_cast<uint32_t>(-3), "Div quotient");
+  require(m.bus.cpu().reg(1) == static_cast<uint32_t>(-1), "Div remainder");
+  require(m.bus.cpu().reg(3) == 3, "Div absolute quotient");
+  require(m.bus.cpu().reg(ARM7TDMI::kPc) == 0x08000004u, "SWI returns");
+}
+
+void testVBlankIntrWait() {
+  // swi 0x05 ; mov r4, #9 ; b .
+  Machine m({0xEF050000u, 0xE3A04009u, 0xEAFFFFFEu});
+  // IRQ handler in IWRAM: set the BIOS flag, acknowledge IF, return.
+  const uint32_t handler[] = {
+      0xE3A00301u,  // mov  r0, #0x04000000
+      0xE3A01001u,  // mov  r1, #1
+      0xE14010B8u,  // strh r1, [r0, #-8]
+      0xE2800C02u,  // add  r0, r0, #0x200
+      0xE1C010B2u,  // strh r1, [r0, #2]
+      0xE12FFF1Eu,  // bx   lr
+  };
+  for (unsigned i = 0; i < 6; ++i)
+    m.bus.write32(0x03000000u + i * 4, handler[i]);
+  m.bus.write32(0x03007FFCu, 0x03000000u);
+  m.bus.write16(0x04000200u, 1);
+  m.run(8);
+  require(m.bus.cpuHalted(), "VBlankIntrWait halts the CPU");
+  m.bus.requestInterrupt(1);
+  m.run(20);
+  require(!m.bus.cpuHalted(), "the interrupt wakes the CPU");
+  require(m.bus.cpu().reg(4) == 9, "execution resumes after the SWI");
+  require(m.bus.cpu().mode() == ARM7TDMI::Mode::kSystem, "IRQ mode is left");
+}
+
+void testDisplayStatus() {
+  GBABus bus;
+  bus.setDisplayStatus(160, 1);
+  require(bus.read16(0x04000006u) == 160, "VCOUNT is visible to the CPU");
+  require((bus.read16(0x04000004u) & 7u) == 1, "VBlank flag is visible");
+  bus.write16(0x04000006u, 0);
+  require(bus.read16(0x04000006u) == 160, "VCOUNT is read-only");
+}
+}  // namespace
+
+int main() {
+  testArmBx();
+  testThumbRegisterTransfers();
+  testSoftwareInterruptDivide();
+  testVBlankIntrWait();
+  testDisplayStatus();
+  return 0;
+}

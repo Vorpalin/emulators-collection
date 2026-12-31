@@ -106,6 +106,7 @@ target_link_libraries(arm7tdmi PUBLIC emulator_options)
 # GBA system bus and memory map (built on top of the ARM7TDMI core).
 add_library(gba_bus STATIC
     src/emulators/bus/gba_bus/GBABus.cc
+    src/emulators/bus/gba_bus/GBABios.cc
 )
 target_link_libraries(gba_bus PUBLIC emulator_options arm7tdmi)
 

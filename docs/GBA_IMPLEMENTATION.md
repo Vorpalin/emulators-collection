@@ -47,7 +47,12 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 - [ ] Validate all save-device command variants and infer EEPROM capacity reliably
       from cartridge metadata rather than ROM-size heuristics.
 
-The BIOS and ROM are supplied by the host; no copyrighted image is bundled.
+The ROM is supplied by the host; no copyrighted image is bundled. A native host
+may load a real BIOS. Without one (the web build), `GBABios` installs a minimal
+IRQ dispatcher and reimplements the common SWI calls (halt and interrupt waits,
+division, square root, arctangent, memory copies, affine setup, bit/LZ77/RL
+decompression). Huffman, difference filters and the BIOS sound driver are not
+implemented.
 
 ### Phase 3 — Peripherals
 

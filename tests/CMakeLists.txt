@@ -20,6 +20,11 @@ add_executable(gba_bus_core gba/gba_bus.cc)
 target_link_libraries(gba_bus_core PRIVATE gba_bus)
 add_test(NAME gba.bus_core COMMAND gba_bus_core)
 
+# ARM/Thumb, HLE BIOS and interrupt regressions on the whole bus.
+add_executable(gba_regressions gba/regressions.cc)
+target_link_libraries(gba_regressions PRIVATE gba_bus)
+add_test(NAME gba.regressions COMMAND gba_regressions)
+
 # NES MMC3 IRQ counter reload, enable and acknowledgement.
 add_executable(nes_mmc3_irq nes/mmc3_irq.cc)
 target_link_libraries(nes_mmc3_irq PRIVATE nes)

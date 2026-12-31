@@ -1,0 +1,327 @@
+#include "emulators/bus/gba_bus/GBABios.hh"
+
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+#include <vector>
+
+#include "emulators/bus/gba_bus/GBABus.hh"
+#include "emulators/cpu/ARM7TDMI/ARM7TDMI.hh"
+
+namespace {
+// Flags the game's interrupt handler sets for IntrWait (mirror of 0x3007FF8).
+constexpr uint32_t kBiosFlags = 0x03007FF8u;
+// Largest valid decompression target (the whole of EWRAM).
+constexpr std::size_t kMaxOutput = 0x40000;
+
+int32_t signed16(uint32_t value) {
+  return static_cast<int16_t>(static_cast<uint16_t>(value));
+}
+
+// angle is 0..0xFFFF for a full turn.
+void rotationMatrix(int32_t sx, int32_t sy, uint32_t angle, int32_t (&m)[4]) {
+  const double theta =
+      static_cast<double>((angle >> 8u) & 0xFFu) * std::numbers::pi / 128.0;
+  const double cosine = std::cos(theta), sine = std::sin(theta);
+  m[0] = static_cast<int32_t>(sx * cosine);
+  m[1] = static_cast<int32_t>(-sx * sine);
+  m[2] = static_cast<int32_t>(sy * sine);
+  m[3] = static_cast<int32_t>(sy * cosine);
+}
+}  // namespace
+
+void GBABios::installStub(std::array<uint8_t, kSize>& rom) {
+  rom.fill(0);
+  // IRQ vector: call the handler stored at 0x03007FFC, then return.
+  constexpr uint32_t code[] = {
+      0xE92D500Fu,  // stmfd sp!, {r0-r3, r12, lr}
+      0xE3A00301u,  // mov   r0, #0x04000000
+      0xE28FE000u,  // add   lr, pc, #0
+      0xE510F004u,  // ldr   pc, [r0, #-4]
+      0xE8BD500Fu,  // ldmfd sp!, {r0-r3, r12, lr}
+      0xE25EF004u,  // subs  pc, lr, #4
+  };
+  std::size_t address = 0x18;
+  for (const uint32_t word : code)
+    for (unsigned shift = 0; shift < 32; shift += 8)
+      rom[address++] = static_cast<uint8_t>(word >> shift);
+}
+
+void GBABios::directBoot(ARM7TDMI& cpu) {
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kSp, 0x03007FE0u);
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kIrq));
+  cpu.setReg(ARM7TDMI::kSp, 0x03007FA0u);
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+  cpu.setReg(ARM7TDMI::kSp, 0x03007F00u);
+  cpu.setReg(ARM7TDMI::kPc, 0x08000000u);
+}
+
+bool GBABios::softwareInterrupt(uint32_t number) {
+  ARM7TDMI& cpu = bus_.cpu();
+  const uint32_t r0 = cpu.reg(0), r1 = cpu.reg(1);
+  switch (number) {
+    case 0x01: {  // RegisterRamReset
+      if (r0 & 0x01u)
+        for (uint32_t a = 0x02000000u; a < 0x02040000u; a += 4)
+          bus_.write32(a, 0);
+      if (r0 & 0x02u)  // The top 0x200 bytes of IWRAM hold the stacks.
+        for (uint32_t a = 0x03000000u; a < 0x03007E00u; a += 4)
+          bus_.write32(a, 0);
+      if (r0 & 0x04u)
+        for (uint32_t a = 0x05000000u; a < 0x05000400u; a += 4)
+          bus_.write32(a, 0);
+      if (r0 & 0x08u)
+        for (uint32_t a = 0x06000000u; a < 0x06018000u; a += 4)
+          bus_.write32(a, 0);
+      if (r0 & 0x10u)
+        for (uint32_t a = 0x07000000u; a < 0x07000400u; a += 4)
+          bus_.write32(a, 0);
+      return true;
+    }
+    case 0x02:  // Halt
+    case 0x03:  // Stop
+      bus_.halt();
+      return true;
+    case 0x04:  // IntrWait
+      waitForInterrupt(r0 != 0, static_cast<uint16_t>(r1));
+      return true;
+    case 0x05:  // VBlankIntrWait
+      cpu.setReg(1, 1);
+      waitForInterrupt(r0 != 0 || r1 != 1, 1);
+      return true;
+    case 0x06:  // Div
+      divide(static_cast<int32_t>(r0), static_cast<int32_t>(r1));
+      return true;
+    case 0x07:  // DivArm
+      divide(static_cast<int32_t>(r1), static_cast<int32_t>(r0));
+      return true;
+    case 0x08:  // Sqrt
+      cpu.setReg(0, static_cast<uint32_t>(std::sqrt(static_cast<double>(r0))));
+      return true;
+    case 0x09:    // ArcTan
+    case 0x0A: {  // ArcTan2
+      const double x = number == 0x09 ? 16384.0 : signed16(r0);
+      const double y = signed16(number == 0x09 ? r0 : r1);
+      const double turns = std::atan2(y, x) / (2.0 * std::numbers::pi);
+      cpu.setReg(0, static_cast<uint32_t>(
+                        static_cast<int32_t>(std::lround(turns * 65536.0))) &
+                        0xFFFFu);
+      return true;
+    }
+    case 0x0B:  // CpuSet
+      cpuSet(false);
+      return true;
+    case 0x0C:  // CpuFastSet
+      cpuSet(true);
+      return true;
+    case 0x0D:  // GetBiosChecksum
+      cpu.setReg(0, 0xBAAE187Fu);
+      return true;
+    case 0x0E:
+      bgAffineSet();
+      return true;
+    case 0x0F:
+      objAffineSet();
+      return true;
+    case 0x10:
+      bitUnpack();
+      return true;
+    case 0x11:  // LZ77 to work RAM
+      lz77(1);
+      return true;
+    case 0x12:  // LZ77 to video RAM
+      lz77(2);
+      return true;
+    case 0x14:
+      runLength(1);
+      return true;
+    case 0x15:
+      runLength(2);
+      return true;
+    case 0x19:  // SoundBias
+      return true;
+    default:
+      return false;
+  }
+}
+
+// The PC already points past the SWI. While the flag is missing it is moved
+// back, so the call is evaluated again after each interrupt handler returns.
+void GBABios::waitForInterrupt(bool discardOld, uint16_t mask) {
+  ARM7TDMI& cpu = bus_.cpu();
+  const uint16_t flags = bus_.read16(kBiosFlags);
+  bus_.write16(0x04000208u, 1);
+  if (!discardOld && (flags & mask) != 0) {
+    bus_.write16(kBiosFlags, static_cast<uint16_t>(flags & ~mask));
+    return;
+  }
+  if (discardOld)
+    bus_.write16(kBiosFlags, static_cast<uint16_t>(flags & ~mask));
+  cpu.setReg(0, 0);
+  cpu.setReg(ARM7TDMI::kPc,
+             cpu.reg(ARM7TDMI::kPc) - (cpu.thumbState() ? 2u : 4u));
+  bus_.halt();
+}
+
+void GBABios::divide(int32_t numerator, int32_t denominator) {
+  ARM7TDMI& cpu = bus_.cpu();
+  // 64-bit maths: INT32_MIN / -1 must not overflow. Division by zero hangs on
+  // hardware; return a harmless result instead.
+  const int64_t n = numerator, d = denominator;
+  const int64_t quotient = d == 0 ? (n < 0 ? -1 : 1) : n / d;
+  const int64_t remainder = d == 0 ? n : n % d;
+  cpu.setReg(0, static_cast<uint32_t>(quotient));
+  cpu.setReg(1, static_cast<uint32_t>(remainder));
+  cpu.setReg(3, static_cast<uint32_t>(quotient < 0 ? -quotient : quotient));
+}
+
+void GBABios::cpuSet(bool fast) {
+  ARM7TDMI& cpu = bus_.cpu();
+  uint32_t source = cpu.reg(0), destination = cpu.reg(1);
+  const uint32_t control = cpu.reg(2);
+  const bool fill = (control & (1u << 24u)) != 0;
+  const bool words = fast || (control & (1u << 26u)) != 0;
+  uint32_t count = control & 0x1FFFFFu;
+  if (fast) count = (count + 7u) & ~7u;
+  const uint32_t step = words ? 4u : 2u;
+  source &= ~(step - 1u);
+  destination &= ~(step - 1u);
+  for (uint32_t i = 0; i < count; ++i) {
+    if (words)
+      bus_.write32(destination, bus_.read32(source));
+    else
+      bus_.write16(destination, bus_.read16(source));
+    destination += step;
+    if (!fill) source += step;
+  }
+}
+
+void GBABios::bgAffineSet() {
+  ARM7TDMI& cpu = bus_.cpu();
+  uint32_t source = cpu.reg(0), destination = cpu.reg(1);
+  const uint32_t count = std::min<uint32_t>(cpu.reg(2), 256u);
+  for (uint32_t i = 0; i < count; ++i, source += 20, destination += 16) {
+    const auto originX = static_cast<int32_t>(bus_.read32(source));
+    const auto originY = static_cast<int32_t>(bus_.read32(source + 4));
+    const int32_t screenX = signed16(bus_.read16(source + 8));
+    const int32_t screenY = signed16(bus_.read16(source + 10));
+    int32_t m[4];
+    rotationMatrix(signed16(bus_.read16(source + 12)),
+                   signed16(bus_.read16(source + 14)), bus_.read16(source + 16),
+                   m);
+    for (unsigned n = 0; n < 4; ++n)
+      bus_.write16(destination + n * 2, static_cast<uint16_t>(m[n]));
+    bus_.write32(
+        destination + 8,
+        static_cast<uint32_t>(originX - m[0] * screenX - m[1] * screenY));
+    bus_.write32(
+        destination + 12,
+        static_cast<uint32_t>(originY - m[2] * screenX - m[3] * screenY));
+  }
+}
+
+void GBABios::objAffineSet() {
+  ARM7TDMI& cpu = bus_.cpu();
+  uint32_t source = cpu.reg(0), destination = cpu.reg(1);
+  const uint32_t count = std::min<uint32_t>(cpu.reg(2), 128u);
+  const uint32_t stride = cpu.reg(3);
+  for (uint32_t i = 0; i < count; ++i, source += 8) {
+    int32_t m[4];
+    rotationMatrix(signed16(bus_.read16(source)),
+                   signed16(bus_.read16(source + 2)), bus_.read16(source + 4),
+                   m);
+    for (unsigned n = 0; n < 4; ++n, destination += stride)
+      bus_.write16(destination, static_cast<uint16_t>(m[n]));
+  }
+}
+
+void GBABios::bitUnpack() {
+  ARM7TDMI& cpu = bus_.cpu();
+  uint32_t source = cpu.reg(0), destination = cpu.reg(1);
+  const uint32_t info = cpu.reg(2);
+  const uint32_t length = bus_.read16(info);
+  const unsigned sourceWidth = bus_.read8(info + 2);
+  const unsigned destinationWidth = bus_.read8(info + 3);
+  const uint32_t offset = bus_.read32(info + 4);
+  if (sourceWidth == 0 || sourceWidth > 8 || destinationWidth == 0 ||
+      destinationWidth > 32)
+    return;
+  uint32_t word = 0;
+  unsigned filled = 0;
+  for (uint32_t i = 0; i < length; ++i) {
+    const unsigned byte = bus_.read8(source++);
+    for (unsigned bit = 0; bit < 8; bit += sourceWidth) {
+      uint32_t value = (byte >> bit) & ((1u << sourceWidth) - 1u);
+      if (value != 0 || (offset & 0x80000000u) != 0)
+        value += offset & 0x7FFFFFFFu;
+      word |= value << filled;
+      filled += destinationWidth;
+      if (filled >= 32) {
+        bus_.write32(destination, word);
+        destination += 4;
+        word = 0;
+        filled = 0;
+      }
+    }
+  }
+}
+
+// Video RAM ignores byte writes, so those variants emit halfwords.
+void GBABios::writeBlock(uint32_t destination, const uint8_t* data,
+                         std::size_t size, unsigned width) {
+  for (std::size_t i = 0; i < size; i += width) {
+    if (width == 1) {
+      bus_.write8(destination + static_cast<uint32_t>(i), data[i]);
+    } else {
+      const unsigned high = i + 1 < size ? data[i + 1] : 0;
+      bus_.write16(destination + static_cast<uint32_t>(i),
+                   static_cast<uint16_t>(data[i] | (high << 8u)));
+    }
+  }
+}
+
+void GBABios::lz77(unsigned width) {
+  ARM7TDMI& cpu = bus_.cpu();
+  uint32_t source = cpu.reg(0);
+  const std::size_t size =
+      std::min<std::size_t>(bus_.read32(source) >> 8u, kMaxOutput);
+  source += 4;
+  std::vector<uint8_t> out;
+  out.reserve(size);
+  while (out.size() < size) {
+    const uint8_t flags = bus_.read8(source++);
+    for (unsigned mask = 0x80; mask != 0 && out.size() < size; mask >>= 1u) {
+      if ((flags & mask) == 0) {
+        out.push_back(bus_.read8(source++));
+        continue;
+      }
+      const unsigned first = bus_.read8(source++);
+      const unsigned second = bus_.read8(source++);
+      const std::size_t distance = (((first & 0x0Fu) << 8u) | second) + 1u;
+      for (unsigned n = (first >> 4u) + 3u; n != 0 && out.size() < size; --n)
+        out.push_back(distance <= out.size() ? out[out.size() - distance] : 0);
+    }
+  }
+  writeBlock(cpu.reg(1), out.data(), out.size(), width);
+}
+
+void GBABios::runLength(unsigned width) {
+  ARM7TDMI& cpu = bus_.cpu();
+  uint32_t source = cpu.reg(0);
+  const std::size_t size =
+      std::min<std::size_t>(bus_.read32(source) >> 8u, kMaxOutput);
+  source += 4;
+  std::vector<uint8_t> out;
+  out.reserve(size + 130);
+  while (out.size() < size) {
+    const uint8_t flag = bus_.read8(source++);
+    if (flag & 0x80u) {
+      out.insert(out.end(), (flag & 0x7Fu) + 3u, bus_.read8(source++));
+    } else {
+      for (unsigned n = (flag & 0x7Fu) + 1u; n != 0; --n)
+        out.push_back(bus_.read8(source++));
+    }
+  }
+  writeBlock(cpu.reg(1), out.data(), size, width);
+}
