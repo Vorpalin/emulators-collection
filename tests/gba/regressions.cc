@@ -628,11 +628,11 @@ void testMusicPlayerReadsSongDataFromRom() {
   constexpr uint32_t area = 0x02001000u;
   constexpr uint32_t player = 0x02002000u;
   constexpr uint32_t tracks = 0x02003000u;
-  m.run(1);
   m.bus.cpu().setReg(0, area);
-  m.bus.cpu().setReg(1, player);
-  m.bus.cpu().setReg(2, tracks);
-  m.bus.cpu().setReg(3, 1u);
+  m.run(1);
+  m.bus.cpu().setReg(0, player);
+  m.bus.cpu().setReg(1, tracks);
+  m.bus.cpu().setReg(2, 1u);
   m.run(1);
   m.bus.cpu().setReg(0, player);
   m.bus.cpu().setReg(1, song);
