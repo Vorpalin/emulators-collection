@@ -134,6 +134,8 @@ void GBAConsole::advanceDisplayClock(unsigned cycles) {
     const uint32_t compare = (status >> 8u) & 0xFFu;
     if (line == compare) status |= kDispStatMatch;
     bus_.setDisplayStatus(static_cast<uint16_t>(line), status);
+    // Advance the APU at the same cycle boundary as bus writes and DMA.
+    apu_.pushAudio(bus_, sampleRate_, frameCycles_, audio_);
 
     if (currentHcycle == 960u) {
       if (status & 0x10u) raiseInterrupt(bus_, 1u << 1u);
@@ -329,7 +331,6 @@ void GBAConsole::stepFrame() {
       break;
     }
     if (frameCycles_ == previous) advanceMachineCycles(1u);
-    apu_.pushAudio(bus_, sampleRate_, frameCycles_, audio_);
   }
 }
 
