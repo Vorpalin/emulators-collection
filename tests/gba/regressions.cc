@@ -353,6 +353,17 @@ void testMusicPlayerLifecycle() {
               m.bus.read32(tracks + 0x50u) == 0xC0u &&
               m.bus.read32(tracks + 0x90u) == track1Data,
           "MusicPlayerStart activates tracks and installs command pointers");
+  constexpr uint32_t lowerPrioritySong = 0x02002100u;
+  m.bus.write8(lowerPrioritySong, 1u);
+  m.bus.write8(lowerPrioritySong + 2u, 3u);
+  m.bus.write32(lowerPrioritySong + 4u, 0x02004000u);
+  m.bus.write32(lowerPrioritySong + 8u, track0Data);
+  m.bus.write8(player + 0x0Bu, 1u);
+  m.bus.cpu().setReg(0, player);
+  m.bus.cpu().setReg(1, lowerPrioritySong);
+  m.run(1);
+  require(m.bus.read32(player) == song,
+          "MPlay refuses to replace an active higher-priority song");
   m.bus.cpu().setReg(0, player);
   m.run(1);
   require((m.bus.read32(player + 4u) & 0x80000000u) != 0 &&
