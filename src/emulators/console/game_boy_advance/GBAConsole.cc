@@ -210,6 +210,7 @@ void GBAConsole::stepFrame() {
   audio_.clear();
   if (!loaded_ || halted_) return;
   frameCycles_ = 0;
+  ppu_.renderScanline(0);
   constexpr unsigned kMaxInstructions = 400000;
   unsigned instructions = 0;
   while (frameCycles_ < kCyclesPerFrame && instructions++ < kMaxInstructions) {
@@ -240,6 +241,8 @@ void GBAConsole::stepFrame() {
                                (previous % 1232u) < 960u && hcycle >= 960u;
     const uint32_t previousLine =
         static_cast<uint32_t>((previous / 1232u) % 228u);
+    if (previousLine != line && previousLine < 160u)
+      ppu_.renderScanline(previousLine);
     const bool enteredVblank = previousLine < 160u && line >= 160u;
     if (enteredHblank) {
       if (status & 0x10u) raiseInterrupt(bus_, 1u << 1u);
@@ -251,7 +254,6 @@ void GBAConsole::stepFrame() {
       }
     }
     if (enteredVblank) {
-      ppu_.renderFrame();  // Before the VBlank handler updates video memory.
       if (status & 0x08u) raiseInterrupt(bus_, 1u);
       for (unsigned channel = 0; channel < 4; ++channel) {
         const uint16_t base = static_cast<uint16_t>(kDmaBase + channel * 12u);
