@@ -1184,6 +1184,11 @@ void GBABios::musicPlayerMain() {
             bus_.write8(t, 0u);
           }
           bus_.write16(player + 0x24u, 0u);
+        } else {
+          for (unsigned n = 0; n < count; ++n) {
+            const uint32_t t = tracks + n * 0x50u;
+            bus_.write8(t, static_cast<uint8_t>(bus_.read8(t) | 0x03u));
+          }
         }
       }
       bus_.write16(player + 0x26u, fadeCounter);
