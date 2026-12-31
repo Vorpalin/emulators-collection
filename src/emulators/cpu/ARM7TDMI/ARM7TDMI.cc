@@ -418,6 +418,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
 
   // Software interrupt enters Supervisor mode using the ARM SWI vector.
   if ((instruction & 0x0F000000u) == 0x0F000000u) {
+    lastStepFlushedPipeline_ = true;
     registers_[kPc] = sequentialPc;
     if (softwareInterrupt_ && softwareInterrupt_((instruction >> 16u) & 0xFFu))
       return;
@@ -516,6 +517,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
       if (load) {
         const uint32_t value = read32_(address);
         if (regIndex == kPc) {
+          lastStepFlushedPipeline_ = true;
           if (restoreStatus && hasSpsr()) setCpsr(spsr());
           registers_[kPc] = value & (thumbState() ? ~1u : ~3u);
         } else if (user && !restoreStatus) {
@@ -603,6 +605,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
             static_cast<int32_t>(static_cast<int16_t>(half)));
       }
       if (rd == kPc) {
+        lastStepFlushedPipeline_ = true;
         registers_[kPc] = value & ~3u;
         if (writeBack || !pre) registers_[rn] = adjusted;
         return;
@@ -676,6 +679,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
                        : std::rotr(read32_(address & ~3u),
                                    static_cast<int>((address & 3u) * 8u));
       if (rd == kPc) {
+        lastStepFlushedPipeline_ = true;
         registers_[kPc] = value & (thumbState() ? ~1u : ~3u);
         if (writeBack || !preIndex) registers_[rn] = adjusted;
         return;
@@ -919,6 +923,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
   registers_[kPc] = sequentialPc;
   if (writesResult) {
     if (rd == kPc) {
+      lastStepFlushedPipeline_ = true;
       if (setFlags) {
         const uint32_t savedStatus = spsr();
         setCpsr(savedStatus);
@@ -1173,8 +1178,10 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
         rs == kPc ? (op == 3u ? pipeline & ~3u : pipeline) : registers_[rs];
     if (op == 0u) {
       const uint32_t value = lhs + rhs;
-      if (rd == kPc)
+      if (rd == kPc) {
+        lastStepFlushedPipeline_ = true;
         registers_[kPc] = value & ~1u;
+      }
       else {
         registers_[rd] = value;
         registers_[kPc] = next;
@@ -1183,8 +1190,10 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
       setArithmeticFlags(addWithCarry(lhs, ~rhs, true));
       registers_[kPc] = next;
     } else if (op == 2u) {
-      if (rd == kPc)
+      if (rd == kPc) {
+        lastStepFlushedPipeline_ = true;
         registers_[kPc] = rhs & ~1u;
+      }
       else {
         registers_[rd] = rhs;
         registers_[kPc] = next;
@@ -1225,8 +1234,10 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
         if (list & (1u << r)) {
           const uint32_t value = read32_(address);
           address += 4u;
-          if (r == kPc)
+          if (r == kPc) {
+            lastStepFlushedPipeline_ = true;
             registers_[kPc] = value & ~1u;
+          }
           else
             registers_[r] = value;
         }
