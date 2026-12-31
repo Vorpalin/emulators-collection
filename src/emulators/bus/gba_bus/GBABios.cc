@@ -1003,22 +1003,42 @@ void GBABios::musicPlayerMain() {
           bus_.write8(t + 6u, velocity);
           const uint32_t wave = bus_.read32(t + 0x28u);
           if (validRam(wave, 16u)) {
-            uint32_t channel = bus_.read32(t + 0x20u);
-            if (!validRam(channel, 0x40u) ||
-                (bus_.read8(channel) & 0xD7u) == 0u) {
-              channel = 0u;
-              for (unsigned v = 0;
-                   v < std::min<unsigned>(bus_.read8(area + 6u), 12u); ++v) {
-                const uint32_t candidate = area + 0x50u + v * 0x40u;
-                if ((bus_.read8(candidate) & 0xD7u) == 0u) {
-                  channel = candidate;
-                  break;
-                }
+            uint32_t channel = 0u;
+            uint32_t stealCandidate = 0u;
+            int stealScore = std::numeric_limits<int>::max();
+            const unsigned channelCount =
+                std::min<unsigned>(bus_.read8(area + 6u), 12u);
+            for (unsigned v = 0; v < channelCount; ++v) {
+              const uint32_t candidate = area + 0x50u + v * 0x40u;
+              const uint8_t candidateStatus = bus_.read8(candidate);
+              if ((candidateStatus & 0xD7u) == 0u) {
+                channel = candidate;
+                break;
               }
-              if (channel == 0u) channel = area + 0x50u;
-              bus_.write32(t + 0x20u, channel);
+              const int priority = bus_.read8(candidate + 0x13u);
+              const int score = priority - ((candidateStatus & 0x40u) ? 256 : 0);
+              if (score < stealScore) {
+                stealScore = score;
+                stealCandidate = candidate;
+              }
+            }
+            if (channel == 0u) channel = stealCandidate;
+            if (channel != 0u) {
+              const uint32_t previous = bus_.read32(channel + 0x30u);
+              const uint32_t next = bus_.read32(channel + 0x34u);
+              const uint32_t owner = bus_.read32(channel + 0x2Cu);
+              if (validRam(previous, 0x40u))
+                bus_.write32(previous + 0x34u, next);
+              else if (validRam(owner, 0x50u))
+                bus_.write32(owner + 0x20u, next);
+              if (validRam(next, 0x40u))
+                bus_.write32(next + 0x30u, previous);
+              bus_.write32(channel + 0x2Cu, 0u);
+              bus_.write32(channel + 0x30u, 0u);
+              bus_.write32(channel + 0x34u, 0u);
             }
 
+            if (channel != 0u) {
             int mixedVolume = static_cast<int>(
                 (static_cast<unsigned>(bus_.read8(t + 0x12u)) *
                  bus_.read8(t + 0x13u)) >> 5u);
@@ -1030,12 +1050,15 @@ void GBABios::musicPlayerMain() {
                            static_cast<int8_t>(bus_.read8(t + 0x15u));
             if (modType == 2u) mixedPan += modValue;
             mixedPan = std::clamp(mixedPan, -128, 127);
-            const int velocityScale = std::min<int>(velocity, 127);
-            mixedVolume = (mixedVolume * velocityScale) / 127;
-            const unsigned right = static_cast<unsigned>(std::clamp(
+            const unsigned rightBase = static_cast<unsigned>(std::clamp(
                 ((mixedPan + 128) * mixedVolume) >> 8, 0, 255));
-            const unsigned left = static_cast<unsigned>(std::clamp(
+            const unsigned leftBase = static_cast<unsigned>(std::clamp(
                 ((127 - mixedPan) * mixedVolume) >> 8, 0, 255));
+            bus_.write8(t + 0x10u, static_cast<uint8_t>(rightBase));
+            bus_.write8(t + 0x11u, static_cast<uint8_t>(leftBase));
+            const int velocityScale = std::min<int>(velocity, 127);
+            const unsigned right = (rightBase * velocityScale) / 127u;
+            const unsigned left = (leftBase * velocityScale) / 127u;
 
             const int bend = static_cast<int8_t>(bus_.read8(t + 0x0Eu)) *
                              static_cast<int>(bus_.read8(t + 0x0Fu));
@@ -1050,6 +1073,8 @@ void GBABios::musicPlayerMain() {
                                      : -((-pitch + 255) / 256);
             const uint8_t fineAdjust = static_cast<uint8_t>(pitch);
             const int adjustedKey = std::max(0, static_cast<int>(key) + keyShift);
+            bus_.write8(t + 8u, static_cast<uint8_t>(keyShift));
+            bus_.write8(t + 9u, fineAdjust);
             const uint32_t waveFrequency = bus_.read32(wave + 4u);
             const uint32_t frequency =
                 midiKeyToFrequency(waveFrequency, adjustedKey, fineAdjust);
@@ -1088,9 +1113,7 @@ void GBABios::musicPlayerMain() {
             if (validRam(oldHead, 0x40u))
               bus_.write32(oldHead + 0x30u, channel);
             bus_.write32(t + 0x20u, channel);
-          } else {
-            flags = 0u;
-          }
+            }
         } else {
           flags = 0u;
           break;
