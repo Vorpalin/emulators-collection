@@ -36,6 +36,7 @@ class GBABios {
   void runLength(unsigned width);
   void differenceFilter(unsigned outputWidth);
   void huffman();
+  void soundDriverMain();
   void soundDriverInit(uint32_t soundArea);
   void soundDriverMode(uint32_t mode);
   void soundDriverVSync(bool enabled);

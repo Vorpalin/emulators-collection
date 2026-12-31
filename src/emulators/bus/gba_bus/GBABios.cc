@@ -165,7 +165,8 @@ bool GBABios::softwareInterrupt(uint32_t number) {
     case 0x1B:  // SoundDriverMode
       soundDriverMode(r0);
       return true;
-    case 0x1C:  // SoundDriverMain (software voice mixer; not yet emulated)
+    case 0x1C:  // SoundDriverMain
+      soundDriverMain();
       return true;
     case 0x1D:  // SoundDriverVSync
       soundDriverVSync(true);
@@ -499,6 +500,102 @@ void GBABios::runLength(unsigned width) {
   writeBlock(cpu.reg(1), out.data(), size, width);
 }
 
+
+
+void GBABios::soundDriverMain() {
+  constexpr uint32_t kIdentity = 0x68736D53u;
+  constexpr uint32_t kSoundAreaSize = 0x0FB0u;
+  constexpr uint32_t kVoiceBase = 0x50u;
+  constexpr uint32_t kVoiceStride = 0x40u;
+  constexpr uint32_t kBufferA = 0x350u;
+  constexpr uint32_t kBufferB = 0x980u;
+  constexpr uint32_t kBufferBytes = 0x630u;
+  const uint32_t area = bus_.read32(0x03007FF0u);
+  const bool inEwram = area >= 0x02000000u &&
+                       area <= 0x02040000u - kSoundAreaSize;
+  const bool inIwram = area >= 0x03000000u &&
+                       area <= 0x03008000u - kSoundAreaSize;
+  if ((!inEwram && !inIwram) || bus_.read32(area) != kIdentity) return;
+
+  // SoundDriverMain uses the identity word as a re-entrancy lock.
+  bus_.write32(area, kIdentity + 1u);
+  const unsigned samples = std::min<unsigned>(bus_.read32(area + 0x10u),
+                                               kBufferBytes / 2u);
+  const unsigned period = std::max<unsigned>(1u, bus_.read8(area + 0x0Bu));
+  const unsigned counter = bus_.read8(area + 0x04u) % period;
+  const unsigned bufferOffset = counter * samples;
+  if (samples == 0u || bufferOffset + samples > kBufferBytes) {
+    bus_.write32(area, kIdentity);
+    return;
+  }
+
+  std::array<int32_t, 704> left{};
+  std::array<int32_t, 704> right{};
+  const unsigned voices = std::min<unsigned>(bus_.read8(area + 0x06u), 12u);
+  const unsigned master = std::min<unsigned>(bus_.read8(area + 0x07u), 15u);
+  // SoundArea+0x14 is the driver's derived PCM output frequency.
+  const uint32_t outputRate = std::max<uint32_t>(1u, bus_.read32(area + 0x14u));
+
+  for (unsigned index = 0; index < voices; ++index) {
+    const uint32_t voice = area + kVoiceBase + index * kVoiceStride;
+    const uint8_t status = bus_.read8(voice);
+    if ((status & 0x80u) == 0u) continue;
+
+    // WaveData is the standard 16-byte m4a sample header:
+    // frequency, loop start and sample length follow its type/status bytes.
+    const uint32_t wave = bus_.read32(voice + 0x24u);
+    uint32_t position = bus_.read32(voice + 0x1Cu);
+    uint32_t samplePointer = bus_.read32(voice + 0x28u);
+    const uint32_t frequency = bus_.read32(wave + 4u);
+    const uint32_t loopStart = bus_.read32(wave + 8u);
+    const uint32_t sampleLength = bus_.read32(wave + 12u);
+    if (wave < 0x02000000u || wave >= 0x0E000000u ||
+        samplePointer < 0x02000000u || samplePointer >= 0x0E000000u ||
+        sampleLength == 0u || sampleLength > 0x01000000u ||
+        samplePointer < wave + 0x10u) {
+      bus_.write8(voice, static_cast<uint8_t>(status & 0x3Fu));
+      continue;
+    }
+
+    const uint32_t step = static_cast<uint32_t>(
+        (static_cast<uint64_t>(frequency) << 16u) / outputRate);
+    const unsigned volumeRight = bus_.read8(voice + 0x0Au);
+    const unsigned volumeLeft = bus_.read8(voice + 0x0Bu);
+    for (unsigned sample = 0; sample < samples; ++sample) {
+      uint32_t offset = position >> 16u;
+      if (offset >= sampleLength) {
+        // Loop metadata is part of WaveData. A zero loop start denotes a
+        // one-shot sample; otherwise wrap to the declared loop point.
+        if (loopStart < sampleLength && loopStart != 0u) {
+          offset = loopStart + (offset - sampleLength) %
+                                  (sampleLength - loopStart);
+          position = (offset << 16u) | (position & 0xFFFFu);
+        } else {
+          bus_.write8(voice, static_cast<uint8_t>(status & 0x3Fu));
+          break;
+        }
+      }
+      const int32_t pcm = static_cast<int8_t>(bus_.read8(samplePointer + offset));
+      left[sample] += (pcm * static_cast<int32_t>(volumeLeft * master)) / 225;
+      right[sample] += (pcm * static_cast<int32_t>(volumeRight * master)) / 225;
+      position += step;
+    }
+    bus_.write32(voice + 0x1Cu, position);
+    bus_.write32(voice + 0x28u, samplePointer);
+  }
+
+  for (unsigned sample = 0; sample < samples; ++sample) {
+    const auto clampPcm = [](int32_t value) {
+      return static_cast<uint8_t>(static_cast<int8_t>(
+          std::clamp(value, -128, 127)));
+    };
+    bus_.write8(area + kBufferA + bufferOffset + sample,
+                clampPcm(left[sample]));
+    bus_.write8(area + kBufferB + bufferOffset + sample,
+                clampPcm(right[sample]));
+  }
+  bus_.write32(area, kIdentity);
+}
 
 void GBABios::soundDriverInit(uint32_t soundArea) {
   constexpr uint32_t kSoundAreaSize = 0x0FB0u;

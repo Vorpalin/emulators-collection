@@ -295,6 +295,40 @@ void testMusicPlayerLifecycle() {
           "MusicPlayerStart rejects an invalid track array safely");
 }
 
+
+void testBiosSoundDriverMainMixesPcm() {
+  Machine m({0xEF1A0000u, 0xEF1C0000u});
+  constexpr uint32_t area = 0x02001000u;
+  constexpr uint32_t wave = 0x02002000u;
+  constexpr uint32_t data = wave + 0x10u;
+  m.bus.cpu().setReg(0, area);
+  m.run(1);
+  // Four signed 8-bit PCM samples at the configured default rate.
+  m.bus.write32(wave + 4u, 13379u);
+  m.bus.write32(wave + 8u, 0u);
+  m.bus.write32(wave + 12u, 4u);
+  m.bus.write8(data + 0u, 64u);
+  m.bus.write8(data + 1u, 32u);
+  m.bus.write8(data + 2u, 0xC0u);
+  m.bus.write8(data + 3u, 0xE0u);
+  const uint32_t voice = area + 0x50u;
+  m.bus.write8(voice, 0x80u);
+  m.bus.write8(voice + 0x0Au, 15u);
+  m.bus.write8(voice + 0x0Bu, 15u);
+  m.bus.write32(voice + 0x1Cu, 0u);
+  m.bus.write32(voice + 0x24u, wave);
+  m.bus.write32(voice + 0x28u, data);
+  m.bus.cpu().setReg(0, 0u);
+  m.run(1);
+  require(m.bus.read32(area) == 0x68736D53u,
+          "SoundDriverMain releases its SoundArea lock");
+  require(m.bus.read8(area + 0x350u) != 0u &&
+              m.bus.read8(area + 0x980u) != 0u,
+          "SoundDriverMain writes the left and right PCM mix buffers");
+  require(m.bus.read8(voice) == 0u,
+          "SoundDriverMain retires a one-shot voice at sample end");
+}
+
 void testDisplayStatus() {
   GBABus bus;
   bus.setDisplayStatus(160, 1);
@@ -316,5 +350,6 @@ int main() {
   testBiosDifferentialFilters();
   testBiosSoundHelpers();
   testBiosSoundDriverInitAndVSync();
+  testBiosSoundDriverMainMixesPcm();
   return 0;
 }
