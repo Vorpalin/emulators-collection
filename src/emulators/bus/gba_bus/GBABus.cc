@@ -444,12 +444,11 @@ uint16_t GBABus::read16(uint32_t address) {
 }
 
 uint32_t GBABus::read32(uint32_t address) {
-  chargeAccess(address & ~3u, 4);
   const uint32_t aligned = address & ~3u;
-  const uint32_t value = uint32_t{readMapped8(aligned)} |
-                         (uint32_t{readMapped8(aligned + 1u)} << 8u) |
-                         (uint32_t{readMapped8(aligned + 2u)} << 16u) |
-                         (uint32_t{readMapped8(aligned + 3u)} << 24u);
+  // ARM7TDMI word transfers are two 16-bit bus beats. Keep the read between
+  // beats so DMA and PPU events can occur before the upper halfword is read.
+  const uint32_t value = uint32_t{read16(aligned)} |
+                         (uint32_t{read16(aligned + 2u)} << 16u);
   if (address < 0x4000u && biosLoaded_ && cpu_.reg(ARM7TDMI::kPc) < 0x4000u)
     biosLatch_ = value;
   openBus_ = value;
@@ -499,9 +498,17 @@ void GBABus::write16(uint32_t address, uint16_t value) {
 void GBABus::write32(uint32_t address, uint32_t value) {
   const uint32_t aligned = address & ~3u;
   if (aligned == 0x040000A0u || aligned == 0x040000A4u) {
-    chargeAccess(aligned, 4u);
     const unsigned fifo = aligned == 0x040000A0u ? 0u : 1u;
-    for (unsigned i = 0; i < 4; ++i) {
+    chargeAccess(aligned, 2u);
+    for (unsigned i = 0; i < 2; ++i) {
+      if (soundFifoCount_[fifo] == 32u) break;
+      soundFifos_[fifo][soundFifoWrite_[fifo]] =
+          static_cast<int8_t>(value >> (i * 8u));
+      soundFifoWrite_[fifo] = (soundFifoWrite_[fifo] + 1u) & 31u;
+      ++soundFifoCount_[fifo];
+    }
+    chargeAccess(aligned + 2u, 2u);
+    for (unsigned i = 2; i < 4; ++i) {
       if (soundFifoCount_[fifo] == 32u) break;
       soundFifos_[fifo][soundFifoWrite_[fifo]] =
           static_cast<int8_t>(value >> (i * 8u));
