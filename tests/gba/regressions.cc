@@ -665,6 +665,8 @@ void testBiosPcmAdsrStages() {
   m.bus.write8(voice + 5u, 128u); // Exponential decay.
   m.bus.write8(voice + 6u, 32u);  // Sustain level.
   m.bus.write8(voice + 7u, 128u); // Exponential release.
+  m.bus.write8(voice + 0x0Cu, 0u); // No pseudo echo.
+  m.bus.write8(voice + 0x0Du, 0u);
   m.bus.write32(voice + 0x18u, 0u); // Initial sample offset.
   m.bus.write32(voice + 0x1Cu, 0u); // 23-bit fractional phase.
   m.bus.write32(voice + 0x20u, 13379u);
