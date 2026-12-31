@@ -476,38 +476,51 @@ void testBiosPcmAdsrStages() {
   constexpr uint32_t data = wave + 0x10u;
   m.bus.cpu().setReg(0, area);
   m.run(1);
+  m.bus.write16(wave + 2u, 0u); // One-shot WaveData flags.
   m.bus.write32(wave + 4u, 13379u);
   m.bus.write32(wave + 8u, 0u);
   m.bus.write32(wave + 12u, 40000u);
   for (uint32_t i = 0; i < 40000u; ++i)
     m.bus.write8(data + i, 32u);
   const uint32_t voice = area + 0x50u;
-  m.bus.write8(voice, 0x83u); // active, attack phase
-  m.bus.write8(voice + 4u, 0u); // instantaneous attack
-  m.bus.write8(voice + 5u, 2u); // slow decay
-  m.bus.write8(voice + 6u, 128u); // sustain near half level
-  m.bus.write8(voice + 7u, 2u); // release
-  m.bus.write8(voice + 9u, 0u);
-  m.bus.write8(voice + 10u, 100u);
-  m.bus.write8(voice + 11u, 100u);
+  m.bus.write8(voice, 0x80u); // M4A START; SoundMain enters ATTACK.
+  m.bus.write8(voice + 2u, 255u); // Right volume.
+  m.bus.write8(voice + 3u, 255u); // Left volume.
+  m.bus.write8(voice + 4u, 255u); // Instant attack.
+  m.bus.write8(voice + 5u, 128u); // Exponential decay.
+  m.bus.write8(voice + 6u, 32u);  // Sustain level.
+  m.bus.write8(voice + 7u, 128u); // Exponential release.
+  m.bus.write32(voice + 0x18u, 0u); // Initial sample offset.
+  m.bus.write32(voice + 0x1Cu, 0u); // 23-bit fractional phase.
   m.bus.write32(voice + 0x20u, 13379u);
   m.bus.write32(voice + 0x24u, wave);
-  m.bus.write32(voice + 0x28u, data);
+  m.bus.write32(voice + 0x28u, data); // Current sample pointer.
+  m.run(1);
+  require(m.bus.read8(voice + 9u) == 255u &&
+              (m.bus.read8(voice) & 3u) == 2u,
+          "M4A attack adds the ToneData attack rate and enters decay");
+  require(m.bus.read8(voice + 0x0Au) > 250u &&
+              m.bus.read8(voice + 0x0Bu) > 250u,
+          "M4A stores master-scaled stereo envelope gains in ABI fields");
   m.run(1);
   require(m.bus.read8(voice + 9u) == 127u &&
               (m.bus.read8(voice) & 3u) == 2u,
-          "PCM ADSR enters decay at full attack level");
+          "M4A decay multiplies the envelope by the decay factor");
   m.run(1);
-  require(m.bus.read8(voice + 9u) == 126u,
-          "PCM ADSR decay reduces the envelope gradually");
+  require(m.bus.read8(voice + 9u) == 63u,
+          "M4A decay continues exponentially between driver blocks");
+  m.run(1);
+  require(m.bus.read8(voice + 9u) == 32u &&
+              (m.bus.read8(voice) & 3u) == 1u,
+          "M4A decay clamps to the sustain level");
   m.bus.write8(voice, static_cast<uint8_t>(m.bus.read8(voice) | 0x40u));
   m.run(1);
-  require((m.bus.read8(voice) & 3u) == 0u &&
-              m.bus.read8(voice + 9u) == 126u,
-          "PCM ADSR stop transitions into release without a hard cut");
+  require(m.bus.read8(voice + 9u) == 16u &&
+              (m.bus.read8(voice) & 0x40u) != 0u,
+          "M4A stop applies the multiplicative release curve");
   m.run(1);
-  require(m.bus.read8(voice + 9u) == 125u,
-          "PCM ADSR release continues from the current envelope level");
+  require(m.bus.read8(voice + 9u) == 8u,
+          "M4A release continues from the current envelope level");
 }
 
 
