@@ -275,6 +275,19 @@ void ARM7TDMI::step() {
   const bool thumb = thumbState();
   const uint32_t instructionAddress = registers_[kPc];
   lastStepCycles_ = 1;  // Internal execute cycle; bus fetch/data waits are external.
+  // ARM7TDMI samples asynchronous interrupt lines at instruction boundaries.
+  // The return address is the next instruction plus the architectural IRQ/FIQ
+  // pipeline offset; exception entry also flushes the fetch pipeline.
+  if (fiqLine_ && (cpsr_ & kFlagF) == 0) {
+    enterException(Mode::kFiq, 0x1Cu, instructionAddress + 4u);
+    lastStepCycles_ = 3u;
+    return;
+  }
+  if (irqLine_ && (cpsr_ & kFlagI) == 0) {
+    enterException(Mode::kIrq, 0x18u, instructionAddress + 4u);
+    lastStepCycles_ = 3u;
+    return;
+  }
   if (thumb) {
     if (!read8_)
       throw std::logic_error("Thumb instruction fetch requires memory callbacks");
