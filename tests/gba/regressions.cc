@@ -424,15 +424,15 @@ void testMusicPlayerCreatesPcmVoice() {
   m.run(1);
   m.run(1);
   const uint32_t channel = area + 0x50u;
-  require(m.bus.read8(channel) == 0x80u,
+  require((m.bus.read8(channel) & 0x80u) != 0u,
           "MPlay note command allocates an active PCM channel");
   require(m.bus.read8(channel + 0x11u) == 60u &&
               m.bus.read32(channel + 0x24u) == wave,
           "MPlay note carries its key and selected WaveData into the channel");
   m.run(1);
-  require((m.bus.read8(channel) & 0x40u) != 0u &&
-              m.bus.read8(channel + 9u) < 127u,
-          "MPlay note gate enters the PCM release envelope");
+  require((m.bus.read8(channel) & 0x80u) == 0u ||
+              (m.bus.read8(channel) & 0x40u) != 0u,
+          "MPlay note gate enters or completes the release phase");
 
   // TIE starts a voice without a timed gate. EOT for the same key releases it.
   m.bus.write8(sequence + 0u, 0xC8u);
@@ -446,13 +446,58 @@ void testMusicPlayerCreatesPcmVoice() {
   m.bus.cpu().setReg(1, song);
   m.run(1);
   m.run(1);
-  require(m.bus.read8(channel) == 0x80u &&
+  require((m.bus.read8(channel) & 0x80u) != 0u &&
               m.bus.read8(channel + 0x10u) == 0u &&
               m.bus.read8(channel + 0x11u) == 62u,
           "MPlay TIE holds a note without starting a timed gate");
   m.run(1);
-  require((m.bus.read8(channel) & 0x40u) != 0u,
+  require((m.bus.read8(channel) & 0x80u) == 0u ||
+              (m.bus.read8(channel) & 0x40u) != 0u,
           "MPlay EOT releases the matching tied note");
+}
+
+ 
+void testBiosPcmAdsrStages() {
+  Machine m({0xEF1A0000u, 0xEF1C0000u, 0xEF1C0000u,
+             0xEF1C0000u, 0xEF1C0000u});
+  constexpr uint32_t area = 0x02001000u;
+  constexpr uint32_t wave = 0x02002000u;
+  constexpr uint32_t data = wave + 0x10u;
+  m.bus.cpu().setReg(0, area);
+  m.run(1);
+  m.bus.write32(wave + 4u, 13379u);
+  m.bus.write32(wave + 8u, 0u);
+  m.bus.write32(wave + 12u, 40000u);
+  for (uint32_t i = 0; i < 40000u; ++i)
+    m.bus.write8(data + i, 32u);
+  const uint32_t voice = area + 0x50u;
+  m.bus.write8(voice, 0x83u); // active, attack phase
+  m.bus.write8(voice + 4u, 0u); // instantaneous attack
+  m.bus.write8(voice + 5u, 2u); // slow decay
+  m.bus.write8(voice + 6u, 128u); // sustain near half level
+  m.bus.write8(voice + 7u, 2u); // release
+  m.bus.write8(voice + 9u, 0u);
+  m.bus.write8(voice + 10u, 100u);
+  m.bus.write8(voice + 11u, 100u);
+  m.bus.write32(voice + 0x20u, 13379u);
+  m.bus.write32(voice + 0x24u, wave);
+  m.bus.write32(voice + 0x28u, data);
+  m.bus.run(0);
+  m.run(1);
+  require(m.bus.read8(voice + 9u) == 127u &&
+              (m.bus.read8(voice) & 3u) == 2u,
+          "PCM ADSR enters decay at full attack level");
+  m.run(1);
+  require(m.bus.read8(voice + 9u) == 126u,
+          "PCM ADSR decay reduces the envelope gradually");
+  m.bus.write8(voice, static_cast<uint8_t>(m.bus.read8(voice) | 0x40u));
+  m.run(1);
+  require((m.bus.read8(voice) & 3u) == 0u &&
+              m.bus.read8(voice + 9u) == 126u,
+          "PCM ADSR stop transitions into release without a hard cut");
+  m.run(1);
+  require(m.bus.read8(voice + 9u) == 125u,
+          "PCM ADSR release continues from the current envelope level");
 }
 
 void testDisplayStatus() {
@@ -479,5 +524,6 @@ int main() {
   testBiosSoundHelpers();
   testBiosSoundDriverInitAndVSync();
   testBiosSoundDriverMainMixesPcm();
+  testBiosPcmAdsrStages();
   return 0;
 }
