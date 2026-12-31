@@ -58,6 +58,7 @@ bool GBABus::restoreMemory(const uint8_t* ewram,std::size_t ewramSize,
 bool GBABus::restoreIo(const uint8_t* data, std::size_t size) {
   if(data==nullptr || size!=io_.size()) return false;
   std::copy_n(data,size,io_.begin());
+  updateInterruptLines();
   return true;
 }
 
