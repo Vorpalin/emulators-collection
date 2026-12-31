@@ -195,7 +195,7 @@ uint8_t GBABus::readMapped8(uint32_t address) {
 void GBABus::writeMapped8(uint32_t address, uint8_t value) {
   if (address >= 0x04000000u && address < 0x04000400u) {
     const uint32_t offset=address-0x04000000u;
-    if (offset==0x0130u || offset==0x0131u || offset==0x0006u || offset==0x0007u)
+    if ((offset>=0x00A0u && offset<=0x00A7u) || offset==0x0130u || offset==0x0131u || offset==0x0006u || offset==0x0007u)
       return; // KEYINPUT and VCOUNT are read-only.
     if (offset==0x0202u || offset==0x0203u) {
       io_[offset]=static_cast<uint8_t>(io_[offset]&~value); // IF is W1C.
@@ -207,6 +207,8 @@ void GBABus::writeMapped8(uint32_t address, uint8_t value) {
       return;
     }
     io_[offset]=value;
+    if (offset==0x0082u && (value&0x08u)) clearSoundFifo(0);
+    if (offset==0x0083u && (value&0x80u)) clearSoundFifo(1);
     if(offset==0x0200u || offset==0x0201u || offset==0x0208u) updateInterruptLines();
     if(offset>=0x0100u && offset<0x0110u && ((offset-0x0100u)&3u)<2u) {
       const unsigned timer=(offset-0x0100u)/4u;
