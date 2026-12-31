@@ -707,7 +707,7 @@ void GBABios::soundDriverMain() {
     const uint32_t wave = bus_.read32(voice + 0x24u);
     uint32_t position = bus_.read32(voice + 0x1Cu);
     uint32_t samplePointer = bus_.read32(voice + 0x28u);
-    const uint32_t frequency = bus_.read16(wave + 2u);
+    const uint32_t frequency = bus_.read32(voice + 0x20u);
     const uint32_t loopStart = bus_.read32(wave + 4u);
     const uint32_t sampleLength = bus_.read32(wave + 8u);
     if (wave < 0x02000000u || wave >= 0x0E000000u ||
