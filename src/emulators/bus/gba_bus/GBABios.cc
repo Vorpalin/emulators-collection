@@ -718,7 +718,7 @@ void GBABios::musicPlayerMain() {
               if (timer < waitLength) {
                 bus_.write16(t + 0x3Au, static_cast<uint16_t>(timer + 1u));
                 bus_.write8(t + 1u, 1u);
-                pc -= 2u;
+                pc -= args + 2u;
                 yielded = true;
               } else {
                 bus_.write16(t + 0x3Au, 0u);
@@ -860,6 +860,11 @@ void GBABios::soundDriverMain() {
   constexpr uint32_t kBufferA = 0x350u;
   constexpr uint32_t kBufferB = 0x980u;
   constexpr uint32_t kBufferBytes = 0x630u;
+  const auto validRam = [](uint32_t address, uint32_t size) {
+    const uint64_t end = uint64_t{address} + size;
+    return (address >= 0x02000000u && end <= 0x02040000u) ||
+           (address >= 0x03000000u && end <= 0x03008000u);
+  };
   const uint32_t area = bus_.read32(0x03007FF0u);
   const bool inEwram = area >= 0x02000000u &&
                        area <= 0x02040000u - kSoundAreaSize;
@@ -940,23 +945,77 @@ void GBABios::soundDriverMain() {
         ? static_cast<double>(playerTick - lfoDelay) *
               static_cast<double>(lfoSpeed) * (2.0 * std::numbers::pi / 256.0)
         : 0.0;
-    unsigned envelope = bus_.read8(voice + 0x09u);
-    const bool releasing = (status & 0x40u) != 0u;
-    if (envelope == 0u && !releasing) envelope = 127u;
-    if (releasing) {
-      const unsigned release = bus_.read8(voice + 0x07u);
-      const unsigned decrement = std::max<unsigned>(1u, 128u / (release + 1u));
-      envelope = envelope > decrement ? envelope - decrement : 0u;
-      bus_.write8(voice + 0x09u, static_cast<uint8_t>(envelope));
-      if (envelope == 0u) {
-        bus_.write8(voice, 0u);
-        continue;
+    // M4A SoundChannel envelope fields mirror ToneData: attack, decay,
+    // sustain and release. The low status bits encode attack/decay/sustain/
+    // release (3/2/1/0); the stop bit requests the release phase.
+    const unsigned envelopeStart = bus_.read8(voice + 0x09u);
+    unsigned envelope = envelopeStart;
+    uint8_t envelopePhase = status & 0x03u;
+    uint16_t envelopeCounter = bus_.read16(voice + 0x0Eu);
+    const unsigned attack = bus_.read8(voice + 0x04u);
+    const unsigned decay = bus_.read8(voice + 0x05u);
+    const unsigned sustain = (static_cast<unsigned>(bus_.read8(voice + 0x06u)) *
+                              127u + 127u) / 255u;
+    const unsigned release = bus_.read8(voice + 0x07u);
+    if ((status & 0x40u) != 0u && envelopePhase != 0u) {
+      envelopePhase = 0u;
+      envelopeCounter = static_cast<uint16_t>(release);
+    }
+    if (envelopePhase == 3u) {
+      if (attack == 0u) {
+        envelope = 127u;
+        envelopePhase = 2u;
+        envelopeCounter = static_cast<uint16_t>(decay);
+      } else {
+        if (envelopeCounter != 0u) --envelopeCounter;
+        if (envelopeCounter == 0u) {
+          envelope = std::min(127u, envelope + 1u);
+          envelopeCounter = static_cast<uint16_t>(attack);
+          if (envelope == 127u) {
+            envelopePhase = 2u;
+            envelopeCounter = static_cast<uint16_t>(decay);
+          }
+        }
       }
     }
-    const unsigned volumeRight =
-        (static_cast<unsigned>(bus_.read8(voice + 0x0Au)) * envelope) / 127u;
-    const unsigned volumeLeft =
-        (static_cast<unsigned>(bus_.read8(voice + 0x0Bu)) * envelope) / 127u;
+    if (envelopePhase == 2u) {
+      if (decay == 0u) {
+        envelope = sustain;
+        envelopePhase = 1u;
+        envelopeCounter = 0u;
+      } else {
+        if (envelopeCounter != 0u) --envelopeCounter;
+        if (envelopeCounter == 0u) {
+          if (envelope > sustain) --envelope;
+          envelopeCounter = static_cast<uint16_t>(decay);
+          if (envelope <= sustain) {
+            envelope = sustain;
+            envelopePhase = 1u;
+          }
+        }
+      }
+    } else if (envelopePhase == 1u) {
+      envelope = sustain;
+    } else if (envelopePhase == 0u) {
+      if (release == 0u) {
+        envelope = 0u;
+      } else {
+        if (envelopeCounter != 0u) --envelopeCounter;
+        if (envelopeCounter == 0u) {
+          if (envelope != 0u) --envelope;
+          envelopeCounter = static_cast<uint16_t>(release);
+        }
+      }
+    }
+    bus_.write8(voice + 0x09u, static_cast<uint8_t>(envelope));
+    bus_.write16(voice + 0x0Eu, envelopeCounter);
+    bus_.write8(voice, static_cast<uint8_t>((status & 0xFCu) | envelopePhase));
+    if (envelope == 0u && envelopePhase == 0u) {
+      bus_.write8(voice, 0u);
+      continue;
+    }
+    const unsigned baseRight = bus_.read8(voice + 0x0Au);
+    const unsigned baseLeft = bus_.read8(voice + 0x0Bu);
     for (unsigned sample = 0; sample < samples; ++sample) {
       uint32_t offset = position >> 16u;
       if (offset >= sampleLength) {
@@ -978,19 +1037,24 @@ void GBABios::soundDriverMain() {
                                   (2.0 * std::numbers::pi /
                                    std::max(1u, samples * 256u)))
           : 0.0;
+      const unsigned sampleEnvelope = static_cast<unsigned>(
+          static_cast<int>(envelopeStart) +
+          (static_cast<int>(envelope) - static_cast<int>(envelopeStart)) *
+              static_cast<int>(sample + 1u) / static_cast<int>(samples));
       uint32_t sampleStep = step;
-      unsigned sampleLeft = volumeLeft;
-      unsigned sampleRight = volumeRight;
+      unsigned sampleLeft = (baseLeft * sampleEnvelope) / 127u;
+      unsigned sampleRight = (baseRight * sampleEnvelope) / 127u;
       if (lfoActive && modType == 0u) {
-        const double cents = lfo * static_cast<double>(modDepth) * 2.0;
+        // M4A pitch modulation contributes 16 units per modM step to
+        // the 8.8-semitone pitch accumulator (6.25 cents per step).
+        const double cents = lfo * static_cast<double>(modDepth) * 6.25;
         sampleStep = static_cast<uint32_t>(std::clamp<double>(
             static_cast<double>(step) * std::pow(2.0, cents / 1200.0),
             1.0, 4294967295.0));
       } else if (lfoActive && modType == 1u) {
         const double gain = std::clamp(
-            1.0 - (static_cast<double>(modDepth) / 127.0) *
-                      ((lfo + 1.0) * 0.5),
-            0.0, 1.0);
+            1.0 + (lfo * static_cast<double>(modDepth) / 128.0),
+            0.0, 2.0);
         sampleLeft = static_cast<unsigned>(sampleLeft * gain);
         sampleRight = static_cast<unsigned>(sampleRight * gain);
       } else if (lfoActive && modType == 2u) {
