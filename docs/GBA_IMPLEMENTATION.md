@@ -19,6 +19,8 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 - [x] Implement ARM data processing, barrel shifter, multiply/long multiply, SWP,
       branches, single/halfword transfers, block transfers, PSR transfers and SWI.
 - [x] Implement the documented Thumb instruction groups and fetch/execute entry point.
+- [x] Implement privileged user-bank LDM/STM transfers and native halfword fetch/store callbacks.
+- [x] Correct Thumb IRQ/FIQ exception return-address calculation.
 - [x] Expose complete banked CPU snapshots for save states.
 - [x] Add a first bus wait-state model for BIOS, EWRAM, IWRAM, Game Pak and SRAM.
 - [x] Add basic pipeline refill cycle accounting for control-flow changes.
@@ -39,6 +41,7 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 - [x] Add I/O behavior for KEYINPUT, IF write-one-to-clear and interrupt requests.
 - [x] Add initial region-based access wait-state accounting.
 - [x] Add WAITCNT-controlled first/sequential Game Pak wait states.
+- [x] Account for halfword reads in the open-bus latch and native halfword CPU transactions.
 - [ ] Complete hardware-accurate open-bus behavior, Game Pak prefetch and
       exact DMA/bus arbitration.
 - [ ] Validate all save-device command variants and infer EEPROM capacity reliably
@@ -62,6 +65,8 @@ The BIOS and ROM are supplied by the host; no copyrighted image is bundled.
 - [x] Implement tiled OBJ-window masking for affine and non-affine sprites.
 - [x] Implement semi-transparent OBJ behavior and BG/OBJ color-effect blending
       for alpha, brighten and darken modes.
+- [x] Apply BG2 enable/window masks and color effects to bitmap modes 3-5.
+- [x] Implement OBJ mosaic sampling for affine and non-affine sprites.
 - [ ] Implement exact HBlank/VBlank DMA scheduling, DMA repeat/FIFO special modes,
       bus arbitration and channel priority.
 - [x] Implement initial PSG square-channel oscillators, duty cycles, stereo routing
@@ -70,8 +75,7 @@ The BIOS and ROM are supplied by the host; no copyrighted image is bundled.
       FIFOs, timers-to-FIFO DMA and hardware-accurate resampling.
 - [ ] Validate PPU timing and peripheral register edge cases against public test ROMs.
 
-The current renderer and APU are deliberately a first playable-oriented slice, not
-a complete GBA PPU/APU implementation.
+The renderer and APU remain short of hardware accuracy: rendering is currently frame-based rather than scanline-driven, and PSG/audio channel coverage is incomplete.
 
 ### Phase 4 — Console integration
 
@@ -97,8 +101,7 @@ ALU, high-register operations/BX, immediate/register transfers, signed/halfword
 transfers, literal loads, SP-relative operations, PUSH/POP, LDM/STM and branches.
 The implementation is still not cycle-accurate: bus wait states, pipeline refill
 costs, interrupt sampling, a complete ARMv4T conformance suite and hardware quirks
-remain to be validated. User-bank LDM/STM forms are explicitly rejected when not
-implemented rather than silently claiming architectural support.
+remain to be validated. Privileged user-bank LDM/STM transfers are implemented and covered by focused unit tests.
 
 Peripheral tests must validate register side effects and timing. Commercial-game
 compatibility must not be advertised until CPU, bus, PPU, audio and cartridge
