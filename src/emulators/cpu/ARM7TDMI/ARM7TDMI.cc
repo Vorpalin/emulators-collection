@@ -563,8 +563,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
       registers_[rd] = value;
     } else {
       const uint32_t source = readRegister(rd);
-      write8_(address, static_cast<uint8_t>(source));
-      write8_(address + 1u, static_cast<uint8_t>(source >> 8u));
+      write16_(address, static_cast<uint16_t>(source));
     }
     if (writeBack || !pre) registers_[rn] = adjusted;
     registers_[kPc] = sequentialPc;
@@ -887,7 +886,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
     return index == kPc ? (pipeline & ~3u) : registers_[index];
   };
   const auto read16 = [this](uint32_t a) {
-    if (!read8_)
+    if (!read16_)
       throw std::logic_error("Thumb memory read requires bus callbacks");
     return read16_(a & ~1u);
   };
