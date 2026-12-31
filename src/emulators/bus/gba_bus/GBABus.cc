@@ -152,14 +152,15 @@ void GBABus::reset() {
 }
 
 void GBABus::advanceInternalCycles(unsigned cycles) {
-  if (cycles != 0 && cycleCallback_) cycleCallback_(cycles);
+  if (!cycleCallback_) return;
+  for (unsigned cycle = 0; cycle < cycles; ++cycle) cycleCallback_(1u);
 }
 
 void GBABus::step() {
   if (cpuHalted_) {
     if ((io16(0x200u) & io16(0x202u)) == 0) {
       accessCycles_ += 16u;
-      if (cycleCallback_) cycleCallback_(16u);
+      advanceInternalCycles(16u);
       return;
     }
     cpuHalted_ = false;
@@ -368,6 +369,7 @@ unsigned GBABus::chargeAccess(uint32_t address, unsigned width) {
                           lastAccessAddress_ + lastAccessWidth_ == address;
   const unsigned halves = width == 4u ? 2u : 1u;
   unsigned total = 0;
+  unsigned beatCycles[2] = {0u, 0u};
   for (unsigned i = 0; i < halves; ++i) {
     const uint32_t current = address + i * 2u;
     const bool seq = i != 0 || (sequential && i == 0);
@@ -396,6 +398,7 @@ unsigned GBABus::chargeAccess(uint32_t address, unsigned width) {
     } else if (region == 0x0Eu)
       cost = 5;
     total += cost;
+    beatCycles[i] = cost;
     lastAccessAddress_ = current;
     lastAccessRegion_ = region;
     lastAccessWidth_ = 2;
@@ -403,7 +406,9 @@ unsigned GBABus::chargeAccess(uint32_t address, unsigned width) {
   }
   if (width == 1u) lastAccessWidth_ = 1;
   accessCycles_ += total;
-  if (cycleCallback_) cycleCallback_(total);
+  if (cycleCallback_)
+    for (unsigned i = 0; i < halves; ++i)
+      if (beatCycles[i] != 0u) cycleCallback_(beatCycles[i]);
   return total;
 }
 
