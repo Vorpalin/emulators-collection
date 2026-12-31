@@ -1069,7 +1069,10 @@ void GBABios::musicPlayerMain() {
                                   : clocks[std::min<unsigned>(op - 0xD0u, 47u)];
           if (validReadable(pc, 1u) && bus_.read8(pc) < 0x80u) key = bus_.read8(pc++);
           if (validReadable(pc, 1u) && bus_.read8(pc) < 0x80u) velocity = bus_.read8(pc++);
-          if (validReadable(pc, 1u) && bus_.read8(pc) < 0x80u)
+          // TIE (0xCF) has no gate-time operand. In particular, do not
+          // consume the next running-status note's key as a gate extension.
+          if (op != 0xCFu && validReadable(pc, 1u) &&
+              bus_.read8(pc) < 0x80u)
             gateTime += bus_.read8(pc++);
           gateTime = std::min<unsigned>(gateTime, 255u);
           bus_.write8(t + 5u, key);
