@@ -364,51 +364,48 @@ void GBABus::writeMapped8(uint32_t address, uint8_t value) {
 }
 
 unsigned GBABus::chargeAccess(uint32_t address, unsigned width) {
-  const uint32_t region = address >> 24u;
-  const bool sequential = hasLastAccess_ && lastAccessRegion_ == region &&
-                          lastAccessAddress_ + lastAccessWidth_ == address;
-  const unsigned halves = width == 4u ? 2u : 1u;
+  const unsigned beats = width == 4u ? 2u : 1u;
   unsigned total = 0;
-  unsigned beatCycles[2] = {0u, 0u};
-  for (unsigned i = 0; i < halves; ++i) {
-    const uint32_t current = address + i * 2u;
-    const bool seq = i != 0 || (sequential && i == 0);
+  for (unsigned beat = 0; beat < beats; ++beat) {
+    const uint32_t current = address + beat * 2u;
+    const uint32_t region = current >> 24u;
+    // Sequentiality belongs to the current bus owner, not to the whole
+    // instruction. A DMA started by the cycle callback may steal the bus
+    // between two halfword beats and change the next beat's wait state.
+    const bool sequential =
+        hasLastAccess_ && lastAccessRegion_ == region &&
+        lastAccessAddress_ + lastAccessWidth_ == current;
     unsigned cost = 1;
-    if (region == 0x02u)
+    if (region == 0x02u) {
       cost = 3;
-    else if (region == 0x08u || region == 0x09u || region == 0x0Au ||
-             region == 0x0Bu || region == 0x0Cu || region == 0x0Du) {
+    } else if (region >= 0x08u && region <= 0x0Du) {
       const uint16_t waitcnt =
           static_cast<uint16_t>(io_[0x204u] | (uint16_t{io_[0x205u]} << 8u));
-      const unsigned bank = (region == 0x08u || region == 0x09u)   ? 0u
-                            : (region == 0x0Au || region == 0x0Bu) ? 1u
-                                                                   : 2u;
-      const unsigned firstShift[3] = {2u, 5u, 8u};
-      const unsigned seqShift[3] = {4u, 7u, 10u};
+      const unsigned bank = region <= 0x09u ? 0u : region <= 0x0Bu ? 1u : 2u;
+      constexpr unsigned firstShift[3] = {2u, 5u, 8u};
+      constexpr unsigned seqShift[3] = {4u, 7u, 10u};
       constexpr unsigned firstCycles[4] = {4u, 3u, 2u, 8u};
-      const unsigned first = firstCycles[(waitcnt >> firstShift[bank]) & 3u];
-      const unsigned sequential = (waitcnt & (1u << seqShift[bank]))
-                                      ? (bank == 0u   ? 1u
-                                         : bank == 1u ? 1u
-                                                      : 1u)
-                                      : (bank == 0u   ? 2u
-                                         : bank == 1u ? 4u
-                                                      : 8u);
-      cost = seq ? sequential : first;
-    } else if (region == 0x0Eu)
+      const unsigned first =
+          firstCycles[(waitcnt >> firstShift[bank]) & 3u];
+      const unsigned sequentialCycles =
+          (waitcnt & (1u << seqShift[bank]))
+              ? 1u
+              : (bank == 0u ? 2u : bank == 1u ? 4u : 8u);
+      cost = sequential ? sequentialCycles : first;
+    } else if (region == 0x0Eu) {
       cost = 5;
-    total += cost;
-    beatCycles[i] = cost;
+    }
+
+    // Publish the current beat before advancing peripherals. Re-entrant DMA
+    // accesses then update bus history before the next CPU beat is scheduled.
     lastAccessAddress_ = current;
     lastAccessRegion_ = region;
-    lastAccessWidth_ = 2;
+    lastAccessWidth_ = width == 1u ? 1u : 2u;
     hasLastAccess_ = true;
+    total += cost;
+    accessCycles_ += cost;
+    if (cycleCallback_) cycleCallback_(cost);
   }
-  if (width == 1u) lastAccessWidth_ = 1;
-  accessCycles_ += total;
-  if (cycleCallback_)
-    for (unsigned i = 0; i < halves; ++i)
-      if (beatCycles[i] != 0u) cycleCallback_(beatCycles[i]);
   return total;
 }
 
