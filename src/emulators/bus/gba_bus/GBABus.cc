@@ -49,6 +49,7 @@ bool GBABus::loadRom(const uint8_t* data, std::size_t size, SaveType type) {
       saveSize = 0x200;
       break;
     case SaveType::kEeprom8K:
+    case SaveType::kEepromAuto:
       saveSize = 0x2000;
       break;
   }
@@ -94,6 +95,28 @@ bool GBABus::consumeSaveDirty() {
   const bool dirty = saveDirty_;
   saveDirty_ = false;
   return dirty;
+}
+
+bool GBABus::configureEepromFromDmaCount(unsigned count) {
+  if (saveType_ != SaveType::kEepromAuto &&
+      saveType_ != SaveType::kEeprom512B &&
+      saveType_ != SaveType::kEeprom8K)
+    return false;
+  SaveType detected = saveType_;
+  if (count == 9u || count == 73u)
+    detected = SaveType::kEeprom512B;
+  else if (count == 17u || count == 81u)
+    detected = SaveType::kEeprom8K;
+  else
+    return false;
+  const std::size_t capacity =
+      detected == SaveType::kEeprom8K ? 0x2000u : 0x200u;
+  if (save_.size() != capacity) save_.resize(capacity, 0xFFu);
+  saveType_ = detected;
+  eepromInput_.clear();
+  eepromOutput_.clear();
+  eepromOutputBit_ = 0;
+  return true;
 }
 
 void GBABus::reset() {
@@ -262,7 +285,8 @@ uint8_t GBABus::readMapped8(uint32_t address) {
   if (address >= 0x07000000u && address < 0x08000000u)
     return oam_[(address - 0x07000000u) & 0x3FFu];
   if ((saveType_ == SaveType::kEeprom512B ||
-       saveType_ == SaveType::kEeprom8K) &&
+       saveType_ == SaveType::kEeprom8K ||
+       saveType_ == SaveType::kEepromAuto) &&
       address >= 0x0DFFFF00u && address < 0x0E000000u)
     return readEepromBit();
   if (address >= 0x08000000u && address < 0x0E000000u) {
@@ -323,7 +347,8 @@ void GBABus::writeMapped8(uint32_t address, uint8_t value) {
   } else if (address >= 0x07000000u && address < 0x08000000u) {
     // OAM ignores byte writes; halfword/word writes are handled by the bus.
   } else if ((saveType_ == SaveType::kEeprom512B ||
-              saveType_ == SaveType::kEeprom8K) &&
+              saveType_ == SaveType::kEeprom8K ||
+              saveType_ == SaveType::kEepromAuto) &&
              address >= 0x0DFFFF00u && address < 0x0E000000u) {
     writeEepromBit(value & 1u);
   } else if (address >= 0x0E000000u && address < 0x0E010000u) {
