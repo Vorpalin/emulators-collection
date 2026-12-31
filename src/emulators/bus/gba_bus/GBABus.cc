@@ -92,7 +92,9 @@ void GBABus::reset() {
   eepromInput_.clear();
   eepromOutput_.clear();
   eepromOutputBit_ = 0;
-  accessCycles_ = 0;\n  cpu_.setIrqLine(false);\n  cpu_.setFiqLine(false);
+  accessCycles_ = 0;
+  cpu_.setIrqLine(false);
+  cpu_.setFiqLine(false);
   lastAccessAddress_ = 0;
   lastAccessRegion_ = 0xFFFFFFFFu;
   lastAccessWidth_ = 0;
@@ -131,6 +133,7 @@ void GBABus::requestInterrupt(uint16_t mask) {
   const uint16_t next=static_cast<uint16_t>(flags|mask);
   io_[0x202u]=static_cast<uint8_t>(next);
   io_[0x203u]=static_cast<uint8_t>(next>>8u);
+  updateInterruptLines();
 }
 
 uint8_t GBABus::readMapped8(uint32_t address) {
@@ -176,6 +179,7 @@ void GBABus::writeMapped8(uint32_t address, uint8_t value) {
       return; // KEYINPUT and VCOUNT are read-only.
     if (offset==0x0202u || offset==0x0203u) {
       io_[offset]=static_cast<uint8_t>(io_[offset]&~value); // IF is W1C.
+      updateInterruptLines();
       return;
     }
     if (offset==0x0004u) {
@@ -183,6 +187,7 @@ void GBABus::writeMapped8(uint32_t address, uint8_t value) {
       return;
     }
     io_[offset]=value;
+    if(offset==0x0200u || offset==0x0201u || offset==0x0208u) updateInterruptLines();
     if(offset>=0x0100u && offset<0x0110u && ((offset-0x0100u)&3u)<2u) {
       const unsigned timer=(offset-0x0100u)/4u;
       const unsigned shift=((offset-0x0100u)&1u)*8u;
