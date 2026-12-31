@@ -334,7 +334,7 @@ void testBiosSoundDriverMainMixesPcm() {
 
 void testMusicPlayerSequenceCommands() {
   Machine m({0xEF1A0000u, 0xEF200000u, 0xEF210000u,
-             0xEF1C0000u, 0xEF1C0000u, 0xEF1C0000u});
+             0xEF1C0000u, 0xEF1C0000u, 0xEF1C0000u, 0xEF1C0000u});
   constexpr uint32_t area = 0x02001000u;
   constexpr uint32_t player = 0x02002000u;
   constexpr uint32_t tracks = 0x02002100u;
@@ -428,6 +428,10 @@ void testMusicPlayerCreatesPcmVoice() {
   require(m.bus.read8(channel + 0x11u) == 60u &&
               m.bus.read32(channel + 0x24u) == wave,
           "MPlay note carries its key and selected WaveData into the channel");
+  m.run(1);
+  require((m.bus.read8(channel) & 0x40u) != 0u &&
+              m.bus.read8(channel + 9u) < 127u,
+          "MPlay note gate enters the PCM release envelope");
 }
 
 void testDisplayStatus() {
