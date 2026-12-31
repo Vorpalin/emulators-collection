@@ -303,6 +303,7 @@ void ARM7TDMI::step() {
   if (irqLine_ && (cpsr_ & kFlagI) == 0) {
     enterException(Mode::kIrq, 0x18u, instructionAddress + 4u);
     lastStepCycles_ = 3u;
+    if (internalCycleCallback_) internalCycleCallback_(lastStepCycles_);
     return;
   }
   if (thumb) {
