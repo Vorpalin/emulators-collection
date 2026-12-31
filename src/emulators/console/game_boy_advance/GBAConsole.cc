@@ -694,6 +694,10 @@ void GBAConsole::renderSprites() {
       const unsigned drawHeight=doubleSize?height*2u:height;
       if(((a2>>10u)&3u)!=static_cast<unsigned>(priority)) continue;
       const bool color256=(a0&0x2000u)!=0;
+      const bool mosaic=(a0&0x1000u)!=0;
+      const uint16_t mosaicControl=io16(bus_,0x004Cu);
+      const unsigned mosaicX=mosaic?(((mosaicControl>>8u)&15u)+1u):1u;
+      const unsigned mosaicY=mosaic?(((mosaicControl>>12u)&15u)+1u):1u;
       const unsigned tileBase=color256?((a2&0x03FFu)&~1u):(a2&0x03FFu);
       const unsigned paletteBank=(a2>>12u)&15u;
       int originX=a1&0x01FFu,originY=a0&0x00FFu;
@@ -716,19 +720,21 @@ void GBAConsole::renderSprites() {
         for(unsigned dx=0;dx<drawWidth;++dx) {
           const int x=originX+static_cast<int>(dx);
           if(x<0||x>=kWidth) continue;
+          const unsigned sampleDx=mosaic?(dx/mosaicX)*mosaicX:dx;
+          const unsigned sampleDy=mosaic?(dy/mosaicY)*mosaicY:dy;
           int sourceX=0,sourceY=0;
           if(affine) {
-            sourceX=((pa*(static_cast<int>(dx)-static_cast<int>(drawWidth/2u))+
-                      pb*(static_cast<int>(dy)-static_cast<int>(drawHeight/2u)))>>8)+
+            sourceX=((pa*(static_cast<int>(sampleDx)-static_cast<int>(drawWidth/2u))+
+                      pb*(static_cast<int>(sampleDy)-static_cast<int>(drawHeight/2u)))>>8)+
                     static_cast<int>(width/2u);
-            sourceY=((pc*(static_cast<int>(dx)-static_cast<int>(drawWidth/2u))+
-                      pd*(static_cast<int>(dy)-static_cast<int>(drawHeight/2u)))>>8)+
+            sourceY=((pc*(static_cast<int>(sampleDx)-static_cast<int>(drawWidth/2u))+
+                      pd*(static_cast<int>(sampleDy)-static_cast<int>(drawHeight/2u)))>>8)+
                     static_cast<int>(height/2u);
             if(sourceX<0||sourceY<0||sourceX>=static_cast<int>(width)||
                sourceY>=static_cast<int>(height)) continue;
           } else {
-            sourceX=hflip?static_cast<int>(width-1u-dx):static_cast<int>(dx);
-            sourceY=vflip?static_cast<int>(height-1u-dy):static_cast<int>(dy);
+            sourceX=hflip?static_cast<int>(width-1u-sampleDx):static_cast<int>(sampleDx);
+            sourceY=vflip?static_cast<int>(height-1u-sampleDy):static_cast<int>(sampleDy);
           }
           const unsigned px=static_cast<unsigned>(sourceX);
           const unsigned py=static_cast<unsigned>(sourceY);
