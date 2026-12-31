@@ -449,6 +449,8 @@ void testMusicPlayerCreatesPcmVoice() {
   require(m.bus.read8(channel + 0x11u) == 60u &&
               m.bus.read32(channel + 0x24u) == wave,
           "MPlay note carries its key and selected WaveData into the channel");
+  require(m.bus.read32(channel + 0x20u) == 13379u,
+          "MPlay uses the reference MIDI scale table for note frequency");
   m.run(1);
   require((m.bus.read8(channel) & 0xD7u) == 0u ||
               (m.bus.read8(channel) & 0x40u) != 0u,
@@ -587,6 +589,10 @@ void testMusicPlayerExtendedToneCommands() {
       0xCDu, 0x07u, 14u, // XRELE
       0xCDu, 0x0Au, 15u, // XLENG
       0xCDu, 0x0Bu, 16u, // XSWEE
+      0xB9u, 0u, 3u, 0x55u, // MEMACC set
+      0xB9u, 1u, 3u, 5u,    // MEMACC add
+      0xB9u, 2u, 3u, 1u,    // MEMACC subtract
+      0xCCu, 8u, 0xA5u,     // PORT
       0xB1u};
   for (unsigned i = 0; i < sizeof(commands); ++i)
     m.bus.write8(sequence + i, commands[i]);
@@ -602,6 +608,10 @@ void testMusicPlayerExtendedToneCommands() {
   require(m.bus.read8(tracks + 0x26u) == 15u &&
               m.bus.read8(tracks + 0x27u) == 16u,
           "MPlay XCMD writes ToneData length and sweep fields");
+  require(m.bus.read8(area + 0x43u) == 0x59u,
+          "MPlay MEMACC performs bounded set, add, and subtract operations");
+  require(m.bus.read8(0x04000068u) == 0xA5u,
+          "MPlay PORT writes a byte to the selected sound register");
 }
 
 void testPpuSegmentedRegisterWrites() {
