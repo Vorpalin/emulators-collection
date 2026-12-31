@@ -326,9 +326,15 @@ void testBiosSoundDriverMainMixesPcm() {
   m.bus.write8(data + 3u, 0xE0u);
   const uint32_t voice = area + 0x50u;
   m.bus.write8(voice, 0x80u);
-  m.bus.write8(voice + 0x0Au, 15u);
-  m.bus.write8(voice + 0x0Bu, 15u);
+  m.bus.write8(voice + 2u, 255u);
+  m.bus.write8(voice + 3u, 255u);
+  m.bus.write8(voice + 4u, 255u);
+  m.bus.write8(voice + 5u, 128u);
+  m.bus.write8(voice + 6u, 0u);
+  m.bus.write8(voice + 7u, 128u);
+  m.bus.write32(voice + 0x18u, 0u);
   m.bus.write32(voice + 0x1Cu, 0u);
+  m.bus.write32(voice + 0x20u, 13379u);
   m.bus.write32(voice + 0x24u, wave);
   m.bus.write32(voice + 0x28u, data);
   m.bus.cpu().setReg(0, 0u);
