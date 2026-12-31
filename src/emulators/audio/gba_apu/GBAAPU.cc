@@ -87,7 +87,8 @@ void GBAAPU::clockLength(GBABus& bus) {
     if (!state_.channels[channel].enabled) continue;
     const uint16_t high = channel == 0 ? io16(bus, 0x0064u) :
                           channel == 1 ? io16(bus, 0x006Cu) :
-                          channel == 2 ? io16(bus, 0x0074u) : io16(bus, 0x007Cu);
+                          channel == 2 ? io16(bus, 0x0074u)
+                                       : io16(bus, 0x007Cu);
     const bool lengthEnable = (high & 0x4000u) != 0;
     if (lengthEnable && state_.channels[channel].length > 0 &&
         --state_.channels[channel].length == 0)
@@ -191,7 +192,8 @@ float GBAAPU::samplePsg(GBABus& bus, unsigned channel, int sampleRate) {
     const double frequency = 2097152.0 / std::max(1u, divisor) / 32.0;
     state.phase += phaseIncrement(frequency, sampleRate);
     const unsigned position = static_cast<unsigned>(state.phase >> 28u) & 31u;
-    const uint8_t packed = io8(bus, static_cast<uint16_t>(0x0090u + position / 2u));
+    const uint8_t packed =
+        io8(bus, static_cast<uint16_t>(0x0090u + position / 2u));
     const unsigned nibble = (position & 1u) ? packed >> 4u : packed & 15u;
     const unsigned volumeCode = (waveControl >> 13u) & 3u;
     const unsigned volumeShift = volumeCode == 0 ? 4u : volumeCode == 1 ? 0u :
@@ -208,7 +210,8 @@ float GBAAPU::samplePsg(GBABus& bus, unsigned channel, int sampleRate) {
     while (state.phase >= 0x10000000u) {
       state.phase -= 0x10000000u;
       const uint16_t feedback =
-          static_cast<uint16_t>((state_.noiseLfsr ^ (state_.noiseLfsr >> 1u)) & 1u);
+          static_cast<uint16_t>(
+              (state_.noiseLfsr ^ (state_.noiseLfsr >> 1u)) & 1u);
       state_.noiseLfsr = static_cast<uint16_t>(
           (state_.noiseLfsr >> 1u) | (feedback << 14u));
       if (noise & 8u)
