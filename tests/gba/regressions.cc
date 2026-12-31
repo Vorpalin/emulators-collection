@@ -202,6 +202,55 @@ void testBiosSoundDriverInitAndVSync() {
           "SoundDriverVSync enables FIFO A/B DMA channels");
 }
 
+void testMusicPlayerLifecycle() {
+  Machine m({0xEF200000u, 0xEF210000u, 0xEF220000u,
+             0xEF230000u, 0xEF240000u});
+  constexpr uint32_t player = 0x02001000u;
+  constexpr uint32_t tracks = 0x02001100u;
+  constexpr uint32_t song = 0x02002000u;
+  constexpr uint32_t track0Data = 0x02003000u;
+  constexpr uint32_t track1Data = 0x02003100u;
+  m.bus.cpu().setReg(0, player);
+  m.bus.cpu().setReg(1, tracks);
+  m.bus.cpu().setReg(2, 2u);
+  m.run(1);
+  require(m.bus.read32(player + 0x34u) == 0x68736D53u,
+          "MusicPlayerOpen installs the player identity");
+  require(m.bus.read8(player + 8u) == 2u &&
+              m.bus.read32(player + 0x2Cu) == tracks,
+          "MusicPlayerOpen stores track count and array");
+  m.bus.write8(song, 2u);
+  m.bus.write8(song + 2u, 7u);
+  m.bus.write32(song + 4u, 0x02004000u);
+  m.bus.write32(song + 8u, track0Data);
+  m.bus.write32(song + 12u, track1Data);
+  m.bus.cpu().setReg(0, player);
+  m.bus.cpu().setReg(1, song);
+  m.run(1);
+  require(m.bus.read32(player) == song &&
+              m.bus.read8(tracks) == 0xC0u &&
+              m.bus.read32(tracks + 0x40u) == track0Data &&
+              m.bus.read32(tracks + 0x50u) == 0xC0u &&
+              m.bus.read32(tracks + 0x90u) == track1Data,
+          "MusicPlayerStart activates tracks and installs command pointers");
+  m.bus.cpu().setReg(0, player);
+  m.run(1);
+  require((m.bus.read32(player + 4u) & 1u) != 0 &&
+              m.bus.read8(tracks) == 0u && m.bus.read8(tracks + 0x50u) == 0u,
+          "MusicPlayerStop stops the player and its tracks");
+  m.bus.cpu().setReg(0, player);
+  m.run(1);
+  require((m.bus.read32(player + 4u) & 1u) == 0,
+          "MusicPlayerContinue clears the stopped flag");
+  m.bus.cpu().setReg(0, player);
+  m.bus.cpu().setReg(1, 3u);
+  m.run(1);
+  require(m.bus.read16(player + 0x24u) == 3u &&
+              m.bus.read16(player + 0x26u) == 3u &&
+              m.bus.read16(player + 0x28u) == 0x100u,
+          "MusicPlayerFadeOut seeds fade interval, counter and level");
+}
+
 void testDisplayStatus() {
   GBABus bus;
   bus.setDisplayStatus(160, 1);
@@ -218,6 +267,7 @@ int main() {
   testSoftwareInterruptDivide();
   testVBlankIntrWait();
   testDisplayStatus();
+  testMusicPlayerLifecycle();
   testBiosHuffman();
   testBiosDifferentialFilters();
   testBiosSoundHelpers();
