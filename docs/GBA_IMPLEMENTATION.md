@@ -77,15 +77,20 @@ decompression). Huffman and 8-/16-bit differential unfilters are implemented in 
       bus arbitration and channel priority.
 - [x] Implement initial PSG square-channel oscillators, duty cycles, stereo routing
       and persistent sample phases.
-- [ ] Implement square sweep/envelope/length clocks, wave/noise channels and
-      hardware-accurate resampling. Direct Sound FIFO, timer and DMA plumbing is present
+- [x] Add PSG square-channel volume envelopes and length counters, channel 1 sweep,
+      wave RAM playback and the noise LFSR channel.
+- [ ] Validate PSG trigger/length/envelope edge cases, wave-bank access and noise
+      polynomial timing against hardware test ROMs; add hardware-accurate resampling.
+- [x] Preserve PSG oscillator, envelope, sweep, length and sequencer state in save states.
+- [ ] Implement the complete BIOS SoundDriverInit/Main/VSync/MusicPlayer API and
+      validate its work-area ABI. Direct Sound FIFO, timer and DMA plumbing is present
       but still needs hardware-accuracy validation.
 - [x] Render the visible framebuffer incrementally, one scanline at each line boundary.
 - [ ] Replace instruction-boundary scanline updates with dot/pixel-accurate PPU timing,
       including mid-scanline register effects and exact HBlank/VBlank edge scheduling.
 - [ ] Validate PPU timing and peripheral register edge cases against public test ROMs.
 
-The renderer now composes visible output one scanline at a time, but the CPU still advances in instruction-sized steps; dot-accurate PPU timing and mid-scanline register effects are not implemented. PSG/audio channel coverage is incomplete.
+The renderer now composes visible output one scanline at a time. The CPU still advances in instruction-sized steps and peripheral time is reconciled after each instruction; dot-accurate PPU timing and mid-scanline register effects are not implemented. PSG channel coverage has been expanded, but full BIOS sound-driver compatibility and hardware-accurate channel timing remain outstanding.
 
 ### Phase 4 — Console integration
 
