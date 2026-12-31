@@ -513,151 +513,267 @@ void GBABios::registerMusicPlayer(uint32_t player) {
 }
 
 void GBABios::musicPlayerMain() {
-  static constexpr uint8_t waitLengths[48] = {
+  static constexpr uint8_t clocks[48] = {
       1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,
       17,18,19,20,21,22,23,24,28,30,32,36,40,42,44,48,
       52,54,56,60,64,66,68,72,76,78,80,84,88,90,92,96};
   const auto validRam = [](uint32_t a, uint32_t n) {
-    const uint64_t end = uint64_t{a} + n;
-    return (a >= 0x02000000u && end <= 0x02040000u) ||
-           (a >= 0x03000000u && end <= 0x03008000u);
+    const uint64_t e = uint64_t{a} + n;
+    return (a >= 0x02000000u && e <= 0x02040000u) ||
+           (a >= 0x03000000u && e <= 0x03008000u);
   };
+  const uint32_t area = bus_.read32(0x03007FF0u);
+  if (!validRam(area, 0x0FB0u) || bus_.read32(area) != 0x68736D53u) return;
+
   for (uint32_t player : musicPlayers_) {
     if (!player || !validRam(player, 0x40u) ||
         bus_.read32(player + 0x34u) != 0x68736D53u ||
-        (bus_.read32(player + 4u) & 1u)) continue;
+        (bus_.read32(player + 4u) & 0x80000000u)) continue;
     const unsigned count = std::min<unsigned>(bus_.read8(player + 8u), 16u);
     const uint32_t tracks = bus_.read32(player + 0x2Cu);
+    const uint32_t toneTable = bus_.read32(player + 0x30u);
     if (!validRam(tracks, count * 0x50u)) continue;
+    const uint32_t tempoU = std::max<uint32_t>(1u, bus_.read16(player + 0x1Eu));
+    uint32_t tempoD = bus_.read16(player + 0x1Cu);
+    if (!tempoD) tempoD = 300u;
+    const uint32_t tempoI = std::max<uint32_t>(1u, (tempoD * tempoU) >> 8u);
+    uint32_t tempoC = bus_.read16(player + 0x22u) + tempoI;
+    bus_.write16(player + 0x22u, static_cast<uint16_t>(tempoC));
+    const bool tick = tempoC >= 0x100u;
+    if (tick) {
+      tempoC -= 0x100u;
+      bus_.write16(player + 0x22u, static_cast<uint16_t>(tempoC));
+      bus_.write32(player + 0x0Cu, bus_.read32(player + 0x0Cu) + 1u);
+    }
+
     for (unsigned n = 0; n < count; ++n) {
       const uint32_t t = tracks + n * 0x50u;
       uint8_t flags = bus_.read8(t);
       if (!(flags & 0x80u)) continue;
-      const uint8_t wait = bus_.read8(t + 1u);
-      if (wait) { bus_.write8(t + 1u, wait - 1u); continue; }
+      if (flags & 0x40u) {
+        bus_.write8(t + 0x0Fu, 2u);  // bend range
+        bus_.write8(t + 0x13u, 64u); // track volume multiplier
+        bus_.write8(t + 0x12u, 127u);
+        bus_.write8(t + 0x14u, 0u);
+        bus_.write8(t + 0x24u, 1u);
+        bus_.write8(t + 7u, 0u);
+        bus_.write8(t + 0x1Du, bus_.read8(player + 9u));
+        flags = static_cast<uint8_t>(flags & ~0x40u);
+        bus_.write8(t, flags);
+      }
+      if (!tick) continue;
+      uint8_t wait = bus_.read8(t + 1u);
+      if (wait) { bus_.write8(t + 1u, static_cast<uint8_t>(wait - 1u)); continue; }
       uint32_t pc = bus_.read32(t + 0x40u);
-      if (!validRam(pc, 1u)) { bus_.write8(t, 0); continue; }
+      if (!validRam(pc, 1u)) { bus_.write8(t, 0u); continue; }
       bool yielded = false;
-      for (unsigned budget = 0; budget < 64u && !yielded; ++budget) {
-        if (!validRam(pc, 1u)) { flags = 0; break; }
+      for (unsigned budget = 0; budget < 96u && !yielded; ++budget) {
+        if (!validRam(pc, 1u)) { flags = 0u; break; }
         uint8_t op = bus_.read8(pc++);
-        if (op <= 0x7Fu) {
-          op = bus_.read8(t + 7u);
-          if (op < 0xBDu) { flags = 0; break; }
-          --pc;
-        }
         if (op >= 0x80u && op <= 0xB0u) {
-          const unsigned i = op - 0x80u;
-          bus_.write8(t + 1u, waitLengths[std::min(i, 47u)] - 1u);
+          bus_.write8(t + 1u, static_cast<uint8_t>(clocks[std::min<unsigned>(op - 0x80u, 47u)] - 1u));
           yielded = true;
-        } else if (op == 0xB1u || op == 0xB6u) {
-          flags = 0;
+        } else if (op == 0xB1u) {
+          const uint32_t channel = bus_.read32(t + 0x20u);
+          if (validRam(channel, 0x40u)) bus_.write8(channel, 0x40u);
+          bus_.write32(t + 0x20u, 0u);
+          flags = 0u;
           yielded = true;
         } else if (op == 0xB2u || op == 0xB3u) {
-          if (!validRam(pc, 4u)) { flags = 0; break; }
+          if (!validRam(pc, 4u)) { flags = 0u; break; }
           const uint32_t target = bus_.read32(pc);
           pc += 4u;
-          if (!validRam(target, 1u)) { flags = 0; break; }
+          if (!validRam(target, 1u)) { flags = 0u; break; }
           if (op == 0xB2u) pc = target;
           else {
             const unsigned depth = bus_.read8(t + 2u);
-            if (depth >= 3u) { flags = 0; break; }
+            if (depth >= 3u) { flags = 0u; break; }
             bus_.write32(t + 0x44u + depth * 4u, pc);
-            bus_.write8(t + 2u, depth + 1u);
+            bus_.write8(t + 2u, static_cast<uint8_t>(depth + 1u));
             pc = target;
           }
         } else if (op == 0xB4u) {
           const unsigned depth = bus_.read8(t + 2u);
-          if (!depth) { flags = 0; break; }
+          if (!depth) { flags = 0u; break; }
           pc = bus_.read32(t + 0x44u + (depth - 1u) * 4u);
-          bus_.write8(t + 2u, depth - 1u);
+          bus_.write8(t + 2u, static_cast<uint8_t>(depth - 1u));
         } else if (op == 0xB5u) {
-          if (!validRam(pc, 5u)) { flags = 0; break; }
-          uint8_t repeats = bus_.read8(pc++);
-          const uint32_t target = bus_.read32(pc);
-          pc += 4u;
-          if (!validRam(target, 1u)) { flags = 0; break; }
-          if (repeats) { --repeats; bus_.write8(t + 3u, repeats); pc = target; }
-        } else if (op == 0xB9u) {
-          if (!validRam(pc, 3u)) { flags = 0; break; }
+          if (!validRam(pc, 5u)) { flags = 0u; break; }
+          const uint8_t repeats = bus_.read8(pc);
+          const uint32_t target = bus_.read32(pc + 1u);
+          if (!validRam(target, 1u)) { flags = 0u; break; }
+          if (repeats == 0u) pc = target;
+          else {
+            uint8_t current = static_cast<uint8_t>(bus_.read8(t + 3u) + 1u);
+            if (current < repeats) { bus_.write8(t + 3u, current); pc = target; }
+            else { bus_.write8(t + 3u, 0u); pc += 5u; }
+          }
+        } else if (op == 0xB6u) {
+          if (!validRam(pc, 3u)) { flags = 0u; break; }
           const uint8_t operation = bus_.read8(pc++);
           const uint8_t offset = bus_.read8(pc++);
           const uint8_t value = bus_.read8(pc++);
           const uint32_t mem = bus_.read32(player + 0x18u);
-          if (!validRam(mem, 256u) || offset >= 256u) { flags = 0; break; }
-          const uint32_t address = mem + offset;
-          const uint8_t current = bus_.read8(address);
-          if (operation == 0u) bus_.write8(address, value);
-          else if (operation == 1u) bus_.write8(address, static_cast<uint8_t>(current + value));
-          else if (operation == 2u) bus_.write8(address, static_cast<uint8_t>(current - value));
-          else if (operation == 6u && current == value) {
-            if (!validRam(pc, 4u)) { flags = 0; break; }
+          if (!validRam(mem, 256u)) { flags = 0u; break; }
+          const uint8_t current = bus_.read8(mem + offset);
+          if (operation <= 2u) {
+            const uint8_t result = operation == 0u ? value :
+                operation == 1u ? static_cast<uint8_t>(current + value) :
+                                  static_cast<uint8_t>(current - value);
+            bus_.write8(mem + offset, result);
+          } else if (operation >= 6u && operation <= 17u) {
+            if (!validRam(pc, 4u)) { flags = 0u; break; }
             const uint32_t target = bus_.read32(pc);
-            if (!validRam(target, 1u)) { flags = 0; break; }
-            pc = target;
+            const bool condition = operation == 6u ? current == value :
+                operation == 7u ? current != value :
+                operation == 8u ? current > value :
+                operation == 9u ? current >= value :
+                operation == 10u ? current <= value : current < value;
+            if (condition) {
+              if (!validRam(target, 1u)) { flags = 0u; break; }
+              pc = target;
+            } else pc += 4u;
           }
-        } else if (op >= 0xBAu && op <= 0xBCu) {
-          if (!validRam(pc, 1u)) { flags = 0; break; }
+        } else if (op == 0xB7u) {
+          if (!validRam(pc, 1u)) { flags = 0u; break; }
+          bus_.write8(t + 0x1Du, bus_.read8(pc++));
+        } else if (op == 0xB8u) {
+          if (!validRam(pc, 1u)) { flags = 0u; break; }
+          tempoD = static_cast<uint32_t>(bus_.read8(pc++)) * 2u;
+          bus_.write16(player + 0x1Cu, static_cast<uint16_t>(tempoD));
+        } else if (op == 0xB9u) {
+          if (!validRam(pc, 1u)) { flags = 0u; break; }
+          bus_.write8(t + 0x0Au, bus_.read8(pc++));
+        } else if (op == 0xBAu) {
+          if (!validRam(pc, 1u) || !validRam(toneTable, 12u)) { flags = 0u; break; }
+          const unsigned voice = bus_.read8(pc++);
+          const uint32_t tone = toneTable + voice * 12u;
+          if (!validRam(tone, 12u)) { flags = 0u; break; }
+          bus_.write8(t + 0x24u, bus_.read8(tone));
+          bus_.write32(t + 0x28u, bus_.read32(tone + 4u));
+          bus_.write8(t + 0x2Cu, bus_.read8(tone + 8u));
+          bus_.write8(t + 0x2Du, bus_.read8(tone + 9u));
+          bus_.write8(t + 0x2Eu, bus_.read8(tone + 10u));
+          bus_.write8(t + 0x2Fu, bus_.read8(tone + 11u));
+        } else if (op >= 0xBBu && op <= 0xC3u) {
+          if (!validRam(pc, 1u)) { flags = 0u; break; }
           const uint8_t value = bus_.read8(pc++);
-          if (op == 0xBAu) bus_.write8(t + 0x1Du, value);
-          if (op == 0xBBu) bus_.write16(player + 0x1Cu, static_cast<uint16_t>(value) << 1u);
-          if (op == 0xBCu) bus_.write8(t + 0x0Au, value);
-        } else if (op >= 0xBDu && op <= 0xC8u) {
-          if (!validRam(pc, 1u)) { flags = 0; break; }
-          const uint8_t value = bus_.read8(pc++);
-          bus_.write8(t + 7u, op);
-          if (op == 0xBDu) bus_.write8(t + 0x24u, value);
-          else if (op == 0xBEu) bus_.write8(t + 0x12u, value);
-          else if (op == 0xBFu) bus_.write8(t + 0x14u, value);
-          else if (op == 0xC0u) bus_.write8(t + 0x0Eu, value);
-          else if (op == 0xC1u) bus_.write8(t + 0x0Fu, value);
-        } else if (op == 0xCDu) {
-          if (!validRam(pc, 2u)) { flags = 0; break; }
+          if (op == 0xBBu) bus_.write8(t + 0x12u, value);
+          if (op == 0xBCu) bus_.write8(t + 0x14u, static_cast<uint8_t>(value - 64u));
+          if (op == 0xBDu) bus_.write8(t + 0x0Eu, static_cast<uint8_t>(value - 64u));
+          if (op == 0xBEu) bus_.write8(t + 0x0Fu, value);
+          if (op == 0xBFu) bus_.write8(t + 0x19u, value);
+          if (op == 0xC0u) bus_.write8(t + 0x1Bu, value);
+          if (op == 0xC1u) bus_.write8(t + 0x17u, value);
+          if (op == 0xC2u) bus_.write8(t + 0x18u, value);
+          if (op == 0xC3u) bus_.write8(t + 0x0Cu, static_cast<uint8_t>(value - 64u));
+        } else if (op == 0xC4u) {
+          if (!validRam(pc, 1u)) { flags = 0u; break; }
           const uint8_t sub = bus_.read8(pc++);
-          const uint8_t value = bus_.read8(pc++);
-          if (sub == 0x08u) bus_.write8(t + 0x1Eu, value);
-          if (sub == 0x09u) bus_.write8(t + 0x1Fu, value);
-        } else if (op == 0xCEu) {
-          uint8_t key = 0;
-          if (validRam(pc, 1u) && (key = bus_.read8(pc)) < 0x80u) ++pc;
-        } else if (op == 0xCFu || op >= 0xD0u) {
-          const bool timed = op >= 0xD0u;
+          unsigned args = sub == 0u ? 4u : 1u;
+          if (!validRam(pc, args)) { flags = 0u; break; }
+          if (sub == 0u) {
+            bus_.write32(t + 0x28u, bus_.read32(pc));
+          } else if (sub == 1u) bus_.write8(t + 0x24u, bus_.read8(pc));
+          else if (sub == 2u) bus_.write8(t + 0x2Cu, bus_.read8(pc));
+          else if (sub == 3u) bus_.write8(t + 0x2Du, bus_.read8(pc));
+          else if (sub == 4u) bus_.write8(t + 0x2Eu, bus_.read8(pc));
+          else if (sub == 5u) bus_.write8(t + 0x2Fu, bus_.read8(pc));
+          else if (sub == 6u) bus_.write8(t + 0x1Eu, bus_.read8(pc));
+          else if (sub == 7u) bus_.write8(t + 0x1Fu, bus_.read8(pc));
+          pc += args;
+        } else if (op == 0xC5u || op == 0xC8u) {
+          uint8_t key = bus_.read8(t + 5u);
+          if (validRam(pc, 1u) && bus_.read8(pc) < 0x80u) key = bus_.read8(pc++);
+          bus_.write8(t + 5u, key);
+          const uint32_t channel = bus_.read32(t + 0x20u);
+          if (validRam(channel, 0x40u) && bus_.read8(channel + 0x11u) == key)
+            bus_.write8(channel, static_cast<uint8_t>(bus_.read8(channel) | 0x40u));
+        } else if (op >= 0xD0u) {
           uint8_t key = bus_.read8(t + 5u);
           uint8_t velocity = bus_.read8(t + 6u);
           if (validRam(pc, 1u) && bus_.read8(pc) < 0x80u) key = bus_.read8(pc++);
           if (validRam(pc, 1u) && bus_.read8(pc) < 0x80u) velocity = bus_.read8(pc++);
           bus_.write8(t + 5u, key);
           bus_.write8(t + 6u, velocity);
-          bus_.write8(t + 7u, op);
-          if (timed) {
-            const unsigned i = std::min<unsigned>(op - 0xD0u, 47u);
-            bus_.write8(t + 1u, waitLengths[i] - 1u);
-            yielded = true;
+          const uint32_t wave = bus_.read32(t + 0x28u);
+          if (validRam(wave, 16u)) {
+            uint32_t channel = bus_.read32(t + 0x20u);
+            if (!validRam(channel, 0x40u) || bus_.read8(channel) == 0u) {
+              channel = 0u;
+              for (unsigned v = 0; v < std::min<unsigned>(bus_.read8(area + 6u), 12u); ++v) {
+                const uint32_t candidate = area + 0x50u + v * 0x40u;
+                if (bus_.read8(candidate) == 0u) { channel = candidate; break; }
+              }
+              if (!channel) channel = area + 0x50u;
+              bus_.write32(t + 0x20u, channel);
+            }
+            const int pan = static_cast<int8_t>(bus_.read8(t + 0x14u));
+            const unsigned vol = bus_.read8(t + 0x12u);
+            const unsigned velocityScale = std::min<unsigned>(velocity, 127u);
+            const unsigned baseVol = (vol * velocityScale) / 127u;
+            const unsigned right = std::min<unsigned>(255u, (baseVol * std::clamp(64 + pan, 0, 127)) / 64u);
+            const unsigned left = std::min<unsigned>(255u, (baseVol * std::clamp(64 - pan, 0, 127)) / 64u);
+            const uint32_t waveFreq = bus_.read32(wave + 4u);
+            const double semitones = static_cast<double>(static_cast<int>(key) - 60 + static_cast<int8_t>(bus_.read8(t + 0x0Au))) / 12.0;
+            const uint32_t frequency = static_cast<uint32_t>(std::clamp<double>(waveFreq * std::pow(2.0, semitones), 1.0, 0xFFFFFFFFu));
+            bus_.write8(channel, 0x80u);
+            bus_.write8(channel + 1u, bus_.read8(t + 0x24u));
+            bus_.write8(channel + 2u, static_cast<uint8_t>(right));
+            bus_.write8(channel + 3u, static_cast<uint8_t>(left));
+            bus_.write8(channel + 4u, bus_.read8(t + 0x2Cu));
+            bus_.write8(channel + 5u, bus_.read8(t + 0x2Du));
+            bus_.write8(channel + 6u, bus_.read8(t + 0x2Eu));
+            bus_.write8(channel + 7u, bus_.read8(t + 0x2Fu));
+            bus_.write8(channel + 8u, key);
+            bus_.write8(channel + 9u, 0u);
+            bus_.write8(channel + 10u, static_cast<uint8_t>(right));
+            bus_.write8(channel + 11u, static_cast<uint8_t>(left));
+            bus_.write8(channel + 0x10u, static_cast<uint8_t>(std::max<unsigned>(1u, clocks[std::min<unsigned>(op - 0xD0u, 47u)])));
+            bus_.write8(channel + 0x11u, key);
+            bus_.write8(channel + 0x12u, velocity);
+            bus_.write8(channel + 0x13u, bus_.read8(t + 0x1Du));
+            bus_.write32(channel + 0x20u, frequency);
+            bus_.write32(channel + 0x24u, wave);
+            bus_.write32(channel + 0x28u, wave + 16u);
+            bus_.write32(channel + 0x2Cu, t);
+            bus_.write32(channel + 0x18u, 0u);
+            bus_.write32(channel + 0x1Cu, 0u);
+            const unsigned duration = clocks[std::min<unsigned>(op - 0xD0u, 47u)];
+            bus_.write8(t + 1u, static_cast<uint8_t>(duration - 1u));
+          } else {
+            bus_.write8(t, 0u);
           }
+          yielded = true;
         } else {
-          flags = 0;
+          flags = 0u;
           break;
         }
       }
       bus_.write32(t + 0x40u, pc);
       bus_.write8(t, flags);
     }
-    uint16_t interval = bus_.read16(player + 0x24u);
-    if (interval) {
-      uint16_t counter = bus_.read16(player + 0x26u);
-      if (counter) --counter;
-      if (!counter) {
-        counter = interval;
-        uint16_t level = bus_.read16(player + 0x28u);
-        level = level > 0x10u ? level - 0x10u : 0u;
-        bus_.write16(player + 0x28u, level);
-        if (!level) {
-          for (unsigned n = 0; n < count; ++n)
-            bus_.write8(tracks + n * 0x50u, 0u);
+
+    uint16_t fadeInterval = bus_.read16(player + 0x24u);
+    if (fadeInterval) {
+      uint16_t fadeCounter = bus_.read16(player + 0x26u);
+      if (fadeCounter) --fadeCounter;
+      if (!fadeCounter) {
+        fadeCounter = fadeInterval;
+        uint16_t fade = bus_.read16(player + 0x28u);
+        fade = fade > 4u ? static_cast<uint16_t>(fade - 4u) : 0u;
+        bus_.write16(player + 0x28u, fade);
+        if (!fade) {
+          for (unsigned n = 0; n < count; ++n) {
+            const uint32_t t = tracks + n * 0x50u;
+            const uint32_t channel = bus_.read32(t + 0x20u);
+            if (validRam(channel, 0x40u)) bus_.write8(channel, 0x40u);
+            bus_.write8(t, 0u);
+          }
           bus_.write16(player + 0x24u, 0u);
         }
       }
-      bus_.write16(player + 0x26u, counter);
+      bus_.write16(player + 0x26u, fadeCounter);
     }
   }
 }
@@ -708,12 +824,12 @@ void GBABios::soundDriverMain() {
     uint32_t position = bus_.read32(voice + 0x1Cu);
     uint32_t samplePointer = bus_.read32(voice + 0x28u);
     const uint32_t frequency = bus_.read32(voice + 0x20u);
-    const uint32_t loopStart = bus_.read32(wave + 4u);
-    const uint32_t sampleLength = bus_.read32(wave + 8u);
+    const uint32_t loopStart = bus_.read32(wave + 8u);
+    const uint32_t sampleLength = bus_.read32(wave + 12u);
     if (wave < 0x02000000u || wave >= 0x0E000000u ||
         samplePointer < 0x02000000u || samplePointer >= 0x0E000000u ||
         sampleLength == 0u || sampleLength > 0x01000000u ||
-        samplePointer < wave + 0x0Cu) {
+        samplePointer < wave + 0x10u) {
       bus_.write8(voice, static_cast<uint8_t>(status & 0x3Fu));
       continue;
     }
