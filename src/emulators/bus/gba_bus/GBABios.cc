@@ -149,7 +149,21 @@ bool GBABios::softwareInterrupt(uint32_t number) {
       differenceFilter(4);
       return true;
     case 0x19:  // SoundBias
+      bus_.write16(0x04000088u, static_cast<uint16_t>(r0 & 0xC3FFu));
       return true;
+    case 0x1F: {  // MidiKey2Freq
+      const uint32_t baseFrequency = bus_.read32(r0 + 4u);
+      const int64_t semitone256 =
+          180ll * 256ll - static_cast<int64_t>(r1) * 256ll -
+          static_cast<int32_t>(r2);
+      const double exponent = static_cast<double>(semitone256) / (12.0 * 256.0);
+      const double frequency =
+          static_cast<double>(baseFrequency) * std::pow(2.0, exponent);
+      cpu.setReg(0, static_cast<uint32_t>(
+                        std::clamp<double>(std::round(frequency), 0.0,
+                                           4294967295.0)));
+      return true;
+    }
     default:
       return false;
   }
