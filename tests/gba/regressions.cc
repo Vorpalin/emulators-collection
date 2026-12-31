@@ -166,15 +166,19 @@ void testBiosSoundHelpers() {
   require(m.bus.cpu().reg(0) == 44000u,
           "MidiKey2Freq returns the base frequency at key 180");
   m.bus.cpu().setReg(0, waveData);
-  m.bus.cpu().setReg(1, 168u);
+  m.bus.cpu().setReg(1, 192u);
   m.bus.cpu().setReg(2, 0u);
   m.run(1);
   require(m.bus.cpu().reg(0) == 88000u,
-          "MidiKey2Freq doubles frequency one octave below key 180");
-  m.bus.cpu().setReg(0, 0x0200u);
+          "MidiKey2Freq doubles frequency one octave above key 180");
+  m.bus.cpu().setReg(0, 1u);
   m.run(1);
   require(m.bus.read16(0x04000088u) == 0x0200u,
-          "SoundBias updates the hardware sound bias register");
+          "SoundBias selects the 0x200 bias for a nonzero argument");
+  m.bus.cpu().setReg(0, 0u);
+  m.run(1);
+  require(m.bus.read16(0x04000088u) == 0u,
+          "SoundBias selects zero for a zero argument");
 }
 
 void testDisplayStatus() {
