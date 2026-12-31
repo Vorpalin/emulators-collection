@@ -202,9 +202,14 @@ float GBAAPU::samplePsg(GBABus& bus, unsigned channel, int sampleRate) {
         io8(bus, static_cast<uint16_t>(0x0090u + position / 2u));
     const unsigned nibble = (position & 1u) ? packed >> 4u : packed & 15u;
     const unsigned volumeCode = (waveControl >> 13u) & 3u;
-    const unsigned volumeShift = volumeCode == 0 ? 4u : volumeCode == 1 ? 0u :
-                                 volumeCode == 2 ? 1u : 2u;
-    wave = (static_cast<float>(nibble >> volumeShift) / 7.5f) - 1.0f;
+    if (volumeCode == 0u) {
+      wave = 0.0f;
+    } else {
+      const unsigned volumeShift = volumeCode == 1u ? 0u
+                                   : volumeCode == 2u ? 1u
+                                                      : 2u;
+      wave = (static_cast<float>(nibble >> volumeShift) / 7.5f) - 1.0f;
+    }
   } else {
     const uint16_t noise = io16(bus, 0x007Cu);
     const unsigned ratio = noise & 7u;
