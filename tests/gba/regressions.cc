@@ -100,6 +100,35 @@ void testWordReadInterleavesItsTwoBusBeats() {
           "interleaved writes remain visible after the word read");
 }
 
+void testControlFlowRestartsGamePakFetchTiming() {
+  Machine branch({0xEA000000u,  // b to the instruction at +8
+                  0xE2800001u,  // skipped: add r0, r0, #1
+                  0xE2800002u,  // target: add r0, r0, #2
+                  0xE2800004u});
+  branch.bus.step();
+  const uint64_t beforeTarget = branch.bus.accessCycles();
+  branch.bus.step();
+  const uint64_t targetFetchCycles =
+      branch.bus.accessCycles() - beforeTarget;
+  require(branch.bus.cpu().reg(0) == 2u,
+          "taken branch executes its target instruction");
+  require(targetFetchCycles == 6u,
+          "taken branch restarts Game Pak fetch with non-sequential wait");
+
+  Machine notTaken({0x0A000000u,   // beq, not taken while Z is clear
+                    0xE2800001u,  // sequential add
+                    0xE2800002u});
+  notTaken.bus.step();
+  const uint64_t beforeSequential = notTaken.bus.accessCycles();
+  notTaken.bus.step();
+  const uint64_t sequentialFetchCycles =
+      notTaken.bus.accessCycles() - beforeSequential;
+  require(notTaken.bus.cpu().reg(0) == 1u,
+          "not-taken conditional branch executes the next instruction");
+  require(sequentialFetchCycles == 4u,
+          "not-taken conditional branch preserves sequential fetch timing");
+}
+
 void testDmaBreaksCpuSequentialBusHistory() {
   GBABus bus;
   const std::vector<uint8_t> rom(16u, 0u);
@@ -861,6 +890,7 @@ int main() {
   testBusAndCpuCycleCallback();
   testMultiplyInternalCyclesReachScheduler();
   testWordReadInterleavesItsTwoBusBeats();
+  testControlFlowRestartsGamePakFetchTiming();
   testDmaBreaksCpuSequentialBusHistory();
   testGamePakWindowBoundariesPreserveWaitStateBank();
   testPpuBusWriteBoundary();
