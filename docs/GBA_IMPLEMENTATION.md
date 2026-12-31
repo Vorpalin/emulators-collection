@@ -53,7 +53,7 @@ The ROM is supplied by the host; no copyrighted image is bundled. A native host
 may load a real BIOS. Without one (the web build), `GBABios` installs a minimal
 IRQ dispatcher and reimplements the common SWI calls (halt and interrupt waits,
 division, square root, arctangent, memory copies, affine setup, bit/LZ77/RL
-decompression). Huffman and 8-/16-bit differential unfilters are implemented in the HLE. The BIOS sound driver is not implemented.
+decompression). Huffman and 8-/16-bit differential unfilters are implemented in the HLE. The BIOS sound-driver initialization/mode/VSync/channel-clear entrypoints and MIDI pitch helper are implemented; the software PCM voice mixer and MusicPlayer SWIs are not yet implemented.
 
 ### Phase 3 — Peripherals
 
@@ -82,9 +82,12 @@ decompression). Huffman and 8-/16-bit differential unfilters are implemented in 
 - [ ] Validate PSG trigger/length/envelope edge cases, wave-bank access and noise
       polynomial timing against hardware test ROMs; add hardware-accurate resampling.
 - [x] Preserve PSG oscillator, envelope, sweep, length and sequencer state in save states.
-- [ ] Implement the complete BIOS SoundDriverInit/Main/VSync/MusicPlayer API and
-      validate its work-area ABI. Direct Sound FIFO, timer and DMA plumbing is present
-      but still needs hardware-accuracy validation.
+- [x] Implement BIOS SoundBiasChange, MidiKey2Freq, SoundDriverInit work-area setup,
+      SoundDriverMode register/configuration handling, SoundDriverVSync FIFO DMA setup
+      and SoundChannelClear.
+- [ ] Implement SoundDriverMain PCM voice mixing, MusicPlayerOpen/Start/Stop/Continue/
+      FadeOut and VSyncOn/Off state semantics; validate the SoundArea ABI against BIOS
+      hardware traces. Direct Sound FIFO/timer/DMA plumbing still needs validation.
 - [x] Render the visible framebuffer incrementally, one scanline at each line boundary.
 - [ ] Replace instruction-boundary scanline updates with dot/pixel-accurate PPU timing,
       including mid-scanline register effects and exact HBlank/VBlank edge scheduling.
