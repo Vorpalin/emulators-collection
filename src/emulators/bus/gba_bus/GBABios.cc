@@ -981,6 +981,11 @@ void GBABios::musicPlayerMain() {
         } else if (op == 0xCDu) { // XCMD
           if (!validReadable(pc, 1u)) { flags = 0u; break; }
           const uint8_t sub = bus_.read8(pc++);
+          if (sub >= 14u) {
+            flags = 0u;
+            yielded = true;
+            break;
+          }
           const unsigned args =
               (sub == 1u || sub == 13u) ? 4u
               : sub == 12u ? 2u
