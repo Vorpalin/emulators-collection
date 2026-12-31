@@ -77,11 +77,6 @@ void GBAAPU::triggerChannel(GBABus& bus, unsigned channel, uint16_t frequency) {
 }
 
 void GBAAPU::clockLength(GBABus& bus) {
-  const uint16_t sound1 = io16(bus, 0x0064u);
-  const uint16_t sound2 = io16(bus, 0x006Cu);
-  const uint16_t sound3 = io16(bus, 0x0074u);
-  const uint16_t sound4 = io16(bus, 0x007Cu);
-  const uint16_t regs[4] = {sound1, sound2, sound3, sound4};
   for (unsigned channel = 0; channel < 4; ++channel) {
     if (!state_.channels[channel].enabled) continue;
     const uint16_t high = channel == 0 ? io16(bus, 0x0064u) :
@@ -216,9 +211,6 @@ float GBAAPU::samplePsg(GBABus& bus, unsigned channel, int sampleRate) {
     wave = (state_.noiseLfsr & 1u) ? -1.0f : 1.0f;
   }
 
-  const uint16_t envelope = io16(
-      bus, channel == 0 ? 0x0062u : channel == 1 ? 0x0068u :
-           channel == 2 ? 0x0072u : 0x0078u);
   const unsigned volume = channel == 2 ? 15u : state.envelopeVolume;
   return wave * static_cast<float>(volume) / 15.0f * 0.25f;
 }
