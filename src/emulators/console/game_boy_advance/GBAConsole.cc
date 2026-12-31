@@ -323,46 +323,102 @@ void GBAConsole::buildWindowMask() {
   const uint16_t win0h=io16(bus_,0x0040u),win1h=io16(bus_,0x0042u);
   const uint16_t win0v=io16(bus_,0x0044u),win1v=io16(bus_,0x0046u);
   const uint16_t winIn=io16(bus_,0x0048u),winOut=io16(bus_,0x004Au);
-  const auto inside=[](unsigned value,unsigned start,unsigned finish) { return start<=finish?(value>=start&&value<finish):(value>=start||value<finish); };
+  const auto inside=[](unsigned value,unsigned start,unsigned finish) {
+    return start<=finish?(value>=start&&value<finish):(value>=start||value<finish);
+  };
   const bool win0=(display&0x2000u)!=0,win1=(display&0x4000u)!=0;
   for(unsigned y=0;y<kHeight;++y) for(unsigned x=0;x<kWidth;++x) {
     uint8_t mask=0x3Fu;
-    if(win0 && inside(x,win0h>>8u,win0h&0xFFu) && inside(y,win0v>>8u,win0v&0xFFu)) mask=static_cast<uint8_t>(winIn&0x3Fu);
-    else if(win1 && inside(x,win1h>>8u,win1h&0xFFu) && inside(y,win1v>>8u,win1v&0xFFu)) mask=static_cast<uint8_t>((winIn>>8u)&0x3Fu);
+    if(win0 && inside(x,win0h>>8u,win0h&0xFFu) && inside(y,win0v>>8u,win0v&0xFFu))
+      mask=static_cast<uint8_t>(winIn&0x3Fu);
+    else if(win1 && inside(x,win1h>>8u,win1h&0xFFu) && inside(y,win1v>>8u,win1v&0xFFu))
+      mask=static_cast<uint8_t>((winIn>>8u)&0x3Fu);
     else if(display&0xE000u) mask=static_cast<uint8_t>(winOut&0x3Fu);
     pixelWindow_[static_cast<std::size_t>(y)*kWidth+x]=mask;
   }
   // OBJ-window pixels replace the outside mask, but never override WIN0/WIN1.
   if((display&0x9000u)!=0x9000u) return;
-  const auto& oam=bus_.oam(); const auto& vram=bus_.vram();
-  constexpr unsigned dims[3][4][2]={{{8,8},{16,16},{32,32},{64,64}},{{16,8},{32,8},{32,16},{64,32}},{{8,16},{8,32},{16,32},{32,64}}};
+  const auto& oam=bus_.oam();
+  const auto& vram=bus_.vram();
+  constexpr unsigned dims[3][4][2]={
+    {{8,8},{16,16},{32,32},{64,64}},
+    {{16,8},{32,8},{32,16},{64,32}},
+    {{8,16},{8,32},{16,32},{32,64}}
+  };
   const uint8_t objMask=static_cast<uint8_t>((winOut>>8u)&0x3Fu);
   const bool oneDimensional=(display&0x40u)!=0;
+  const auto readOam16=[&oam](std::size_t offset) {
+    return static_cast<int16_t>(oam[offset]|(uint16_t{oam[offset+1u]}<<8u));
+  };
   for(unsigned object=0;object<128;++object) {
     const std::size_t base=static_cast<std::size_t>(object)*8u;
-    const uint16_t a0=static_cast<uint16_t>(oam[base]|(uint16_t{oam[base+1]}<<8u));
-    const uint16_t a1=static_cast<uint16_t>(oam[base+2]|(uint16_t{oam[base+3]}<<8u));
-    const uint16_t a2=static_cast<uint16_t>(oam[base+4]|(uint16_t{oam[base+5]}<<8u));
-    if(((a0>>10u)&3u)!=2u || (a0&0x0100u)!=0 || (a0>>14u)==3u) continue;
+    const uint16_t a0=static_cast<uint16_t>(oam[base]|(uint16_t{oam[base+1u]}<<8u));
+    const uint16_t a1=static_cast<uint16_t>(oam[base+2u]|(uint16_t{oam[base+3u]}<<8u));
+    const uint16_t a2=static_cast<uint16_t>(oam[base+4u]|(uint16_t{oam[base+5u]}<<8u));
+    if(((a0>>10u)&3u)!=2u || (a0>>14u)==3u) continue;
+    const bool affine=(a0&0x0100u)!=0;
+    if(!affine && (a0&0x0200u)!=0) continue;
     const unsigned shape=a0>>14u,size=(a1>>14u)&3u;
     const unsigned width=dims[shape][size][0],height=dims[shape][size][1];
-    int ox=a1&0x1FFu,oy=a0&0xFFu; if(ox>=256) ox-=512; if(oy>=160) oy-=256;
-    const bool color256=(a0&0x2000u)!=0,hflip=(a1&0x1000u)!=0,vflip=(a1&0x2000u)!=0;
-    const unsigned tileBase=color256?((a2&0x3FFu)&~1u):(a2&0x3FFu);
-    for(unsigned dy=0;dy<height;++dy) { const int y=oy+static_cast<int>(dy); if(y<0||y>=kHeight) continue;
-      for(unsigned dx=0;dx<width;++dx) { const int x=ox+static_cast<int>(dx); if(x<0||x>=kWidth) continue;
-        const unsigned sx=hflip?width-1u-dx:dx,sy=vflip?height-1u-dy:dy;
+    const bool doubleSize=affine && (a0&0x0200u)!=0;
+    const unsigned drawWidth=doubleSize?width*2u:width;
+    const unsigned drawHeight=doubleSize?height*2u:height;
+    int originX=a1&0x01FFu,originY=a0&0x00FFu;
+    if(originX>=256) originX-=512;
+    if(originY>=160) originY-=256;
+    const bool color256=(a0&0x2000u)!=0;
+    const unsigned tileBase=color256?((a2&0x03FFu)&~1u):(a2&0x03FFu);
+    const unsigned paletteBank=(a2>>12u)&15u;
+    const bool hflip=!affine && (a1&0x1000u)!=0;
+    const bool vflip=!affine && (a1&0x2000u)!=0;
+    const unsigned matrixIndex=(a1>>9u)&31u;
+    const std::size_t matrixBase=static_cast<std::size_t>(matrixIndex)*32u;
+    const int pa=affine?readOam16(matrixBase+6u):0x100;
+    const int pb=affine?readOam16(matrixBase+14u):0;
+    const int pc=affine?readOam16(matrixBase+22u):0;
+    const int pd=affine?readOam16(matrixBase+30u):0x100;
+    for(unsigned dy=0;dy<drawHeight;++dy) {
+      const int y=originY+static_cast<int>(dy);
+      if(y<0||y>=kHeight) continue;
+      for(unsigned dx=0;dx<drawWidth;++dx) {
+        const int x=originX+static_cast<int>(dx);
+        if(x<0||x>=kWidth) continue;
+        int sourceX=0,sourceY=0;
+        if(affine) {
+          sourceX=((pa*(static_cast<int>(dx)-static_cast<int>(drawWidth/2u))+
+                    pb*(static_cast<int>(dy)-static_cast<int>(drawHeight/2u)))>>8)+
+                  static_cast<int>(width/2u);
+          sourceY=((pc*(static_cast<int>(dx)-static_cast<int>(drawWidth/2u))+
+                    pd*(static_cast<int>(dy)-static_cast<int>(drawHeight/2u)))>>8)+
+                  static_cast<int>(height/2u);
+          if(sourceX<0||sourceY<0||sourceX>=static_cast<int>(width)||
+             sourceY>=static_cast<int>(height)) continue;
+        } else {
+          sourceX=hflip?static_cast<int>(width-1u-dx):static_cast<int>(dx);
+          sourceY=vflip?static_cast<int>(height-1u-dy):static_cast<int>(dy);
+        }
+        const unsigned sx=static_cast<unsigned>(sourceX);
+        const unsigned sy=static_cast<unsigned>(sourceY);
         const unsigned tilesPerRow=oneDimensional?width/8u:32u;
         const unsigned tile=tileBase+(sy/8u)*tilesPerRow+(sx/8u)*(color256?2u:1u);
-        const std::size_t offset=0x10000u+static_cast<std::size_t>(tile)*32u;
+        const std::size_t tileOffset=0x10000u+
+            (static_cast<std::size_t>(tile)*32u%0x8000u);
         uint8_t index=0;
-        if(color256) index=vram[(offset+(sy&7u)*8u+(sx&7u))%vram.size()];
-        else { const uint8_t packed=vram[(offset+(sy&7u)*4u+(sx&7u)/2u)%vram.size()]; index=static_cast<uint8_t>(((sx&1u)?packed>>4u:packed)&15u); }
+        if(color256) {
+          index=vram[(tileOffset+(sy&7u)*8u+(sx&7u))%vram.size()];
+        } else {
+          const uint8_t packed=vram[(tileOffset+(sy&7u)*4u+(sx&7u)/2u)%vram.size()];
+          index=static_cast<uint8_t>(((sx&1u)?packed>>4u:packed)&15u);
+          if(index) index=static_cast<uint8_t>(index+paletteBank*16u);
+        }
         if(index==0) continue;
         const unsigned ux=static_cast<unsigned>(x),uy=static_cast<unsigned>(y);
-        const bool covered0=win0&&inside(ux,win0h>>8u,win0h&0xFFu)&&inside(uy,win0v>>8u,win0v&0xFFu);
-        const bool covered1=win1&&inside(ux,win1h>>8u,win1h&0xFFu)&&inside(uy,win1v>>8u,win1v&0xFFu);
-        if(!covered0&&!covered1) pixelWindow_[static_cast<std::size_t>(y)*kWidth+ux]=objMask;
+        const bool covered0=win0&&inside(ux,win0h>>8u,win0h&0xFFu)&&
+                            inside(uy,win0v>>8u,win0v&0xFFu);
+        const bool covered1=win1&&inside(ux,win1h>>8u,win1h&0xFFu)&&
+                            inside(uy,win1v>>8u,win1v&0xFFu);
+        if(!covered0&&!covered1)
+          pixelWindow_[static_cast<std::size_t>(y)*kWidth+ux]=objMask;
       }
     }
   }
