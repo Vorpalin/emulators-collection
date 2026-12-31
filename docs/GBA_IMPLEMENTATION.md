@@ -45,14 +45,13 @@ interrupts, cartridge save devices and a multi-channel audio unit.
 - [ ] Complete hardware-accurate open-bus behavior, Game Pak prefetch and
       exact DMA/bus arbitration.
 - [ ] Validate all save-device command variants and infer EEPROM capacity reliably
-      from cartridge metadata rather than ROM-size heuristics.
+      from DMA transfer lengths rather than the current ROM-size heuristic.
 
 The ROM is supplied by the host; no copyrighted image is bundled. A native host
 may load a real BIOS. Without one (the web build), `GBABios` installs a minimal
 IRQ dispatcher and reimplements the common SWI calls (halt and interrupt waits,
 division, square root, arctangent, memory copies, affine setup, bit/LZ77/RL
-decompression). Huffman, difference filters and the BIOS sound driver are not
-implemented.
+decompression). Huffman and 8-/16-bit differential unfilters are implemented in the HLE. The BIOS sound driver is not implemented.
 
 ### Phase 3 — Peripherals
 
@@ -76,11 +75,15 @@ implemented.
       bus arbitration and channel priority.
 - [x] Implement initial PSG square-channel oscillators, duty cycles, stereo routing
       and persistent sample phases.
-- [ ] Implement square sweep/envelope/length clocks, wave/noise channels, direct-sound
-      FIFOs, timers-to-FIFO DMA and hardware-accurate resampling.
+- [ ] Implement square sweep/envelope/length clocks, wave/noise channels and
+      hardware-accurate resampling. Direct Sound FIFO, timer and DMA plumbing is present
+      but still needs hardware-accuracy validation.
+- [x] Render the visible framebuffer incrementally, one scanline at each line boundary.
+- [ ] Replace instruction-boundary scanline updates with dot/pixel-accurate PPU timing,
+      including mid-scanline register effects and exact HBlank/VBlank edge scheduling.
 - [ ] Validate PPU timing and peripheral register edge cases against public test ROMs.
 
-The renderer and APU remain short of hardware accuracy: rendering is currently frame-based rather than scanline-driven, and PSG/audio channel coverage is incomplete.
+The renderer now composes visible output one scanline at a time, but the CPU still advances in instruction-sized steps; dot-accurate PPU timing and mid-scanline register effects are not implemented. PSG/audio channel coverage is incomplete.
 
 ### Phase 4 — Console integration
 
