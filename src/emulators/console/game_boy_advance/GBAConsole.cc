@@ -167,7 +167,7 @@ void GBAConsole::runDma(unsigned channel, unsigned timing) {
   uint32_t destination =
       io32(bus_, static_cast<uint16_t>(base + 4u)) & (width == 4u ? ~3u : ~1u);
   const auto isEepromAddress = [](uint32_t address) {
-    return address >= 0x0D000000u && address < 0x0E000000u;
+    return address >= 0x0DFFFF00u && address < 0x0E000000u;
   };
   if (isEepromAddress(source) || isEepromAddress(destination))
     bus_.configureEepromFromDmaCount(count);
