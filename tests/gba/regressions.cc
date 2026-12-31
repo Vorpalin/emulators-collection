@@ -100,6 +100,22 @@ void testWordReadInterleavesItsTwoBusBeats() {
           "interleaved writes remain visible after the word read");
 }
 
+void testDmaBreaksCpuSequentialBusHistory() {
+  GBABus bus;
+  const std::vector<uint8_t> rom(16u, 0u);
+  require(bus.loadRom(rom.data(), rom.size()), "loads sequential wait-state ROM");
+  const uint64_t before = bus.accessCycles();
+  (void)bus.read16(0x08000000u);
+  const uint64_t first = bus.accessCycles() - before;
+  (void)bus.read16(0x08000002u);
+  const uint64_t sequential = bus.accessCycles() - before - first;
+  bus.invalidateSequentialAccess();
+  (void)bus.read16(0x08000004u);
+  const uint64_t restarted = bus.accessCycles() - before - first - sequential;
+  require(first == 4u && sequential == 2u && restarted == 4u,
+          "a bus-master handoff restarts game-pak timing as non-sequential");
+}
+
 void testPpuBusWriteBoundary() {
   GBABus bus;
   GBAPPU ppu(bus);
@@ -822,6 +838,7 @@ int main() {
   testBusAndCpuCycleCallback();
   testMultiplyInternalCyclesReachScheduler();
   testWordReadInterleavesItsTwoBusBeats();
+  testDmaBreaksCpuSequentialBusHistory();
   testPpuBusWriteBoundary();
   testArmBx();
   testThumbRegisterTransfers();

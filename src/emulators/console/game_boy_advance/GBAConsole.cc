@@ -273,6 +273,7 @@ void GBAConsole::runDma(unsigned channel, unsigned timing) {
   const uint16_t control = io16(bus_, static_cast<uint16_t>(base + 10u));
   if ((control & 0x8000u) == 0 || ((control >> 12u) & 3u) != timing) return;
   dmaActive_[channel] = 1;
+  bus_.invalidateSequentialAccess();
   const uint32_t programmedDestination =
       io32(bus_, static_cast<uint16_t>(base + 4u)) & ~3u;
   const bool fifoTransfer = timing == 3u && channel >= 1u && channel <= 2u &&
@@ -327,6 +328,7 @@ void GBAConsole::runDma(unsigned channel, unsigned timing) {
     setIo32(bus_, static_cast<uint16_t>(base + 4u), reload);
   }
   dmaActive_[channel] = 0;
+  bus_.invalidateSequentialAccess();
 }
 
 void GBAConsole::stepFrame() {

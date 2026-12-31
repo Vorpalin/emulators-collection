@@ -54,6 +54,8 @@ class GBABus {
   void write16(uint32_t address, uint16_t value);
   void write32(uint32_t address, uint32_t value);
   uint64_t accessCycles() const { return accessCycles_; }
+  // DMA changes bus ownership; the next CPU transfer starts a new sequence.
+  void invalidateSequentialAccess() { hasLastAccess_ = false; }
   void requestInterrupt(uint16_t mask);
   uint16_t timerReload(unsigned index) const;
   void setTimerCounter(unsigned index, uint16_t value);
