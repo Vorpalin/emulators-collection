@@ -120,8 +120,11 @@ void testDirectSoundFifoApi() {
   require(bus.soundFifoLevel(1)==32u,"FIFO B saturates at 32 bytes");
   bus.write32(0x040000A4u,0xFFFFFFFFu);
   require(bus.soundFifoLevel(1)==32u,"FIFO B does not overwrite unread samples when full");
+  const auto saved=bus.soundFifoState();
   bus.clearSoundFifo(1);
   require(bus.soundFifoLevel(1)==0u,"FIFO reset empties its queue");
+  require(bus.restoreSoundFifoState(saved) && bus.soundFifoLevel(1)==32u,
+          "FIFO state can be restored for save states");
 }
 
 void testThumbFetchUsesSingleHalfwordBusCycle() {
