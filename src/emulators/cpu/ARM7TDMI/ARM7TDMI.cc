@@ -6,6 +6,12 @@
 #include <utility>
 
 namespace {
+// Word and halfword accesses are aligned on the bus, except to cartridge RAM:
+// its 8-bit bus uses the low address bits to select the byte.
+constexpr uint32_t busAddress(uint32_t address, uint32_t alignment) {
+  return (address >> 25u) == 7u ? address : address & ~(alignment - 1u);
+}
+
 unsigned multiplyInternalCycles(uint32_t value, bool accumulate) {
   unsigned cycles = 4;
   if ((value & 0xFFFFFF00u) == 0u || (value & 0xFFFFFF00u) == 0xFFFFFF00u)
@@ -370,12 +376,12 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const uint32_t address = registers_[rn], source = registers_[rm];
     const uint32_t old = byte
                              ? read8_(address)
-                             : std::rotr(read32_(address & ~3u),
+                             : std::rotr(read32_(busAddress(address, 4u)),
                                          static_cast<int>((address & 3u) * 8u));
     if (byte)
       write8_(address, static_cast<uint8_t>(source));
     else
-      write32_(address & ~3u, source);
+      write32_(busAddress(address, 4u), source);
     registers_[rd] = old;
     registers_[kPc] = sequentialPc;
     return;
@@ -392,7 +398,8 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     if (rdHi == kPc || rdLo == kPc || rs == kPc || rm == kPc || rdHi == rdLo)
       throw std::invalid_argument(
           "Invalid ARM long multiply register encoding");
-    const unsigned multiplyCycles = multiplyInternalCycles(registers_[rs], accumulate);
+    const unsigned multiplyCycles =
+        multiplyInternalCycles(registers_[rs], accumulate);
     if (multiplyCycles > lastStepCycles_ && internalCycleCallback_)
       internalCycleCallback_(multiplyCycles - lastStepCycles_);
     lastStepCycles_ = multiplyCycles;
@@ -487,11 +494,15 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
                writeBack = (instruction & (1u << 21u)) != 0;
     const bool load = (instruction & (1u << 20u)) != 0;
     const uint32_t rn = (instruction >> 16u) & 15u,
-                   list = instruction & 0xFFFFu;
-    if (list == 0 || (writeBack && rn == kPc))
+                   encodedList = instruction & 0xFFFFu;
+    // An empty list transfers PC and moves the base by 16 words.
+    const uint32_t list = encodedList == 0 ? 1u << kPc : encodedList;
+    if (writeBack && rn == kPc)
       throw std::invalid_argument(
           "Invalid ARM block transfer register list/base");
-    const uint32_t count = std::popcount(list), base = readRegister(rn);
+    const uint32_t count = encodedList == 0 ? 16u : std::popcount(list),
+                   base = readRegister(rn);
+    const uint32_t finalBase = up ? base + 4u * count : base - 4u * count;
     uint32_t address =
         up ? base + (pre ? 4u : 0u) : base - 4u * count + (pre ? 0u : 4u);
     const bool restoreStatus = load && user && (list & (1u << kPc)) != 0;
@@ -516,7 +527,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     for (uint32_t regIndex = 0; regIndex < 16; ++regIndex) {
       if ((list & (1u << regIndex)) == 0) continue;
       if (load) {
-        const uint32_t value = read32_(address);
+        const uint32_t value = read32_(address & ~3u);
         if (regIndex == kPc) {
           lastStepFlushedPipeline_ = true;
           if (restoreStatus && hasSpsr()) setCpsr(spsr());
@@ -527,8 +538,13 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
           registers_[regIndex] = value;
         }
       } else {
-        write32_(address,
-                 user ? readUserRegister(regIndex) : readRegister(regIndex));
+        uint32_t value =
+            user ? readUserRegister(regIndex) : readRegister(regIndex);
+        if (regIndex == kPc) value += 4u;  // Stored PC is + 12.
+        // A stored base is the old value only when it is the first register.
+        if (writeBack && regIndex == rn && (list & ((1u << rn) - 1u)) != 0)
+          value = finalBase;
+        write32_(address & ~3u, value);
       }
       address += 4u;
     }
@@ -547,8 +563,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const uint32_t rn = (instruction >> 12u) & 0xFu;
     const uint32_t rs = (instruction >> 8u) & 0xFu;
     const uint32_t rm = instruction & 0xFu;
-    if (rd == kPc || rs == kPc || rm == kPc || (accumulate && rn == kPc) ||
-        rd == rm) {
+    if (rd == kPc || rs == kPc || rm == kPc || (accumulate && rn == kPc)) {
       throw std::invalid_argument(
           "ARM7TDMI multiply instruction uses an unpredictable register "
           "encoding");
@@ -584,7 +599,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const uint32_t sh = (instruction >> 5u) & 3u;
     if (!load && sh != 1u)
       throw std::invalid_argument("Invalid ARM signed store encoding");
-    if (writeBack && (rn == kPc || (load && rn == rd)))
+    if (writeBack && rn == kPc)
       throw std::invalid_argument(
           "Unpredictable ARM halfword transfer writeback");
     const uint32_t base = readRegister(rn);
@@ -596,8 +611,9 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     uint32_t value = 0;
     if (load) {
       if (sh == 1u)
-        value = read16_(address & ~1u);
-      else if (sh == 2u)
+        value = std::rotr(uint32_t{read16_(address & ~1u)},
+                          static_cast<int>((address & 1u) * 8u));
+      else if (sh == 2u || (address & 1u) != 0)
         value = static_cast<uint32_t>(
             static_cast<int32_t>(static_cast<int8_t>(read8_(address))));
       else {
@@ -614,9 +630,9 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
       registers_[rd] = value;
     } else {
       const uint32_t source = readRegister(rd);
-      write16_(address, static_cast<uint16_t>(source));
+      write16_(busAddress(address, 2u), static_cast<uint16_t>(source));
     }
-    if (writeBack || !pre) registers_[rn] = adjusted;
+    if ((writeBack || !pre) && !(load && rn == rd)) registers_[rn] = adjusted;
     registers_[kPc] = sequentialPc;
     return;
   }
@@ -641,10 +657,6 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     }
     if (writeBack && rn == kPc) {
       throw std::invalid_argument("ARM7TDMI load/store cannot write back PC");
-    }
-    if (writeBack && load && rn == rd) {
-      throw std::invalid_argument(
-          "ARM7TDMI load with base/destination overlap is unpredictable");
     }
     const uint32_t base = readRegister(rn);
     uint32_t offset = instruction & 0xFFFu;
@@ -677,7 +689,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     if (load) {
       const uint32_t value =
           byteTransfer ? static_cast<uint32_t>(read8_(address))
-                       : std::rotr(read32_(address & ~3u),
+                       : std::rotr(read32_(busAddress(address, 4u)),
                                    static_cast<int>((address & 3u) * 8u));
       if (rd == kPc) {
         lastStepFlushedPipeline_ = true;
@@ -689,9 +701,11 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     } else if (byteTransfer) {
       write8_(address, static_cast<uint8_t>(readRegister(rd) & 0xFFu));
     } else {
-      write32_(address & ~3u, readRegister(rd));
+      write32_(busAddress(address, 4u),
+               readRegister(rd) + (rd == kPc ? 4u : 0u));
     }
-    if (writeBack || !preIndex) registers_[rn] = adjusted;
+    if ((writeBack || !preIndex) && !(load && rn == rd))
+      registers_[rn] = adjusted;
     registers_[kPc] = sequentialPc;
     return;
   }
@@ -721,7 +735,13 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
   const bool setFlags = (instruction & (1u << 20u)) != 0;
   const uint32_t rn = (instruction >> 16u) & 0xFu;
   const uint32_t rd = (instruction >> 12u) & 0xFu;
-  const uint32_t lhs = readRegister(rn);
+  const bool shiftByRegister =
+      !immediateOperand && (instruction & (1u << 4u)) != 0;
+  const auto readOperand = [&](uint32_t index) {
+    return index == kPc && shiftByRegister ? pipelinePc + 4u
+                                           : readRegister(index);
+  };
+  const uint32_t lhs = readOperand(rn);
 
   struct ShiftResult {
     uint32_t value;
@@ -736,7 +756,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     shifted.carry = rotate == 0 ? flagC() : (shifted.value & kFlagN) != 0;
   } else {
     const uint32_t rm = instruction & 0xFu;
-    const uint32_t value = readRegister(rm);
+    const uint32_t value = readOperand(rm);
     const uint32_t shiftType = (instruction >> 5u) & 0x3u;
     const bool registerShift = (instruction & (1u << 4u)) != 0;
     uint32_t amount = (instruction >> 7u) & 0x1Fu;
@@ -922,6 +942,8 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
   }
 
   registers_[kPc] = sequentialPc;
+  // TST/TEQ/CMP/CMN with Rd = PC restore CPSR from SPSR without branching.
+  if (!writesResult && rd == kPc && setFlags && hasSpsr()) setCpsr(spsr());
   if (writesResult) {
     if (rd == kPc) {
       lastStepFlushedPipeline_ = true;
@@ -1182,8 +1204,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
       if (rd == kPc) {
         lastStepFlushedPipeline_ = true;
         registers_[kPc] = value & ~1u;
-      }
-      else {
+      } else {
         registers_[rd] = value;
         registers_[kPc] = next;
       }
@@ -1194,8 +1215,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
       if (rd == kPc) {
         lastStepFlushedPipeline_ = true;
         registers_[kPc] = rhs & ~1u;
-      }
-      else {
+      } else {
         registers_[rd] = rhs;
         registers_[kPc] = next;
       }
@@ -1238,8 +1258,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
           if (r == kPc) {
             lastStepFlushedPipeline_ = true;
             registers_[kPc] = value & ~1u;
-          }
-          else
+          } else
             registers_[r] = value;
         }
       registers_[kSp] = address;
@@ -1255,16 +1274,28 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
           "Thumb multiple transfer requires memory callbacks");
     const bool load = (instruction & (1u << 11u)) != 0;
     const uint32_t rb = (instruction >> 8u) & 7u, list = instruction & 0xFFu;
-    if (list == 0)
-      throw std::invalid_argument("Empty Thumb multiple-transfer list");
     const uint32_t base = registers_[rb];
+    if (list == 0) {
+      registers_[rb] = base + 0x40u;
+      if (load) {
+        lastStepFlushedPipeline_ = true;
+        registers_[kPc] = read32_(base & ~3u) & ~1u;
+      } else {
+        write32_(base & ~3u, next + 4u);
+        registers_[kPc] = next;
+      }
+      return;
+    }
+    const uint32_t finalBase = base + 4u * std::popcount(list);
     uint32_t address = base;
     for (uint32_t r = 0; r < 8; r++)
       if (list & (1u << r)) {
         if (load)
-          registers_[r] = read32_(address);
+          registers_[r] = read32_(address & ~3u);
         else
-          write32_(address, registers_[r]);
+          write32_(address & ~3u, r == rb && (list & ((1u << rb) - 1u)) != 0
+                                      ? finalBase
+                                      : registers_[r]);
         address += 4u;
       }
     if (!load || (list & (1u << rb)) == 0)
@@ -1286,10 +1317,10 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
       case 0:
         if (!write32_)
           throw std::logic_error("Thumb STR requires word callback");
-        write32_(address & ~3u, registers_[rd]);
+        write32_(busAddress(address, 4u), registers_[rd]);
         break;
       case 1:
-        write16(address & ~1u, static_cast<uint16_t>(registers_[rd]));
+        write16(busAddress(address, 2u), static_cast<uint16_t>(registers_[rd]));
         break;
       case 2:
         write8_(address, static_cast<uint8_t>(registers_[rd]));
@@ -1301,18 +1332,21 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
       case 4:
         if (!read32_)
           throw std::logic_error("Thumb LDR requires word callback");
-        registers_[rd] = std::rotr(read32_(address & ~3u),
+        registers_[rd] = std::rotr(read32_(busAddress(address, 4u)),
                                    static_cast<int>((address & 3u) * 8u));
         break;
       case 5:
-        registers_[rd] = read16(address);
+        registers_[rd] = std::rotr(uint32_t{read16(address & ~1u)},
+                                   static_cast<int>((address & 1u) * 8u));
         break;
       case 6:
         registers_[rd] = read8_(address);
         break;
       default:
         registers_[rd] = static_cast<uint32_t>(
-            static_cast<int32_t>(static_cast<int16_t>(read16(address))));
+            (address & 1u) != 0
+                ? int32_t{static_cast<int8_t>(read8_(address))}
+                : int32_t{static_cast<int16_t>(read16(address))});
         break;
     }
     registers_[kPc] = next;
@@ -1345,7 +1379,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
     else if (byte)
       write8_(a, static_cast<uint8_t>(registers_[rd]));
     else
-      write32_(a & ~3u, registers_[rd]);
+      write32_(busAddress(a, 4u), registers_[rd]);
     registers_[kPc] = next;
     return;
   }
@@ -1357,7 +1391,8 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
                        (((instruction >> 6u) & 31u) << 1u),
                    rd = instruction & 7u;
     if (load)
-      registers_[rd] = read16(a);
+      registers_[rd] =
+          std::rotr(uint32_t{read16(a & ~1u)}, static_cast<int>((a & 1u) * 8u));
     else
       write16(a, static_cast<uint16_t>(registers_[rd]));
     registers_[kPc] = next;
@@ -1375,7 +1410,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
       registers_[rd] =
           std::rotr(read32_(a & ~3u), static_cast<int>((a & 3u) * 8u));
     else
-      write32_(a & ~3u, registers_[rd]);
+      write32_(busAddress(a, 4u), registers_[rd]);
     registers_[kPc] = next;
     return;
   }

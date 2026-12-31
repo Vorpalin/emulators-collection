@@ -109,6 +109,18 @@ The renderer now composes visible output one scanline at a time. The CPU still a
 - [ ] Validate long-running frame pacing, save-state compatibility and browser gameplay
       under Emscripten; commercial-game compatibility is not claimed.
 
+## Test ROM results
+
+Run headless against [jsmolka/gba-tests](https://github.com/jsmolka/gba-tests)
+without a BIOS image (31 December 2026):
+
+| ROM | Result |
+| --- | --- |
+| `arm`, `thumb`, `memory`, `bios`, `unsafe` | pass |
+| `save/none`, `save/sram`, `save/flash64`, `save/flash128` | pass |
+| `ppu/hello`, `ppu/shades`, `ppu/stripes` | render (visual check) |
+| `nes` | fails test 1: the two-instruction prefetch is not emulated |
+
 ## Accuracy and testing policy
 
 Each milestone must include deterministic native tests. CPU instruction tests

@@ -57,9 +57,9 @@ void testMultiplyInternalCyclesReachScheduler() {
   arm.bus.step();
   require(arm.bus.cpu().reg(0) == 0x369D0368u,
           "ARM multiply result remains unchanged by cycle scheduling");
-  require(armObserved ==
-              arm.bus.accessCycles() + arm.bus.cpu().lastStepCycles(),
-          "ARM multiply internal cycles are sent to the scheduler");
+  require(
+      armObserved == arm.bus.accessCycles() + arm.bus.cpu().lastStepCycles(),
+      "ARM multiply internal cycles are sent to the scheduler");
 
   Machine thumb(std::vector<uint8_t>{0x48u, 0x43u, 0x00u, 0x46u}, true);
   thumb.bus.cpu().setCpsr(thumb.bus.cpu().cpsr() | ARM7TDMI::kFlagT);
@@ -101,14 +101,13 @@ void testWordReadInterleavesItsTwoBusBeats() {
 }
 
 void testBranchToSequentialAddressFlushesPrefetch() {
-  Machine branch({0xEAFFFFFFu,   // b to the next instruction (PC+8-4)
+  Machine branch({0xEAFFFFFFu,  // b to the next instruction (PC+8-4)
                   0xE2800001u,  // add r0, r0, #1
                   0xE2800002u});
   branch.bus.step();
   const uint64_t beforeTarget = branch.bus.accessCycles();
   branch.bus.step();
-  const uint64_t targetFetchCycles =
-      branch.bus.accessCycles() - beforeTarget;
+  const uint64_t targetFetchCycles = branch.bus.accessCycles() - beforeTarget;
   require(branch.bus.cpu().reg(0) == 1u,
           "branch-to-next executes the sequential-address target");
   require(targetFetchCycles == 6u,
@@ -155,14 +154,13 @@ void testControlFlowRestartsGamePakFetchTiming() {
   branch.bus.step();
   const uint64_t beforeTarget = branch.bus.accessCycles();
   branch.bus.step();
-  const uint64_t targetFetchCycles =
-      branch.bus.accessCycles() - beforeTarget;
+  const uint64_t targetFetchCycles = branch.bus.accessCycles() - beforeTarget;
   require(branch.bus.cpu().reg(0) == 2u,
           "taken branch executes its target instruction");
   require(targetFetchCycles == 6u,
           "taken branch restarts Game Pak fetch with non-sequential wait");
 
-  Machine notTaken({0x0A000000u,   // beq, not taken while Z is clear
+  Machine notTaken({0x0A000000u,  // beq, not taken while Z is clear
                     0xE2800001u,  // sequential add
                     0xE2800002u});
   notTaken.bus.step();
@@ -179,7 +177,8 @@ void testControlFlowRestartsGamePakFetchTiming() {
 void testDmaBreaksCpuSequentialBusHistory() {
   GBABus bus;
   const std::vector<uint8_t> rom(16u, 0u);
-  require(bus.loadRom(rom.data(), rom.size()), "loads sequential wait-state ROM");
+  require(bus.loadRom(rom.data(), rom.size()),
+          "loads sequential wait-state ROM");
   const uint64_t before = bus.accessCycles();
   (void)bus.read16(0x08000000u);
   const uint64_t first = bus.accessCycles() - before;
@@ -208,9 +207,10 @@ void testGamePakWindowBoundariesPreserveWaitStateBank() {
   (void)bus.read16(0x0A000000u);
   const uint64_t firstWs1 =
       bus.accessCycles() - before - firstWs0 - nextWs0 - restartedWs0;
-  require(firstWs0 == 4u && nextWs0 == 2u && restartedWs0 == 4u &&
-              firstWs1 == 4u,
-          "adjacent ROM windows share sequential timing only within one wait-state bank");
+  require(
+      firstWs0 == 4u && nextWs0 == 2u && restartedWs0 == 4u && firstWs1 == 4u,
+      "adjacent ROM windows share sequential timing only within one wait-state "
+      "bank");
 }
 
 void testPpuBusWriteBoundary() {
@@ -301,7 +301,6 @@ void testVBlankIntrWait() {
   require(m.bus.cpu().mode() == ARM7TDMI::Mode::kSystem, "IRQ mode is left");
 }
 
-
 void testBiosHuffman() {
   Machine m({0xEF130000u});
   constexpr uint32_t source = 0x02000100u;
@@ -309,7 +308,7 @@ void testBiosHuffman() {
   m.bus.cpu().setReg(0, source);
   m.bus.cpu().setReg(1, destination);
   m.bus.write32(source, (4u << 8u) | (2u << 4u) | 8u);
-  m.bus.write8(source + 4u, 1u);  // Three-byte tree.
+  m.bus.write8(source + 4u, 1u);     // Three-byte tree.
   m.bus.write8(source + 5u, 0xC0u);  // Both children are leaves.
   m.bus.write8(source + 6u, 0x41u);
   m.bus.write8(source + 7u, 0x42u);
@@ -363,7 +362,6 @@ void testBiosDifferentialFilters() {
           "Diff16 accumulates halfword deltas");
 }
 
-
 void testBiosSoundHelpers() {
   Machine m({0xEF1F0000u, 0xEF1F0000u, 0xEF190000u, 0xEF190000u});
   constexpr uint32_t waveData = 0x02000100u;
@@ -390,10 +388,8 @@ void testBiosSoundHelpers() {
           "SoundBias selects zero for a zero argument");
 }
 
-
 void testBiosSoundDriverInitAndVSync() {
-  Machine m({0xEF1A0000u, 0xEF1D0000u, 0xEF1B0000u,
-             0xEF1E0000u, 0xEF1E0000u});
+  Machine m({0xEF1A0000u, 0xEF1D0000u, 0xEF1B0000u, 0xEF1E0000u, 0xEF1E0000u});
   constexpr uint32_t soundArea = 0x02001000u;
   m.bus.cpu().setReg(0, soundArea);
   m.run(1);
@@ -401,9 +397,9 @@ void testBiosSoundDriverInitAndVSync() {
           "SoundDriverInit stores the global SoundArea pointer");
   require(m.bus.read32(soundArea) == 0x68736D53u,
           "SoundDriverInit marks the work area as initialized");
-  require(m.bus.read8(soundArea + 6u) == 8u &&
-              m.bus.read8(soundArea + 7u) == 15u,
-          "SoundDriverInit installs default voice count and master volume");
+  require(
+      m.bus.read8(soundArea + 6u) == 8u && m.bus.read8(soundArea + 7u) == 15u,
+      "SoundDriverInit installs default voice count and master volume");
   require((m.bus.read16(0x04000084u) & 0x80u) != 0,
           "SoundDriverInit enables the sound master");
   m.run(1);
@@ -436,8 +432,7 @@ void testBiosSoundDriverInitAndVSync() {
 }
 
 void testMusicPlayerLifecycle() {
-  Machine m({0xEF200000u, 0xEF210000u, 0xEF220000u,
-             0xEF230000u, 0xEF240000u});
+  Machine m({0xEF200000u, 0xEF210000u, 0xEF220000u, 0xEF230000u, 0xEF240000u});
   constexpr uint32_t player = 0x02001000u;
   constexpr uint32_t tracks = 0x02001100u;
   constexpr uint32_t song = 0x02002000u;
@@ -449,9 +444,9 @@ void testMusicPlayerLifecycle() {
   m.run(1);
   require(m.bus.read32(player + 0x34u) == 0x68736D53u,
           "MusicPlayerOpen installs the player identity");
-  require(m.bus.read8(player + 8u) == 2u &&
-              m.bus.read32(player + 0x2Cu) == tracks,
-          "MusicPlayerOpen stores track count and array");
+  require(
+      m.bus.read8(player + 8u) == 2u && m.bus.read32(player + 0x2Cu) == tracks,
+      "MusicPlayerOpen stores track count and array");
   m.bus.write8(song, 2u);
   m.bus.write8(song + 2u, 7u);
   m.bus.write32(song + 4u, 0x02004000u);
@@ -460,8 +455,7 @@ void testMusicPlayerLifecycle() {
   m.bus.cpu().setReg(0, player);
   m.bus.cpu().setReg(1, song);
   m.run(1);
-  require(m.bus.read32(player) == song &&
-              m.bus.read8(tracks) == 0xC0u &&
+  require(m.bus.read32(player) == song && m.bus.read8(tracks) == 0xC0u &&
               m.bus.read32(tracks + 0x40u) == track0Data &&
               m.bus.read32(tracks + 0x50u) == 0xC0u &&
               m.bus.read32(tracks + 0x90u) == track1Data,
@@ -484,8 +478,7 @@ void testMusicPlayerLifecycle() {
   m.run(1);
   require((m.bus.read32(player + 4u) & 0x80000000u) != 0,
           "MusicPlayerStop sets the MPlay pause flag");
-  require(m.bus.read8(tracks) == 0xC0u &&
-              m.bus.read8(tracks + 0x50u) == 0xC0u,
+  require(m.bus.read8(tracks) == 0xC0u && m.bus.read8(tracks + 0x50u) == 0xC0u,
           "MusicPlayerStop preserves track flags for resume");
   m.bus.cpu().setReg(0, player);
   m.run(1);
@@ -519,7 +512,6 @@ void testMusicPlayerLifecycle() {
   require(m.bus.read32(player) == song,
           "MusicPlayerStart rejects an invalid track array safely");
 }
-
 
 void testBiosSoundDriverMainMixesPcm() {
   Machine m({0xEF1A0000u, 0xEF1C0000u, 0xEF1C0000u});
@@ -555,14 +547,13 @@ void testBiosSoundDriverMainMixesPcm() {
   m.run(1);
   require(m.bus.read32(area) == 0x68736D53u,
           "SoundDriverMain releases its SoundArea lock");
-  require(m.bus.read8(area + 0x350u) != 0u &&
-              m.bus.read8(area + 0x980u) == 0u,
+  require(m.bus.read8(area + 0x350u) != 0u && m.bus.read8(area + 0x980u) == 0u,
           "SoundDriverMain routes right-only PCM to the right DMA buffer");
   require(m.bus.read8(voice) == 0u,
           "SoundDriverMain retires a one-shot voice at sample end");
 
   m.bus.write8(voice, 0x80u);
-  m.bus.write8(wave + 3u, 0xC0u); // M4A WAVE_DATA_FLAG_LOOP
+  m.bus.write8(wave + 3u, 0xC0u);  // M4A WAVE_DATA_FLAG_LOOP
   m.bus.write8(voice + 2u, 0u);
   m.bus.write8(voice + 3u, 255u);
   m.bus.write8(voice + 9u, 0u);
@@ -572,17 +563,15 @@ void testBiosSoundDriverMainMixesPcm() {
   m.bus.write32(voice + 0x24u, wave);
   m.bus.write32(voice + 0x28u, data);
   m.run(1);
-  require(m.bus.read8(area + 0x350u) == 0u &&
-              m.bus.read8(area + 0x980u) != 0u,
+  require(m.bus.read8(area + 0x350u) == 0u && m.bus.read8(area + 0x980u) != 0u,
           "SoundDriverMain routes left-only PCM to the left DMA buffer");
   require((m.bus.read8(voice) & 0xD7u) != 0u,
           "SoundDriverMain loops samples when WaveData has the M4A loop flag");
 }
 
-
 void testMusicPlayerSequenceCommands() {
-  Machine m({0xEF1A0000u, 0xEF200000u, 0xEF210000u,
-             0xEF1C0000u, 0xEF1C0000u, 0xEF1C0000u, 0xEF1C0000u});
+  Machine m({0xEF1A0000u, 0xEF200000u, 0xEF210000u, 0xEF1C0000u, 0xEF1C0000u,
+             0xEF1C0000u, 0xEF1C0000u});
   constexpr uint32_t area = 0x02001000u;
   constexpr uint32_t player = 0x02002000u;
   constexpr uint32_t tracks = 0x02002100u;
@@ -621,11 +610,9 @@ void testMusicPlayerSequenceCommands() {
           "MPlay FINE ends the track after its wait expires");
 }
 
-
 void testMusicPlayerCreatesPcmVoice() {
-  Machine m({0xEF1A0000u, 0xEF200000u, 0xEF210000u,
-             0xEF1C0000u, 0xEF1C0000u, 0xEF210000u,
-             0xEF1C0000u, 0xEF1C0000u, 0xEF210000u, 0xEF1C0000u});
+  Machine m({0xEF1A0000u, 0xEF200000u, 0xEF210000u, 0xEF1C0000u, 0xEF1C0000u,
+             0xEF210000u, 0xEF1C0000u, 0xEF1C0000u, 0xEF210000u, 0xEF1C0000u});
   constexpr uint32_t area = 0x02001000u;
   constexpr uint32_t player = 0x02002000u;
   constexpr uint32_t tracks = 0x02002100u;
@@ -739,64 +726,57 @@ void testMusicPlayerCreatesPcmVoice() {
           "MPlay reuses the running TIE status for subsequent key data");
 }
 
-
 void testBiosPcmAdsrStages() {
-  Machine m({0xEF1A0000u, 0xEF1C0000u, 0xEF1C0000u,
-             0xEF1C0000u, 0xEF1C0000u, 0xEF1C0000u, 0xEF1C0000u});
+  Machine m({0xEF1A0000u, 0xEF1C0000u, 0xEF1C0000u, 0xEF1C0000u, 0xEF1C0000u,
+             0xEF1C0000u, 0xEF1C0000u});
   constexpr uint32_t area = 0x02001000u;
   constexpr uint32_t wave = 0x02002000u;
   constexpr uint32_t data = wave + 0x10u;
   m.bus.cpu().setReg(0, area);
   m.run(1);
-  m.bus.write16(wave + 2u, 0u); // One-shot WaveData flags.
+  m.bus.write16(wave + 2u, 0u);  // One-shot WaveData flags.
   m.bus.write32(wave + 4u, 13379u);
   m.bus.write32(wave + 8u, 0u);
   m.bus.write32(wave + 12u, 40000u);
-  for (uint32_t i = 0; i < 40000u; ++i)
-    m.bus.write8(data + i, 32u);
+  for (uint32_t i = 0; i < 40000u; ++i) m.bus.write8(data + i, 32u);
   const uint32_t voice = area + 0x50u;
-  m.bus.write8(voice, 0x80u); // M4A START; SoundMain enters ATTACK.
-  m.bus.write8(voice + 2u, 255u); // Right volume.
-  m.bus.write8(voice + 3u, 255u); // Left volume.
-  m.bus.write8(voice + 4u, 255u); // Instant attack.
-  m.bus.write8(voice + 5u, 128u); // Exponential decay.
-  m.bus.write8(voice + 6u, 32u);  // Sustain level.
-  m.bus.write8(voice + 7u, 128u); // Exponential release.
-  m.bus.write8(voice + 0x0Cu, 0u); // No pseudo echo.
+  m.bus.write8(voice, 0x80u);       // M4A START; SoundMain enters ATTACK.
+  m.bus.write8(voice + 2u, 255u);   // Right volume.
+  m.bus.write8(voice + 3u, 255u);   // Left volume.
+  m.bus.write8(voice + 4u, 255u);   // Instant attack.
+  m.bus.write8(voice + 5u, 128u);   // Exponential decay.
+  m.bus.write8(voice + 6u, 32u);    // Sustain level.
+  m.bus.write8(voice + 7u, 128u);   // Exponential release.
+  m.bus.write8(voice + 0x0Cu, 0u);  // No pseudo echo.
   m.bus.write8(voice + 0x0Du, 0u);
-  m.bus.write32(voice + 0x18u, 0u); // Initial sample offset.
-  m.bus.write32(voice + 0x1Cu, 0u); // 23-bit fractional phase.
+  m.bus.write32(voice + 0x18u, 0u);  // Initial sample offset.
+  m.bus.write32(voice + 0x1Cu, 0u);  // 23-bit fractional phase.
   m.bus.write32(voice + 0x20u, 13379u);
   m.bus.write32(voice + 0x24u, wave);
-  m.bus.write32(voice + 0x28u, data); // Current sample pointer.
+  m.bus.write32(voice + 0x28u, data);  // Current sample pointer.
   m.run(1);
-  require(m.bus.read8(voice + 9u) == 255u &&
-              (m.bus.read8(voice) & 3u) == 2u,
+  require(m.bus.read8(voice + 9u) == 255u && (m.bus.read8(voice) & 3u) == 2u,
           "M4A attack adds the ToneData attack rate and enters decay");
-  require(m.bus.read8(voice + 0x0Au) > 250u &&
-              m.bus.read8(voice + 0x0Bu) > 250u,
-          "M4A stores master-scaled stereo envelope gains in ABI fields");
+  require(
+      m.bus.read8(voice + 0x0Au) > 250u && m.bus.read8(voice + 0x0Bu) > 250u,
+      "M4A stores master-scaled stereo envelope gains in ABI fields");
   m.run(1);
-  require(m.bus.read8(voice + 9u) == 127u &&
-              (m.bus.read8(voice) & 3u) == 2u,
+  require(m.bus.read8(voice + 9u) == 127u && (m.bus.read8(voice) & 3u) == 2u,
           "M4A decay multiplies the envelope by the decay factor");
   m.run(1);
   require(m.bus.read8(voice + 9u) == 63u,
           "M4A decay continues exponentially between driver blocks");
   m.run(1);
-  require(m.bus.read8(voice + 9u) == 32u &&
-              (m.bus.read8(voice) & 3u) == 1u,
+  require(m.bus.read8(voice + 9u) == 32u && (m.bus.read8(voice) & 3u) == 1u,
           "M4A decay clamps to the sustain level");
   m.bus.write8(voice, static_cast<uint8_t>(m.bus.read8(voice) | 0x40u));
   m.run(1);
-  require(m.bus.read8(voice + 9u) == 16u &&
-              (m.bus.read8(voice) & 0x40u) != 0u,
+  require(m.bus.read8(voice + 9u) == 16u && (m.bus.read8(voice) & 0x40u) != 0u,
           "M4A stop applies the multiplicative release curve");
   m.run(1);
   require(m.bus.read8(voice + 9u) == 8u,
           "M4A release continues from the current envelope level");
 }
-
 
 void testMusicPlayerReadsSongDataFromRom() {
   std::vector<uint8_t> rom(0x12000u, 0u);
@@ -807,10 +787,9 @@ void testMusicPlayerReadsSongDataFromRom() {
     for (unsigned i = 0; i < 4u; ++i)
       put8(address + i, static_cast<uint8_t>(value >> (i * 8u)));
   };
-  const uint32_t program[] = {
-      0xEF1A0000u, 0xEF200000u, 0xEF210000u, 0xEF1C0000u};
-  for (unsigned i = 0; i < 4u; ++i)
-    put32(0x08000000u + i * 4u, program[i]);
+  const uint32_t program[] = {0xEF1A0000u, 0xEF200000u, 0xEF210000u,
+                              0xEF1C0000u};
+  for (unsigned i = 0; i < 4u; ++i) put32(0x08000000u + i * 4u, program[i]);
 
   constexpr uint32_t song = 0x08001000u;
   constexpr uint32_t sequence = 0x08001100u;
@@ -820,9 +799,8 @@ void testMusicPlayerReadsSongDataFromRom() {
   put8(song + 2u, 4u);
   put32(song + 4u, tones);
   put32(song + 8u, sequence);
-  const uint8_t commands[] = {
-      0xBDu, 0u, 0xBEu, 127u, 0xBFu, 64u,
-      0xD0u, 60u, 127u, 0x81u, 0xB1u};
+  const uint8_t commands[] = {0xBDu, 0u,  0xBEu, 127u,  0xBFu, 64u,
+                              0xD0u, 60u, 127u,  0x81u, 0xB1u};
   for (unsigned i = 0; i < sizeof(commands); ++i)
     put8(sequence + i, commands[i]);
   put8(tones, 0u);
@@ -874,18 +852,17 @@ void testMusicPlayerExtendedToneCommands() {
   m.bus.write8(song + 2u, 5u);
   m.bus.write32(song + 4u, 0u);
   m.bus.write32(song + 8u, sequence);
-  const uint8_t commands[] = {
-      0xCDu, 0x04u, 11u, // XATTA
-      0xCDu, 0x05u, 12u, // XDECA
-      0xCDu, 0x06u, 13u, // XSUST
-      0xCDu, 0x07u, 14u, // XRELE
-      0xCDu, 0x0Au, 15u, // XLENG
-      0xCDu, 0x0Bu, 16u, // XSWEE
-      0xB9u, 0u, 3u, 0x55u, // MEMACC set
-      0xB9u, 1u, 3u, 5u,    // MEMACC add
-      0xB9u, 2u, 3u, 1u,    // MEMACC subtract
-      0xCCu, 8u, 0xA5u,     // PORT
-      0xB1u};
+  const uint8_t commands[] = {0xCDu, 0x04u, 11u,           // XATTA
+                              0xCDu, 0x05u, 12u,           // XDECA
+                              0xCDu, 0x06u, 13u,           // XSUST
+                              0xCDu, 0x07u, 14u,           // XRELE
+                              0xCDu, 0x0Au, 15u,           // XLENG
+                              0xCDu, 0x0Bu, 16u,           // XSWEE
+                              0xB9u, 0u,    3u,    0x55u,  // MEMACC set
+                              0xB9u, 1u,    3u,    5u,     // MEMACC add
+                              0xB9u, 2u,    3u,    1u,     // MEMACC subtract
+                              0xCCu, 8u,    0xA5u,         // PORT
+                              0xB1u};
   for (unsigned i = 0; i < sizeof(commands); ++i)
     m.bus.write8(sequence + i, commands[i]);
   m.bus.cpu().setReg(0, player);
@@ -897,9 +874,9 @@ void testMusicPlayerExtendedToneCommands() {
               m.bus.read8(tracks + 0x2Eu) == 13u &&
               m.bus.read8(tracks + 0x2Fu) == 14u,
           "MPlay XCMD writes the complete ToneData ADSR envelope");
-  require(m.bus.read8(tracks + 0x26u) == 15u &&
-              m.bus.read8(tracks + 0x27u) == 16u,
-          "MPlay XCMD writes ToneData length and sweep fields");
+  require(
+      m.bus.read8(tracks + 0x26u) == 15u && m.bus.read8(tracks + 0x27u) == 16u,
+      "MPlay XCMD writes ToneData length and sweep fields");
   require(m.bus.read8(area + 0x43u) == 0x59u,
           "MPlay MEMACC performs bounded set, add, and subtract operations");
   require(m.bus.read8(0x04000068u) == 0xA5u,
@@ -930,6 +907,35 @@ void testDisplayStatus() {
   bus.write16(0x04000006u, 0);
   require(bus.read16(0x04000006u) == 160, "VCOUNT is read-only");
 }
+// Behaviours first caught by jsmolka's gba-tests.
+void testArmHardwareQuirks() {
+  Machine m({0xE1A00000u});
+  auto& cpu = m.bus.cpu();
+  cpu.setReg(0, 3);
+  cpu.setReg(1, 5);
+  cpu.setReg(4, 1);
+  cpu.executeArmInstruction(0xE0240194u);  // mla r4, r4, r1, r0
+  require(cpu.reg(4) == 8, "MLA accepts Rd == Rm");
+
+  cpu.setReg(2, 0x02000000u);
+  cpu.executeArmInstruction(0xE8B20000u);  // ldmia r2!, {}
+  require(cpu.reg(2) == 0x02000040u, "an empty list moves the base by 0x40");
+
+  m.bus.write16(0x02000100u, 0x1234u);
+  cpu.setReg(2, 0x02000101u);
+  cpu.executeArmInstruction(0xE1D230B0u);  // ldrh r3, [r2]
+  require(cpu.reg(3) == 0x34000012u, "a misaligned LDRH rotates");
+}
+
+void testCartridgeRamBus() {
+  GBABus bus;
+  const uint8_t rom[4] = {};
+  require(bus.loadRom(rom, sizeof(rom), GBABus::SaveType::kSram), "loads SRAM");
+  bus.write32(0x0E000001u, 0xAABBCCDDu);
+  require(bus.read8(0x0E000001u) == 0xCCu, "a word write stores one lane");
+  require(bus.read16(0x0E000001u) == 0xCCCCu, "halfword reads repeat a byte");
+  require(bus.read8(0x0F000001u) == 0xCCu, "cartridge RAM is mirrored");
+}
 }  // namespace
 
 int main() {
@@ -948,6 +954,8 @@ int main() {
   testSoftwareInterruptDivide();
   testVBlankIntrWait();
   testDisplayStatus();
+  testArmHardwareQuirks();
+  testCartridgeRamBus();
   testMusicPlayerLifecycle();
   testMusicPlayerSequenceCommands();
   testMusicPlayerCreatesPcmVoice();

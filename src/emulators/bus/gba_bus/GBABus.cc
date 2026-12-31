@@ -10,12 +10,14 @@ GBABus::GBABus() {
                           [this](uint32_t a, uint32_t v) { write32(a, v); },
                           [this](uint32_t a) { return read16(a); },
                           [this](uint32_t a, uint16_t v) { write16(a, v); });
-  cpu_.setInternalCycleCallback([this](unsigned cycles) { advanceInternalCycles(cycles); });
+  cpu_.setInternalCycleCallback(
+      [this](unsigned cycles) { advanceInternalCycles(cycles); });
   cpu_.setSoftwareInterruptHandler([this](uint32_t comment) {
     if (biosLoaded_) return false;
     // Without firmware the exception vector is empty: unimplemented calls
     // (mostly the BIOS sound driver) are ignored instead.
     hle_.softwareInterrupt(comment);
+    biosLatch_ = 0xE3A02004u;
     return true;
   });
   reset();
@@ -100,8 +102,7 @@ bool GBABus::consumeSaveDirty() {
 
 bool GBABus::configureEepromFromDmaCount(unsigned count) {
   if (saveType_ != SaveType::kEepromAuto &&
-      saveType_ != SaveType::kEeprom512B &&
-      saveType_ != SaveType::kEeprom8K)
+      saveType_ != SaveType::kEeprom512B && saveType_ != SaveType::kEeprom8K)
     return false;
   SaveType detected = saveType_;
   if (count == 9u || count == 73u)
@@ -130,7 +131,8 @@ void GBABus::reset() {
   vram_.fill(0);
   oam_.fill(0);
   openBus_ = 0;
-  biosLatch_ = 0;
+  // What a protected BIOS read returns right after the BIOS start-up.
+  biosLatch_ = 0xE129F000u;
   cpuHalted_ = false;
   if (!biosLoaded_) GBABios::installStub(bios_);
   flashIdMode_ = false;
@@ -165,7 +167,16 @@ void GBABus::step() {
     }
     cpuHalted_ = false;
   }
+  const uint32_t before = cpu_.reg(ARM7TDMI::kPc);
   cpu_.step();
+  if (!biosLoaded_) {
+    // Protected BIOS reads expose the last word the firmware prefetched.
+    const uint32_t after = cpu_.reg(ARM7TDMI::kPc);
+    if (after >= 0x18u && after < 0x30u)
+      biosLatch_ = 0xE25EF004u;  // Inside the IRQ dispatcher.
+    else if (before == 0x2Cu)
+      biosLatch_ = 0xE55EC002u;  // Just returned from an interrupt.
+  }
   // The CPU reports redirects explicitly: comparing the destination PC with
   // the sequential address is insufficient for a branch whose target happens
   // to be the very next instruction.
@@ -273,7 +284,6 @@ void GBABus::requestInterrupt(uint16_t mask) {
 
 uint8_t GBABus::readMapped8(uint32_t address) {
   if (address < 0x00004000u) {
-    if (!biosLoaded_) return bios_[address];
     if (cpu_.reg(ARM7TDMI::kPc) < 0x00004000u) {
       const uint8_t value = bios_[address];
       return value;
@@ -295,16 +305,20 @@ uint8_t GBABus::readMapped8(uint32_t address) {
   }
   if (address >= 0x07000000u && address < 0x08000000u)
     return oam_[(address - 0x07000000u) & 0x3FFu];
-  if ((saveType_ == SaveType::kEeprom512B ||
-       saveType_ == SaveType::kEeprom8K ||
+  if ((saveType_ == SaveType::kEeprom512B || saveType_ == SaveType::kEeprom8K ||
        saveType_ == SaveType::kEepromAuto) &&
       address >= 0x0DFFFF00u && address < 0x0E000000u)
     return readEepromBit();
   if (address >= 0x08000000u && address < 0x0E000000u) {
     if (rom_.empty()) return 0xFF;
-    return rom_[(address - 0x08000000u) % rom_.size()];
+    // Three 32 MiB mirrors (one per wait-state setting).
+    const uint32_t offset = address & 0x01FFFFFFu;
+    if (offset < rom_.size()) return rom_[offset];
+    // Past the end, the multiplexed bus returns the halfword address.
+    return static_cast<uint8_t>((offset >> 1u) >> ((offset & 1u) * 8u));
   }
-  if (address >= 0x0E000000u && address < 0x0E010000u) return readSave(address);
+  if (address >= 0x0E000000u && address < 0x10000000u)
+    return readSave(0x0E000000u | (address & 0xFFFFu));
   return static_cast<uint8_t>(openBus_ >> ((address & 3u) * 8u));
 }
 
@@ -362,7 +376,8 @@ void GBABus::writeMapped8(uint32_t address, uint8_t value) {
               saveType_ == SaveType::kEepromAuto) &&
              address >= 0x0DFFFF00u && address < 0x0E000000u) {
     writeEepromBit(value & 1u);
-  } else if (address >= 0x0E000000u && address < 0x0E010000u) {
+  } else if (address >= 0x0E000000u && address < 0x10000000u) {
+    address = 0x0E000000u | (address & 0xFFFFu);
     writeSave(address, value);
   }
 }
@@ -376,14 +391,14 @@ unsigned GBABus::chargeAccess(uint32_t address, unsigned width) {
     // WS0, WS1 and WS2 each span two 16 MiB windows. Sequential transfers
     // remain sequential when they cross the 08/09, 0A/0B or 0C/0D boundary,
     // but never when they cross into a different wait-state bank.
-    const uint32_t sequenceRegion =
-        region == 0x08u || region == 0x09u ? 0x08u
-        : region == 0x0Au || region == 0x0Bu ? 0x0Au
-        : region == 0x0Cu || region == 0x0Du ? 0x0Cu
-                                              : region;
-    const bool sequential =
-        hasLastAccess_ && lastAccessRegion_ == sequenceRegion &&
-        lastAccessAddress_ + lastAccessWidth_ == current;
+    const uint32_t sequenceRegion = region == 0x08u || region == 0x09u   ? 0x08u
+                                    : region == 0x0Au || region == 0x0Bu ? 0x0Au
+                                    : region == 0x0Cu || region == 0x0Du
+                                        ? 0x0Cu
+                                        : region;
+    const bool sequential = hasLastAccess_ &&
+                            lastAccessRegion_ == sequenceRegion &&
+                            lastAccessAddress_ + lastAccessWidth_ == current;
     unsigned cost = 1;
     if (region == 0x02u) {
       cost = 3;
@@ -394,12 +409,12 @@ unsigned GBABus::chargeAccess(uint32_t address, unsigned width) {
       constexpr unsigned firstShift[3] = {2u, 5u, 8u};
       constexpr unsigned seqShift[3] = {4u, 7u, 10u};
       constexpr unsigned firstCycles[4] = {4u, 3u, 2u, 8u};
-      const unsigned first =
-          firstCycles[(waitcnt >> firstShift[bank]) & 3u];
-      const unsigned sequentialCycles =
-          (waitcnt & (1u << seqShift[bank]))
-              ? 1u
-              : (bank == 0u ? 2u : bank == 1u ? 4u : 8u);
+      const unsigned first = firstCycles[(waitcnt >> firstShift[bank]) & 3u];
+      const unsigned sequentialCycles = (waitcnt & (1u << seqShift[bank]))
+                                            ? 1u
+                                            : (bank == 0u   ? 2u
+                                               : bank == 1u ? 4u
+                                                            : 8u);
       cost = sequential ? sequentialCycles : first;
     } else if (region == 0x0Eu) {
       cost = 5;
@@ -436,6 +451,8 @@ uint8_t GBABus::read8(uint32_t address) {
 
 uint16_t GBABus::read16(uint32_t address) {
   chargeAccess(address & ~1u, 2);
+  if (address >= 0x0E000000u && address < 0x10000000u)
+    return static_cast<uint16_t>(readMapped8(address) * 0x0101u);
   if ((saveType_ == SaveType::kEeprom512B ||
        saveType_ == SaveType::kEeprom8K) &&
       address >= 0x0DFFFF00u && address < 0x0E000000u)
@@ -450,11 +467,15 @@ uint16_t GBABus::read16(uint32_t address) {
 }
 
 uint32_t GBABus::read32(uint32_t address) {
+  if (address >= 0x0E000000u && address < 0x10000000u) {
+    chargeAccess(address, 4);
+    return uint32_t{readMapped8(address)} * 0x01010101u;
+  }
   const uint32_t aligned = address & ~3u;
   // ARM7TDMI word transfers are two 16-bit bus beats. Keep the read between
   // beats so DMA and PPU events can occur before the upper halfword is read.
-  const uint32_t value = uint32_t{read16(aligned)} |
-                         (uint32_t{read16(aligned + 2u)} << 16u);
+  const uint32_t value =
+      uint32_t{read16(aligned)} | (uint32_t{read16(aligned + 2u)} << 16u);
   if (address < 0x4000u && biosLoaded_ && cpu_.reg(ARM7TDMI::kPc) < 0x4000u)
     biosLatch_ = value;
   openBus_ = value;
@@ -470,6 +491,10 @@ void GBABus::write8(uint32_t address, uint8_t value) {
 
 void GBABus::write16(uint32_t address, uint16_t value) {
   chargeAccess(address & ~1u, 2);
+  if (address >= 0x0E000000u && address < 0x10000000u) {
+    writeMapped8(address, static_cast<uint8_t>(value >> ((address & 1u) * 8u)));
+    return;
+  }
   if ((saveType_ == SaveType::kEeprom512B ||
        saveType_ == SaveType::kEeprom8K) &&
       address >= 0x0DFFFF00u && address < 0x0E000000u) {
@@ -502,6 +527,11 @@ void GBABus::write16(uint32_t address, uint16_t value) {
 }
 
 void GBABus::write32(uint32_t address, uint32_t value) {
+  if (address >= 0x0E000000u && address < 0x10000000u) {
+    chargeAccess(address, 4);
+    writeMapped8(address, static_cast<uint8_t>(value >> ((address & 3u) * 8u)));
+    return;
+  }
   const uint32_t aligned = address & ~3u;
   if (aligned == 0x040000A0u || aligned == 0x040000A4u) {
     const unsigned fifo = aligned == 0x040000A0u ? 0u : 1u;

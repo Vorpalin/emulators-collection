@@ -57,7 +57,9 @@ void testRomAndBios() {
   require(bus.loadRom(rom.data(), rom.size(), GBABus::SaveType::kSram),
           "loads a cartridge image");
   require(bus.read32(0x08000000u) == 0x12345678u, "maps cartridge ROM");
-  require(bus.read8(0x08000004u) == 0x78, "mirrors short ROM images");
+  require(bus.read8(0x08000004u) == 0x02,
+          "reads past the ROM return the halfword address");
+  require(bus.read32(0x0A000000u) == 0x12345678u, "mirrors the ROM window");
 }
 
 void testEeprom() {
@@ -86,7 +88,6 @@ void testEeprom() {
     actual = (actual << 1u) | (bus.read16(0x0DFFFF00u) & 1u);
   require(actual == payload, "EEPROM serial block write/read round-trips");
 }
-
 
 void testEepromCapacityDetection() {
   GBABus bus;
