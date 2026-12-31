@@ -978,6 +978,22 @@ void GBABios::musicPlayerMain() {
                                          : 1u;
           if (!validRam(pc, args)) { flags = 0u; break; }
           switch (sub) {
+            case 0u:
+            case 3u: {
+              uint32_t channel = bus_.read32(t + 0x20u);
+              while (validRam(channel, 0x40u)) {
+                const uint32_t next = bus_.read32(channel + 0x34u);
+                bus_.write8(channel, 0u);
+                bus_.write32(channel + 0x2Cu, 0u);
+                bus_.write32(channel + 0x30u, 0u);
+                bus_.write32(channel + 0x34u, 0u);
+                channel = next;
+              }
+              bus_.write32(t + 0x20u, 0u);
+              flags = 0u;
+              yielded = true;
+              break;
+            }
             case 1u: bus_.write32(t + 0x28u, bus_.read32(pc)); break; // WAVE
             case 2u: bus_.write8(t + 0x24u, bus_.read8(pc)); break; // TYPE
             case 4u: bus_.write8(t + 0x2Cu, bus_.read8(pc)); break; // ATTA
