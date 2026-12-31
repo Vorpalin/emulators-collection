@@ -7,6 +7,8 @@
 #include <vector>
 
 #include "emulators/bus/gba_bus/GBABus.hh"
+#include "emulators/ppu/gba_ppu/GBAPPU.hh"
+#include "emulators/controller/gba_controller/GBAController.hh"
 #include "emulators/console/Console.hh"
 
 /** First-party GBA machine integration. */
@@ -25,7 +27,7 @@ class GBAConsole final : public Console {
   void setKey(int key, bool pressed) override;
   int width() const override { return kWidth; }
   int height() const override { return kHeight; }
-  const uint8_t* framebuffer() const override { return framebuffer_.data(); }
+  const uint8_t* framebuffer() const override { return ppu_.framebuffer(); }
   void setAudioSampleRate(int hz) override;
   std::size_t audioFrameCount() const override { return audio_.size()/2; }
   const float* audioSamples() const override { return audio_.data(); }
@@ -39,29 +41,18 @@ class GBAConsole final : public Console {
  private:
   void tickPeripherals(unsigned cycles);
   void serviceInterrupt();
-  void renderFrame();
-  void buildWindowMask();
-  void renderBitmapMode(unsigned mode);
-  void renderBackgrounds(unsigned mode);
-  void renderSprites();
-  uint16_t applyColorEffects(uint16_t color, unsigned layer, std::size_t pixel, bool semiTransparent=false) const;
   void pushAudio();
   void runDma(unsigned channel, unsigned timing);
   void clockSoundFifos(unsigned timer, uint32_t overflows);
   void mixDirectSound(float& left, float& right);
-  static uint8_t expand5(uint16_t value);
 
   GBABus bus_;
+  GBAPPU ppu_{bus_};
+  GBAController controller_{bus_};
   bool loaded_ = false;
   bool halted_ = false;
   int sampleRate_ = 48000;
   uint64_t frameCycles_ = 0;
-  uint16_t keys_ = 0x03FF;
-  std::array<uint8_t, kWidth*kHeight*4> framebuffer_{};
-  std::array<uint8_t, kWidth*kHeight> pixelPriority_{};
-  std::array<uint8_t, kWidth*kHeight> pixelWindow_{};
-  std::array<uint16_t, kWidth*kHeight> pixelColor_{};
-  std::array<uint8_t, kWidth*kHeight> pixelLayer_{};
   std::vector<float> audio_;
   std::array<uint16_t, 4> timerCounter_{};
   std::array<uint16_t, 4> timerReload_{};
