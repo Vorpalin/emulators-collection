@@ -322,7 +322,7 @@ void ARM7TDMI::step() {
     const uint16_t opcode = read16_(instructionAddress & ~1u);
     if (internalCycleCallback_) internalCycleCallback_(1u);
     executeThumbInstruction(opcode);
-    if (registers_[kPc] != instructionAddress + 2u) {
+    if (lastStepFlushedPipeline_) {
       lastStepCycles_ += 2u;
       if (internalCycleCallback_) internalCycleCallback_(2u);
     }
@@ -333,7 +333,7 @@ void ARM7TDMI::step() {
   const uint32_t opcode = read32_(instructionAddress & ~3u);
   if (internalCycleCallback_) internalCycleCallback_(1u);
   executeArmInstruction(opcode);
-  if (registers_[kPc] != instructionAddress + 4u) {
+  if (lastStepFlushedPipeline_) {
     lastStepCycles_ += 2u;
     if (internalCycleCallback_) internalCycleCallback_(2u);
   }
