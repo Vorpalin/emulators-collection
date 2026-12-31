@@ -481,6 +481,53 @@ void testArmBlockTransfers() {
           "LDMIA restores an ascending register list and writes back base");
 }
 
+void testUserBankBlockTransfers() {
+  ARM7TDMI cpu;
+  std::array<uint32_t, 64> memory{};
+  cpu.setMemoryCallbacks(
+      [&](uint32_t a) { return memory.at(a / 4u); },
+      [&](uint32_t a) { return memory.at(a / 4u); },
+      [&](uint32_t a, uint8_t v) {
+        auto& word = memory.at(a / 4u);
+        const uint32_t shift = 8u * (a & 3u);
+        word = (word & ~(0xFFu << shift)) | (static_cast<uint32_t>(v) << shift);
+      },
+      [&](uint32_t a, uint32_t v) { memory.at(a / 4u) = v; });
+
+  // FIQ has private R8-R14; STM^ must read the user bank, not FIQ registers.
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+  cpu.setReg(8, 0x88888888u);
+  cpu.setReg(13, 0x13131313u);
+  cpu.setReg(14, 0x14141414u);
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kFiq));
+  cpu.setReg(8, 0xF8F8F8F8u);
+  cpu.setReg(13, 0xF3F3F3F3u);
+  cpu.setReg(14, 0xF4F4F4F4u);
+  cpu.setReg(0, 0x40u);
+  cpu.executeArmInstruction(0xE8C04100u);  // STMIA r0, {r8,r14}^
+  require(memory[16] == 0x88888888u && memory[17] == 0x14141414u,
+          "STM^ stores user-bank registers while in FIQ mode");
+
+  memory[20] = 0xA8A8A8A8u;
+  memory[21] = 0xADADADADu;
+  cpu.setReg(0, 0x50u);
+  cpu.executeArmInstruction(0xE8D04100u);  // LDMIA r0, {r8,r14}^
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+  require(cpu.reg(8) == 0xA8A8A8A8u && cpu.reg(14) == 0xADADADADu,
+          "LDM^ loads user-bank registers while in FIQ mode");
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kFiq));
+  require(cpu.reg(8) == 0xF8F8F8F8u && cpu.reg(14) == 0xF4F4F4F4u,
+          "user-bank block transfers preserve the active FIQ bank");
+
+  // In IRQ mode R8-R12 are shared, while user R13/R14 are banked.
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kIrq));
+  cpu.setReg(13, 0xEEEEEEEEu);
+  cpu.setReg(0, 0x60u);
+  cpu.executeArmInstruction(0xE8C06000u);  // STMIA r0, {r13,r14}^
+  require(memory[24] == 0x13131313u && memory[25] == 0xADADADADu,
+          "STM^ selects the user SP/LR from IRQ mode");
+}
+
 void testThumbStackAndHighRegisters() {
   ARM7TDMI cpu;
   std::array<uint8_t, 256> memory{};
@@ -646,6 +693,7 @@ int main() {
   testStepPipelineCycleAccounting();
   testMultiplyCycleAccounting();
   testThumbStackAndHighRegisters();
+  testUserBankBlockTransfers();
   testAddWithCarry();
   std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;

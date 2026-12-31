@@ -430,10 +430,24 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     uint32_t address =
         up ? base + (pre ? 4u : 0u) : base - 4u * count + (pre ? 0u : 4u);
     const bool restoreStatus = load && user && (list & (1u << kPc)) != 0;
-    if (user && !restoreStatus && mode() != Mode::kUser &&
-        mode() != Mode::kSystem)
-      throw std::invalid_argument(
-          "User-bank LDM/STM without PC restore is not implemented");
+    const auto readUserRegister = [this, &readRegister](uint32_t index) {
+      if (index < 8u || index == kPc) return readRegister(index);
+      if (mode() == Mode::kFiq) return userR8R14_[index - 8u];
+      if (index < 13u || mode() == Mode::kUser || mode() == Mode::kSystem)
+        return registers_[index];
+      return userR8R14_[index - 8u];
+    };
+    const auto writeUserRegister = [this](uint32_t index, uint32_t value) {
+      if (index < 8u || index == kPc) {
+        registers_[index] = value;
+      } else if (mode() == Mode::kFiq ||
+                 (index >= 13u && mode() != Mode::kUser &&
+                  mode() != Mode::kSystem)) {
+        userR8R14_[index - 8u] = value;
+      } else {
+        registers_[index] = value;
+      }
+    };
     for (uint32_t regIndex = 0; regIndex < 16; ++regIndex) {
       if ((list & (1u << regIndex)) == 0) continue;
       if (load) {
@@ -441,14 +455,15 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
         if (regIndex == kPc) {
           if (restoreStatus && hasSpsr()) setCpsr(spsr());
           registers_[kPc] = value & (thumbState() ? ~1u : ~3u);
-        } else if (user && !restoreStatus && mode() != Mode::kUser &&
-                   mode() != Mode::kSystem) {
-          // User-bank transfer is intentionally deferred for non-PC lists.
+        } else if (user && !restoreStatus) {
+          writeUserRegister(regIndex, value);
+        } else {
           registers_[regIndex] = value;
-        } else
-          registers_[regIndex] = value;
-      } else
-        write32_(address, readRegister(regIndex));
+        }
+      } else {
+        write32_(address, user ? readUserRegister(regIndex)
+                              : readRegister(regIndex));
+      }
       address += 4u;
     }
     if (writeBack) registers_[rn] = up ? base + 4u * count : base - 4u * count;
