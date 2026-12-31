@@ -264,6 +264,23 @@ bool GBABios::softwareInterrupt(uint32_t number) {
       if (!validRam(trackArray, opened * 0x50u)) return true;
       const unsigned songTracks = std::min<unsigned>(bus_.read8(song), opened);
       if (!validRam(song, 8u + songTracks * 4u)) return true;
+      // Restarting a player releases its previous PCM voices before the
+      // track workspace is reinitialized by MPlayMain.
+      for (unsigned i = 0; i < opened; ++i) {
+        const uint32_t track = trackArray + i * 0x50u;
+        uint32_t channel = bus_.read32(track + 0x20u);
+        while (validRam(channel, 0x40u)) {
+          const uint32_t next = bus_.read32(channel + 0x34u);
+          const uint8_t status = bus_.read8(channel);
+          if ((status & 0xD7u) != 0u)
+            bus_.write8(channel, static_cast<uint8_t>(status | 0x40u));
+          bus_.write32(channel + 0x2Cu, 0u);
+          bus_.write32(channel + 0x30u, 0u);
+          bus_.write32(channel + 0x34u, 0u);
+          channel = next;
+        }
+        bus_.write32(track + 0x20u, 0u);
+      }
       bus_.write32(player + 0x04u, 0u);
       bus_.write32(player + 0x00u, song);
       bus_.write8(player + 0x09u, bus_.read8(song + 2u));
@@ -285,6 +302,10 @@ bool GBABios::softwareInterrupt(uint32_t number) {
           bus_.write32(track + 0x40u, 0u);
         }
       }
+      const uint32_t soundArea = bus_.read32(0x03007FF0u);
+      if (validRam(soundArea, 0x0FB0u))
+        bus_.write8(soundArea + 5u,
+                    static_cast<uint8_t>(bus_.read8(song + 3u) & 0x7Fu));
       if (bus_.read8(song + 3u) & 0x80u)
         soundDriverMode((uint32_t{bus_.read8(song + 3u) & 0x7Fu}) << 8u);
       return true;
@@ -303,9 +324,9 @@ bool GBABios::softwareInterrupt(uint32_t number) {
       const unsigned count =
           std::min<unsigned>(bus_.read8(player + 0x08u), 16u);
       if (!validRam(trackArray, count * 0x50u)) return true;
+      // MPlayStop pauses track parsing; MPlayContinue can resume the
+      // existing command pointers and active voices.
       bus_.write32(player + 0x04u, bus_.read32(player + 0x04u) | 0x80000000u);
-      for (unsigned i = 0; i < count; ++i)
-        bus_.write8(trackArray + i * 0x50u, 0u);
       return true;
     }
     case 0x23: {  // MusicPlayerContinue / MPlayContinue
@@ -338,15 +359,8 @@ bool GBABios::softwareInterrupt(uint32_t number) {
     }
     case 0x1F: {  // MidiKey2Freq
       const uint32_t baseFrequency = bus_.read32(r0 + 4u);
-      const int64_t semitone256 =
-          static_cast<int64_t>(r1) * 256ll +
-          static_cast<uint8_t>(r2) - 180ll * 256ll;
-      const double exponent = static_cast<double>(semitone256) / (12.0 * 256.0);
-      const double frequency =
-          static_cast<double>(baseFrequency) * std::pow(2.0, exponent);
-      cpu.setReg(0, static_cast<uint32_t>(
-                        std::clamp<double>(std::round(frequency), 0.0,
-                                           4294967295.0)));
+      cpu.setReg(0, midiKeyToFrequency(baseFrequency, static_cast<int>(r1),
+                                       static_cast<uint8_t>(r2)));
       return true;
     }
     default:
