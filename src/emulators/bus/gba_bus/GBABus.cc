@@ -93,6 +93,7 @@ void GBABus::reset() {
   eepromOutput_.clear();
   eepromOutputBit_ = 0;
   accessCycles_ = 0;
+  for (unsigned i=0;i<2;++i) clearSoundFifo(i);
   cpu_.setIrqLine(false);
   cpu_.setFiqLine(false);
   lastAccessAddress_ = 0;
@@ -105,6 +106,25 @@ void GBABus::reset() {
 uint32_t GBABus::rotateRight(uint32_t value, unsigned amount) {
   amount &= 31u;
   return amount == 0 ? value : (value >> amount) | (value << (32u - amount));
+}
+
+unsigned GBABus::soundFifoLevel(unsigned fifo) const {
+  if (fifo>=2) throw std::out_of_range("GBA sound FIFO index");
+  return soundFifoCount_[fifo];
+}
+
+int8_t GBABus::popSoundFifo(unsigned fifo) {
+  if (fifo>=2) throw std::out_of_range("GBA sound FIFO index");
+  if (soundFifoCount_[fifo]==0) return 0;
+  const int8_t value=soundFifos_[fifo][soundFifoRead_[fifo]];
+  soundFifoRead_[fifo]=(soundFifoRead_[fifo]+1u)&31u;
+  --soundFifoCount_[fifo];
+  return value;
+}
+
+void GBABus::clearSoundFifo(unsigned fifo) {
+  if (fifo>=2) throw std::out_of_range("GBA sound FIFO index");
+  soundFifoRead_[fifo]=soundFifoWrite_[fifo]=soundFifoCount_[fifo]=0;
 }
 
 void GBABus::setKeyInput(uint16_t activeLowKeys) {
@@ -336,6 +356,17 @@ void GBABus::write16(uint32_t address, uint16_t value) {
 
 void GBABus::write32(uint32_t address, uint32_t value) {
   const uint32_t aligned = address & ~3u;
+  if (aligned==0x040000A0u || aligned==0x040000A4u) {
+    const unsigned fifo=aligned==0x040000A0u?0u:1u;
+    for (unsigned i=0;i<4;++i) {
+      if (soundFifoCount_[fifo]==32u) break;
+      soundFifos_[fifo][soundFifoWrite_[fifo]]=static_cast<int8_t>(value>>(i*8u));
+      soundFifoWrite_[fifo]=(soundFifoWrite_[fifo]+1u)&31u;
+      ++soundFifoCount_[fifo];
+    }
+    openBus_=value;
+    return;
+  }
   write16(aligned, static_cast<uint16_t>(value));
   write16(aligned + 2u, static_cast<uint16_t>(value >> 16u));
   openBus_ = value;
