@@ -540,9 +540,9 @@ void GBABios::musicPlayerMain() {
     bus_.write16(player + 0x20u, static_cast<uint16_t>(tempoI));
     uint32_t tempoC = bus_.read16(player + 0x22u) + tempoI;
     bus_.write16(player + 0x22u, static_cast<uint16_t>(tempoC));
-    const bool tick = tempoC >= 0x100u;
+    const bool tick = tempoC >= 150u;
     if (tick) {
-      tempoC -= 0x100u;
+      tempoC -= 150u;
       bus_.write16(player + 0x22u, static_cast<uint16_t>(tempoC));
       bus_.write32(player + 0x0Cu, bus_.read32(player + 0x0Cu) + 1u);
     }
