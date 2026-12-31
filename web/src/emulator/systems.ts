@@ -94,7 +94,8 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     defaultBindings: Object.fromEntries(
       HEX.map((h) => [
         h,
-        CHIP8_DIRECTION_BINDINGS[h] ?? (/\d/.test(h) ? `Digit${h}` : `Key${h}`),
+        CHIP8_DIRECTION_BINDINGS[h] ??
+          (/\d/.test(h) ? `Digit${h}` : `Key${h}`),
       ]),
     ),
   },
