@@ -155,6 +155,8 @@ class ARM7TDMI {
   bool irqLine() const { return irqLine_; }
   bool fiqLine() const { return fiqLine_; }
   unsigned lastStepCycles() const { return lastStepCycles_; }
+  // True when this step redirected execution and discarded prefetched opcodes.
+  bool lastStepFlushedPipeline() const { return lastStepFlushedPipeline_; }
   void executeArmInstruction(uint32_t instruction);
   void executeThumbInstruction(uint16_t instruction);
 
@@ -177,6 +179,7 @@ class ARM7TDMI {
   Write8 write8_{};
   Write32 write32_{};
   unsigned lastStepCycles_ = 1;
+  bool lastStepFlushedPipeline_ = false;
   InternalCycleCallback internalCycleCallback_{};
   bool irqLine_ = false;
   bool fiqLine_ = false;
