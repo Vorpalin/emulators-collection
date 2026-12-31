@@ -393,8 +393,10 @@ void GBABios::soundDriverInit(uint32_t soundArea) {
   bus_.write32(soundArea + 0x34u, 0x00003738u);
   bus_.write32(soundArea + 0x38u, 0x00002424u);
 
-  bus_.write16(0x040000BEu, 0);
-  bus_.write16(0x040000CAu, 0);
+  bus_.write16(0x040000C4u, 4u);
+  bus_.write16(0x040000C6u, 0);
+  bus_.write16(0x040000D0u, 4u);
+  bus_.write16(0x040000D2u, 0);
   bus_.write16(0x04000084u, 0x008Fu);
   bus_.write16(0x04000082u, 0xA90Eu);
   const uint16_t bias = bus_.read16(0x04000088u);
@@ -430,13 +432,13 @@ void GBABios::soundDriverVSync(bool enabled) {
   const uint32_t soundArea = bus_.read32(0x03007FF0u);
   if (soundArea == 0 || bus_.read32(soundArea) != 0x68736D53u) return;
   const uint16_t control = enabled ? 0xB640u : 0u;
-  bus_.write16(0x040000BEu, control);
-  bus_.write16(0x040000CAu, control);
+  bus_.write16(0x040000C6u, control);
+  bus_.write16(0x040000D2u, control);
 }
 
 void GBABios::soundChannelClear() {
-  bus_.write16(0x040000BEu, 0);
-  bus_.write16(0x040000CAu, 0);
+  bus_.write16(0x040000C6u, 0);
+  bus_.write16(0x040000D2u, 0);
   for (uint32_t offset = 0x60u; offset <= 0x7Eu; offset += 2u)
     bus_.write16(0x04000000u + offset, 0);
   bus_.write16(0x04000082u, 0x8800u);
