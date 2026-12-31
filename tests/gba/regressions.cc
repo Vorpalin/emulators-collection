@@ -732,6 +732,7 @@ int main() {
   testMusicPlayerLifecycle();
   testMusicPlayerSequenceCommands();
   testMusicPlayerCreatesPcmVoice();
+  testMusicPlayerReadsSongDataFromRom();
   testMusicPlayerExtendedToneCommands();
   testBiosHuffman();
   testBiosDifferentialFilters();
