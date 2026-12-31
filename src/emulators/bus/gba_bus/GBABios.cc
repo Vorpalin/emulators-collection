@@ -21,30 +21,35 @@ int32_t signed16(uint32_t value) {
 
 uint32_t midiKeyToFrequency(uint32_t waveFrequency, int key,
                             uint8_t fineAdjust) {
-  static constexpr uint32_t kFrequencyTable[12] = {
-      2147483648u, 2275179671u, 2410468894u, 2553802834u,
-      2705659852u, 2866546760u, 3037000500u, 3217589947u,
-      3408917802u, 3611622603u, 3826380858u, 4053909305u};
-  if (key < 0) key = 0;
-  if (key > 178) {
-    key = 178;
-    fineAdjust = 255u;
-  }
-  const auto scale = [](unsigned midiKey) {
-    return static_cast<unsigned>(((14u - midiKey / 12u) << 4u) |
-                                 (midiKey % 12u));
+  static constexpr uint64_t kFrequencyTable[12] = {
+      2147483648ull, 2275179671ull, 2410468894ull, 2553802834ull,
+      2705659852ull, 2866546760ull, 3037000500ull, 3217589947ull,
+      3408917802ull, 3611622603ull, 3826380858ull, 4053909305ull};
+  key = std::clamp(key, 0, 255);
+  const auto scale = [](unsigned midiKey) -> uint64_t {
+    const int octaveShift = 14 - static_cast<int>(midiKey / 12u);
+    const uint64_t semitone = kFrequencyTable[midiKey % 12u];
+    return octaveShift >= 0
+               ? semitone >> static_cast<unsigned>(octaveShift)
+               : semitone << static_cast<unsigned>(-octaveShift);
   };
-  const unsigned firstScale = scale(static_cast<unsigned>(key));
-  const unsigned nextScale = scale(static_cast<unsigned>(key + 1));
-  const uint32_t first =
-      kFrequencyTable[firstScale & 0x0Fu] >> (firstScale >> 4u);
-  const uint32_t next =
-      kFrequencyTable[nextScale & 0x0Fu] >> (nextScale >> 4u);
-  const uint32_t interpolated = static_cast<uint32_t>(
+  const uint64_t first = scale(static_cast<unsigned>(key));
+  const uint64_t next = scale(static_cast<unsigned>(key + 1));
+  const int64_t delta = static_cast<int64_t>(next) -
+                        static_cast<int64_t>(first);
+  const uint64_t interpolated = static_cast<uint64_t>(
       static_cast<int64_t>(first) +
-      ((static_cast<int64_t>(next) - first) * fineAdjust) / 256);
+      (delta * static_cast<int64_t>(fineAdjust)) / 256);
+  // Keep the Q32.32 scale intact above key 179, where the multiplier is
+  // greater than one. Splitting integer and fractional parts avoids both
+  // truncating the octave and overflowing a 64-bit intermediate.
+  const uint64_t integer = interpolated >> 32u;
+  const uint64_t fraction = interpolated & 0xFFFFFFFFull;
+  const uint64_t result =
+      uint64_t{waveFrequency} * integer +
+      ((uint64_t{waveFrequency} * fraction) >> 32u);
   return static_cast<uint32_t>(
-      (static_cast<uint64_t>(waveFrequency) * interpolated) >> 32u);
+      std::min<uint64_t>(result, 0xFFFFFFFFull));
 }
 
 // angle is 0..0xFFFF for a full turn.
