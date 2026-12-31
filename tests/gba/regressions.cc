@@ -92,6 +92,68 @@ void testVBlankIntrWait() {
   require(m.bus.cpu().mode() == ARM7TDMI::Mode::kSystem, "IRQ mode is left");
 }
 
+
+void testBiosHuffman() {
+  Machine m({0xEF130000u});
+  constexpr uint32_t source = 0x02000100u;
+  constexpr uint32_t destination = 0x02000200u;
+  m.bus.cpu().setReg(0, source);
+  m.bus.cpu().setReg(1, destination);
+  m.bus.write32(source, (4u << 8u) | (2u << 4u) | 8u);
+  m.bus.write8(source + 4u, 1u);  // Three-byte tree.
+  m.bus.write8(source + 5u, 0xC0u);  // Both children are leaves.
+  m.bus.write8(source + 6u, 0x41u);
+  m.bus.write8(source + 7u, 0x42u);
+  m.bus.write32(source + 8u, 0x30000000u);  // A A B B, MSB first.
+  m.run(1);
+  require(m.bus.read32(destination) == 0x42424141u,
+          "Huffman decodes 8-bit symbols into little-endian output");
+}
+
+void testBiosDifferentialFilters() {
+  Machine m({0xEF160000u, 0xEF170000u, 0xEF180000u});
+  constexpr uint32_t source = 0x02000100u;
+  constexpr uint32_t destination = 0x02000200u;
+
+  m.bus.cpu().setReg(0, source);
+  m.bus.cpu().setReg(1, destination);
+  m.bus.write32(source, (3u << 8u) | 0x16u);
+  m.bus.write8(source + 4u, 1u);
+  m.bus.write8(source + 5u, 2u);
+  m.bus.write8(source + 6u, 0xFFu);
+  m.run(1);
+  require(m.bus.read8(destination) == 1u &&
+              m.bus.read8(destination + 1u) == 3u &&
+              m.bus.read8(destination + 2u) == 2u,
+          "Diff8 WRAM accumulates byte deltas");
+
+  m.bus.cpu().setReg(0, source);
+  m.bus.cpu().setReg(1, destination + 0x20u);
+  m.bus.write32(source, (3u << 8u) | 0x17u);
+  m.bus.write8(source + 4u, 1u);
+  m.bus.write8(source + 5u, 2u);
+  m.bus.write8(source + 6u, 0xFFu);
+  m.run(1);
+  require(m.bus.read16(destination + 0x20u) == 1u &&
+              m.bus.read16(destination + 0x22u) == 3u &&
+              m.bus.read16(destination + 0x24u) == 2u,
+          "Diff8 VRAM writes accumulated bytes as halfwords");
+
+  m.bus.cpu().setReg(0, source);
+  m.bus.cpu().setReg(1, destination + 0x40u);
+  m.bus.write32(source, (4u << 8u) | 0x18u);
+  m.bus.write16(source + 4u, 0x0100u);
+  m.bus.write16(source + 6u, 0x0002u);
+  m.bus.write16(source + 8u, 0xFFFEu);
+  m.bus.write16(source + 10u, 0x0001u);
+  m.run(1);
+  require(m.bus.read16(destination + 0x40u) == 0x0100u &&
+              m.bus.read16(destination + 0x42u) == 0x0102u &&
+              m.bus.read16(destination + 0x44u) == 0x0100u &&
+              m.bus.read16(destination + 0x46u) == 0x0101u,
+          "Diff16 accumulates halfword deltas");
+}
+
 void testDisplayStatus() {
   GBABus bus;
   bus.setDisplayStatus(160, 1);
@@ -108,5 +170,7 @@ int main() {
   testSoftwareInterruptDivide();
   testVBlankIntrWait();
   testDisplayStatus();
+  testBiosHuffman();
+  testBiosDifferentialFilters();
   return 0;
 }
