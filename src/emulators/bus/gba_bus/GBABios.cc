@@ -1128,6 +1128,7 @@ void GBABios::musicPlayerMain() {
       bus_.write32(t + 0x40u, pc);
       bus_.write8(t, flags);
     }
+    }
 
     uint16_t fadeInterval = bus_.read16(player + 0x24u);
     if (fadeInterval) {
@@ -1150,7 +1151,6 @@ void GBABios::musicPlayerMain() {
       }
       bus_.write16(player + 0x26u, fadeCounter);
     }
-  }
   }
 }
 
