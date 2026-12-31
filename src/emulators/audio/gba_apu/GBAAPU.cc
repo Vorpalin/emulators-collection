@@ -78,7 +78,7 @@ void GBAAPU::triggerChannel(GBABus& bus, unsigned channel, uint16_t frequency) {
     state.sweepNegateUsed = false;
   } else if (channel == 3) {
     state_.noiseLfsr = 0x7FFFu;
-    state_.noiseDivider = 0;
+    state_.noisePhase = 0;
   }
 }
 
@@ -205,9 +205,10 @@ float GBAAPU::samplePsg(GBABus& bus, unsigned channel, int sampleRate) {
     const unsigned shift = (noise >> 4u) & 15u;
     const unsigned divisor = ratio == 0 ? 8u : ratio * 16u;
     const double frequency = 524288.0 / divisor / (1u << shift);
-    state.phase += phaseIncrement(frequency, sampleRate);
-    while (state.phase >= 0x10000000u) {
-      state.phase -= 0x10000000u;
+    state_.noisePhase += static_cast<uint64_t>(
+        std::max(1.0, frequency * 4294967296.0 / sampleRate));
+    while (state_.noisePhase >= 0x10000000u) {
+      state_.noisePhase -= 0x10000000u;
       const uint16_t feedback =
           static_cast<uint16_t>(
               (state_.noiseLfsr ^ (state_.noiseLfsr >> 1u)) & 1u);
