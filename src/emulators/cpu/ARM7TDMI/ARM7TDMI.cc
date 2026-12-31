@@ -294,14 +294,19 @@ void ARM7TDMI::step() {
   // ARM7TDMI samples asynchronous interrupt lines at instruction boundaries.
   // The return address is the next instruction plus the architectural IRQ/FIQ
   // pipeline offset; exception entry also flushes the fetch pipeline.
+  // ARM state has a four-byte instruction width and Thumb state a
+  // two-byte width. Exception LR points beyond the next instruction by one
+  // additional instruction width (ARM7TDMI IRQ/FIQ return convention).
+  const uint32_t exceptionReturnAddress =
+      instructionAddress + (thumb ? 4u : 8u);
   if (fiqLine_ && (cpsr_ & kFlagF) == 0) {
-    enterException(Mode::kFiq, 0x1Cu, instructionAddress + 4u);
+    enterException(Mode::kFiq, 0x1Cu, exceptionReturnAddress);
     lastStepCycles_ = 3u;
     if (internalCycleCallback_) internalCycleCallback_(lastStepCycles_);
     return;
   }
   if (irqLine_ && (cpsr_ & kFlagI) == 0) {
-    enterException(Mode::kIrq, 0x18u, instructionAddress + 4u);
+    enterException(Mode::kIrq, 0x18u, exceptionReturnAddress);
     lastStepCycles_ = 3u;
     if (internalCycleCallback_) internalCycleCallback_(lastStepCycles_);
     return;
