@@ -317,7 +317,7 @@ void testBiosSoundDriverMainMixesPcm() {
   // Four signed 8-bit PCM samples at the configured default rate.
   m.bus.write16(wave + 0u, 0u);
   m.bus.write16(wave + 2u, 0u);
-  m.bus.write32(wave + 4u, 13379u);
+  m.bus.write32(wave + 4u, 13379u << 10u);
   m.bus.write32(wave + 8u, 0u);
   m.bus.write32(wave + 12u, 4u);
   m.bus.write8(data + 0u, 64u);
@@ -361,20 +361,22 @@ void testMusicPlayerSequenceCommands() {
   m.bus.write8(song + 2u, 5u);
   m.bus.write32(song + 4u, 0u);
   m.bus.write32(song + 8u, sequence);
-  m.bus.write8(sequence + 0u, 0xBBu);
+  m.bus.write8(sequence + 0u, 0xBEu);
   m.bus.write8(sequence + 1u, 0x60u);
-  m.bus.write8(sequence + 2u, 0xBCu);
+  m.bus.write8(sequence + 2u, 0xBFu);
   m.bus.write8(sequence + 3u, 0x40u);
-  m.bus.write8(sequence + 4u, 0x81u);
-  m.bus.write8(sequence + 5u, 0xB1u);
+  m.bus.write8(sequence + 4u, 0xBBu);
+  m.bus.write8(sequence + 5u, 0x60u);
+  m.bus.write8(sequence + 6u, 0x81u);
+  m.bus.write8(sequence + 7u, 0xB1u);
   m.bus.cpu().setReg(0, player);
   m.bus.cpu().setReg(1, song);
   m.run(1);
   m.run(1);
   require(m.bus.read8(tracks + 0x12u) == 0x60u &&
-              m.bus.read8(tracks + 0x14u) == 0x40u,
+              static_cast<int8_t>(m.bus.read8(tracks + 0x14u)) == 0,
           "MPlay applies volume and pan sequence commands");
-  require(m.bus.read32(tracks + 0x40u) == sequence + 5u,
+  require(m.bus.read32(tracks + 0x40u) == sequence + 7u,
           "MPlay advances the command pointer through control events");
   m.run(1);
   m.run(1);
@@ -420,11 +422,11 @@ void testMusicPlayerCreatesPcmVoice() {
   m.bus.write8(wave + 17u, 32u);
   m.bus.write8(wave + 18u, 0xC0u);
   m.bus.write8(wave + 19u, 0xE0u);
-  m.bus.write8(sequence + 0u, 0xBAu);
+  m.bus.write8(sequence + 0u, 0xBDu);
   m.bus.write8(sequence + 1u, 0u);
-  m.bus.write8(sequence + 2u, 0xBBu);
+  m.bus.write8(sequence + 2u, 0xBEu);
   m.bus.write8(sequence + 3u, 127u);
-  m.bus.write8(sequence + 4u, 0xBCu);
+  m.bus.write8(sequence + 4u, 0xBFu);
   m.bus.write8(sequence + 5u, 64u);
   m.bus.write8(sequence + 6u, 0xD0u);
   m.bus.write8(sequence + 7u, 60u);
@@ -446,11 +448,11 @@ void testMusicPlayerCreatesPcmVoice() {
           "MPlay note gate enters or completes the release phase");
 
   // TIE starts a voice without a timed gate. EOT for the same key releases it.
-  m.bus.write8(sequence + 0u, 0xC8u);
+  m.bus.write8(sequence + 0u, 0xCFu);
   m.bus.write8(sequence + 1u, 62u);
   m.bus.write8(sequence + 2u, 100u);
   m.bus.write8(sequence + 3u, 0x80u);
-  m.bus.write8(sequence + 4u, 0xC5u);
+  m.bus.write8(sequence + 4u, 0xCEu);
   m.bus.write8(sequence + 5u, 62u);
   m.bus.write8(sequence + 6u, 0xB1u);
   m.bus.cpu().setReg(0, player);
@@ -559,12 +561,12 @@ void testMusicPlayerExtendedToneCommands() {
   m.bus.write32(song + 4u, 0u);
   m.bus.write32(song + 8u, sequence);
   const uint8_t commands[] = {
-      0xC4u, 0x02u, 11u, // XATTA
-      0xC4u, 0x03u, 12u, // XDECA
-      0xC4u, 0x04u, 13u, // XSUST
-      0xC4u, 0x05u, 14u, // XRELE
-      0xC4u, 0x08u, 15u, // XLENG
-      0xC4u, 0x09u, 16u, // XSWEE
+      0xCDu, 0x04u, 11u, // XATTA
+      0xCDu, 0x05u, 12u, // XDECA
+      0xCDu, 0x06u, 13u, // XSUST
+      0xCDu, 0x07u, 14u, // XRELE
+      0xCDu, 0x0Au, 15u, // XLENG
+      0xCDu, 0x0Bu, 16u, // XSWEE
       0xB1u};
   for (unsigned i = 0; i < sizeof(commands); ++i)
     m.bus.write8(sequence + i, commands[i]);
