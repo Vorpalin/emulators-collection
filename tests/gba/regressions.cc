@@ -275,13 +275,14 @@ void testMusicPlayerLifecycle() {
           "MusicPlayerStart activates tracks and installs command pointers");
   m.bus.cpu().setReg(0, player);
   m.run(1);
-  require((m.bus.read32(player + 4u) & 1u) != 0 &&
-              m.bus.read8(tracks) == 0u && m.bus.read8(tracks + 0x50u) == 0u,
-          "MusicPlayerStop stops the player and its tracks");
+  require((m.bus.read32(player + 4u) & 0x80000000u) != 0 &&
+              m.bus.read8(tracks) == 0xC0u &&
+              m.bus.read8(tracks + 0x50u) == 0xC0u,
+          "MusicPlayerStop pauses MPlay while preserving track state");
   m.bus.cpu().setReg(0, player);
   m.run(1);
-  require((m.bus.read32(player + 4u) & 1u) == 0,
-          "MusicPlayerContinue clears the stopped flag");
+  require((m.bus.read32(player + 4u) & 0x80000000u) == 0,
+          "MusicPlayerContinue clears the MPlay pause flag");
   m.bus.cpu().setReg(0, player);
   m.bus.cpu().setReg(1, 3u);
   m.run(1);
