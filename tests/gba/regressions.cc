@@ -423,7 +423,7 @@ void testMusicPlayerCreatesPcmVoice() {
   m.bus.write8(tone + 11u, 4u);
   m.bus.write32(wave + 4u, 13379u << 10u);
   m.bus.write32(wave + 8u, 0u);
-  m.bus.write32(wave + 12u, 4u);
+  m.bus.write32(wave + 12u, 40000u);
   m.bus.write8(wave + 16u, 64u);
   m.bus.write8(wave + 17u, 32u);
   m.bus.write8(wave + 18u, 0xC0u);
@@ -455,13 +455,19 @@ void testMusicPlayerCreatesPcmVoice() {
           "MPlay note gate enters or completes the release phase");
 
   // TIE starts a voice without a timed gate. EOT for the same key releases it.
-  m.bus.write8(sequence + 0u, 0xCFu);
-  m.bus.write8(sequence + 1u, 62u);
-  m.bus.write8(sequence + 2u, 100u);
-  m.bus.write8(sequence + 3u, 0x81u);
-  m.bus.write8(sequence + 4u, 0xCEu);
-  m.bus.write8(sequence + 5u, 62u);
-  m.bus.write8(sequence + 6u, 0xB1u);
+  m.bus.write8(sequence + 0u, 0xBDu);
+  m.bus.write8(sequence + 1u, 0u);
+  m.bus.write8(sequence + 2u, 0xBEu);
+  m.bus.write8(sequence + 3u, 127u);
+  m.bus.write8(sequence + 4u, 0xBFu);
+  m.bus.write8(sequence + 5u, 64u);
+  m.bus.write8(sequence + 6u, 0xCFu);
+  m.bus.write8(sequence + 7u, 62u);
+  m.bus.write8(sequence + 8u, 100u);
+  m.bus.write8(sequence + 9u, 0x81u);
+  m.bus.write8(sequence + 10u, 0xCEu);
+  m.bus.write8(sequence + 11u, 62u);
+  m.bus.write8(sequence + 12u, 0xB1u);
   m.bus.cpu().setReg(0, player);
   m.bus.cpu().setReg(1, song);
   m.run(1);
@@ -476,13 +482,19 @@ void testMusicPlayerCreatesPcmVoice() {
           "MPlay EOT releases the matching tied note");
 
   // A second note may omit its status byte and reuse the previous TIE opcode.
-  m.bus.write8(sequence + 0u, 0xCFu);
-  m.bus.write8(sequence + 1u, 62u);
-  m.bus.write8(sequence + 2u, 100u);
-  m.bus.write8(sequence + 3u, 61u);
-  m.bus.write8(sequence + 4u, 90u);
-  m.bus.write8(sequence + 5u, 0x81u);
-  m.bus.write8(sequence + 6u, 0xB1u);
+  m.bus.write8(sequence + 0u, 0xBDu);
+  m.bus.write8(sequence + 1u, 0u);
+  m.bus.write8(sequence + 2u, 0xBEu);
+  m.bus.write8(sequence + 3u, 127u);
+  m.bus.write8(sequence + 4u, 0xBFu);
+  m.bus.write8(sequence + 5u, 64u);
+  m.bus.write8(sequence + 6u, 0xCFu);
+  m.bus.write8(sequence + 7u, 62u);
+  m.bus.write8(sequence + 8u, 100u);
+  m.bus.write8(sequence + 9u, 61u);
+  m.bus.write8(sequence + 10u, 90u);
+  m.bus.write8(sequence + 11u, 0x81u);
+  m.bus.write8(sequence + 12u, 0xB1u);
   m.bus.cpu().setReg(0, player);
   m.bus.cpu().setReg(1, song);
   m.run(1);
