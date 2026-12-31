@@ -500,6 +500,48 @@ void testBiosPcmAdsrStages() {
           "PCM ADSR release continues from the current envelope level");
 }
 
+ 
+void testMusicPlayerExtendedToneCommands() {
+  Machine m({0xEF1A0000u, 0xEF200000u, 0xEF210000u, 0xEF1C0000u});
+  constexpr uint32_t area = 0x02001000u;
+  constexpr uint32_t player = 0x02002000u;
+  constexpr uint32_t tracks = 0x02002100u;
+  constexpr uint32_t song = 0x02003000u;
+  constexpr uint32_t sequence = 0x02004000u;
+  m.bus.cpu().setReg(0, area);
+  m.run(1);
+  m.bus.cpu().setReg(0, player);
+  m.bus.cpu().setReg(1, tracks);
+  m.bus.cpu().setReg(2, 1u);
+  m.run(1);
+  m.bus.write8(song, 1u);
+  m.bus.write8(song + 2u, 5u);
+  m.bus.write32(song + 4u, 0u);
+  m.bus.write32(song + 8u, sequence);
+  const uint8_t commands[] = {
+      0xC4u, 0x02u, 11u, // XATTA
+      0xC4u, 0x03u, 12u, // XDECA
+      0xC4u, 0x04u, 13u, // XSUST
+      0xC4u, 0x05u, 14u, // XRELE
+      0xC4u, 0x08u, 15u, // XLENG
+      0xC4u, 0x09u, 16u, // XSWEE
+      0xB1u};
+  for (unsigned i = 0; i < sizeof(commands); ++i)
+    m.bus.write8(sequence + i, commands[i]);
+  m.bus.cpu().setReg(0, player);
+  m.bus.cpu().setReg(1, song);
+  m.run(1);
+  m.run(1);
+  require(m.bus.read8(tracks + 0x2Cu) == 11u &&
+              m.bus.read8(tracks + 0x2Du) == 12u &&
+              m.bus.read8(tracks + 0x2Eu) == 13u &&
+              m.bus.read8(tracks + 0x2Fu) == 14u,
+          "MPlay XCMD writes the complete ToneData ADSR envelope");
+  require(m.bus.read8(tracks + 0x26u) == 15u &&
+              m.bus.read8(tracks + 0x27u) == 16u,
+          "MPlay XCMD writes ToneData length and sweep fields");
+}
+
 void testDisplayStatus() {
   GBABus bus;
   bus.setDisplayStatus(160, 1);
@@ -519,6 +561,7 @@ int main() {
   testMusicPlayerLifecycle();
   testMusicPlayerSequenceCommands();
   testMusicPlayerCreatesPcmVoice();
+  testMusicPlayerExtendedToneCommands();
   testBiosHuffman();
   testBiosDifferentialFilters();
   testBiosSoundHelpers();
