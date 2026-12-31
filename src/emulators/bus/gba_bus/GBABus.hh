@@ -19,6 +19,12 @@ class GBABus {
   static constexpr std::size_t kOamSize = 0x400;
 
   enum class SaveType { kNone, kSram, kFlash64K, kFlash128K, kEeprom512B, kEeprom8K };
+  struct SoundFifoState {
+    std::array<std::array<int8_t,32>,2> data{};
+    std::array<unsigned,2> read{};
+    std::array<unsigned,2> write{};
+    std::array<unsigned,2> count{};
+  };
 
   GBABus();
 
@@ -42,6 +48,8 @@ class GBABus {
   unsigned soundFifoLevel(unsigned fifo) const;
   int8_t popSoundFifo(unsigned fifo);
   void clearSoundFifo(unsigned fifo);
+  SoundFifoState soundFifoState() const;
+  bool restoreSoundFifoState(const SoundFifoState& state);
 
   ARM7TDMI& cpu() { return cpu_; }
   const ARM7TDMI& cpu() const { return cpu_; }
