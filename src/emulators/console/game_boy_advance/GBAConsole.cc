@@ -91,8 +91,32 @@ void GBAConsole::advanceMachineCycles(unsigned cycles) {
   while (pendingCycles_ != 0) {
     const unsigned elapsed = static_cast<unsigned>(std::min<uint64_t>(pendingCycles_, 0xFFFFFFFFu));
     pendingCycles_ -= elapsed;
+    const uint64_t target = frameCycles_ + elapsed;
+    uint64_t cursor = frameCycles_;
+    while (cursor < target) {
+      const uint64_t absoluteLine = cursor / 1232u;
+      const uint64_t lineStart = absoluteLine * 1232u;
+      const unsigned line = static_cast<unsigned>(absoluteLine % 228u);
+      const uint64_t hcycle = cursor - lineStart;
+      if (ppuRenderedLineAbsolute_ != absoluteLine) {
+        ppuRenderedLineAbsolute_ = absoluteLine;
+        ppuRenderedX_ = 0;
+      }
+      if (line < 160u && hcycle < 960u) {
+        const uint64_t activeEnd = std::min<uint64_t>(target, lineStart + 960u);
+        const unsigned pixelEnd = static_cast<unsigned>(
+            std::min<uint64_t>(240u, (activeEnd - lineStart) / 4u));
+        if (pixelEnd > ppuRenderedX_) {
+          ppu_.renderSegment(line, ppuRenderedX_, pixelEnd);
+          ppuRenderedX_ = pixelEnd;
+        }
+        cursor = activeEnd;
+      } else {
+        cursor = std::min<uint64_t>(target, lineStart + 1232u);
+      }
+    }
     tickPeripherals(elapsed);
-    frameCycles_ += elapsed;
+    frameCycles_ = target;
   }
   advancingCycles_ = false;
 }
@@ -232,6 +256,8 @@ void GBAConsole::stepFrame() {
   frameCycles_ = 0;
   pendingCycles_ = 0;
   advancingCycles_ = false;
+  ppuRenderedLineAbsolute_ = ~uint64_t{0};
+  ppuRenderedX_ = 0;
   ppu_.renderScanline(0);
   constexpr unsigned kMaxInstructions = 400000;
   unsigned instructions = 0;
