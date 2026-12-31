@@ -207,6 +207,7 @@ bool GBABios::softwareInterrupt(uint32_t number) {
       bus_.write32(player + 0x34u, 0x68736D53u);
       bus_.write32(player + 0x38u, 0u);
       bus_.write32(player + 0x3Cu, 0u);
+      registerMusicPlayer(player);
       for (uint32_t i = 0; i < count; ++i) {
         const uint32_t track = tracks + i * 0x50u;
         bus_.write8(track, 0u);
@@ -502,6 +503,141 @@ void GBABios::runLength(unsigned width) {
 
 
 
+
+void GBABios::registerMusicPlayer(uint32_t player) {
+  for (auto& entry : musicPlayers_)
+    if (entry == player) return;
+  for (auto& entry : musicPlayers_) {
+    if (entry == 0u) { entry = player; return; }
+  }
+}
+
+void GBABios::musicPlayerMain() {
+  static constexpr uint8_t waitLengths[48] = {
+      1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,
+      17,18,19,20,21,22,23,24,28,30,32,36,40,42,44,48,
+      52,54,56,60,64,66,68,72,76,78,80,84,88,90,92,96};
+  const auto validRam = [](uint32_t a, uint32_t n) {
+    const uint64_t end = uint64_t{a} + n;
+    return (a >= 0x02000000u && end <= 0x02040000u) ||
+           (a >= 0x03000000u && end <= 0x03008000u);
+  };
+  for (uint32_t player : musicPlayers_) {
+    if (!player || !validRam(player, 0x40u) ||
+        bus_.read32(player + 0x34u) != 0x68736D53u ||
+        (bus_.read32(player + 4u) & 1u)) continue;
+    const unsigned count = std::min<unsigned>(bus_.read8(player + 8u), 16u);
+    const uint32_t tracks = bus_.read32(player + 0x2Cu);
+    if (!validRam(tracks, count * 0x50u)) continue;
+    for (unsigned n = 0; n < count; ++n) {
+      const uint32_t t = tracks + n * 0x50u;
+      uint8_t flags = bus_.read8(t);
+      if (!(flags & 0x80u)) continue;
+      const uint8_t wait = bus_.read8(t + 1u);
+      if (wait) { bus_.write8(t + 1u, wait - 1u); continue; }
+      uint32_t pc = bus_.read32(t + 0x40u);
+      if (!validRam(pc, 1u)) { bus_.write8(t, 0); continue; }
+      bool yielded = false;
+      for (unsigned budget = 0; budget < 64u && !yielded; ++budget) {
+        if (!validRam(pc, 1u)) { flags = 0; break; }
+        const uint8_t op = bus_.read8(pc++);
+        if (op <= 0x7Fu) {
+          // Running-status parameters are consumed by the event handler.
+          flags = 0;
+          break;
+        }
+        if (op >= 0x80u && op <= 0xB0u) {
+          const unsigned i = op - 0x80u;
+          bus_.write8(t + 1u, waitLengths[std::min(i, 47u)] - 1u);
+          yielded = true;
+        } else if (op == 0xB1u || op == 0xB6u) {
+          flags = 0;
+          yielded = true;
+        } else if (op == 0xB2u || op == 0xB3u) {
+          if (!validRam(pc, 4u)) { flags = 0; break; }
+          const uint32_t target = bus_.read32(pc);
+          pc += 4u;
+          if (!validRam(target, 1u)) { flags = 0; break; }
+          if (op == 0xB2u) pc = target;
+          else {
+            const unsigned depth = bus_.read8(t + 2u);
+            if (depth >= 3u) { flags = 0; break; }
+            bus_.write32(t + 0x44u + depth * 4u, pc);
+            bus_.write8(t + 2u, depth + 1u);
+            pc = target;
+          }
+        } else if (op == 0xB4u) {
+          const unsigned depth = bus_.read8(t + 2u);
+          if (!depth) { flags = 0; break; }
+          pc = bus_.read32(t + 0x44u + (depth - 1u) * 4u);
+          bus_.write8(t + 2u, depth - 1u);
+        } else if (op == 0xB5u) {
+          if (!validRam(pc, 5u)) { flags = 0; break; }
+          uint8_t repeats = bus_.read8(pc++);
+          const uint32_t target = bus_.read32(pc);
+          pc += 4u;
+          if (!validRam(target, 1u)) { flags = 0; break; }
+          if (repeats) { --repeats; bus_.write8(t + 3u, repeats); pc = target; }
+        } else if (op >= 0xBDu && op <= 0xC8u) {
+          if (!validRam(pc, 1u)) { flags = 0; break; }
+          const uint8_t value = bus_.read8(pc++);
+          bus_.write8(t + 7u, op);
+          if (op == 0xBDu) bus_.write8(t + 0x1Du, value);
+          else if (op == 0xBEu) bus_.write8(t + 0x12u, value);
+          else if (op == 0xBFu) bus_.write8(t + 0x14u, value);
+          else if (op == 0xC0u) bus_.write8(t + 0x0Eu, value);
+          else if (op == 0xC1u) bus_.write8(t + 0x0Fu, value);
+        } else if (op == 0xCDu) {
+          if (!validRam(pc, 2u)) { flags = 0; break; }
+          const uint8_t sub = bus_.read8(pc++);
+          const uint8_t value = bus_.read8(pc++);
+          if (sub == 0x08u) bus_.write8(t + 0x11u, value);
+          if (sub == 0x09u) bus_.write8(t + 0x12u, value);
+        } else if (op == 0xCEu) {
+          uint8_t key = 0;
+          if (validRam(pc, 1u) && (key = bus_.read8(pc)) < 0x80u) ++pc;
+        } else if (op == 0xCFu || op >= 0xD0u) {
+          const bool timed = op >= 0xD0u;
+          uint8_t key = bus_.read8(t + 5u);
+          uint8_t velocity = bus_.read8(t + 6u);
+          if (validRam(pc, 1u) && bus_.read8(pc) < 0x80u) key = bus_.read8(pc++);
+          if (validRam(pc, 1u) && bus_.read8(pc) < 0x80u) velocity = bus_.read8(pc++);
+          bus_.write8(t + 5u, key);
+          bus_.write8(t + 6u, velocity);
+          bus_.write8(t + 7u, op);
+          if (timed) {
+            const unsigned i = std::min<unsigned>(op - 0xD0u, 47u);
+            bus_.write8(t + 1u, waitLengths[i] - 1u);
+            yielded = true;
+          }
+        } else {
+          flags = 0;
+          break;
+        }
+      }
+      bus_.write32(t + 0x40u, pc);
+      bus_.write8(t, flags);
+    }
+    uint16_t interval = bus_.read16(player + 0x24u);
+    if (interval) {
+      uint16_t counter = bus_.read16(player + 0x26u);
+      if (counter) --counter;
+      if (!counter) {
+        counter = interval;
+        uint16_t level = bus_.read16(player + 0x28u);
+        level = level > 0x10u ? level - 0x10u : 0u;
+        bus_.write16(player + 0x28u, level);
+        if (!level) {
+          for (unsigned n = 0; n < count; ++n)
+            bus_.write8(tracks + n * 0x50u, 0u);
+          bus_.write16(player + 0x24u, 0u);
+        }
+      }
+      bus_.write16(player + 0x26u, counter);
+    }
+  }
+}
+
 void GBABios::soundDriverMain() {
   constexpr uint32_t kIdentity = 0x68736D53u;
   constexpr uint32_t kSoundAreaSize = 0x0FB0u;
@@ -519,6 +655,7 @@ void GBABios::soundDriverMain() {
 
   // SoundDriverMain uses the identity word as a re-entrancy lock.
   bus_.write32(area, kIdentity + 1u);
+  musicPlayerMain();
   const unsigned samples = std::min<unsigned>(bus_.read32(area + 0x10u),
                                                kBufferBytes / 2u);
   const unsigned period = std::max<unsigned>(1u, bus_.read8(area + 0x0Bu));

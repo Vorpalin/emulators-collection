@@ -37,6 +37,8 @@ class GBABios {
   void differenceFilter(unsigned outputWidth);
   void huffman();
   void soundDriverMain();
+  void musicPlayerMain();
+  void registerMusicPlayer(uint32_t player);
   void soundDriverInit(uint32_t soundArea);
   void soundDriverMode(uint32_t mode);
   void soundDriverVSync(bool enabled);
@@ -45,4 +47,5 @@ class GBABios {
                   unsigned width);
 
   GBABus& bus_;
+  std::array<uint32_t, 16> musicPlayers_{};
 };
