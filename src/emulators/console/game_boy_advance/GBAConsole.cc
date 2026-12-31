@@ -1,6 +1,7 @@
 #include "emulators/console/game_boy_advance/GBAConsole.hh"
 #include "emulators/ppu/gba_ppu/GBAPPU.hh"
 #include "emulators/controller/gba_controller/GBAController.hh"
+#include "emulators/audio/gba_apu/GBAAPU.hh"
 
 #include <algorithm>
 #include <cmath>
@@ -80,8 +81,7 @@ void GBAConsole::reset() {
   timerPrescalerRemainder_.fill(0);
   timerEnabled_.fill(false);
   dmaActive_.fill(0);
-  squarePhase_.fill(0.0);
-  soundCurrentSample_.fill(0);
+  apu_.reset();
   soundDmaPending_.fill(false);
   bus_.clearSoundFifo(0); bus_.clearSoundFifo(1);
   audio_.clear();
@@ -141,7 +141,7 @@ void GBAConsole::tickPeripherals(unsigned cycles) {
 
   // Timer overflow clocks Direct Sound and can request FIFO DMA.
   for (unsigned timer=0;timer<4;++timer)
-    if (overflows[timer]) clockSoundFifos(timer,overflows[timer]);
+    if (overflows[timer]) apu_.clockFifos(bus_,timer,overflows[timer],[this](unsigned channel){runDma(channel,3u);});
 
   // Immediate DMA is started as soon as the enable bit is observed.
   for (unsigned channel=0;channel<4;++channel) {
@@ -194,39 +194,6 @@ void GBAConsole::runDma(unsigned channel, unsigned timing) {
   dmaActive_[channel]=0;
 }
 
-void GBAConsole::clockSoundFifos(unsigned timer, uint32_t overflows) {
-  const uint16_t soundControl=io16(bus_,0x0082u);
-  for (unsigned fifo=0;fifo<2;++fifo) {
-    const unsigned selectedTimer=(soundControl>>(10u+4u*fifo))&1u;
-    if (selectedTimer!=timer) continue;
-    for (uint32_t tick=0;tick<overflows;++tick) {
-      soundCurrentSample_[fifo]=bus_.popSoundFifo(fifo);
-      if (bus_.soundFifoLevel(fifo)<=16u) {
-        const uint32_t fifoAddress=fifo==0u?0x040000A0u:0x040000A4u;
-        for (unsigned channel=1;channel<=2;++channel) {
-          const uint16_t base=static_cast<uint16_t>(kDmaBase+channel*12u);
-          const uint16_t control=io16(bus_,static_cast<uint16_t>(base+10u));
-          if ((control&0x8000u) && ((control>>12u)&3u)==3u &&
-              (io32(bus_,static_cast<uint16_t>(base+4u))&~3u)==fifoAddress)
-            runDma(channel,3u);
-        }
-      }
-    }
-  }
-}
-
-void GBAConsole::mixDirectSound(float& left, float& right) {
-  const uint16_t routing=io16(bus_,0x0080u);
-  const uint16_t control=io16(bus_,0x0082u);
-  for (unsigned fifo=0;fifo<2;++fifo) {
-    const unsigned volumeBit= fifo==0 ? 2u : 3u;
-    const float volume=(control&(1u<<volumeBit))?1.0f:0.5f;
-    const float sample=static_cast<float>(soundCurrentSample_[fifo])/128.0f*volume;
-    if (routing&(1u<<(8u+fifo))) right+=sample;
-    if (routing&(1u<<(12u+fifo))) left+=sample;
-  }
-}
-
 void GBAConsole::serviceInterrupt() {
   const uint16_t pending=static_cast<uint16_t>(io16(bus_,kIe)&io16(bus_,kIf));
   if ((io16(bus_,kIme)&1u) && pending && !(bus_.cpu().cpsr()&ARM7TDMI::kFlagI)) {
@@ -235,57 +202,6 @@ void GBAConsole::serviceInterrupt() {
   }
 }
 
-void GBAConsole::pushAudio() {
-  const std::size_t target=static_cast<std::size_t>(
-      (static_cast<uint64_t>(frameCycles_)*static_cast<uint64_t>(sampleRate_))/16777216u);
-  const std::size_t current=audio_.size()/2u;
-  if(target<=current) return;
-
-  const uint16_t master=io16(bus_,kSoundCnt);
-  if((master&0x80u)==0) {
-    audio_.insert(audio_.end(),(target-current)*2u,0.0f);
-    return;
-  }
-  const uint16_t routing=io16(bus_,0x0080u);
-  const uint16_t ratio=io16(bus_,0x0082u);
-  const float psgRatio=(ratio&3u)==0u?0.25f:(ratio&3u)==1u?0.5f:1.0f;
-  const float leftGain=static_cast<float>((routing>>4u)&7u)/7.0f;
-  const float rightGain=static_cast<float>(routing&7u)/7.0f;
-  const uint16_t regs[2]={kSound1Freq,kSound2Freq};
-  const uint16_t envelopes[2]={kSound1Duty,kSound2Duty};
-  const uint16_t routeLeft[2]={1u<<12u,1u<<13u};
-  const uint16_t routeRight[2]={1u<<8u,1u<<9u};
-  const uint8_t dutyMasks[4]={0x01u,0x81u,0x87u,0x7Eu};
-  double frequencies[2]{};
-  float amplitudes[2]{};
-  unsigned duties[2]{};
-  bool enabled[2]{};
-  for(unsigned channel=0;channel<2;++channel) {
-    const uint16_t frequency=io16(bus_,regs[channel]);
-    const uint16_t envelope=io16(bus_,envelopes[channel]);
-    const unsigned period=2048u-(frequency&0x07FFu);
-    frequencies[channel]=131072.0/static_cast<double>(std::max(1u,period));
-    amplitudes[channel]=static_cast<float>((envelope>>12u)&15u)/15.0f;
-    duties[channel]=(envelope>>6u)&3u;
-    enabled[channel]=(frequency&0x8000u)!=0;
-  }
-  for(std::size_t n=current;n<target;++n) {
-    float left=0.0f,right=0.0f;
-    for(unsigned channel=0;channel<2;++channel) {
-      if(!enabled[channel]) continue;
-      squarePhase_[channel]+=frequencies[channel]/static_cast<double>(sampleRate_);
-      squarePhase_[channel]-=std::floor(squarePhase_[channel]);
-      const unsigned step=static_cast<unsigned>(squarePhase_[channel]*8.0)&7u;
-      const float wave=(dutyMasks[duties[channel]]&(1u<<step))?1.0f:-1.0f;
-      const float sample=wave*amplitudes[channel]*psgRatio*0.25f;
-      if(routing&routeLeft[channel]) left+=sample;
-      if(routing&routeRight[channel]) right+=sample;
-    }
-    mixDirectSound(left,right);
-    audio_.push_back(left*leftGain);
-    audio_.push_back(right*rightGain);
-  }
-}
 void GBAConsole::stepFrame() {
   audio_.clear();
   if (!loaded_ || halted_) return;
@@ -332,7 +248,7 @@ void GBAConsole::stepFrame() {
       }
     }
     if(line==(status>>8u) && (status&0x20u) && previousLine!=line) raiseInterrupt(bus_,1u<<2u);
-    pushAudio();
+    apu_.pushAudio(bus_,sampleRate_,frameCycles_,audio_);
   }
   ppu_.renderFrame();
 }

@@ -113,6 +113,7 @@ add_library(gba STATIC
     src/emulators/console/game_boy_advance/GBAConsole.cc
     src/emulators/ppu/gba_ppu/GBAPPU.cc
     src/emulators/controller/gba_controller/GBAController.cc
+    src/emulators/audio/gba_apu/GBAAPU.cc
 )
 target_link_libraries(gba PUBLIC emulator_options gba_bus nlohmann_json::nlohmann_json)
 

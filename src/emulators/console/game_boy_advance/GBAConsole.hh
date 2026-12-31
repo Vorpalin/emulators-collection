@@ -9,6 +9,7 @@
 #include "emulators/bus/gba_bus/GBABus.hh"
 #include "emulators/ppu/gba_ppu/GBAPPU.hh"
 #include "emulators/controller/gba_controller/GBAController.hh"
+#include "emulators/audio/gba_apu/GBAAPU.hh"
 #include "emulators/console/Console.hh"
 
 /** First-party GBA machine integration. */
@@ -41,14 +42,12 @@ class GBAConsole final : public Console {
  private:
   void tickPeripherals(unsigned cycles);
   void serviceInterrupt();
-  void pushAudio();
   void runDma(unsigned channel, unsigned timing);
-  void clockSoundFifos(unsigned timer, uint32_t overflows);
-  void mixDirectSound(float& left, float& right);
 
   GBABus bus_;
   GBAPPU ppu_{bus_};
   GBAController controller_{bus_};
+  GBAAPU apu_;
   bool loaded_ = false;
   bool halted_ = false;
   int sampleRate_ = 48000;
@@ -62,6 +61,4 @@ class GBAConsole final : public Console {
   std::array<uint32_t, 4> dmaSource_{};
   std::array<uint32_t, 4> dmaDest_{};
   std::array<uint32_t, 4> dmaCount_{};
-  std::array<double, 2> squarePhase_{};
-  std::array<int8_t, 2> soundCurrentSample_{};
 };
