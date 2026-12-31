@@ -52,6 +52,7 @@ class GBAConsole final : public Console {
  private:
   void tickPeripherals(unsigned cycles);
   void advanceMachineCycles(unsigned cycles);
+  void renderPpuUntil(uint64_t targetCycle);
   void runDma(unsigned channel, unsigned timing);
 
   GBABus bus_;
