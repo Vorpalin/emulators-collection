@@ -249,6 +249,26 @@ void testMusicPlayerLifecycle() {
               m.bus.read16(player + 0x26u) == 3u &&
               m.bus.read16(player + 0x28u) == 0x100u,
           "MusicPlayerFadeOut seeds fade interval, counter and level");
+
+  // Invalid player/song/track pointers must be ignored rather than allowing
+  // lifecycle SWIs to write through arbitrary addresses.
+  m.bus.cpu().setReg(0, 0x01000000u);
+  m.bus.cpu().setReg(1, 0x01001000u);
+  m.run(1);
+  m.bus.cpu().setReg(0, 0x01000000u);
+  m.run(1);
+  m.bus.cpu().setReg(0, 0x01000000u);
+  m.run(1);
+  m.bus.cpu().setReg(0, 0x01000000u);
+  m.bus.cpu().setReg(1, 8u);
+  m.run(1);
+
+  m.bus.write32(player + 0x2Cu, 0x01000000u);
+  m.bus.cpu().setReg(0, player);
+  m.bus.cpu().setReg(1, song);
+  m.run(1);
+  require(m.bus.read32(player) == song,
+          "MusicPlayerStart rejects an invalid track array safely");
 }
 
 void testDisplayStatus() {
