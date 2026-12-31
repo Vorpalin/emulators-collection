@@ -100,6 +100,21 @@ void testWordReadInterleavesItsTwoBusBeats() {
           "interleaved writes remain visible after the word read");
 }
 
+void testBranchToSequentialAddressFlushesPrefetch() {
+  Machine branch({0xEAFFFFFFu,   // b +0: target is the next instruction
+                  0xE2800001u,  // add r0, r0, #1
+                  0xE2800002u});
+  branch.bus.step();
+  const uint64_t beforeTarget = branch.bus.accessCycles();
+  branch.bus.step();
+  const uint64_t targetFetchCycles =
+      branch.bus.accessCycles() - beforeTarget;
+  require(branch.bus.cpu().reg(0) == 1u,
+          "branch-to-next executes the sequential-address target");
+  require(targetFetchCycles == 6u,
+          "branch-to-next still flushes and restarts non-sequential fetch");
+}
+
 void testExceptionReturnAddressUsesInstructionState() {
   Machine arm({0xE1A00000u});  // nop
   const uint32_t armPc = arm.bus.cpu().reg(ARM7TDMI::kPc);
@@ -922,6 +937,7 @@ int main() {
   testBusAndCpuCycleCallback();
   testMultiplyInternalCyclesReachScheduler();
   testWordReadInterleavesItsTwoBusBeats();
+  testBranchToSequentialAddressFlushesPrefetch();
   testExceptionReturnAddressUsesInstructionState();
   testControlFlowRestartsGamePakFetchTiming();
   testDmaBreaksCpuSequentialBusHistory();
