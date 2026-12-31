@@ -122,6 +122,7 @@ class ARM7TDMI {
   static AddResult addWithCarry(uint32_t lhs, uint32_t rhs, bool carryIn);
 
   using Read8 = std::function<uint8_t(uint32_t)>;
+  using Read16 = std::function<uint16_t(uint32_t)>;
   using Read32 = std::function<uint32_t(uint32_t)>;
   using Write8 = std::function<void(uint32_t, uint8_t)>;
   using Write32 = std::function<void(uint32_t, uint32_t)>;
@@ -129,7 +130,7 @@ class ARM7TDMI {
   // Attach bus operations. The CPU remains independent from a concrete GBA
   // bus; callers own mapping, wait states and open-bus policy.
   void setMemoryCallbacks(Read8 read8, Read32 read32, Write8 write8,
-                          Write32 write32);
+                          Write32 write32, Read16 read16 = {});
 
   // Execute one supplied opcode. PC must contain its address. Fetch and
   // cycle accounting remain the responsibility of the machine scheduler.
@@ -156,6 +157,7 @@ class ARM7TDMI {
   std::array<BankState, 5> exceptionBanks_{};
   uint32_t cpsr_ = static_cast<uint32_t>(Mode::kSupervisor);
   Read8 read8_{};
+  Read16 read16_{};
   Read32 read32_{};
   Write8 write8_{};
   Write32 write32_{};
