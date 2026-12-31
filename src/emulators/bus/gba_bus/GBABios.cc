@@ -216,10 +216,19 @@ bool GBABios::softwareInterrupt(uint32_t number) {
     case 0x21: {  // MusicPlayerStart / MPlayStart
       const uint32_t player = r0;
       const uint32_t song = r1;
-      if (bus_.read32(player + 0x34u) != 0x68736D53u) return true;
-      const uint32_t trackArray = bus_.read32(player + 0x2Cu);
+      const auto validRam = [](uint32_t address, uint32_t size) {
+        const uint64_t end = uint64_t{address} + size;
+        return (address >= 0x02000000u && end <= 0x02040000u) ||
+               (address >= 0x03000000u && end <= 0x03008000u);
+      };
+      if (!validRam(player, 0x40u) || !validRam(song, 8u) ||
+          bus_.read32(player + 0x34u) != 0x68736D53u)
+        return true;
       const unsigned opened = std::min<unsigned>(bus_.read8(player + 0x08u), 16u);
+      const uint32_t trackArray = bus_.read32(player + 0x2Cu);
+      if (!validRam(trackArray, opened * 0x50u)) return true;
       const unsigned songTracks = std::min<unsigned>(bus_.read8(song), opened);
+      if (!validRam(song, 8u + songTracks * 4u)) return true;
       bus_.write32(player + 0x04u, 0u);
       bus_.write32(player + 0x00u, song);
       bus_.write8(player + 0x09u, bus_.read8(song + 2u));
@@ -247,23 +256,45 @@ bool GBABios::softwareInterrupt(uint32_t number) {
     }
     case 0x22: {  // MusicPlayerStop / MPlayStop
       const uint32_t player = r0;
-      if (bus_.read32(player + 0x34u) != 0x68736D53u) return true;
+      const uint32_t trackArray =
+          bus_.read32(player + 0x2Cu);
+      const unsigned count =
+          std::min<unsigned>(bus_.read8(player + 0x08u), 16u);
+      const auto validRam = [](uint32_t address, uint32_t size) {
+        const uint64_t end = uint64_t{address} + size;
+        return (address >= 0x02000000u && end <= 0x02040000u) ||
+               (address >= 0x03000000u && end <= 0x03008000u);
+      };
+      if (!validRam(player, 0x40u) ||
+          bus_.read32(player + 0x34u) != 0x68736D53u ||
+          !validRam(trackArray, count * 0x50u))
+        return true;
       bus_.write32(player + 0x04u, bus_.read32(player + 0x04u) | 1u);
-      const uint32_t tracks = bus_.read32(player + 0x2Cu);
-      const unsigned count = std::min<unsigned>(bus_.read8(player + 0x08u), 16u);
       for (unsigned i = 0; i < count; ++i)
-        bus_.write8(tracks + i * 0x50u, 0u);
+        bus_.write8(trackArray + i * 0x50u, 0u);
       return true;
     }
     case 0x23: {  // MusicPlayerContinue / MPlayContinue
       const uint32_t player = r0;
-      if (bus_.read32(player + 0x34u) == 0x68736D53u)
+      const auto validRam = [](uint32_t address, uint32_t size) {
+        const uint64_t end = uint64_t{address} + size;
+        return (address >= 0x02000000u && end <= 0x02040000u) ||
+               (address >= 0x03000000u && end <= 0x03008000u);
+      };
+      if (validRam(player, 0x40u) &&
+          bus_.read32(player + 0x34u) == 0x68736D53u)
         bus_.write32(player + 0x04u, bus_.read32(player + 0x04u) & ~1u);
       return true;
     }
     case 0x24: {  // MusicPlayerFadeOut / MPlayFadeOut
       const uint32_t player = r0;
-      if (bus_.read32(player + 0x34u) == 0x68736D53u) {
+      const auto validRam = [](uint32_t address, uint32_t size) {
+        const uint64_t end = uint64_t{address} + size;
+        return (address >= 0x02000000u && end <= 0x02040000u) ||
+               (address >= 0x03000000u && end <= 0x03008000u);
+      };
+      if (validRam(player, 0x40u) &&
+          bus_.read32(player + 0x34u) == 0x68736D53u) {
         const uint16_t speed = static_cast<uint16_t>(r1);
         bus_.write16(player + 0x24u, speed);
         bus_.write16(player + 0x26u, speed);
