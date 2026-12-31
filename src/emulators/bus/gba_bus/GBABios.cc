@@ -191,8 +191,12 @@ bool GBABios::softwareInterrupt(uint32_t number) {
       };
       if (!validRam(player, 0x40u) || !validRam(tracks, count * 0x50u))
         return true;
+      const uint32_t soundArea = bus_.read32(0x03007FF0u);
+      const bool validSoundArea = validRam(soundArea, 0x0FB0u) &&
+                                  bus_.read32(soundArea) == 0x68736D53u;
       bus_.write32(player + 0x00u, 0u);
       bus_.write32(player + 0x04u, 0x80000000u);
+      bus_.write32(player + 0x18u, validSoundArea ? soundArea + 0x40u : 0u);
       bus_.write8(player + 0x08u, static_cast<uint8_t>(count));
       bus_.write8(player + 0x09u, 0u);
       bus_.write16(player + 0x1Cu, 0x0096u);
@@ -702,7 +706,9 @@ void GBABios::musicPlayerMain() {
           const uint8_t offset = bus_.read8(pc++);
           const uint8_t value = bus_.read8(pc++);
           const uint32_t mem = bus_.read32(player + 0x18u);
-          if (!validRam(mem, 256u)) { flags = 0u; break; }
+          if (!validRam(mem, 16u) || offset >= 16u ||
+              ((operation >= 3u && operation <= 5u) || operation >= 12u) &&
+                  value >= 16u) { flags = 0u; break; }
           const uint8_t current = bus_.read8(mem + offset);
           const uint8_t operand = operation >= 12u
               ? bus_.read8(mem + value) : value;
