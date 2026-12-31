@@ -1399,7 +1399,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
       lastStepFlushedPipeline_ = true;
       registers_[kPc] = pipeline + static_cast<uint32_t>(
                                        signExtend(instruction & 0xFFu, 8) * 2);
-    else
+    } else
       registers_[kPc] = next;
     return;
   }
