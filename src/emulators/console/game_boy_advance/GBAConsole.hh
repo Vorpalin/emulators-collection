@@ -63,6 +63,8 @@ class GBAConsole final : public Console {
   int sampleRate_ = 48000;
   uint64_t frameCycles_ = 0;
   uint64_t pendingCycles_ = 0;
+  uint64_t ppuRenderedLineAbsolute_ = ~uint64_t{0};
+  unsigned ppuRenderedX_ = 0;
   bool advancingCycles_ = false;
   std::vector<float> audio_;
   std::array<uint16_t, 4> timerCounter_{};
