@@ -187,8 +187,7 @@ float GBAAPU::samplePsg(GBABus& bus, unsigned channel, int sampleRate) {
     if ((control & 0x0080u) == 0) return 0.0f;
     const unsigned divisor = 2048u - state.frequency;
     const double frequency = 2097152.0 / std::max(1u, divisor) / 32.0;
-    state.phase += static_cast<uint32_t>(
-        std::max(1.0, frequency * 4294967296.0 / sampleRate));
+    state.phase += phaseIncrement(frequency, sampleRate);
     const unsigned position = static_cast<unsigned>(state.phase >> 28u) & 31u;
     const uint8_t packed = io8(bus, static_cast<uint16_t>(0x0090u + position / 2u));
     const unsigned nibble = (position & 1u) ? packed >> 4u : packed & 15u;
