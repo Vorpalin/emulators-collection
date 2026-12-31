@@ -369,10 +369,11 @@ void testMusicPlayerLifecycle() {
           "MPlay refuses to replace an active higher-priority song");
   m.bus.cpu().setReg(0, player);
   m.run(1);
-  require((m.bus.read32(player + 4u) & 0x80000000u) != 0 &&
-              m.bus.read8(tracks) == 0xC0u &&
+  require((m.bus.read32(player + 4u) & 0x80000000u) != 0,
+          "MusicPlayerStop sets the MPlay pause flag");
+  require(m.bus.read8(tracks) == 0xC0u &&
               m.bus.read8(tracks + 0x50u) == 0xC0u,
-          "MusicPlayerStop pauses MPlay while preserving track state");
+          "MusicPlayerStop preserves track flags for resume");
   m.bus.cpu().setReg(0, player);
   m.run(1);
   require((m.bus.read32(player + 4u) & 0x80000000u) == 0,
