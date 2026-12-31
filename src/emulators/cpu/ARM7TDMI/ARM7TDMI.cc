@@ -285,12 +285,12 @@ void ARM7TDMI::step() {
   // The return address is the next instruction plus the architectural IRQ/FIQ
   // pipeline offset; exception entry also flushes the fetch pipeline.
   if (fiqLine_ && (cpsr_ & kFlagF) == 0) {
-    enterException(Mode::kFiq, 0x1Cu, instructionAddress + 4u);
+    enterException(Mode::kFiq, 0x1Cu, instructionAddress + (thumb ? 6u : 4u));
     lastStepCycles_ = 3u;
     return;
   }
   if (irqLine_ && (cpsr_ & kFlagI) == 0) {
-    enterException(Mode::kIrq, 0x18u, instructionAddress + 4u);
+    enterException(Mode::kIrq, 0x18u, instructionAddress + (thumb ? 6u : 4u));
     lastStepCycles_ = 3u;
     return;
   }
