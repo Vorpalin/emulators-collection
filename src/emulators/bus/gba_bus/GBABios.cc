@@ -271,9 +271,7 @@ bool GBABios::softwareInterrupt(uint32_t number) {
         uint32_t channel = bus_.read32(track + 0x20u);
         while (validRam(channel, 0x40u)) {
           const uint32_t next = bus_.read32(channel + 0x34u);
-          const uint8_t status = bus_.read8(channel);
-          if ((status & 0xD7u) != 0u)
-            bus_.write8(channel, static_cast<uint8_t>(status | 0x40u));
+          bus_.write8(channel, 0u);
           bus_.write32(channel + 0x2Cu, 0u);
           bus_.write32(channel + 0x30u, 0u);
           bus_.write32(channel + 0x34u, 0u);
@@ -324,8 +322,21 @@ bool GBABios::softwareInterrupt(uint32_t number) {
       const unsigned count =
           std::min<unsigned>(bus_.read8(player + 0x08u), 16u);
       if (!validRam(trackArray, count * 0x50u)) return true;
-      // MPlayStop pauses track parsing; MPlayContinue can resume the
-      // existing command pointers and active voices.
+      // TrackStop kills each channel immediately but preserves the
+      // track flags and command pointers for MPlayContinue.
+      for (unsigned i = 0; i < count; ++i) {
+        const uint32_t track = trackArray + i * 0x50u;
+        uint32_t channel = bus_.read32(track + 0x20u);
+        while (validRam(channel, 0x40u)) {
+          const uint32_t next = bus_.read32(channel + 0x34u);
+          bus_.write8(channel, 0u);
+          bus_.write32(channel + 0x2Cu, 0u);
+          bus_.write32(channel + 0x30u, 0u);
+          bus_.write32(channel + 0x34u, 0u);
+          channel = next;
+        }
+        bus_.write32(track + 0x20u, 0u);
+      }
       bus_.write32(player + 0x04u, bus_.read32(player + 0x04u) | 0x80000000u);
       return true;
     }
@@ -806,9 +817,7 @@ void GBABios::musicPlayerMain() {
           uint32_t channel = bus_.read32(t + 0x20u);
           while (validRam(channel, 0x40u)) {
             const uint32_t next = bus_.read32(channel + 0x34u);
-            const uint8_t channelStatus = bus_.read8(channel);
-            if ((channelStatus & 0xD7u) != 0u)
-              bus_.write8(channel, static_cast<uint8_t>(channelStatus | 0x40u));
+            bus_.write8(channel, 0u);
             bus_.write32(channel + 0x2Cu, 0u);
             bus_.write32(channel + 0x30u, 0u);
             bus_.write32(channel + 0x34u, 0u);
@@ -1172,9 +1181,7 @@ void GBABios::musicPlayerMain() {
             uint32_t channel = bus_.read32(t + 0x20u);
             while (validRam(channel, 0x40u)) {
               const uint32_t next = bus_.read32(channel + 0x34u);
-              const uint8_t status = bus_.read8(channel);
-              if ((status & 0xD7u) != 0u)
-                bus_.write8(channel, static_cast<uint8_t>(status | 0x40u));
+              bus_.write8(channel, 0u);
               bus_.write32(channel + 0x2Cu, 0u);
               bus_.write32(channel + 0x30u, 0u);
               bus_.write32(channel + 0x34u, 0u);
