@@ -1217,8 +1217,7 @@ void GBABios::soundDriverMain() {
     const unsigned release = bus_.read8(voice + 0x07u);
     const unsigned pseudoEchoVolume = bus_.read8(voice + 0x0Cu);
     if (status & 0x04u) {
-      unsigned echoLength = bus_.read8(voice + 0x0Du);
-      if (echoLength != 0u) --echoLength;
+      unsigned echoLength = static_cast<uint8_t>(bus_.read8(voice + 0x0Du) - 1u);
       bus_.write8(voice + 0x0Du, static_cast<uint8_t>(echoLength));
       if (echoLength == 0u) status = 0u;
     } else if (status & 0x40u) {
@@ -1337,10 +1336,11 @@ void GBABios::soundDriverMain() {
       return static_cast<uint8_t>(static_cast<int8_t>(
           std::clamp(value, -128, 127)));
     };
+    // M4A's first PCM buffer carries the right gain, the second the left.
     bus_.write8(area + kBufferA + bufferOffset + sample,
-                clampPcm(left[sample]));
-    bus_.write8(area + kBufferB + bufferOffset + sample,
                 clampPcm(right[sample]));
+    bus_.write8(area + kBufferB + bufferOffset + sample,
+                clampPcm(left[sample]));
   }
   bus_.write32(area, kIdentity);
 }
