@@ -64,6 +64,7 @@ class GBAConsole final : public Console {
   bool halted_ = false;
   int sampleRate_ = 48000;
   uint64_t frameCycles_ = 0;
+  uint64_t audioFrameStartCycle_ = 0;
   uint64_t pendingCycles_ = 0;
   uint64_t ppuRenderedLineAbsolute_ = ~uint64_t{0};
   unsigned ppuRenderedX_ = 0;

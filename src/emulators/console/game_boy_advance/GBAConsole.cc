@@ -63,6 +63,7 @@ void GBAConsole::reset() {
   // The web build ships no BIOS: start where the BIOS would leave the machine.
   GBABios::directBoot(bus_.cpu());
   frameCycles_ = 0;
+  audioFrameStartCycle_ = 0;
   controller_.reset();
   timerCounter_.fill(0);
   timerReload_.fill(0);
@@ -135,7 +136,7 @@ void GBAConsole::advanceDisplayClock(unsigned cycles) {
     if (line == compare) status |= kDispStatMatch;
     bus_.setDisplayStatus(static_cast<uint16_t>(line), status);
     // Advance the APU at the same cycle boundary as bus writes and DMA.
-    apu_.pushAudio(bus_, sampleRate_, frameCycles_, audio_);
+    apu_.pushAudio(bus_, sampleRate_, frameCycles_ - audioFrameStartCycle_, audio_);
 
     if (currentHcycle == 960u) {
       if (status & 0x10u) raiseInterrupt(bus_, 1u << 1u);
@@ -315,6 +316,7 @@ void GBAConsole::runDma(unsigned channel, unsigned timing) {
 
 void GBAConsole::stepFrame() {
   audio_.clear();
+  audioFrameStartCycle_ = frameCycles_;
   if (!loaded_ || halted_) return;
   pendingCycles_ = 0;
   advancingCycles_ = false;
@@ -447,6 +449,7 @@ bool GBAConsole::loadState(const std::string& json) {
     controller_.restoreKeys(j.at("keys").get<uint16_t>());
     bus_.setCpuHalted(j.value("cpu_halted", false));
     frameCycles_ = j.at("frame_cycles").get<uint64_t>();
+    audioFrameStartCycle_ = frameCycles_;
     ppuRenderedLineAbsolute_ = ~uint64_t{0};
     ppuRenderedX_ = 0;
     halted_ = j.value("halted", false);
