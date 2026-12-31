@@ -184,7 +184,7 @@ void testBiosSoundHelpers() {
 
 void testBiosSoundDriverInitAndVSync() {
   Machine m({0xEF1A0000u, 0xEF1D0000u, 0xEF1B0000u,
-             0xEF1E0000u});
+             0xEF1E0000u, 0xEF1E0000u});
   constexpr uint32_t soundArea = 0x02001000u;
   m.bus.cpu().setReg(0, soundArea);
   m.run(1);
@@ -218,6 +218,12 @@ void testBiosSoundDriverInitAndVSync() {
   for (unsigned channel = 0; channel < 12u; ++channel)
     require(m.bus.read8(soundArea + 0x50u + channel * 0x40u) == 0u,
             "SoundChannelClear stops all software PCM voices");
+
+  m.bus.write32(0x03007FF0u, 0x01000000u);
+  m.bus.write16(0x040000C6u, 0x1234u);
+  m.run(1);
+  require(m.bus.read16(0x040000C6u) == 0x1234u,
+          "SoundChannelClear ignores an invalid SoundArea pointer");
 }
 
 void testMusicPlayerLifecycle() {
