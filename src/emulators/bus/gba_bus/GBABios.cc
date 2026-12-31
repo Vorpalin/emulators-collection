@@ -256,14 +256,19 @@ bool GBABios::softwareInterrupt(uint32_t number) {
         return (address >= 0x02000000u && end <= 0x02040000u) ||
                (address >= 0x03000000u && end <= 0x03008000u);
       };
-      if (!validRam(player, 0x40u) || !validRam(song, 8u) ||
+      const auto validReadable = [&validRam](uint32_t address, uint32_t size) {
+        const uint64_t end = uint64_t{address} + size;
+        return validRam(address, size) ||
+               (address >= 0x08000000u && end <= 0x0E000000u);
+      };
+      if (!validRam(player, 0x40u) || !validReadable(song, 8u) ||
           bus_.read32(player + 0x34u) != 0x68736D53u)
         return true;
       const unsigned opened = std::min<unsigned>(bus_.read8(player + 0x08u), 16u);
       const uint32_t trackArray = bus_.read32(player + 0x2Cu);
       if (!validRam(trackArray, opened * 0x50u)) return true;
       const unsigned songTracks = std::min<unsigned>(bus_.read8(song), opened);
-      if (!validRam(song, 8u + songTracks * 4u)) return true;
+      if (!validReadable(song, 8u + songTracks * 4u)) return true;
       // Restarting a player releases its previous PCM voices before the
       // track workspace is reinitialized by MPlayMain.
       for (unsigned i = 0; i < opened; ++i) {
@@ -576,6 +581,11 @@ void GBABios::musicPlayerMain() {
     return (a >= 0x02000000u && e <= 0x02040000u) ||
            (a >= 0x03000000u && e <= 0x03008000u);
   };
+  const auto validReadable = [&validRam](uint32_t address, uint32_t size) {
+    const uint64_t end = uint64_t{address} + size;
+    return validRam(address, size) ||
+           (address >= 0x08000000u && end <= 0x0E000000u);
+  };
   const uint32_t area = bus_.read32(0x03007FF0u);
   if (!validRam(area, 0x0FB0u)) return;
 
@@ -668,7 +678,7 @@ void GBABios::musicPlayerMain() {
           while (validRam(voice, 0x40u)) {
             const uint32_t next = bus_.read32(voice + 0x34u);
             const uint32_t wave = bus_.read32(voice + 0x24u);
-            if (validRam(wave, 16u)) {
+            if (validReadable(wave, 16u)) {
               const int adjustedKey = std::max(
                   0, static_cast<int>(bus_.read8(voice + 8u)) + keyM);
               bus_.write32(voice + 0x20u,
@@ -745,7 +755,7 @@ void GBABios::musicPlayerMain() {
                 bus_.write8(t + 8u, static_cast<uint8_t>(keyM));
                 bus_.write8(t + 9u, pitM);
                 const uint32_t wave = bus_.read32(channel + 0x24u);
-                if (validRam(wave, 16u)) {
+                if (validReadable(wave, 16u)) {
                   const int adjustedKey = std::max(
                       0, static_cast<int>(bus_.read8(channel + 8u)) + keyM);
                   bus_.write32(channel + 0x20u,
@@ -789,10 +799,10 @@ void GBABios::musicPlayerMain() {
       }
       uint8_t wait = bus_.read8(t + 1u);
       if (wait) { bus_.write8(t + 1u, static_cast<uint8_t>(wait - 1u)); continue; }
-      if (!validRam(pc, 1u)) { bus_.write8(t, 0u); continue; }
+      if (!validReadable(pc, 1u)) { bus_.write8(t, 0u); continue; }
       bool yielded = false;
       for (unsigned budget = 0; budget < 96u && !yielded; ++budget) {
-        if (!validRam(pc, 1u)) { flags = 0u; break; }
+        if (!validReadable(pc, 1u)) { flags = 0u; break; }
         uint8_t op = bus_.read8(pc++);
         if (op < 0x80u) {
           op = bus_.read8(t + 7u);
@@ -823,10 +833,10 @@ void GBABios::musicPlayerMain() {
           flags = 0u;
           yielded = true;
         } else if (op == 0xB2u || op == 0xB3u) {
-          if (!validRam(pc, 4u)) { flags = 0u; break; }
+          if (!validReadable(pc, 4u)) { flags = 0u; break; }
           const uint32_t target = bus_.read32(pc);
           pc += 4u;
-          if (!validRam(target, 1u)) { flags = 0u; break; }
+          if (!validReadable(target, 1u)) { flags = 0u; break; }
           if (op == 0xB2u) {
             pc = target;
           } else {
@@ -842,10 +852,10 @@ void GBABios::musicPlayerMain() {
           pc = bus_.read32(t + 0x44u + (depth - 1u) * 4u);
           bus_.write8(t + 2u, static_cast<uint8_t>(depth - 1u));
         } else if (op == 0xB5u) {
-          if (!validRam(pc, 5u)) { flags = 0u; break; }
+          if (!validReadable(pc, 5u)) { flags = 0u; break; }
           const uint8_t repeats = bus_.read8(pc);
           const uint32_t target = bus_.read32(pc + 1u);
-          if (!validRam(target, 1u)) { flags = 0u; break; }
+          if (!validReadable(target, 1u)) { flags = 0u; break; }
           if (repeats == 0u) {
             pc = target;
           } else {
@@ -859,7 +869,7 @@ void GBABios::musicPlayerMain() {
             }
           }
         } else if (op == 0xB9u) { // MEMACC
-          if (!validRam(pc, 3u)) { flags = 0u; break; }
+          if (!validReadable(pc, 3u)) { flags = 0u; break; }
           const uint8_t operation = bus_.read8(pc++);
           const uint8_t offset = bus_.read8(pc++);
           const uint8_t value = bus_.read8(pc++);
@@ -882,7 +892,7 @@ void GBABios::musicPlayerMain() {
                           : static_cast<uint8_t>(current - operand);
             bus_.write8(mem + offset, result);
           } else {
-            if (!validRam(pc, 4u)) { flags = 0u; break; }
+            if (!validReadable(pc, 4u)) { flags = 0u; break; }
             const uint32_t target = bus_.read32(pc);
             const bool condition =
                 operation == 6u || operation == 12u ? current == operand
@@ -892,39 +902,39 @@ void GBABios::musicPlayerMain() {
                 : operation == 10u || operation == 16u ? current <= operand
                                                        : current < operand;
             if (condition) {
-              if (!validRam(target, 1u)) { flags = 0u; break; }
+              if (!validReadable(target, 1u)) { flags = 0u; break; }
               pc = target;
             } else {
               pc += 4u;
             }
           }
         } else if (op == 0xBAu) { // PRIO
-          if (!validRam(pc, 1u)) { flags = 0u; break; }
+          if (!validReadable(pc, 1u)) { flags = 0u; break; }
           bus_.write8(t + 0x1Du, bus_.read8(pc++));
         } else if (op == 0xBBu) { // TEMPO
-          if (!validRam(pc, 1u)) { flags = 0u; break; }
+          if (!validReadable(pc, 1u)) { flags = 0u; break; }
           tempoD = static_cast<uint32_t>(bus_.read8(pc++)) * 2u;
           bus_.write16(player + 0x1Cu, static_cast<uint16_t>(tempoD));
           bus_.write16(player + 0x20u, static_cast<uint16_t>(
               std::max<uint32_t>(1u, (tempoD * tempoU) >> 8u)));
         } else if (op == 0xBCu) { // KEYSH
-          if (!validRam(pc, 1u)) { flags = 0u; break; }
+          if (!validReadable(pc, 1u)) { flags = 0u; break; }
           bus_.write8(t + 0x0Au, bus_.read8(pc++));
           flags |= 0x0Cu;
         } else if (op == 0xBDu) { // VOICE
-          if (!validRam(pc, 1u) || !validRam(toneTable, 12u)) {
+          if (!validReadable(pc, 1u) || !validReadable(toneTable, 12u)) {
             flags = 0u;
             break;
           }
           const unsigned voiceIndex = bus_.read8(pc++);
           const uint32_t tone = toneTable + voiceIndex * 12u;
-          if (!validRam(tone, 12u)) { flags = 0u; break; }
+          if (!validReadable(tone, 12u)) { flags = 0u; break; }
           bus_.write32(t + 0x24u, bus_.read32(tone));
           bus_.write32(t + 0x28u, bus_.read32(tone + 4u));
           bus_.write32(t + 0x2Cu, bus_.read32(tone + 8u));
         } else if (op == 0xBEu || op == 0xBFu ||
                    (op >= 0xC0u && op <= 0xC5u) || op == 0xC8u) {
-          if (!validRam(pc, 1u)) { flags = 0u; break; }
+          if (!validReadable(pc, 1u)) { flags = 0u; break; }
           const uint8_t value = bus_.read8(pc++);
           if (op == 0xBEu) {
             bus_.write8(t + 0x12u, value);
@@ -964,19 +974,19 @@ void GBABios::musicPlayerMain() {
             flags |= 0x0Cu;
           }
         } else if (op == 0xCCu) { // PORT
-          if (!validRam(pc, 2u)) { flags = 0u; break; }
+          if (!validReadable(pc, 2u)) { flags = 0u; break; }
           const uint8_t offset = bus_.read8(pc++);
           const uint8_t value = bus_.read8(pc++);
           if (offset < 0x40u) bus_.write8(0x04000060u + offset, value);
         } else if (op == 0xCDu) { // XCMD
-          if (!validRam(pc, 1u)) { flags = 0u; break; }
+          if (!validReadable(pc, 1u)) { flags = 0u; break; }
           const uint8_t sub = bus_.read8(pc++);
           const unsigned args =
               (sub == 1u || sub == 13u) ? 4u
               : sub == 12u ? 2u
               : (sub == 0u || sub == 3u) ? 0u
                                          : 1u;
-          if (!validRam(pc, args)) { flags = 0u; break; }
+          if (!validReadable(pc, args)) { flags = 0u; break; }
           switch (sub) {
             case 0u:
             case 3u: {
@@ -1023,7 +1033,7 @@ void GBABios::musicPlayerMain() {
           pc += args;
         } else if (op == 0xCEu) { // EOT
           uint8_t key = bus_.read8(t + 5u);
-          if (validRam(pc, 1u) && bus_.read8(pc) < 0x80u)
+          if (validReadable(pc, 1u) && bus_.read8(pc) < 0x80u)
             key = bus_.read8(pc++);
           bus_.write8(t + 5u, key);
           uint32_t channel = bus_.read32(t + 0x20u);
@@ -1044,15 +1054,15 @@ void GBABios::musicPlayerMain() {
           unsigned gateTime = op == 0xCFu
                                   ? 0u
                                   : clocks[std::min<unsigned>(op - 0xD0u, 47u)];
-          if (validRam(pc, 1u) && bus_.read8(pc) < 0x80u) key = bus_.read8(pc++);
-          if (validRam(pc, 1u) && bus_.read8(pc) < 0x80u) velocity = bus_.read8(pc++);
-          if (validRam(pc, 1u) && bus_.read8(pc) < 0x80u)
+          if (validReadable(pc, 1u) && bus_.read8(pc) < 0x80u) key = bus_.read8(pc++);
+          if (validReadable(pc, 1u) && bus_.read8(pc) < 0x80u) velocity = bus_.read8(pc++);
+          if (validReadable(pc, 1u) && bus_.read8(pc) < 0x80u)
             gateTime += bus_.read8(pc++);
           gateTime = std::min<unsigned>(gateTime, 255u);
           bus_.write8(t + 5u, key);
           bus_.write8(t + 6u, velocity);
           const uint32_t wave = bus_.read32(t + 0x28u);
-          if (validRam(wave, 16u)) {
+          if (validReadable(wave, 16u)) {
             uint32_t channel = 0u;
             uint32_t stealCandidate = 0u;
             int stealScore = std::numeric_limits<int>::max();
