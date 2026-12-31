@@ -698,9 +698,14 @@ void GBABios::musicPlayerMain() {
           bus_.write8(t + 7u, op);
         }
         if (op >= 0x80u && op <= 0xB0u) {
-          bus_.write8(t + 1u, static_cast<uint8_t>(clocks[std::min<unsigned>(op - 0x80u, 47u)] - 1u));
-          yielded = true;
-        } else if (op == 0xB1u) {
+          const unsigned wait = op == 0x80u
+                                    ? 0u
+                                    : clocks[std::min<unsigned>(op - 0x81u, 47u)];
+          bus_.write8(t + 1u, static_cast<uint8_t>(wait == 0u ? 0u : wait - 1u));
+          yielded = wait != 0u;
+        } else if (op == 0xB1u || (op >= 0xB6u && op <= 0xB8u) ||
+                   op == 0xC6u || op == 0xC7u ||
+                   (op >= 0xC9u && op <= 0xCBu)) {
           const uint32_t channel = bus_.read32(t + 0x20u);
           if (validRam(channel, 0x40u)) bus_.write8(channel, 0x40u);
           bus_.write32(t + 0x20u, 0u);
@@ -735,7 +740,7 @@ void GBABios::musicPlayerMain() {
             if (current < repeats) { bus_.write8(t + 3u, current); pc = target; }
             else { bus_.write8(t + 3u, 0u); pc += 5u; }
           }
-        } else if (op == 0xB6u) {
+        } else if (op == 0xBCu) {
           if (!validRam(pc, 3u)) { flags = 0u; break; }
           const uint8_t operation = bus_.read8(pc++);
           const uint8_t offset = bus_.read8(pc++);
@@ -774,10 +779,10 @@ void GBABios::musicPlayerMain() {
               pc += 4u;
             }
           }
-        } else if (op == 0xB7u) {
+        } else if (op == 0xBDu) {
           if (!validRam(pc, 1u)) { flags = 0u; break; }
           bus_.write8(t + 0x1Du, bus_.read8(pc++));
-        } else if (op == 0xB8u) {
+        } else if (op == 0xBBu) {
           if (!validRam(pc, 1u)) { flags = 0u; break; }
           tempoD = static_cast<uint32_t>(bus_.read8(pc++)) * 2u;
           bus_.write16(player + 0x1Cu, static_cast<uint16_t>(tempoD));
@@ -795,19 +800,55 @@ void GBABios::musicPlayerMain() {
           bus_.write8(t + 0x2Du, bus_.read8(tone + 9u));
           bus_.write8(t + 0x2Eu, bus_.read8(tone + 10u));
           bus_.write8(t + 0x2Fu, bus_.read8(tone + 11u));
-        } else if (op >= 0xBBu && op <= 0xC3u) {
+        } else if (op == 0xBEu || op == 0xBFu ||
+                   (op >= 0xC0u && op <= 0xC5u) || op == 0xC8u) {
           if (!validRam(pc, 1u)) { flags = 0u; break; }
           const uint8_t value = bus_.read8(pc++);
-          if (op == 0xBBu) bus_.write8(t + 0x12u, value);
-          if (op == 0xBCu) bus_.write8(t + 0x14u, static_cast<uint8_t>(value - 64u));
-          if (op == 0xBDu) bus_.write8(t + 0x0Eu, static_cast<uint8_t>(value - 64u));
-          if (op == 0xBEu) bus_.write8(t + 0x0Fu, value);
-          if (op == 0xBFu) bus_.write8(t + 0x19u, value);
-          if (op == 0xC0u) bus_.write8(t + 0x1Bu, value);
-          if (op == 0xC1u) bus_.write8(t + 0x17u, value);
-          if (op == 0xC2u) bus_.write8(t + 0x18u, value);
-          if (op == 0xC3u) bus_.write8(t + 0x0Cu, static_cast<uint8_t>(value - 64u));
-        } else if (op == 0xC4u) {
+          uint8_t trackFlags = bus_.read8(t);
+          if (op == 0xBEu) {
+            bus_.write8(t + 0x12u, value);
+            trackFlags |= 0x03u;
+          } else if (op == 0xBFu) {
+            bus_.write8(t + 0x14u, static_cast<uint8_t>(value - 64u));
+            trackFlags |= 0x03u;
+          } else if (op == 0xC0u) {
+            bus_.write8(t + 0x0Eu, static_cast<uint8_t>(value - 64u));
+            trackFlags |= 0x0Cu;
+          } else if (op == 0xC1u) {
+            bus_.write8(t + 0x0Fu, value);
+            trackFlags |= 0x0Cu;
+          } else if (op == 0xC2u) {
+            bus_.write8(t + 0x19u, value);
+            if (value == 0u) {
+              bus_.write8(t + 0x1Au, 0u);
+              bus_.write8(t + 0x16u, 0u);
+              trackFlags |= bus_.read8(t + 0x18u) == 0u ? 0x0Cu : 0x03u;
+            }
+          } else if (op == 0xC3u) {
+            bus_.write8(t + 0x1Bu, value);
+          } else if (op == 0xC4u) {
+            bus_.write8(t + 0x17u, value);
+            if (value == 0u) {
+              bus_.write8(t + 0x1Au, 0u);
+              bus_.write8(t + 0x16u, 0u);
+              trackFlags |= bus_.read8(t + 0x18u) == 0u ? 0x0Cu : 0x03u;
+            }
+          } else if (op == 0xCEu) {
+            if (bus_.read8(t + 0x18u) != value) {
+              bus_.write8(t + 0x18u, value);
+              trackFlags |= 0x0Fu;
+            }
+          } else if (op == 0xC8u) {
+            bus_.write8(t + 0x0Cu, static_cast<uint8_t>(value - 64u));
+            trackFlags |= 0x0Cu;
+          }
+          bus_.write8(t, trackFlags);
+        } else if (op == 0xCCu) {
+          if (!validRam(pc, 2u)) { flags = 0u; break; }
+          const uint8_t offset = bus_.read8(pc++);
+          const uint8_t value = bus_.read8(pc++);
+          if (offset < 0x40u) bus_.write8(0x04000060u + offset, value);
+        } else if (op == 0xCDu) {
           if (!validRam(pc, 1u)) { flags = 0u; break; }
           const uint8_t sub = bus_.read8(pc++);
           const unsigned args = sub == 0u || sub == 0x0Du ? 4u :
@@ -848,7 +889,7 @@ void GBABios::musicPlayerMain() {
           const uint32_t channel = bus_.read32(t + 0x20u);
           if (validRam(channel, 0x40u) && bus_.read8(channel + 0x11u) == key)
             bus_.write8(channel, static_cast<uint8_t>(bus_.read8(channel) | 0x40u));
-        } else if (op == 0xC8u || op >= 0xD0u) {
+        } else if (op >= 0xCFu) {
           uint8_t key = bus_.read8(t + 5u);
           uint8_t velocity = bus_.read8(t + 6u);
           if (validRam(pc, 1u) && bus_.read8(pc) < 0x80u) key = bus_.read8(pc++);
@@ -918,7 +959,7 @@ void GBABios::musicPlayerMain() {
             bus_.write8(channel + 9u, 0u);
             bus_.write8(channel + 2u, static_cast<uint8_t>(right));
             bus_.write8(channel + 3u, static_cast<uint8_t>(left));
-            const unsigned duration = op == 0xC8u ? 0u : clocks[std::min<unsigned>(op - 0xD0u, 47u)];
+            unsigned duration = op == 0xCFu ? 0u : clocks[std::min<unsigned>(op - 0xD0u, 47u)];
             bus_.write8(channel + 0x10u, static_cast<uint8_t>(duration));
             bus_.write32(channel + 0x18u, bus_.read32(t + 0x3Cu));
             bus_.write8(channel + 0x11u, key);
@@ -935,7 +976,7 @@ void GBABios::musicPlayerMain() {
           } else {
             bus_.write8(t, 0u);
           }
-          yielded = op != 0xC8u;
+          yielded = duration != 0u;
         } else {
           flags = 0u;
           break;
