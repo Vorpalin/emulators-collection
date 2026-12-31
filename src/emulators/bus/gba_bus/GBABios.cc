@@ -572,13 +572,11 @@ void GBABios::musicPlayerMain() {
     const uint32_t tempoI = std::max<uint32_t>(1u, (tempoD * tempoU) >> 8u);
     bus_.write16(player + 0x20u, static_cast<uint16_t>(tempoI));
     uint32_t tempoC = bus_.read16(player + 0x22u) + tempoI;
+    const unsigned ticks = tempoC / 150u;
+    tempoC %= 150u;
     bus_.write16(player + 0x22u, static_cast<uint16_t>(tempoC));
-    const bool tick = tempoC >= 150u;
-    if (tick) {
-      tempoC -= 150u;
-      bus_.write16(player + 0x22u, static_cast<uint16_t>(tempoC));
-      bus_.write32(player + 0x0Cu, bus_.read32(player + 0x0Cu) + 1u);
-    }
+    if (ticks != 0u)
+      bus_.write32(player + 0x0Cu, bus_.read32(player + 0x0Cu) + ticks);
 
     for (unsigned n = 0; n < count; ++n) {
       const uint32_t t = tracks + n * 0x50u;
@@ -594,7 +592,11 @@ void GBABios::musicPlayerMain() {
         bus_.write8(t + 0x24u, 1u);
         bus_.write8(t, flags);
       }
-      if (!tick) continue;
+      if (ticks == 0u) continue;
+      for (unsigned tickIndex = 0; tickIndex < ticks; ++tickIndex) {
+        flags = bus_.read8(t);
+        if ((flags & 0x80u) == 0u) break;
+        uint32_t pc = bus_.read32(t + 0x40u);
 
       // Apply pending TrkVolPitSet updates to an already sounding channel.
       if ((flags & 0x0Fu) != 0u) {
@@ -764,7 +766,6 @@ void GBABios::musicPlayerMain() {
       }
       uint8_t wait = bus_.read8(t + 1u);
       if (wait) { bus_.write8(t + 1u, static_cast<uint8_t>(wait - 1u)); continue; }
-      uint32_t pc = bus_.read32(t + 0x40u);
       if (!validRam(pc, 1u)) { bus_.write8(t, 0u); continue; }
       bool yielded = false;
       for (unsigned budget = 0; budget < 96u && !yielded; ++budget) {
@@ -1136,7 +1137,7 @@ void GBABios::musicPlayerMain() {
       }
       bus_.write32(t + 0x40u, pc);
       bus_.write8(t, flags);
-    }
+      }
     }
 
     uint16_t fadeInterval = bus_.read16(player + 0x24u);
@@ -1160,6 +1161,7 @@ void GBABios::musicPlayerMain() {
       }
       bus_.write16(player + 0x26u, fadeCounter);
     }
+  }
   }
 }
 
