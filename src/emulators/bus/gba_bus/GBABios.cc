@@ -381,8 +381,8 @@ void GBABios::huffman() {
   uint32_t nodeAddress = treeBase;
   uint32_t packed = 0;
   unsigned packedBits = 0;
-  std::size_t produced = 0;
-  while (produced < outputSize) {
+  std::size_t producedBits = 0;
+  while (producedBits < outputSize * 8u) {
     if (bitsRemaining == 0) {
       bitWord = bus_.read32(source);
       source += 4u;
@@ -406,7 +406,7 @@ void GBABios::huffman() {
                             ((1u << symbolBits) - 1u);
     packed |= symbol << packedBits;
     packedBits += symbolBits;
-    produced += symbolBits / 8u;
+    producedBits += symbolBits;
     nodeAddress = treeBase;
     if (packedBits == 32u) {
       bus_.write32(cpu.reg(1), packed);
