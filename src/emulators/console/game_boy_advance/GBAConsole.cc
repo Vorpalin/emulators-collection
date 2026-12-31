@@ -15,9 +15,6 @@ constexpr uint16_t kDispStat = 0x0004;
 constexpr uint16_t kDispStatVBlank = 1u;
 constexpr uint16_t kDispStatHBlank = 2u;
 constexpr uint16_t kDispStatMatch = 4u;
-constexpr uint16_t kIe = 0x0200;
-constexpr uint16_t kIf = 0x0202;
-constexpr uint16_t kIme = 0x0208;
 constexpr uint16_t kDmaBase = 0x00B0;
 constexpr uint16_t kTimerBase = 0x0100;
 uint16_t io16(GBABus& bus, uint16_t offset) { return bus.io16(offset); }
