@@ -181,6 +181,27 @@ void testBiosSoundHelpers() {
           "SoundBias selects zero for a zero argument");
 }
 
+
+void testBiosSoundDriverInitAndVSync() {
+  Machine m({0xEF1A0000u, 0xEF1D0000u});
+  constexpr uint32_t soundArea = 0x02001000u;
+  m.bus.cpu().setReg(0, soundArea);
+  m.run(1);
+  require(m.bus.read32(0x03007FF0u) == soundArea,
+          "SoundDriverInit stores the global SoundArea pointer");
+  require(m.bus.read32(soundArea) == 0x68736D53u,
+          "SoundDriverInit marks the work area as initialized");
+  require(m.bus.read8(soundArea + 6u) == 8u &&
+              m.bus.read8(soundArea + 7u) == 15u,
+          "SoundDriverInit installs default voice count and master volume");
+  require((m.bus.read16(0x04000084u) & 0x80u) != 0,
+          "SoundDriverInit enables the sound master");
+  m.run(1);
+  require(m.bus.read16(0x040000C6u) == 0xB640u &&
+              m.bus.read16(0x040000D2u) == 0xB640u,
+          "SoundDriverVSync enables FIFO A/B DMA channels");
+}
+
 void testDisplayStatus() {
   GBABus bus;
   bus.setDisplayStatus(160, 1);
@@ -200,5 +221,6 @@ int main() {
   testBiosHuffman();
   testBiosDifferentialFilters();
   testBiosSoundHelpers();
+  testBiosSoundDriverInitAndVSync();
   return 0;
 }
