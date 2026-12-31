@@ -591,7 +591,6 @@ void GBABios::musicPlayerMain() {
         bus_.write8(t + 0x13u, 64u); // track volume multiplier
         bus_.write8(t + 0x19u, 22u);
         bus_.write8(t + 0x24u, 1u);
-        bus_.write8(t + 0x1Du, bus_.read8(player + 9u));
         bus_.write8(t, flags);
       }
       if (!tick) continue;
@@ -668,7 +667,8 @@ void GBABios::musicPlayerMain() {
           const int wave = phase < 0x40u
                                ? static_cast<int>(phase)
                                : 0x80 - static_cast<int>(phase);
-          const int modM = (static_cast<int>(modDepth) * wave) >> 6;
+          const int modM = static_cast<int8_t>(static_cast<uint8_t>(
+              (static_cast<int>(modDepth) * wave) >> 6));
           const int previousMod = static_cast<int8_t>(bus_.read8(t + 0x16u));
           if (modM != previousMod) {
             bus_.write8(t + 0x16u, static_cast<uint8_t>(modM));
@@ -1099,7 +1099,10 @@ void GBABios::musicPlayerMain() {
             bus_.write8(channel + 0x10u, static_cast<uint8_t>(gateTime));
             bus_.write8(channel + 0x11u, key);
             bus_.write8(channel + 0x12u, velocity);
-            bus_.write8(channel + 0x13u, bus_.read8(t + 0x1Du));
+            const unsigned channelPriority = std::min<unsigned>(
+                255u, static_cast<unsigned>(bus_.read8(player + 9u)) +
+                          bus_.read8(t + 0x1Du));
+            bus_.write8(channel + 0x13u, static_cast<uint8_t>(channelPriority));
             bus_.write32(channel + 0x18u, bus_.read32(t + 0x3Cu));
             bus_.write32(channel + 0x1Cu, 0u);
             bus_.write32(channel + 0x20u, frequency);
@@ -1113,6 +1116,7 @@ void GBABios::musicPlayerMain() {
             if (validRam(oldHead, 0x40u))
               bus_.write32(oldHead + 0x30u, channel);
             bus_.write32(t + 0x20u, channel);
+            flags &= 0xF0u;
             }
         } else {
           flags = 0u;
@@ -1198,7 +1202,7 @@ void GBABios::soundDriverMain() {
       bus_.write8(voice, 0u);
       continue;
     }
-    const uint16_t waveFlags = bus_.read16(wave + 2u);
+    const uint8_t waveFlags = bus_.read8(wave + 3u);
     const uint32_t loopStart = bus_.read32(wave + 8u);
     const uint32_t sampleLength = bus_.read32(wave + 12u);
     const uint64_t sampleEnd = uint64_t{wave} + 0x10u + sampleLength;
@@ -1225,7 +1229,7 @@ void GBABios::soundDriverMain() {
       count = sampleLength - count;
       phase = 0u;
       status = 0x03u;
-      if (waveFlags & 1u) status |= 0x10u;
+      if (waveFlags & 0xC0u) status |= 0x10u;
     }
 
     unsigned envelope = bus_.read8(voice + 0x09u);
@@ -1290,7 +1294,10 @@ void GBABios::soundDriverMain() {
 
     const uint32_t divFrequency =
         std::max<uint32_t>(1u, bus_.read32(area + 0x18u));
-    const uint64_t step = static_cast<uint64_t>(divFrequency) * frequency;
+    const uint8_t channelType = bus_.read8(voice + 1u);
+    const uint64_t step = (channelType & 0x08u) != 0u
+                              ? 0x800000u
+                              : static_cast<uint64_t>(divFrequency) * frequency;
     const bool looping = (status & 0x10u) != 0u &&
                          loopStart < sampleLength;
     const uint32_t loopLength = looping ? sampleLength - loopStart : 0u;
