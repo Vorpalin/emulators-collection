@@ -824,12 +824,16 @@ void GBABios::soundDriverMain() {
     uint32_t position = bus_.read32(voice + 0x1Cu);
     uint32_t samplePointer = bus_.read32(voice + 0x28u);
     const uint32_t frequency = bus_.read32(voice + 0x20u);
+    if (wave < 0x02000000u || wave > 0x0DFFFFF0u) {
+      bus_.write8(voice, static_cast<uint8_t>(status & 0x3Fu));
+      continue;
+    }
     const uint32_t loopStart = bus_.read32(wave + 8u);
     const uint32_t sampleLength = bus_.read32(wave + 12u);
-    if (wave < 0x02000000u || wave >= 0x0E000000u ||
-        samplePointer < 0x02000000u || samplePointer >= 0x0E000000u ||
-        sampleLength == 0u || sampleLength > 0x01000000u ||
-        samplePointer < wave + 0x10u) {
+    const uint64_t sampleEnd = uint64_t{samplePointer} + sampleLength;
+    if (samplePointer < wave + 0x10u || samplePointer < 0x02000000u ||
+        sampleEnd > 0x0E000000ull || sampleLength == 0u ||
+        sampleLength > 0x01000000u || (loopStart >= sampleLength && loopStart != 0u)) {
       bus_.write8(voice, static_cast<uint8_t>(status & 0x3Fu));
       continue;
     }
