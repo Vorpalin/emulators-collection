@@ -34,6 +34,35 @@ void testSquareEnvelopeAndLength() {
               restored.state().sequencerStep == saved.sequencerStep,
           "PSG sequencer and oscillator state can be restored");
 }
+
+void testSweepEnvelopeAndLengthClocks() {
+  GBABus bus;
+  GBAAPU apu;
+  std::vector<float> audio;
+  set(bus, 0x0080u, 0x7777u);
+  set(bus, 0x0084u, 0x0080u);
+  set(bus, 0x0060u, 0x0011u);  // Sweep period 1, increase, shift 1.
+  set(bus, 0x0062u, 0x89C0u);  // Volume 8, envelope up every frame step.
+  set(bus, 0x0064u, 0xC1F4u);  // Trigger, length enabled, frequency 500.
+  apu.pushAudio(bus, 48000, 280896, audio);
+  require(apu.state().channels[0].envelopeVolume > 8u,
+          "square envelope clocks increase the channel volume");
+  require(apu.state().channels[0].frequency > 500u,
+          "channel 1 sweep updates the frequency");
+  require(apu.state().channels[0].enabled,
+          "non-expired square length keeps the channel enabled");
+
+  GBABus shortBus;
+  GBAAPU shortApu;
+  std::vector<float> shortAudio;
+  set(shortBus, 0x0084u, 0x0080u);
+  set(shortBus, 0x0062u, 0xF2BFu);  // Length counter loads one.
+  set(shortBus, 0x0064u, 0xC000u);
+  shortApu.pushAudio(shortBus, 48000, 65536, shortAudio);
+  require(!shortApu.state().channels[0].enabled,
+          "length clock disables a channel when its counter expires");
+}
+
 void testWaveAndNoise() {
   GBABus bus;
   GBAAPU apu;
@@ -59,6 +88,7 @@ void testWaveAndNoise() {
 int main() {
   try {
     testSquareEnvelopeAndLength();
+    testSweepEnvelopeAndLengthClocks();
     testWaveAndNoise();
   } catch (const std::exception& error) {
     std::cerr << "FAIL: " << error.what() << '\n';
