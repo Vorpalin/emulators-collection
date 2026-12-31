@@ -1,16 +1,14 @@
 #include "emulators/ppu/gba_ppu/GBAPPU.hh"
 #include <algorithm>
 #include <cmath>
-namespace {
-constexpr uint32_t kIoBase=0x04000000;
-constexpr uint16_t kDispCnt=0x0000;
-uint16_t io16(GBABus& bus,uint16_t offset){return bus.read16(kIoBase+offset);}
-}
+namespace { constexpr uint32_t kIoBase=0x04000000; constexpr uint16_t kDispCnt=0; uint16_t io16(GBABus& b,uint16_t o){return b.read16(kIoBase+o);} }
 
 uint8_t GBAPPU::expand5(uint16_t value) {
   const uint8_t v=static_cast<uint8_t>(value & 31u);
   return static_cast<uint8_t>((v<<3u)|(v>>2u));
 }
+
+
 
 uint16_t GBAPPU::applyColorEffects(uint16_t color, unsigned layer,
                                        std::size_t pixel, bool semiTransparent) const {
@@ -63,6 +61,7 @@ uint16_t GBAPPU::applyColorEffects(uint16_t color, unsigned layer,
 }
 
 
+
 void GBAPPU::renderBitmapMode(unsigned mode) {
   const uint16_t control=io16(bus_,kDispCnt);
   const unsigned page=(control&0x10u)?0xA000u:0u;
@@ -102,6 +101,8 @@ void GBAPPU::renderBitmapMode(unsigned mode) {
     framebuffer_[out+3u]=0xFF;
   }
 }
+
+
 
 void GBAPPU::buildWindowMask() {
   const uint16_t display=io16(bus_,kDispCnt);
@@ -208,6 +209,8 @@ void GBAPPU::buildWindowMask() {
     }
   }
 }
+
+
 void GBAPPU::renderBackgrounds(unsigned mode) {
   const uint16_t display=io16(bus_,kDispCnt);
   const auto& vram=bus_.vram();
@@ -325,6 +328,8 @@ void GBAPPU::renderBackgrounds(unsigned mode) {
     }
   }
 }
+
+
 void GBAPPU::renderSprites() {
   if ((io16(bus_,kDispCnt)&0x1000u)==0) return;
   const auto& vram=bus_.vram();
@@ -429,6 +434,8 @@ void GBAPPU::renderSprites() {
   }
 }
 
+
+
 void GBAPPU::renderFrame() {
   buildWindowMask();
   pixelPriority_.fill(4u);
@@ -456,3 +463,6 @@ void GBAPPU::renderFrame() {
   }
   renderSprites();
 }
+
+
+
