@@ -127,6 +127,20 @@ void GBABus::clearSoundFifo(unsigned fifo) {
   soundFifoRead_[fifo]=soundFifoWrite_[fifo]=soundFifoCount_[fifo]=0;
 }
 
+GBABus::SoundFifoState GBABus::soundFifoState() const {
+  return {soundFifos_,soundFifoRead_,soundFifoWrite_,soundFifoCount_};
+}
+
+bool GBABus::restoreSoundFifoState(const SoundFifoState& state) {
+  for (unsigned i=0;i<2;++i)
+    if (state.read[i]>=32u || state.write[i]>=32u || state.count[i]>32u) return false;
+  soundFifos_=state.data;
+  soundFifoRead_=state.read;
+  soundFifoWrite_=state.write;
+  soundFifoCount_=state.count;
+  return true;
+}
+
 void GBABus::setKeyInput(uint16_t activeLowKeys) {
   io_[0x130u]=static_cast<uint8_t>(activeLowKeys);
   io_[0x131u]=static_cast<uint8_t>(activeLowKeys>>8u);
