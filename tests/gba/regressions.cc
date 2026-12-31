@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "emulators/bus/gba_bus/GBABus.hh"
+#include "emulators/ppu/gba_ppu/GBAPPU.hh"
 
 namespace {
 void require(bool condition, const char* message) {
@@ -551,6 +552,22 @@ void testMusicPlayerExtendedToneCommands() {
           "MPlay XCMD writes ToneData length and sweep fields");
 }
 
+void testPpuSegmentedRegisterWrites() {
+  GBABus bus;
+  GBAPPU ppu(bus);
+  bus.write16(0x05000000u, 0x001Fu);  // Red backdrop.
+  ppu.renderSegment(0, 0, 120);
+  bus.write16(0x05000000u, 0x03E0u);  // Green backdrop mid-scanline.
+  ppu.renderSegment(0, 120, 240);
+  const uint8_t* pixels = ppu.framebuffer();
+  require(pixels[0] > 240u && pixels[1] == 0u && pixels[2] == 0u,
+          "PPU keeps pixels rendered before a mid-scanline register change");
+  const std::size_t second = 120u * 4u;
+  require(pixels[second] == 0u && pixels[second + 1u] > 240u &&
+              pixels[second + 2u] == 0u,
+          "PPU applies a mid-scanline register change to later pixels");
+}
+
 void testDisplayStatus() {
   GBABus bus;
   bus.setDisplayStatus(160, 1);
@@ -562,6 +579,7 @@ void testDisplayStatus() {
 }  // namespace
 
 int main() {
+  testPpuSegmentedRegisterWrites();
   testBusAndCpuCycleCallback();
   testArmBx();
   testThumbRegisterTransfers();
