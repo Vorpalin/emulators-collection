@@ -154,6 +154,29 @@ void testBiosDifferentialFilters() {
           "Diff16 accumulates halfword deltas");
 }
 
+
+void testBiosSoundHelpers() {
+  Machine m({0xEF1F0000u, 0xEF190000u});
+  constexpr uint32_t waveData = 0x02000100u;
+  m.bus.write32(waveData + 4u, 44000u);
+  m.bus.cpu().setReg(0, waveData);
+  m.bus.cpu().setReg(1, 180u);
+  m.bus.cpu().setReg(2, 0u);
+  m.run(1);
+  require(m.bus.cpu().reg(0) == 44000u,
+          "MidiKey2Freq returns the base frequency at key 180");
+  m.bus.cpu().setReg(0, waveData);
+  m.bus.cpu().setReg(1, 168u);
+  m.bus.cpu().setReg(2, 0u);
+  m.run(1);
+  require(m.bus.cpu().reg(0) == 88000u,
+          "MidiKey2Freq doubles frequency one octave below key 180");
+  m.bus.cpu().setReg(0, 0x0200u);
+  m.run(1);
+  require(m.bus.read16(0x04000088u) == 0x0200u,
+          "SoundBias updates the hardware sound bias register");
+}
+
 void testDisplayStatus() {
   GBABus bus;
   bus.setDisplayStatus(160, 1);
@@ -172,5 +195,6 @@ int main() {
   testDisplayStatus();
   testBiosHuffman();
   testBiosDifferentialFilters();
+  testBiosSoundHelpers();
   return 0;
 }
