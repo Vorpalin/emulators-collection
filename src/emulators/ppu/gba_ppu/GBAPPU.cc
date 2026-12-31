@@ -64,13 +64,13 @@ uint16_t GBAPPU::applyColorEffects(uint16_t color, unsigned layer,
   return result;
 }
 
-void GBAPPU::renderBitmapMode(unsigned mode) {
+void GBAPPU::renderBitmapMode(unsigned mode, unsigned line) {
   const uint16_t control = io16(bus_, kDispCnt);
   const unsigned page = (control & 0x10u) ? 0xA000u : 0u;
   const unsigned priority = io16(bus_, 0x000Cu) & 3u;
   const auto& vram = bus_.vram();
   const auto& palette = bus_.paletteRam();
-  for (unsigned y = 0; y < kHeight; ++y)
+  for (unsigned y = line; y < line + 1u; ++y)
     for (unsigned x = 0; x < kWidth; ++x) {
       const std::size_t pixel = static_cast<std::size_t>(y) * kWidth + x;
       // Bitmap modes use BG2. A disabled BG2 or a window that masks BG2
@@ -236,13 +236,14 @@ void GBAPPU::buildWindowMask() {
   }
 }
 
-void GBAPPU::renderBackgrounds(unsigned mode) {
+void GBAPPU::renderBackgrounds(unsigned mode, unsigned line) {
   const uint16_t display = io16(bus_, kDispCnt);
   const auto& vram = bus_.vram();
   const auto& palette = bus_.paletteRam();
   const uint16_t backdrop =
       static_cast<uint16_t>(palette[0] | (uint16_t{palette[1]} << 8u));
-  for (std::size_t pixel = 0; pixel < kWidth * kHeight; ++pixel) {
+  for (unsigned x = 0; x < kWidth; ++x) {
+    const std::size_t pixel = static_cast<std::size_t>(line) * kWidth + x;
     const std::size_t out = pixel * 4u;
     pixelColor_[pixel] = backdrop;
     pixelLayer_[pixel] = 5u;
@@ -303,7 +304,7 @@ void GBAPPU::renderBackgrounds(unsigned mode) {
                  : io16(bus_, static_cast<uint16_t>(0x0012u + layer * 4u)) &
                        0x1FFu;
       const bool wrap = (control & 0x2000u) != 0;
-      for (unsigned y = 0; y < kHeight; ++y)
+      for (unsigned y = line; y < line + 1u; ++y)
         for (unsigned x = 0; x < kWidth; ++x) {
           unsigned sx = 0, sy = 0;
           if (affine) {
@@ -391,7 +392,7 @@ void GBAPPU::renderBackgrounds(unsigned mode) {
   }
 }
 
-void GBAPPU::renderSprites() {
+void GBAPPU::renderSprites(unsigned line) {
   if ((io16(bus_, kDispCnt) & 0x1000u) == 0) return;
   const auto& vram = bus_.vram();
   const auto& palette = bus_.paletteRam();
@@ -451,7 +452,7 @@ void GBAPPU::renderSprites() {
       const int pd = affine ? readOam16(matrixBase + 30u) : 0x100;
       for (unsigned dy = 0; dy < drawHeight; ++dy) {
         const int y = originY + static_cast<int>(dy);
-        if (y < 0 || y >= kHeight) continue;
+        if (y < 0 || y >= kHeight || static_cast<unsigned>(y) != line) continue;
         for (unsigned dx = 0; dx < drawWidth; ++dx) {
           const int x = originX + static_cast<int>(dx);
           if (x < 0 || x >= kWidth) continue;
@@ -528,35 +529,48 @@ void GBAPPU::renderSprites() {
   }
 }
 
-void GBAPPU::renderFrame() {
+void GBAPPU::renderScanline(unsigned line) {
+  if (line >= kHeight) return;
+  const std::size_t firstPixel = static_cast<std::size_t>(line) * kWidth;
+  const uint16_t backdrop = static_cast<uint16_t>(
+      bus_.paletteRam()[0] | (uint16_t{bus_.paletteRam()[1]} << 8u));
+  for (unsigned x = 0; x < kWidth; ++x) {
+    const std::size_t pixel = firstPixel + x;
+    const std::size_t out = pixel * 4u;
+    pixelColor_[pixel] = backdrop;
+    pixelLayer_[pixel] = 5u;
+    pixelPriority_[pixel] = 4u;
+    framebuffer_[out] = expand5(backdrop);
+    framebuffer_[out + 1u] = expand5(backdrop >> 5u);
+    framebuffer_[out + 2u] = expand5(backdrop >> 10u);
+    framebuffer_[out + 3u] = 0xFF;
+  }
+
   if ((io16(bus_, kDispCnt) & 0x80u) != 0) {
-    framebuffer_.fill(0xFF);  // Forced blank shows a white screen.
+    for (unsigned x = 0; x < kWidth; ++x) {
+      const std::size_t out = (firstPixel + x) * 4u;
+      framebuffer_[out] = framebuffer_[out + 1u] =
+          framebuffer_[out + 2u] = 0xFF;
+    }
     return;
   }
+
   buildWindowMask();
-  pixelPriority_.fill(4u);
   const unsigned mode = io16(bus_, kDispCnt) & 7u;
-  if (mode == 3 || mode == 4 || mode == 5) {
-    const uint16_t backdrop = static_cast<uint16_t>(
-        bus_.paletteRam()[0] | (uint16_t{bus_.paletteRam()[1]} << 8u));
-    for (std::size_t pixel = 0; pixel < kWidth * kHeight; ++pixel) {
-      const std::size_t out = pixel * 4u;
-      pixelColor_[pixel] = backdrop;
-      pixelLayer_[pixel] = 5u;
-      framebuffer_[out] = expand5(backdrop);
-      framebuffer_[out + 1u] = expand5(backdrop >> 5u);
-      framebuffer_[out + 2u] = expand5(backdrop >> 10u);
-      framebuffer_[out + 3u] = 0xFF;
-      pixelPriority_[pixel] = 4u;
-    }
-    renderBitmapMode(mode);
-  } else if (mode <= 2)
-    renderBackgrounds(mode);
+  if (mode == 3u || mode == 4u || mode == 5u)
+    renderBitmapMode(mode, line);
+  else if (mode <= 2u)
+    renderBackgrounds(mode, line);
   else {
-    for (std::size_t i = 0; i < framebuffer_.size(); i += 4) {
-      framebuffer_[i] = framebuffer_[i + 1] = framebuffer_[i + 2] = 0;
-      framebuffer_[i + 3] = 0xFF;
+    for (unsigned x = 0; x < kWidth; ++x) {
+      const std::size_t out = (firstPixel + x) * 4u;
+      framebuffer_[out] = framebuffer_[out + 1u] =
+          framebuffer_[out + 2u] = 0;
     }
   }
-  renderSprites();
+  renderSprites(line);
+}
+
+void GBAPPU::renderFrame() {
+  for (unsigned line = 0; line < kHeight; ++line) renderScanline(line);
 }
