@@ -287,6 +287,7 @@ ARM7TDMI::AddResult ARM7TDMI::addWithCarry(uint32_t lhs, uint32_t rhs,
 }
 
 void ARM7TDMI::step() {
+  lastStepFlushedPipeline_ = false;
   const bool thumb = thumbState();
   const uint32_t instructionAddress = registers_[kPc];
   lastStepCycles_ =
@@ -300,12 +301,14 @@ void ARM7TDMI::step() {
   const uint32_t exceptionReturnAddress =
       instructionAddress + (thumb ? 4u : 8u);
   if (fiqLine_ && (cpsr_ & kFlagF) == 0) {
+    lastStepFlushedPipeline_ = true;
     enterException(Mode::kFiq, 0x1Cu, exceptionReturnAddress);
     lastStepCycles_ = 3u;
     if (internalCycleCallback_) internalCycleCallback_(lastStepCycles_);
     return;
   }
   if (irqLine_ && (cpsr_ & kFlagI) == 0) {
+    lastStepFlushedPipeline_ = true;
     enterException(Mode::kIrq, 0x18u, exceptionReturnAddress);
     lastStepCycles_ = 3u;
     if (internalCycleCallback_) internalCycleCallback_(lastStepCycles_);
@@ -424,6 +427,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
 
   // BX switches instruction set according to bit 0 of the target.
   if ((instruction & 0x0FFFFFF0u) == 0x012FFF10u) {
+    lastStepFlushedPipeline_ = true;
     const uint32_t target = readRegister(instruction & 15u);
     const bool thumb = (target & 1u) != 0;
     cpsr_ = thumb ? (cpsr_ | kFlagT) : (cpsr_ & ~kFlagT);
@@ -690,6 +694,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
   // B and BL use a signed, word-aligned displacement relative to the
   // ARM pipeline PC (current instruction address + 8).
   if (((instruction >> 25u) & 0x7u) == 0x5u) {
+    lastStepFlushedPipeline_ = true;
     uint32_t displacement = (instruction & 0x00FFFFFFu) << 2u;
     if ((displacement & 0x02000000u) != 0) {
       displacement |= 0xFC000000u;
@@ -1185,6 +1190,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
         registers_[kPc] = next;
       }
     } else {
+      lastStepFlushedPipeline_ = true;
       const bool targetThumb = (rhs & 1u) != 0;
       cpsr_ = targetThumb ? (cpsr_ | kFlagT) : (cpsr_ & ~kFlagT);
       registers_[kPc] = rhs & (targetThumb ? ~1u : ~3u);
@@ -1381,6 +1387,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
   if ((instruction & 0xF000u) == 0xD000u) {
     const uint32_t cond = (instruction >> 8u) & 0xFu;
     if (cond == 0xFu) {
+      lastStepFlushedPipeline_ = true;
       registers_[kPc] = next;
       if (softwareInterrupt_ && softwareInterrupt_(instruction & 0xFFu)) return;
       enterException(Mode::kSupervisor, 0x08u, next);
@@ -1388,7 +1395,8 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
     }
     if (cond == 0xEu)
       throw std::invalid_argument("Thumb condition 0xE is undefined");
-    if (conditionPassed(static_cast<Condition>(cond)))
+    if (conditionPassed(static_cast<Condition>(cond))) {
+      lastStepFlushedPipeline_ = true;
       registers_[kPc] = pipeline + static_cast<uint32_t>(
                                        signExtend(instruction & 0xFFu, 8) * 2);
     else
@@ -1396,6 +1404,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
     return;
   }
   if ((instruction & 0xF800u) == 0xE000u) {
+    lastStepFlushedPipeline_ = true;
     registers_[kPc] = pipeline + static_cast<uint32_t>(
                                      signExtend(instruction & 0x7FFu, 11) * 2);
     return;
@@ -1409,6 +1418,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
     return;
   }
   if ((instruction & 0xF800u) == 0xF800u) {
+    lastStepFlushedPipeline_ = true;
     const uint32_t target = registers_[kLr] + ((instruction & 0x7FFu) << 1u);
     registers_[kLr] = next | 1u;
     registers_[kPc] = target & ~1u;
