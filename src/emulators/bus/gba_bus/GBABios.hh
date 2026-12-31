@@ -36,6 +36,10 @@ class GBABios {
   void runLength(unsigned width);
   void differenceFilter(unsigned outputWidth);
   void huffman();
+  void soundDriverInit(uint32_t soundArea);
+  void soundDriverMode(uint32_t mode);
+  void soundDriverVSync(bool enabled);
+  void soundChannelClear();
   void writeBlock(uint32_t destination, const uint8_t* data, std::size_t size,
                   unsigned width);
 
