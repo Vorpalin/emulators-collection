@@ -374,6 +374,7 @@ void testMusicPlayerSequenceCommands() {
 
 void testMusicPlayerCreatesPcmVoice() {
   Machine m({0xEF1A0000u, 0xEF200000u, 0xEF210000u,
+             0xEF1C0000u, 0xEF1C0000u, 0xEF210000u,
              0xEF1C0000u, 0xEF1C0000u});
   constexpr uint32_t area = 0x02001000u;
   constexpr uint32_t player = 0x02002000u;
@@ -432,6 +433,26 @@ void testMusicPlayerCreatesPcmVoice() {
   require((m.bus.read8(channel) & 0x40u) != 0u &&
               m.bus.read8(channel + 9u) < 127u,
           "MPlay note gate enters the PCM release envelope");
+
+  // TIE starts a voice without a timed gate. EOT for the same key releases it.
+  m.bus.write8(sequence + 0u, 0xC8u);
+  m.bus.write8(sequence + 1u, 62u);
+  m.bus.write8(sequence + 2u, 100u);
+  m.bus.write8(sequence + 3u, 0x80u);
+  m.bus.write8(sequence + 4u, 0xC5u);
+  m.bus.write8(sequence + 5u, 62u);
+  m.bus.write8(sequence + 6u, 0xB1u);
+  m.bus.cpu().setReg(0, player);
+  m.bus.cpu().setReg(1, song);
+  m.run(1);
+  m.run(1);
+  require(m.bus.read8(channel) == 0x80u &&
+              m.bus.read8(channel + 0x10u) == 0u &&
+              m.bus.read8(channel + 0x11u) == 62u,
+          "MPlay TIE holds a note without starting a timed gate");
+  m.run(1);
+  require((m.bus.read8(channel) & 0x40u) != 0u,
+          "MPlay EOT releases the matching tied note");
 }
 
 void testDisplayStatus() {
