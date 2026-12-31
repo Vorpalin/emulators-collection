@@ -107,6 +107,18 @@ void testSramAndFlash() {
   require(bus.read8(0x0E000010u) == 0xF0, "Flash bank switching works");
 }
 
+void testThumbFetchUsesSingleHalfwordBusCycle() {
+  GBABus bus;
+  const std::array<uint8_t,4> rom{0x2A,0x20,0x00,0x00}; // MOV r0,#42
+  require(bus.loadRom(rom.data(),rom.size(),GBABus::SaveType::kNone),"loads Thumb fetch ROM");
+  bus.cpu().setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem)|ARM7TDMI::kFlagT);
+  bus.cpu().setReg(ARM7TDMI::kPc,0x08000000u);
+  const auto before=bus.accessCycles();
+  bus.cpu().step();
+  require(bus.cpu().reg(0)==42u,"Thumb fetch executes the expected halfword");
+  require(bus.accessCycles()-before==4u,"Thumb fetch performs one 16-bit Game Pak transaction");
+}
+
 void testInterruptControllerDrivesCpu() {
   GBABus bus;
   bus.cpu().setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
@@ -167,7 +179,7 @@ int main() {
     testRomAndBios();
     testSramAndFlash();
     testEeprom();
-    testIoSideEffectsAndWaitStates();\n    testInterruptControllerDrivesCpu();
+    testIoSideEffectsAndWaitStates();\n    testInterruptControllerDrivesCpu();\n    testThumbFetchUsesSingleHalfwordBusCycle();
   } catch (const std::exception& error) {
     std::cerr << "FAIL: " << error.what() << '\n';
     return 1;
