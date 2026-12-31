@@ -736,6 +736,26 @@ void testStepPipelineCycleAccounting() {
   require(cpu.reg(ARM7TDMI::kPc) == 0x08000012u &&
               cpu.lastStepCycles() == 3u,
           "Thumb branch to the sequential address still pays refill cycles");
+
+  // A condition-failed branch advances normally and must not flush/refill.
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+  opcode = 0x0A000000u;  // BEQ, not taken while Z is clear.
+  cpu.setReg(ARM7TDMI::kPc, 0x08000014u);
+  cpu.step();
+  require(cpu.reg(ARM7TDMI::kPc) == 0x08000018u &&
+              cpu.lastStepCycles() == 1u &&
+              !cpu.lastStepFlushedPipeline(),
+          "untaken ARM conditional branch does not flush or refill");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
+              ARM7TDMI::kFlagT);
+  opcode = 0xD000u;  // Thumb BEQ, not taken while Z is clear.
+  cpu.setReg(ARM7TDMI::kPc, 0x08000018u);
+  cpu.step();
+  require(cpu.reg(ARM7TDMI::kPc) == 0x0800001Au &&
+              cpu.lastStepCycles() == 1u &&
+              !cpu.lastStepFlushedPipeline(),
+          "untaken Thumb conditional branch does not flush or refill");
 }
 
 }  // namespace
