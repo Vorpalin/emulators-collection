@@ -224,7 +224,9 @@ void GBAConsole::runDma(unsigned channel, unsigned timing) {
   const uint16_t control=io16(bus_,static_cast<uint16_t>(base+10u));
   if ((control&0x8000u)==0 || ((control>>12u)&3u)!=timing) return;
   dmaActive_[channel]=1;
-  const bool fifoTransfer=timing==3u && channel>=1u && channel<=2u;
+  const uint32_t programmedDestination=io32(bus_,static_cast<uint16_t>(base+4u))&~3u;
+  const bool fifoTransfer=timing==3u && channel>=1u && channel<=2u &&
+      (programmedDestination==0x040000A0u || programmedDestination==0x040000A4u);
   const unsigned width=fifoTransfer?4u:((control&0x0400u)?4u:2u);
   uint32_t count=fifoTransfer?4u:io16(bus_,static_cast<uint16_t>(base+8u));
   if (count==0) count=channel==3u?0x10000u:0x4000u;
@@ -233,9 +235,7 @@ void GBAConsole::runDma(unsigned channel, unsigned timing) {
   uint32_t destination=io32(bus_,static_cast<uint16_t>(base+4u))&(width==4u?~3u:~1u);
   const unsigned sourceMode=(control>>7u)&3u;
   const unsigned destinationMode=fifoTransfer?2u:((control>>5u)&3u);
-  if (fifoTransfer) {
-    destination=(channel==1u?0x040000A0u:0x040000A4u);
-  }
+  if (fifoTransfer) destination=programmedDestination;
   for (uint32_t n=0;n<count;++n) {
     if (width==4u) bus_.write32(destination,bus_.read32(source));
     else bus_.write16(destination,bus_.read16(source));
@@ -268,10 +268,14 @@ void GBAConsole::clockSoundFifos(unsigned timer, uint32_t overflows) {
     for (uint32_t tick=0;tick<overflows;++tick) {
       soundCurrentSample_[fifo]=bus_.popSoundFifo(fifo);
       if (bus_.soundFifoLevel(fifo)<=16u) {
-        const unsigned channel=fifo+1u;
-        const uint16_t base=static_cast<uint16_t>(kDmaBase+channel*12u);
-        if ((io16(bus_,static_cast<uint16_t>(base+10u))&0x8000u)!=0)
-          runDma(channel,3u);
+        const uint32_t fifoAddress=fifo==0u?0x040000A0u:0x040000A4u;
+        for (unsigned channel=1;channel<=2;++channel) {
+          const uint16_t base=static_cast<uint16_t>(kDmaBase+channel*12u);
+          const uint16_t control=io16(bus_,static_cast<uint16_t>(base+10u));
+          if ((control&0x8000u) && ((control>>12u)&3u)==3u &&
+              (io32(bus_,static_cast<uint16_t>(base+4u))&~3u)==fifoAddress)
+            runDma(channel,3u);
+        }
       }
     }
   }
