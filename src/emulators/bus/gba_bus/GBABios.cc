@@ -621,6 +621,7 @@ void GBABios::musicPlayerMain() {
           int volume = static_cast<int>(
               (static_cast<unsigned>(bus_.read8(t + 0x12u)) *
                bus_.read8(t + 0x13u)) >> 5u);
+          volume = (volume * bus_.read16(player + 0x28u)) >> 8u;
           if (modType == 1u) volume = (volume * (modM + 128)) >> 7;
           int pan = 2 * static_cast<int8_t>(bus_.read8(t + 0x14u)) +
                     static_cast<int8_t>(bus_.read8(t + 0x15u));
@@ -703,6 +704,7 @@ void GBABios::musicPlayerMain() {
               int volume = static_cast<int>(
                   (static_cast<unsigned>(bus_.read8(t + 0x12u)) *
                    bus_.read8(t + 0x13u)) >> 5u);
+              volume = (volume * bus_.read16(player + 0x28u)) >> 8u;
               if (modType == 1u)
                 volume = (volume * (modM + 128)) >> 7;
               int pan = 2 * static_cast<int8_t>(bus_.read8(t + 0x14u)) +
@@ -1067,6 +1069,7 @@ void GBABios::musicPlayerMain() {
             int mixedVolume = static_cast<int>(
                 (static_cast<unsigned>(bus_.read8(t + 0x12u)) *
                  bus_.read8(t + 0x13u)) >> 5u);
+            mixedVolume = (mixedVolume * bus_.read16(player + 0x28u)) >> 8u;
             const unsigned modType = bus_.read8(t + 0x18u);
             const int modValue = static_cast<int8_t>(bus_.read8(t + 0x16u));
             if (modType == 1u)
@@ -1166,8 +1169,18 @@ void GBABios::musicPlayerMain() {
         if (!fade) {
           for (unsigned n = 0; n < count; ++n) {
             const uint32_t t = tracks + n * 0x50u;
-            const uint32_t channel = bus_.read32(t + 0x20u);
-            if (validRam(channel, 0x40u)) bus_.write8(channel, 0x40u);
+            uint32_t channel = bus_.read32(t + 0x20u);
+            while (validRam(channel, 0x40u)) {
+              const uint32_t next = bus_.read32(channel + 0x34u);
+              const uint8_t status = bus_.read8(channel);
+              if ((status & 0xD7u) != 0u)
+                bus_.write8(channel, static_cast<uint8_t>(status | 0x40u));
+              bus_.write32(channel + 0x2Cu, 0u);
+              bus_.write32(channel + 0x30u, 0u);
+              bus_.write32(channel + 0x34u, 0u);
+              channel = next;
+            }
+            bus_.write32(t + 0x20u, 0u);
             bus_.write8(t, 0u);
           }
           bus_.write16(player + 0x24u, 0u);
