@@ -431,7 +431,8 @@ void testMusicPlayerCreatesPcmVoice() {
   m.bus.write8(sequence + 6u, 0xD0u);
   m.bus.write8(sequence + 7u, 60u);
   m.bus.write8(sequence + 8u, 127u);
-  m.bus.write8(sequence + 9u, 0xB1u);
+  m.bus.write8(sequence + 9u, 0x81u);
+  m.bus.write8(sequence + 10u, 0xB1u);
   m.bus.cpu().setReg(0, player);
   m.bus.cpu().setReg(1, song);
   m.run(1);
@@ -451,7 +452,7 @@ void testMusicPlayerCreatesPcmVoice() {
   m.bus.write8(sequence + 0u, 0xCFu);
   m.bus.write8(sequence + 1u, 62u);
   m.bus.write8(sequence + 2u, 100u);
-  m.bus.write8(sequence + 3u, 0x80u);
+  m.bus.write8(sequence + 3u, 0x81u);
   m.bus.write8(sequence + 4u, 0xCEu);
   m.bus.write8(sequence + 5u, 62u);
   m.bus.write8(sequence + 6u, 0xB1u);
@@ -474,7 +475,8 @@ void testMusicPlayerCreatesPcmVoice() {
   m.bus.write8(sequence + 2u, 100u);
   m.bus.write8(sequence + 3u, 61u);
   m.bus.write8(sequence + 4u, 90u);
-  m.bus.write8(sequence + 5u, 0xB1u);
+  m.bus.write8(sequence + 5u, 0x81u);
+  m.bus.write8(sequence + 6u, 0xB1u);
   m.bus.cpu().setReg(0, player);
   m.bus.cpu().setReg(1, song);
   m.run(1);
