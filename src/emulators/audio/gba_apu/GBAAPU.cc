@@ -13,6 +13,12 @@ uint32_t io32(GBABus& bus, uint16_t offset) { return bus.io32(offset); }
 uint8_t io8(GBABus& bus, uint16_t offset) {
   return bus.io()[offset];
 }
+uint32_t phaseIncrement(double frequency, int sampleRate) {
+  constexpr double kPhaseRange = 4294967296.0;
+  const double increment = std::fmod(
+      std::max(1.0, frequency * kPhaseRange / sampleRate), kPhaseRange);
+  return static_cast<uint32_t>(increment);
+}
 }  // namespace
 
 void GBAAPU::reset() {
@@ -172,8 +178,7 @@ float GBAAPU::samplePsg(GBABus& bus, unsigned channel, int sampleRate) {
     const uint16_t envelope = io16(bus, channel == 0 ? 0x0062u : 0x0068u);
     const unsigned duty = (envelope >> 6u) & 3u;
     const double frequency = 131072.0 / (2048.0 - state.frequency);
-    state.phase += static_cast<uint32_t>(
-        std::max(1.0, frequency * 4294967296.0 / sampleRate));
+    state.phase += phaseIncrement(frequency, sampleRate);
     const unsigned step = static_cast<unsigned>(state.phase >> 29u) & 7u;
     wave = (kDutyMasks[duty] & (1u << step)) ? 1.0f : -1.0f;
   } else if (channel == 2) {
