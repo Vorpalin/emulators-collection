@@ -107,6 +107,18 @@ void testSramAndFlash() {
   require(bus.read8(0x0E000010u) == 0xF0, "Flash bank switching works");
 }
 
+void testHalfwordBusTransactions() {
+  GBABus bus;
+  bus.write16(0x03000000u,0x1234u);
+  const uint64_t before=bus.accessCycles();
+  require(bus.read16(0x03000000u)==0x1234u,
+          "halfword read returns the aligned IWRAM value");
+  require(bus.accessCycles()-before==1u,
+          "halfword read charges one IWRAM bus transaction");
+  require(bus.read16(0x03000001u)==0x3412u,
+          "odd halfword reads rotate the aligned bus value");
+}
+
 void testDirectSoundFifoApi() {
   GBABus bus;
   bus.write32(0x040000A0u,0x44332211u);
@@ -196,6 +208,7 @@ int main() {
   try {
     testWorkRamAndMirrors();
     testDirectSoundFifoApi();
+    testHalfwordBusTransactions();
     testVideoMemory();
     testRomAndBios();
     testSramAndFlash();
