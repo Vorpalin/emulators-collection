@@ -18,8 +18,8 @@
     "lint": "npm exec --yes --package=eslint@9.39.1 --package=typescript-eslint@8.48.1 --package=eslint-plugin-react@7.37.5 --package=eslint-plugin-react-hooks@5.2.0 --package=eslint-plugin-jsx-a11y@6.10.2 --package=globals@16.5.0 -- sh -c 'NODE_PATH=\"$(dirname \"$(dirname \"$(command -v eslint)\")\")\" eslint src --max-warnings=0'"
   },
   "dependencies": {
-    "@capacitor/app": "^9.0.2",
-    "@capacitor/core": "^9.2.0",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -28,7 +28,7 @@
     "@fontsource/space-grotesk": "^5.3.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.2.0",
+    "@capacitor/cli": "^9.2.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
