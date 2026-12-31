@@ -64,6 +64,7 @@ void ARM7TDMI::reset() {
   irqLine_ = false;
   fiqLine_ = false;
   lastStepCycles_ = 1;
+  lastStepFlushedPipeline_ = false;
   cpsr_ = static_cast<uint32_t>(Mode::kSupervisor) | kFlagI | kFlagF;
 }
 
