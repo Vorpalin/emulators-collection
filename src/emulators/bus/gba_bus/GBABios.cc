@@ -584,18 +584,14 @@ void GBABios::musicPlayerMain() {
       uint8_t flags = bus_.read8(t);
       if (!(flags & 0x80u)) continue;
       if (flags & 0x40u) {
+        for (uint32_t offset = 0; offset < 0x40u; offset += 4u)
+          bus_.write32(t + offset, 0u);
+        flags = 0x80u;
         bus_.write8(t + 0x0Fu, 2u);  // bend range
         bus_.write8(t + 0x13u, 64u); // track volume multiplier
-        bus_.write8(t + 0x12u, 127u);
-        bus_.write8(t + 0x14u, 0u);
-        bus_.write8(t + 0x24u, 1u);
         bus_.write8(t + 0x19u, 22u);
-        bus_.write8(t + 0x1Au, 0u);
-        bus_.write8(t + 0x1Bu, 0u);
-        bus_.write8(t + 0x1Cu, 0u);
-        bus_.write8(t + 7u, 0u);
+        bus_.write8(t + 0x24u, 1u);
         bus_.write8(t + 0x1Du, bus_.read8(player + 9u));
-        flags = static_cast<uint8_t>(flags & ~0x40u);
         bus_.write8(t, flags);
       }
       if (!tick) continue;
@@ -1326,6 +1322,8 @@ void GBABios::soundDriverMode(uint32_t mode) {
     bus_.write8(soundArea + 0x08u, static_cast<uint8_t>(rateIndex));
     bus_.write32(soundArea + 0x10u, kSamplesPerFrame[rateIndex - 1u]);
     bus_.write32(soundArea + 0x14u, kSampleRates[rateIndex - 1u]);
+    bus_.write32(soundArea + 0x18u,
+                 std::max<uint32_t>(1u, 0x800000u / kSampleRates[rateIndex - 1u]));
   }
   const unsigned resolution = (mode >> 20u) & 15u;
   if (resolution >= 8u && resolution <= 11u) {
