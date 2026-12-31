@@ -523,7 +523,7 @@ void GBABios::musicPlayerMain() {
            (a >= 0x03000000u && e <= 0x03008000u);
   };
   const uint32_t area = bus_.read32(0x03007FF0u);
-  if (!validRam(area, 0x0FB0u) || bus_.read32(area) != 0x68736D53u) return;
+  if (!validRam(area, 0x0FB0u)) return;
 
   for (uint32_t player : musicPlayers_) {
     if (!player || !validRam(player, 0x40u) ||
