@@ -18,11 +18,14 @@ unsigned multiplyInternalCycles(uint32_t value, bool accumulate) {
 ARM7TDMI::ARM7TDMI() { reset(); }
 
 void ARM7TDMI::setMemoryCallbacks(Read8 read8, Read32 read32, Write8 write8,
-                                  Write32 write32) {
+                                  Write32 write32, Read16 read16) {
   if (!read8 || !read32 || !write8 || !write32) {
     throw std::invalid_argument("ARM7TDMI memory callbacks must all be set");
   }
   read8_ = std::move(read8);
+  read16_ = read16 ? std::move(read16) : Read16([this](uint32_t a) {
+    return static_cast<uint16_t>(read8_(a) | (uint16_t{read8_(a + 1u)} << 8u));
+  });
   read32_ = std::move(read32);
   write8_ = std::move(write8);
   write32_ = std::move(write32);
@@ -49,6 +52,9 @@ void ARM7TDMI::reset() {
   userR8R14_.fill(0);
   fiqR8R14_.fill(0);
   exceptionBanks_.fill({});
+  irqLine_ = false;
+  fiqLine_ = false;
+  lastStepCycles_ = 1;
   cpsr_ = static_cast<uint32_t>(Mode::kSupervisor) | kFlagI | kFlagF;
 }
 
@@ -289,11 +295,9 @@ void ARM7TDMI::step() {
     return;
   }
   if (thumb) {
-    if (!read8_)
+    if (!read16_)
       throw std::logic_error("Thumb instruction fetch requires memory callbacks");
-    const uint16_t opcode =
-        static_cast<uint16_t>(read8_(instructionAddress)) |
-        static_cast<uint16_t>(static_cast<uint16_t>(read8_(instructionAddress + 1u)) << 8u);
+    const uint16_t opcode = read16_(instructionAddress & ~1u);
     executeThumbInstruction(opcode);
     if (registers_[kPc] != instructionAddress + 2u) lastStepCycles_ += 2u;
     return;
