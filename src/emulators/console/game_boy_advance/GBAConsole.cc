@@ -376,8 +376,22 @@ void GBAConsole::stepFrame() {
       (previous%1232u)<960u && hcycle>=960u;
     const uint32_t previousLine=static_cast<uint32_t>((previous/1232u)%228u);
     const bool enteredVblank=previousLine<160u && line>=160u;
-    if(enteredHblank && (status&0x10u)) raiseInterrupt(bus_,1u<<1u);
-    if(enteredVblank && (status&0x08u)) raiseInterrupt(bus_,1u);
+    if(enteredHblank) {
+      if(status&0x10u) raiseInterrupt(bus_,1u<<1u);
+      for(unsigned channel=0;channel<4;++channel) {
+        const uint16_t base=static_cast<uint16_t>(kDmaBase+channel*12u);
+        const uint16_t control=io16(bus_,static_cast<uint16_t>(base+10u));
+        if((control&0x8000u) && ((control>>12u)&3u)==2u) runDma(channel,2u);
+      }
+    }
+    if(enteredVblank) {
+      if(status&0x08u) raiseInterrupt(bus_,1u);
+      for(unsigned channel=0;channel<4;++channel) {
+        const uint16_t base=static_cast<uint16_t>(kDmaBase+channel*12u);
+        const uint16_t control=io16(bus_,static_cast<uint16_t>(base+10u));
+        if((control&0x8000u) && ((control>>12u)&3u)==1u) runDma(channel,1u);
+      }
+    }
     if(line==(status>>8u) && (status&0x20u) && previousLine!=line) raiseInterrupt(bus_,1u<<2u);
     pushAudio();
   }
