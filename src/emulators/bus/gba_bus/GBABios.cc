@@ -853,6 +853,32 @@ void GBABios::soundDriverMain() {
 
     const uint32_t step = static_cast<uint32_t>(
         (static_cast<uint64_t>(frequency) << 16u) / outputRate);
+    const uint32_t track = bus_.read32(voice + 0x2Cu);
+    unsigned modDepth = 0u, modType = 0u, lfoSpeed = 0u, lfoDelay = 0u;
+    uint32_t playerTick = 0u;
+    if (validRam(track, 0x50u)) {
+      modDepth = std::min<unsigned>(bus_.read8(track + 0x17u), 127u);
+      modType = std::min<unsigned>(bus_.read8(track + 0x18u), 2u);
+      lfoSpeed = bus_.read8(track + 0x19u);
+      lfoDelay = bus_.read8(track + 0x1Bu);
+      for (const uint32_t player : musicPlayers_) {
+        if (!validRam(player, 0x40u)) continue;
+        const uint32_t tracks = bus_.read32(player + 0x2Cu);
+        const unsigned count = std::min<unsigned>(bus_.read8(player + 8u), 16u);
+        if (validRam(tracks, count * 0x50u) && track >= tracks &&
+            track < tracks + count * 0x50u &&
+            ((track - tracks) % 0x50u) == 0u) {
+          playerTick = bus_.read32(player + 0x0Cu);
+          break;
+        }
+      }
+    }
+    const bool lfoActive = modDepth != 0u && lfoSpeed != 0u &&
+                           playerTick >= lfoDelay;
+    const double lfoPhase = lfoActive
+        ? static_cast<double>(playerTick - lfoDelay) *
+              static_cast<double>(lfoSpeed) * (2.0 * std::numbers::pi / 256.0)
+        : 0.0;
     unsigned envelope = bus_.read8(voice + 0x09u);
     const bool releasing = (status & 0x40u) != 0u;
     if (envelope == 0u && !releasing) envelope = 127u;
@@ -885,9 +911,37 @@ void GBABios::soundDriverMain() {
         }
       }
       const int32_t pcm = static_cast<int8_t>(bus_.read8(samplePointer + offset));
-      left[sample] += (pcm * static_cast<int32_t>(volumeLeft * master)) / 225;
-      right[sample] += (pcm * static_cast<int32_t>(volumeRight * master)) / 225;
-      position += step;
+      const double lfo = lfoActive
+          ? std::sin(lfoPhase + static_cast<double>(sample) *
+                                  static_cast<double>(lfoSpeed) *
+                                  (2.0 * std::numbers::pi /
+                                   std::max(1u, samples * 256u)))
+          : 0.0;
+      uint32_t sampleStep = step;
+      unsigned sampleLeft = volumeLeft;
+      unsigned sampleRight = volumeRight;
+      if (lfoActive && modType == 0u) {
+        const double cents = lfo * static_cast<double>(modDepth) * 2.0;
+        sampleStep = static_cast<uint32_t>(std::clamp<double>(
+            static_cast<double>(step) * std::pow(2.0, cents / 1200.0),
+            1.0, 4294967295.0));
+      } else if (lfoActive && modType == 1u) {
+        const double gain = std::clamp(
+            1.0 - (static_cast<double>(modDepth) / 127.0) *
+                      ((lfo + 1.0) * 0.5),
+            0.0, 1.0);
+        sampleLeft = static_cast<unsigned>(sampleLeft * gain);
+        sampleRight = static_cast<unsigned>(sampleRight * gain);
+      } else if (lfoActive && modType == 2u) {
+        const int panDelta = static_cast<int>(std::lround(lfo * modDepth));
+        sampleLeft = static_cast<unsigned>(std::clamp(
+            static_cast<int>(sampleLeft) - panDelta, 0, 255));
+        sampleRight = static_cast<unsigned>(std::clamp(
+            static_cast<int>(sampleRight) + panDelta, 0, 255));
+      }
+      left[sample] += (pcm * static_cast<int32_t>(sampleLeft * master)) / 225;
+      right[sample] += (pcm * static_cast<int32_t>(sampleRight * master)) / 225;
+      position += sampleStep;
     }
     bus_.write32(voice + 0x1Cu, position);
     bus_.write32(voice + 0x28u, samplePointer);
