@@ -386,7 +386,7 @@ void testMusicPlayerSequenceCommands() {
 void testMusicPlayerCreatesPcmVoice() {
   Machine m({0xEF1A0000u, 0xEF200000u, 0xEF210000u,
              0xEF1C0000u, 0xEF1C0000u, 0xEF210000u,
-             0xEF1C0000u, 0xEF1C0000u});
+             0xEF1C0000u, 0xEF1C0000u, 0xEF210000u, 0xEF1C0000u});
   constexpr uint32_t area = 0x02001000u;
   constexpr uint32_t player = 0x02002000u;
   constexpr uint32_t tracks = 0x02002100u;
@@ -462,9 +462,26 @@ void testMusicPlayerCreatesPcmVoice() {
               m.bus.read8(channel + 0x11u) == 62u,
           "MPlay TIE holds a note without starting a timed gate");
   m.run(1);
-  require((m.bus.read8(channel) & 0x80u) == 0u ||
+  require((m.bus.read8(channel) & 0xD7u) == 0u ||
               (m.bus.read8(channel) & 0x40u) != 0u,
           "MPlay EOT releases the matching tied note");
+
+  // A second note may omit its status byte and reuse the previous TIE opcode.
+  m.bus.write8(sequence + 0u, 0xC8u);
+  m.bus.write8(sequence + 1u, 62u);
+  m.bus.write8(sequence + 2u, 100u);
+  m.bus.write8(sequence + 3u, 61u);
+  m.bus.write8(sequence + 4u, 90u);
+  m.bus.write8(sequence + 5u, 0xB1u);
+  m.bus.cpu().setReg(0, player);
+  m.bus.cpu().setReg(1, song);
+  m.run(1);
+  m.run(1);
+  const uint32_t runningChannel = m.bus.read32(tracks + 0x20u);
+  require(runningChannel >= area + 0x50u &&
+              runningChannel < area + 0x50u + 12u * 0x40u &&
+              m.bus.read8(runningChannel + 0x11u) == 61u,
+          "MPlay reuses the running TIE status for subsequent key data");
 }
 
 
