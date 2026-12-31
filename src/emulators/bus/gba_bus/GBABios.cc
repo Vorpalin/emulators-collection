@@ -139,6 +139,12 @@ bool GBABios::softwareInterrupt(uint32_t number) {
     case 0x15:
       runLength(2);
       return true;
+    case 0x16:
+      differenceFilter(1);
+      return true;
+    case 0x17:
+      differenceFilter(2);
+      return true;
     case 0x19:  // SoundBias
       return true;
     default:
@@ -324,4 +330,31 @@ void GBABios::runLength(unsigned width) {
     }
   }
   writeBlock(cpu.reg(1), out.data(), size, width);
+}
+
+void GBABios::differenceFilter(unsigned width) {
+  ARM7TDMI& cpu = bus_.cpu();
+  uint32_t source = cpu.reg(0);
+  const std::size_t size =
+      std::min<std::size_t>(bus_.read32(source) >> 8u, kMaxOutput);
+  source += 4u;
+  std::vector<uint8_t> output;
+  output.reserve(size);
+  if (width == 1u) {
+    uint8_t accumulator = 0;
+    for (std::size_t i = 0; i < size; ++i) {
+      accumulator = static_cast<uint8_t>(accumulator + bus_.read8(source++));
+      output.push_back(accumulator);
+    }
+  } else {
+    uint16_t accumulator = 0;
+    for (std::size_t i = 0; i < size; i += 2u) {
+      accumulator = static_cast<uint16_t>(accumulator + bus_.read16(source));
+      source += 2u;
+      output.push_back(static_cast<uint8_t>(accumulator));
+      if (i + 1u < size)
+        output.push_back(static_cast<uint8_t>(accumulator >> 8u));
+    }
+  }
+  writeBlock(cpu.reg(1), output.data(), output.size(), width);
 }
