@@ -611,6 +611,24 @@ void testCpuStepFetch() {
           "step fetches and executes one Thumb opcode from memory");
 }
 
+void testThumbInterruptReturnAddress() {
+  ARM7TDMI cpu;
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
+              ARM7TDMI::kFlagT);
+  cpu.setReg(ARM7TDMI::kPc,0x08001000u);
+  cpu.setMemoryCallbacks(
+      [](uint32_t) { return uint8_t{0}; },
+      [](uint32_t) { return uint32_t{0}; },
+      [](uint32_t,uint8_t) {},
+      [](uint32_t,uint32_t) {},
+      [](uint32_t) { return uint16_t{0x46C0u}; });
+  cpu.setIrqLine(true);
+  cpu.step();
+  require(cpu.mode()==ARM7TDMI::Mode::kIrq,"Thumb IRQ enters IRQ mode");
+  require(cpu.reg(ARM7TDMI::kLr)==0x08001006u,
+          "Thumb IRQ LR includes the two-byte instruction width and IRQ offset");
+}
+
 void testInterruptSampling() {
   ARM7TDMI cpu;
   cpu.setReg(ARM7TDMI::kPc, 0x08001000u);
@@ -722,6 +740,7 @@ int main() {
   testThumbStackAndHighRegisters();
   testUserBankBlockTransfers();
   testAddWithCarry();\n  testInterruptSampling();
+  testThumbInterruptReturnAddress();
   std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;
 }
