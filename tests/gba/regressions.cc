@@ -371,6 +371,65 @@ void testMusicPlayerSequenceCommands() {
           "MPlay FINE ends the track after its wait expires");
 }
 
+
+void testMusicPlayerCreatesPcmVoice() {
+  Machine m({0xEF1A0000u, 0xEF200000u, 0xEF210000u,
+             0xEF1C0000u, 0xEF1C0000u});
+  constexpr uint32_t area = 0x02001000u;
+  constexpr uint32_t player = 0x02002000u;
+  constexpr uint32_t tracks = 0x02002100u;
+  constexpr uint32_t song = 0x02003000u;
+  constexpr uint32_t tone = 0x02003100u;
+  constexpr uint32_t wave = 0x02003200u;
+  constexpr uint32_t sequence = 0x02004000u;
+  m.bus.cpu().setReg(0, area);
+  m.run(1);
+  m.bus.cpu().setReg(0, player);
+  m.bus.cpu().setReg(1, tracks);
+  m.bus.cpu().setReg(2, 1u);
+  m.run(1);
+  m.bus.write8(song, 1u);
+  m.bus.write8(song + 2u, 4u);
+  m.bus.write32(song + 4u, tone);
+  m.bus.write32(song + 8u, sequence);
+  m.bus.write8(tone, 0u);
+  m.bus.write8(tone + 1u, 60u);
+  m.bus.write8(tone + 2u, 0u);
+  m.bus.write8(tone + 3u, 0u);
+  m.bus.write32(tone + 4u, wave);
+  m.bus.write8(tone + 8u, 4u);
+  m.bus.write8(tone + 9u, 2u);
+  m.bus.write8(tone + 10u, 8u);
+  m.bus.write8(tone + 11u, 4u);
+  m.bus.write32(wave + 4u, 13379u);
+  m.bus.write32(wave + 8u, 0u);
+  m.bus.write32(wave + 12u, 4u);
+  m.bus.write8(wave + 16u, 64u);
+  m.bus.write8(wave + 17u, 32u);
+  m.bus.write8(wave + 18u, 0xC0u);
+  m.bus.write8(wave + 19u, 0xE0u);
+  m.bus.write8(sequence + 0u, 0xBAu);
+  m.bus.write8(sequence + 1u, 0u);
+  m.bus.write8(sequence + 2u, 0xBBu);
+  m.bus.write8(sequence + 3u, 127u);
+  m.bus.write8(sequence + 4u, 0xBCu);
+  m.bus.write8(sequence + 5u, 64u);
+  m.bus.write8(sequence + 6u, 0xD0u);
+  m.bus.write8(sequence + 7u, 60u);
+  m.bus.write8(sequence + 8u, 127u);
+  m.bus.write8(sequence + 9u, 0xB1u);
+  m.bus.cpu().setReg(0, player);
+  m.bus.cpu().setReg(1, song);
+  m.run(1);
+  m.run(1);
+  const uint32_t channel = area + 0x50u;
+  require(m.bus.read8(channel) == 0x80u,
+          "MPlay note command allocates an active PCM channel");
+  require(m.bus.read8(channel + 0x11u) == 60u &&
+              m.bus.read32(channel + 0x24u) == wave,
+          "MPlay note carries its key and selected WaveData into the channel");
+}
+
 void testDisplayStatus() {
   GBABus bus;
   bus.setDisplayStatus(160, 1);
@@ -389,6 +448,7 @@ int main() {
   testDisplayStatus();
   testMusicPlayerLifecycle();
   testMusicPlayerSequenceCommands();
+  testMusicPlayerCreatesPcmVoice();
   testBiosHuffman();
   testBiosDifferentialFilters();
   testBiosSoundHelpers();
