@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <functional>
 #include <vector>
+#include <utility>
 
 #include "emulators/bus/gba_bus/GBABios.hh"
 #include "emulators/cpu/ARM7TDMI/ARM7TDMI.hh"

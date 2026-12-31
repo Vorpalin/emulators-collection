@@ -30,6 +30,16 @@ struct Machine {
   }
 };
 
+void testBusAndCpuCycleCallback() {
+  Machine m({0xE2800001u});  // add r0, r0, #1
+  uint64_t observed = 0;
+  m.bus.setCycleCallback([&observed](unsigned cycles) { observed += cycles; });
+  m.bus.step();
+  require(observed == m.bus.accessCycles() + m.bus.cpu().lastStepCycles(),
+          "cycle observer receives each bus wait and CPU internal cycle");
+  require(m.bus.cpu().reg(0) == 1u, "cycle-observed instruction executes");
+}
+
 void testArmBx() {
   // add r0, pc, #1 ; bx r0 ; (Thumb) movs r1, #7
   Machine m({0xE28F0001u, 0xE12FFF10u, 0x00002107u});
@@ -552,6 +562,7 @@ void testDisplayStatus() {
 }  // namespace
 
 int main() {
+  testBusAndCpuCycleCallback();
   testArmBx();
   testThumbRegisterTransfers();
   testSoftwareInterruptDivide();
