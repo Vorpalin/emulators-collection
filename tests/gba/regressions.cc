@@ -359,6 +359,9 @@ void testMusicPlayerLifecycle() {
   m.bus.write32(lowerPrioritySong + 4u, 0x02004000u);
   m.bus.write32(lowerPrioritySong + 8u, track0Data);
   m.bus.write8(player + 0x0Bu, 1u);
+  // Re-execute MusicPlayerStart (SWI 0x21) to test priority arbitration;
+  // the following instruction in this fixture is MusicPlayerStop (0x22).
+  m.bus.cpu().setReg(ARM7TDMI::kPc, 0x08000004u);
   m.bus.cpu().setReg(0, player);
   m.bus.cpu().setReg(1, lowerPrioritySong);
   m.run(1);
