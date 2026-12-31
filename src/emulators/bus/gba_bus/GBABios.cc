@@ -192,7 +192,7 @@ bool GBABios::softwareInterrupt(uint32_t number) {
       if (!validRam(player, 0x40u) || !validRam(tracks, count * 0x50u))
         return true;
       bus_.write32(player + 0x00u, 0u);
-      bus_.write32(player + 0x04u, 0x00008000u);
+      bus_.write32(player + 0x04u, 0x80000000u);
       bus_.write8(player + 0x08u, static_cast<uint8_t>(count));
       bus_.write8(player + 0x09u, 0u);
       bus_.write16(player + 0x1Cu, 0x0096u);
@@ -270,7 +270,7 @@ bool GBABios::softwareInterrupt(uint32_t number) {
       const unsigned count =
           std::min<unsigned>(bus_.read8(player + 0x08u), 16u);
       if (!validRam(trackArray, count * 0x50u)) return true;
-      bus_.write32(player + 0x04u, bus_.read32(player + 0x04u) | 1u);
+      bus_.write32(player + 0x04u, bus_.read32(player + 0x04u) | 0x80000000u);
       for (unsigned i = 0; i < count; ++i)
         bus_.write8(trackArray + i * 0x50u, 0u);
       return true;
@@ -284,7 +284,7 @@ bool GBABios::softwareInterrupt(uint32_t number) {
       };
       if (validRam(player, 0x40u) &&
           bus_.read32(player + 0x34u) == 0x68736D53u)
-        bus_.write32(player + 0x04u, bus_.read32(player + 0x04u) & ~1u);
+        bus_.write32(player + 0x04u, bus_.read32(player + 0x04u) & ~0x80000000u);
       return true;
     }
     case 0x24: {  // MusicPlayerFadeOut / MPlayFadeOut
@@ -761,7 +761,7 @@ void GBABios::musicPlayerMain() {
       if (!fadeCounter) {
         fadeCounter = fadeInterval;
         uint16_t fade = bus_.read16(player + 0x28u);
-        fade = fade > 4u ? static_cast<uint16_t>(fade - 4u) : 0u;
+        fade = fade > 16u ? static_cast<uint16_t>(fade - 16u) : 0u;
         bus_.write16(player + 0x28u, fade);
         if (!fade) {
           for (unsigned n = 0; n < count; ++n) {
