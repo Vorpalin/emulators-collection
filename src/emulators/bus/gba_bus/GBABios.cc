@@ -152,10 +152,11 @@ bool GBABios::softwareInterrupt(uint32_t number) {
       differenceFilter(4);
       return true;
     case 0x19: {  // SoundBiasChange
-      const uint16_t current = bus_.read16(0x04000088u);
       const uint16_t bias = r0 == 0 ? 0u : 0x0200u;
-      bus_.write16(0x04000088u,
-                   static_cast<uint16_t>((current & ~0x03FFu) | bias));
+      // SoundBiasChange selects the complete hardware bias value. In
+      // particular, a zero argument must clear the register rather than
+      // preserving stale resolution bits from an earlier sound mode.
+      bus_.write16(0x04000088u, bias);
       return true;
     }
     case 0x1A:  // SoundDriverInit
