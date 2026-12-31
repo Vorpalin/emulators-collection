@@ -101,7 +101,7 @@ void testWordReadInterleavesItsTwoBusBeats() {
 }
 
 void testBranchToSequentialAddressFlushesPrefetch() {
-  Machine branch({0xEAFFFFFFu,   // b +0: target is the next instruction
+  Machine branch({0xEAFFFFFFu,   // b to the next instruction (PC+8-4)
                   0xE2800001u,  // add r0, r0, #1
                   0xE2800002u});
   branch.bus.step();
