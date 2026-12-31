@@ -372,7 +372,8 @@ void GBABios::huffman() {
       std::min<std::size_t>(header >> 8u, kMaxOutput);
   if ((symbolBits != 4u && symbolBits != 8u) || outputSize == 0) return;
 
-  const unsigned treeSize = static_cast<unsigned>(bus_.read8(source + 4u)) * 2u + 1u;
+  const unsigned treeSize =
+      static_cast<unsigned>(bus_.read8(source + 4u)) * 2u + 1u;
   const uint32_t treeBase = source + 5u;
   source = treeBase + treeSize;
   uint32_t bitWord = bus_.read32(source);
@@ -394,7 +395,8 @@ void GBABios::huffman() {
 
     const uint8_t node = bus_.read8(nodeAddress);
     const uint32_t childAddress =
-        (nodeAddress & ~1u) + ((static_cast<uint32_t>(node & 0x3Fu) + 1u) << 1u) +
+        (nodeAddress & ~1u) +
+        ((static_cast<uint32_t>(node & 0x3Fu) + 1u) << 1u) +
         branch;
     const bool isLeaf = (node & (branch == 0u ? 0x80u : 0x40u)) != 0;
     if (!isLeaf) {
