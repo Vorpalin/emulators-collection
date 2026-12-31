@@ -324,6 +324,8 @@ uint16_t GBABus::read16(uint32_t address) {
   const uint32_t aligned = address & ~1u;
   const uint16_t value = static_cast<uint16_t>(readMapped8(aligned) |
       (uint16_t{readMapped8(aligned + 1u)} << 8u));
+  const unsigned lane=(aligned&2u)*8u;
+  openBus_=(openBus_&~(0xFFFFu<<lane))|(uint32_t{value}<<lane);
   return (address & 1u) ? static_cast<uint16_t>((value >> 8u) | (value << 8u)) : value;
 }
 
