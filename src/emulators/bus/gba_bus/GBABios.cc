@@ -540,11 +540,11 @@ void GBABios::musicPlayerMain() {
       bool yielded = false;
       for (unsigned budget = 0; budget < 64u && !yielded; ++budget) {
         if (!validRam(pc, 1u)) { flags = 0; break; }
-        const uint8_t op = bus_.read8(pc++);
+        uint8_t op = bus_.read8(pc++);
         if (op <= 0x7Fu) {
-          // Running-status parameters are consumed by the event handler.
-          flags = 0;
-          break;
+          op = bus_.read8(t + 7u);
+          if (op < 0xBDu) { flags = 0; break; }
+          --pc;
         }
         if (op >= 0x80u && op <= 0xB0u) {
           const unsigned i = op - 0x80u;

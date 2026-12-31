@@ -329,6 +329,46 @@ void testBiosSoundDriverMainMixesPcm() {
           "SoundDriverMain retires a one-shot voice at sample end");
 }
 
+
+void testMusicPlayerSequenceCommands() {
+  Machine m({0xEF1A0000u, 0xEF200000u, 0xEF210000u,
+             0xEF1C0000u, 0xEF1C0000u, 0xEF1C0000u});
+  constexpr uint32_t area = 0x02001000u;
+  constexpr uint32_t player = 0x02002000u;
+  constexpr uint32_t tracks = 0x02002100u;
+  constexpr uint32_t song = 0x02003000u;
+  constexpr uint32_t sequence = 0x02004000u;
+  m.bus.cpu().setReg(0, area);
+  m.run(1);
+  m.bus.cpu().setReg(0, player);
+  m.bus.cpu().setReg(1, tracks);
+  m.bus.cpu().setReg(2, 1u);
+  m.run(1);
+  m.bus.write8(song, 1u);
+  m.bus.write8(song + 2u, 5u);
+  m.bus.write32(song + 4u, 0u);
+  m.bus.write32(song + 8u, sequence);
+  m.bus.write8(sequence + 0u, 0xBEu);
+  m.bus.write8(sequence + 1u, 0x60u);
+  m.bus.write8(sequence + 2u, 0xBFu);
+  m.bus.write8(sequence + 3u, 0x40u);
+  m.bus.write8(sequence + 4u, 0x81u);
+  m.bus.write8(sequence + 5u, 0xB1u);
+  m.bus.cpu().setReg(0, player);
+  m.bus.cpu().setReg(1, song);
+  m.run(1);
+  m.run(1);
+  require(m.bus.read8(tracks + 0x12u) == 0x60u &&
+              m.bus.read8(tracks + 0x14u) == 0x40u,
+          "MPlay applies volume and pan sequence commands");
+  require(m.bus.read32(tracks + 0x40u) == sequence + 5u,
+          "MPlay advances the command pointer through control events");
+  m.run(1);
+  m.run(1);
+  require(m.bus.read8(tracks) == 0u,
+          "MPlay FINE ends the track after its wait expires");
+}
+
 void testDisplayStatus() {
   GBABus bus;
   bus.setDisplayStatus(160, 1);
@@ -346,6 +386,7 @@ int main() {
   testVBlankIntrWait();
   testDisplayStatus();
   testMusicPlayerLifecycle();
+  testMusicPlayerSequenceCommands();
   testBiosHuffman();
   testBiosDifferentialFilters();
   testBiosSoundHelpers();
