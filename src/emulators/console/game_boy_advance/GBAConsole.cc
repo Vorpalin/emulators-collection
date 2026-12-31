@@ -260,7 +260,8 @@ void GBAConsole::stepFrame() {
         if (edgeStatus & 0x10u) raiseInterrupt(bus_, 1u << 1u);
         for (unsigned channel = 0; channel < 4; ++channel) {
           const uint16_t base = static_cast<uint16_t>(kDmaBase + channel * 12u);
-          const uint16_t control = io16(bus_, static_cast<uint16_t>(base + 10u));
+          const uint16_t control =
+              io16(bus_, static_cast<uint16_t>(base + 10u));
           if ((control & 0x8000u) && ((control >> 12u) & 3u) == 2u)
             runDma(channel, 2u);
         }
@@ -340,7 +341,8 @@ std::string GBAConsole::saveState() const {
     j["apu"]["channels"].push_back({
         {"phase", channel.phase}, {"frequency", channel.frequency},
         {"length", channel.length}, {"envelope_volume", channel.envelopeVolume},
-        {"envelope_timer", channel.envelopeTimer}, {"sweep_timer", channel.sweepTimer},
+        {"envelope_timer", channel.envelopeTimer},
+        {"sweep_timer", channel.sweepTimer},
         {"sweep_shadow", channel.sweepShadow}, {"enabled", channel.enabled},
         {"envelope_increase", channel.envelopeIncrease},
         {"sweep_negate_used", channel.sweepNegateUsed}});
