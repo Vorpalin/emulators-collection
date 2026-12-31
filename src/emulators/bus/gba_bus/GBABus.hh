@@ -39,6 +39,9 @@ class GBABus {
   void setTimerCounter(unsigned index, uint16_t value);
   void restoreTimerReload(const std::array<uint16_t,4>& values);
   void setKeyInput(uint16_t activeLowKeys);
+  unsigned soundFifoLevel(unsigned fifo) const;
+  int8_t popSoundFifo(unsigned fifo);
+  void clearSoundFifo(unsigned fifo);
 
   ARM7TDMI& cpu() { return cpu_; }
   const ARM7TDMI& cpu() const { return cpu_; }
@@ -100,4 +103,8 @@ class GBABus {
   std::vector<uint8_t> eepromInput_;
   std::vector<uint8_t> eepromOutput_;
   std::size_t eepromOutputBit_ = 0;
+  std::array<std::array<int8_t,32>,2> soundFifos_{};
+  std::array<unsigned,2> soundFifoRead_{};
+  std::array<unsigned,2> soundFifoWrite_{};
+  std::array<unsigned,2> soundFifoCount_{};
 };
