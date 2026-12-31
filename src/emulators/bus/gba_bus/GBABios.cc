@@ -1156,11 +1156,6 @@ void GBABios::soundDriverMain() {
   constexpr uint32_t kBufferA = 0x350u;
   constexpr uint32_t kBufferB = 0x980u;
   constexpr uint32_t kBufferBytes = 0x630u;
-  const auto validRam = [](uint32_t address, uint32_t size) {
-    const uint64_t end = uint64_t{address} + size;
-    return (address >= 0x02000000u && end <= 0x02040000u) ||
-           (address >= 0x03000000u && end <= 0x03008000u);
-  };
   const uint32_t area = bus_.read32(0x03007FF0u);
   const bool inEwram = area >= 0x02000000u &&
                        area <= 0x02040000u - kSoundAreaSize;
