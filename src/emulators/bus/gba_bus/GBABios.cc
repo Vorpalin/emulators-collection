@@ -269,6 +269,13 @@ bool GBABios::softwareInterrupt(uint32_t number) {
       if (!validRam(trackArray, opened * 0x50u)) return true;
       const unsigned songTracks = std::min<unsigned>(bus_.read8(song), opened);
       if (!validReadable(song, 8u + songTracks * 4u)) return true;
+      const uint8_t songPriority = bus_.read8(song + 2u);
+      const bool currentlyPlaying =
+          (bus_.read32(player + 0x04u) & 0x80000000u) == 0u &&
+          (bus_.read8(trackArray) & 0x80u) != 0u;
+      if (bus_.read8(player + 0x0Bu) != 0u && currentlyPlaying &&
+          bus_.read8(player + 0x09u) > songPriority)
+        return true;
       // Restarting a player releases its previous PCM voices before the
       // track workspace is reinitialized by MPlayMain.
       for (unsigned i = 0; i < opened; ++i) {
