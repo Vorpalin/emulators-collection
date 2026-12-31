@@ -789,7 +789,7 @@ void GBABios::musicPlayerMain() {
             const uint32_t frequency = static_cast<uint32_t>(std::clamp<double>(
                 static_cast<double>(waveFreq) * std::pow(2.0, semitones / 12.0),
                 1.0, 4294967295.0));
-            bus_.write8(channel, 0x83u);
+            bus_.write8(channel, 0x80u);
             bus_.write8(channel + 1u, bus_.read8(t + 0x24u));
             bus_.write8(channel + 2u, static_cast<uint8_t>(right));
             bus_.write8(channel + 3u, static_cast<uint8_t>(left));
@@ -799,11 +799,11 @@ void GBABios::musicPlayerMain() {
             bus_.write8(channel + 7u, bus_.read8(t + 0x2Fu));
             bus_.write8(channel + 8u, key);
             bus_.write8(channel + 9u, 0u);
-            bus_.write8(channel + 10u, static_cast<uint8_t>(right));
-            bus_.write8(channel + 11u, static_cast<uint8_t>(left));
+            bus_.write8(channel + 2u, static_cast<uint8_t>(right));
+            bus_.write8(channel + 3u, static_cast<uint8_t>(left));
             const unsigned duration = op == 0xC8u ? 0u : clocks[std::min<unsigned>(op - 0xD0u, 47u)];
             bus_.write8(channel + 0x10u, static_cast<uint8_t>(duration));
-            bus_.write16(channel + 0x0Eu, bus_.read8(t + 0x2Cu));
+            bus_.write32(channel + 0x18u, bus_.read32(t + 0x3Cu));
             bus_.write8(channel + 0x11u, key);
             bus_.write8(channel + 0x12u, velocity);
             bus_.write8(channel + 0x13u, bus_.read8(t + 0x1Du));
@@ -894,181 +894,170 @@ void GBABios::soundDriverMain() {
 
   for (unsigned index = 0; index < voices; ++index) {
     const uint32_t voice = area + kVoiceBase + index * kVoiceStride;
-    const uint8_t status = bus_.read8(voice);
-    if ((status & 0x80u) == 0u) continue;
+    uint8_t status = bus_.read8(voice);
+    if ((status & 0xD7u) == 0u) continue;
 
-    // WaveData is the standard 16-byte m4a sample header:
-    // frequency, loop start and sample length follow its type/status bytes.
+    // WaveData and SoundChannel follow the M4A ABI. In particular,
+    // SoundChannel+0x18 is the remaining sample count, +0x1C is the
+    // 23-bit fractional phase, and +0x28 is the current sample pointer.
     const uint32_t wave = bus_.read32(voice + 0x24u);
-    uint32_t position = bus_.read32(voice + 0x1Cu);
+    uint32_t count = bus_.read32(voice + 0x18u);
+    uint32_t phase = bus_.read32(voice + 0x1Cu) & 0x7FFFFFu;
     uint32_t samplePointer = bus_.read32(voice + 0x28u);
     const uint32_t frequency = bus_.read32(voice + 0x20u);
     if (wave < 0x02000000u || wave > 0x0DFFFFF0u) {
-      bus_.write8(voice, static_cast<uint8_t>(status & 0x3Fu));
-      continue;
-    }
-    const uint32_t loopStart = bus_.read32(wave + 8u);
-    const uint32_t sampleLength = bus_.read32(wave + 12u);
-    const uint64_t sampleEnd = uint64_t{samplePointer} + sampleLength;
-    if (samplePointer < wave + 0x10u || samplePointer < 0x02000000u ||
-        sampleEnd > 0x0E000000ull || sampleLength == 0u ||
-        sampleLength > 0x01000000u || (loopStart >= sampleLength && loopStart != 0u)) {
-      bus_.write8(voice, static_cast<uint8_t>(status & 0x3Fu));
-      continue;
-    }
-
-    const uint32_t step = static_cast<uint32_t>(
-        (static_cast<uint64_t>(frequency) << 16u) / outputRate);
-    const uint32_t track = bus_.read32(voice + 0x2Cu);
-    unsigned modDepth = 0u, modType = 0u, lfoSpeed = 0u, lfoDelay = 0u;
-    uint32_t playerTick = 0u;
-    if (validRam(track, 0x50u)) {
-      modDepth = std::min<unsigned>(bus_.read8(track + 0x17u), 127u);
-      modType = std::min<unsigned>(bus_.read8(track + 0x18u), 2u);
-      lfoSpeed = bus_.read8(track + 0x19u);
-      lfoDelay = bus_.read8(track + 0x1Bu);
-      for (const uint32_t player : musicPlayers_) {
-        if (!validRam(player, 0x40u)) continue;
-        const uint32_t tracks = bus_.read32(player + 0x2Cu);
-        const unsigned count = std::min<unsigned>(bus_.read8(player + 8u), 16u);
-        if (validRam(tracks, count * 0x50u) && track >= tracks &&
-            track < tracks + count * 0x50u &&
-            ((track - tracks) % 0x50u) == 0u) {
-          playerTick = bus_.read32(player + 0x0Cu);
-          break;
-        }
-      }
-    }
-    const bool lfoActive = modDepth != 0u && lfoSpeed != 0u &&
-                           playerTick >= lfoDelay;
-    const double lfoPhase = lfoActive
-        ? static_cast<double>(playerTick - lfoDelay) *
-              static_cast<double>(lfoSpeed) * (2.0 * std::numbers::pi / 256.0)
-        : 0.0;
-    // M4A SoundChannel envelope fields mirror ToneData: attack, decay,
-    // sustain and release. The low status bits encode attack/decay/sustain/
-    // release (3/2/1/0); the stop bit requests the release phase.
-    const unsigned envelopeStart = bus_.read8(voice + 0x09u);
-    unsigned envelope = envelopeStart;
-    uint8_t envelopePhase = status & 0x03u;
-    uint16_t envelopeCounter = bus_.read16(voice + 0x0Eu);
-    const unsigned attack = bus_.read8(voice + 0x04u);
-    const unsigned decay = bus_.read8(voice + 0x05u);
-    const unsigned sustain = (static_cast<unsigned>(bus_.read8(voice + 0x06u)) *
-                              127u + 127u) / 255u;
-    const unsigned release = bus_.read8(voice + 0x07u);
-    if ((status & 0x40u) != 0u && envelopePhase != 0u) {
-      envelopePhase = 0u;
-      envelopeCounter = static_cast<uint16_t>(release);
-    }
-    if (envelopePhase == 3u) {
-      if (attack == 0u) {
-        envelope = 127u;
-        envelopePhase = 2u;
-        envelopeCounter = static_cast<uint16_t>(decay);
-      } else {
-        if (envelopeCounter != 0u) --envelopeCounter;
-        if (envelopeCounter == 0u) {
-          envelope = std::min(127u, envelope + 1u);
-          envelopeCounter = static_cast<uint16_t>(attack);
-          if (envelope == 127u) {
-            envelopePhase = 2u;
-            envelopeCounter = static_cast<uint16_t>(decay);
-          }
-        }
-      }
-    }
-    if (envelopePhase == 2u) {
-      if (decay == 0u) {
-        envelope = sustain;
-        envelopePhase = 1u;
-        envelopeCounter = 0u;
-      } else {
-        if (envelopeCounter != 0u) --envelopeCounter;
-        if (envelopeCounter == 0u) {
-          if (envelope > sustain) --envelope;
-          envelopeCounter = static_cast<uint16_t>(decay);
-          if (envelope <= sustain) {
-            envelope = sustain;
-            envelopePhase = 1u;
-          }
-        }
-      }
-    } else if (envelopePhase == 1u) {
-      envelope = sustain;
-    } else if (envelopePhase == 0u) {
-      if (release == 0u) {
-        envelope = 0u;
-      } else {
-        if (envelopeCounter != 0u) --envelopeCounter;
-        if (envelopeCounter == 0u) {
-          if (envelope != 0u) --envelope;
-          envelopeCounter = static_cast<uint16_t>(release);
-        }
-      }
-    }
-    bus_.write8(voice + 0x09u, static_cast<uint8_t>(envelope));
-    bus_.write16(voice + 0x0Eu, envelopeCounter);
-    bus_.write8(voice, static_cast<uint8_t>((status & 0xFCu) | envelopePhase));
-    if (envelope == 0u && envelopePhase == 0u) {
       bus_.write8(voice, 0u);
       continue;
     }
-    const unsigned baseRight = bus_.read8(voice + 0x0Au);
-    const unsigned baseLeft = bus_.read8(voice + 0x0Bu);
-    for (unsigned sample = 0; sample < samples; ++sample) {
-      uint32_t offset = position >> 16u;
-      if (offset >= sampleLength) {
-        // Loop metadata is part of WaveData. A zero loop start denotes a
-        // one-shot sample; otherwise wrap to the declared loop point.
-        if (loopStart < sampleLength && loopStart != 0u) {
-          offset = loopStart + (offset - sampleLength) %
-                                  (sampleLength - loopStart);
-          position = (offset << 16u) | (position & 0xFFFFu);
+    const uint16_t waveFlags = bus_.read16(wave + 2u);
+    const uint32_t loopStart = bus_.read32(wave + 8u);
+    const uint32_t sampleLength = bus_.read32(wave + 12u);
+    const uint64_t sampleEnd = uint64_t{wave} + 0x10u + sampleLength;
+    const uint32_t waveData = wave + 0x10u;
+    if (sampleEnd > 0x0E000000ull || sampleLength == 0u ||
+        sampleLength > 0x01000000u || loopStart > sampleLength ||
+        (samplePointer < waveData || samplePointer > sampleEnd)) {
+      bus_.write8(voice, 0u);
+      continue;
+    }
+
+    // SoundMain consumes START exactly once, initializes the envelope and
+    // converts the track's sample offset into a pointer plus remaining count.
+    if (status & 0x80u) {
+      if (status & 0x40u) {
+        bus_.write8(voice, 0u);
+        continue;
+      }
+      if (count > sampleLength) {
+        bus_.write8(voice, 0u);
+        continue;
+      }
+      samplePointer = waveData + count;
+      count = sampleLength - count;
+      phase = 0u;
+      status = 0x03u;
+      if (waveFlags & 1u) status |= 0x10u;
+    }
+
+    unsigned envelope = bus_.read8(voice + 0x09u);
+    const unsigned attack = bus_.read8(voice + 0x04u);
+    const unsigned decay = bus_.read8(voice + 0x05u);
+    const unsigned sustain = bus_.read8(voice + 0x06u);
+    const unsigned release = bus_.read8(voice + 0x07u);
+    const unsigned pseudoEchoVolume = bus_.read8(voice + 0x0Cu);
+    if (status & 0x04u) {
+      unsigned echoLength = bus_.read8(voice + 0x0Du);
+      if (echoLength != 0u) --echoLength;
+      bus_.write8(voice + 0x0Du, static_cast<uint8_t>(echoLength));
+      if (echoLength == 0u) status = 0u;
+    } else if (status & 0x40u) {
+      envelope = (envelope * release) >> 8u;
+      if (envelope <= pseudoEchoVolume) {
+        envelope = pseudoEchoVolume;
+        if (envelope == 0u)
+          status = 0u;
+        else
+          status |= 0x04u;
+      }
+    } else if ((status & 0x03u) == 0x02u) {
+      envelope = (envelope * decay) >> 8u;
+      if (envelope <= sustain) {
+        envelope = sustain;
+        if (envelope == 0u) {
+          envelope = pseudoEchoVolume;
+          if (envelope == 0u)
+            status = 0u;
+          else
+            status |= 0x04u;
         } else {
-          bus_.write8(voice, static_cast<uint8_t>(status & 0x3Fu));
-          break;
+          status = static_cast<uint8_t>((status & 0xFCu) | 0x01u);
         }
       }
-      const int32_t pcm = static_cast<int8_t>(bus_.read8(samplePointer + offset));
-      const double lfo = lfoActive
-          ? std::sin(lfoPhase + static_cast<double>(sample) *
-                                  static_cast<double>(lfoSpeed) *
-                                  (2.0 * std::numbers::pi /
-                                   std::max(1u, samples * 256u)))
-          : 0.0;
-      const unsigned sampleEnvelope = static_cast<unsigned>(
-          static_cast<int>(envelopeStart) +
-          (static_cast<int>(envelope) - static_cast<int>(envelopeStart)) *
-              static_cast<int>(sample + 1u) / static_cast<int>(samples));
-      uint32_t sampleStep = step;
-      unsigned sampleLeft = (baseLeft * sampleEnvelope) / 127u;
-      unsigned sampleRight = (baseRight * sampleEnvelope) / 127u;
-      if (lfoActive && modType == 0u) {
-        // M4A pitch modulation contributes 16 units per modM step to
-        // the 8.8-semitone pitch accumulator (6.25 cents per step).
-        const double cents = lfo * static_cast<double>(modDepth) * 6.25;
-        sampleStep = static_cast<uint32_t>(std::clamp<double>(
-            static_cast<double>(step) * std::pow(2.0, cents / 1200.0),
-            1.0, 4294967295.0));
-      } else if (lfoActive && modType == 1u) {
-        const double gain = std::clamp(
-            1.0 + (lfo * static_cast<double>(modDepth) / 128.0),
-            0.0, 2.0);
-        sampleLeft = static_cast<unsigned>(sampleLeft * gain);
-        sampleRight = static_cast<unsigned>(sampleRight * gain);
-      } else if (lfoActive && modType == 2u) {
-        const int panDelta = static_cast<int>(std::lround(lfo * modDepth));
-        sampleLeft = static_cast<unsigned>(std::clamp(
-            static_cast<int>(sampleLeft) - panDelta, 0, 255));
-        sampleRight = static_cast<unsigned>(std::clamp(
-            static_cast<int>(sampleRight) + panDelta, 0, 255));
+    } else if ((status & 0x03u) == 0x03u) {
+      envelope += attack;
+      if (envelope >= 255u) {
+        envelope = 255u;
+        status = static_cast<uint8_t>((status & 0xFCu) | 0x02u);
       }
-      left[sample] += (pcm * static_cast<int32_t>(sampleLeft * master)) / 225;
-      right[sample] += (pcm * static_cast<int32_t>(sampleRight * master)) / 225;
-      position += sampleStep;
     }
-    bus_.write32(voice + 0x1Cu, position);
+
+    bus_.write8(voice + 0x09u, static_cast<uint8_t>(envelope));
+    bus_.write8(voice, status);
+    if (status == 0u) {
+      bus_.write8(voice + 0x0Au, 0u);
+      bus_.write8(voice + 0x0Bu, 0u);
+      continue;
+    }
+
+    // M4A derives the two envelope gains from the master volume and the
+    // channel's independent right/left volume fields.
+    const unsigned masterScale =
+        ((static_cast<unsigned>(master) + 1u) * envelope) >> 4u;
+    const unsigned gainRight =
+        (static_cast<unsigned>(bus_.read8(voice + 0x02u)) * masterScale) >> 8u;
+    const unsigned gainLeft =
+        (static_cast<unsigned>(bus_.read8(voice + 0x03u)) * masterScale) >> 8u;
+    bus_.write8(voice + 0x0Au, static_cast<uint8_t>(gainRight));
+    bus_.write8(voice + 0x0Bu, static_cast<uint8_t>(gainLeft));
+
+    const uint32_t divFrequency =
+        std::max<uint32_t>(1u, bus_.read32(area + 0x18u));
+    const uint64_t step = static_cast<uint64_t>(divFrequency) * frequency;
+    const bool looping = (status & 0x10u) != 0u &&
+                         loopStart < sampleLength;
+    const uint32_t loopLength = looping ? sampleLength - loopStart : 0u;
+    if (count == 0u && !looping) {
+      bus_.write8(voice, 0u);
+      continue;
+    }
+
+    for (unsigned sample = 0; sample < samples; ++sample) {
+      if (count == 0u) {
+        if (!looping || loopLength == 0u) {
+          status = 0u;
+          break;
+        }
+        samplePointer = waveData + loopStart;
+        count = loopLength;
+      }
+      const int32_t current = static_cast<int8_t>(bus_.read8(samplePointer));
+      int32_t next = current;
+      if (count > 1u)
+        next = static_cast<int8_t>(bus_.read8(samplePointer + 1u));
+      else if (looping)
+        next = static_cast<int8_t>(bus_.read8(waveData + loopStart));
+      const int32_t pcm = current +
+          static_cast<int32_t>((static_cast<int64_t>(phase) * (next - current)) >> 23u);
+      left[sample] += (pcm * static_cast<int32_t>(gainLeft)) / 256;
+      right[sample] += (pcm * static_cast<int32_t>(gainRight)) / 256;
+
+      const uint64_t accumulated = static_cast<uint64_t>(phase) + step;
+      uint64_t advance = accumulated >> 23u;
+      phase = static_cast<uint32_t>(accumulated & 0x7FFFFFu);
+      while (advance != 0u) {
+        if (advance < count) {
+          samplePointer += static_cast<uint32_t>(advance);
+          count -= static_cast<uint32_t>(advance);
+          advance = 0u;
+        } else {
+          advance -= count;
+          if (!looping || loopLength == 0u) {
+            count = 0u;
+            status = 0u;
+            break;
+          }
+          samplePointer = waveData + loopStart;
+          count = loopLength;
+          if (advance >= count) {
+            advance %= count;
+          }
+        }
+      }
+      if (status == 0u) break;
+    }
+    bus_.write8(voice, status);
+    bus_.write32(voice + 0x18u, count);
+    bus_.write32(voice + 0x1Cu, phase);
     bus_.write32(voice + 0x28u, samplePointer);
   }
 
