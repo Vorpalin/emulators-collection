@@ -1,5 +1,6 @@
 // Regression tests: hand-assembled programs running on the whole GBA bus
 // without a BIOS image.
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
@@ -44,6 +45,85 @@ void testBusAndCpuCycleCallback() {
   require(observed == m.bus.accessCycles() + m.bus.cpu().lastStepCycles(),
           "cycle observer receives each bus wait and CPU internal cycle");
   require(m.bus.cpu().reg(0) == 1u, "cycle-observed instruction executes");
+}
+
+void testMultiplyInternalCyclesReachScheduler() {
+  Machine arm({0xE0000291u});  // mul r0, r1, r2
+  arm.bus.cpu().setReg(1, 3u);
+  arm.bus.cpu().setReg(2, 0x12345678u);
+  uint64_t armObserved = 0;
+  arm.bus.setCycleCallback(
+      [&armObserved](unsigned cycles) { armObserved += cycles; });
+  arm.bus.step();
+  require(arm.bus.cpu().reg(0) == 0x369D0368u,
+          "ARM multiply result remains unchanged by cycle scheduling");
+  require(armObserved ==
+              arm.bus.accessCycles() + arm.bus.cpu().lastStepCycles(),
+          "ARM multiply internal cycles are sent to the scheduler");
+
+  Machine thumb(std::vector<uint8_t>{0x48u, 0x43u, 0x00u, 0x46u}, true);
+  thumb.bus.cpu().setCpsr(thumb.bus.cpu().cpsr() | ARM7TDMI::kFlagT);
+  thumb.bus.cpu().setReg(0, 3u);
+  thumb.bus.cpu().setReg(1, 0x12345678u);
+  uint64_t thumbObserved = 0;
+  thumb.bus.setCycleCallback(
+      [&thumbObserved](unsigned cycles) { thumbObserved += cycles; });
+  thumb.bus.step();
+  require(thumb.bus.cpu().reg(0) == 0x369D0368u,
+          "Thumb multiply result remains unchanged by cycle scheduling");
+  require(thumbObserved ==
+              thumb.bus.accessCycles() + thumb.bus.cpu().lastStepCycles(),
+          "Thumb multiply internal cycles are sent to the scheduler");
+}
+
+void testWordReadInterleavesItsTwoBusBeats() {
+  GBABus bus;
+  const std::vector<uint8_t> rom(4u, 0u);
+  require(bus.loadRom(rom.data(), rom.size()), "loads bus timing test ROM");
+  bus.write32(0x02000000u, 0x11223344u);
+  unsigned callbacks = 0;
+  bool mutating = false;
+  bus.setCycleCallback([&](unsigned) {
+    ++callbacks;
+    if (callbacks == 2u && !mutating) {
+      mutating = true;
+      // The first halfword has already completed when this second-beat
+      // callback runs. A DMA-like write cannot change its sampled value.
+      bus.write16(0x02000000u, 0xBEEFu);
+      mutating = false;
+    }
+  });
+  const uint32_t value = bus.read32(0x02000000u);
+  require(value == 0x11223344u,
+          "32-bit reads sample the first halfword before the second beat");
+  require(bus.read16(0x02000000u) == 0xBEEFu,
+          "interleaved writes remain visible after the word read");
+}
+
+void testPpuBusWriteBoundary() {
+  GBABus bus;
+  GBAPPU ppu(bus);
+  bus.write16(0x05000000u, 0x001Fu);  // Red backdrop.
+  uint64_t cycles = 0;
+  unsigned renderedX = 0;
+  bus.setCycleCallback([&](unsigned elapsed) {
+    cycles += elapsed;
+    const unsigned pixelEnd =
+        static_cast<unsigned>(std::min<uint64_t>(240u, cycles / 4u));
+    if (pixelEnd > renderedX) {
+      ppu.renderSegment(0, renderedX, pixelEnd);
+      renderedX = pixelEnd;
+    }
+  });
+  bus.advanceInternalCycles(480u);
+  bus.write16(0x05000000u, 0x03E0u);  // Palette change at pixel boundary 120.
+  bus.advanceInternalCycles(4u * 240u - static_cast<unsigned>(cycles));
+  const uint8_t* pixels = ppu.framebuffer();
+  require(pixels[0] > 240u && pixels[1] == 0u,
+          "pixels rendered before a bus write retain the previous palette");
+  const std::size_t second = 120u * 4u;
+  require(pixels[second] == 0u && pixels[second + 1u] > 240u,
+          "pixels rendered after a bus write use the updated palette");
 }
 
 void testArmBx() {
@@ -725,6 +805,9 @@ void testDisplayStatus() {
 int main() {
   testPpuSegmentedRegisterWrites();
   testBusAndCpuCycleCallback();
+  testMultiplyInternalCyclesReachScheduler();
+  testWordReadInterleavesItsTwoBusBeats();
+  testPpuBusWriteBoundary();
   testArmBx();
   testThumbRegisterTransfers();
   testSoftwareInterruptDivide();
