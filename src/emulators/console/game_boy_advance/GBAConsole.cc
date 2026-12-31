@@ -334,7 +334,7 @@ std::string GBAConsole::saveState() const {
   j["apu"]["sequencer_step"] = apuState.sequencerStep;
   j["apu"]["wave_position"] = apuState.wavePosition;
   j["apu"]["noise_lfsr"] = apuState.noiseLfsr;
-  j["apu"]["noise_divider"] = apuState.noiseDivider;
+  j["apu"]["noise_phase"] = apuState.noisePhase;
   j["apu"]["previous_control"] = apuState.previousControl;
   j["apu"]["channels"] = nlohmann::json::array();
   for (const auto& channel : apuState.channels) {
@@ -432,7 +432,7 @@ bool GBAConsole::loadState(const std::string& json) {
       restored.sequencerStep = j.at("apu").value("sequencer_step", uint8_t{0});
       restored.wavePosition = j.at("apu").value("wave_position", uint8_t{0});
       restored.noiseLfsr = j.at("apu").value("noise_lfsr", uint16_t{0x7FFF});
-      restored.noiseDivider = j.at("apu").value("noise_divider", uint8_t{0});
+      restored.noisePhase = j.at("apu").value("noise_phase", uint64_t{0});
       if (j.at("apu").contains("previous_control"))
         restored.previousControl =
             j.at("apu").at("previous_control").get<std::array<uint16_t, 4>>();
