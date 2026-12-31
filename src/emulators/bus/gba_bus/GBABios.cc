@@ -640,7 +640,7 @@ void GBABios::musicPlayerMain() {
 
       const uint32_t activeChannel = bus_.read32(t + 0x20u);
       if (validRam(activeChannel, 0x40u) &&
-          (bus_.read8(activeChannel) & 0x80u) != 0u) {
+          (bus_.read8(activeChannel) & 0xD7u) != 0u) {
         uint8_t gate = bus_.read8(activeChannel + 0x10u);
         if (gate != 0u) {
           --gate;
