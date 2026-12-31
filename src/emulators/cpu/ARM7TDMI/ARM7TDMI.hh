@@ -135,6 +135,10 @@ class ARM7TDMI {
   // cycle accounting remain the responsibility of the machine scheduler.
   // Fetch and execute one opcode through the attached memory callbacks.
   void step();
+  void setIrqLine(bool asserted) { irqLine_ = asserted; }
+  void setFiqLine(bool asserted) { fiqLine_ = asserted; }
+  bool irqLine() const { return irqLine_; }
+  bool fiqLine() const { return fiqLine_; }
   unsigned lastStepCycles() const { return lastStepCycles_; }
   void executeArmInstruction(uint32_t instruction);
   void executeThumbInstruction(uint16_t instruction);
@@ -156,4 +160,6 @@ class ARM7TDMI {
   Write8 write8_{};
   Write32 write32_{};
   unsigned lastStepCycles_ = 1;
+  bool irqLine_ = false;
+  bool fiqLine_ = false;
 };
