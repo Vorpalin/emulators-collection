@@ -133,6 +133,9 @@ bool GBABios::softwareInterrupt(uint32_t number) {
     case 0x12:  // LZ77 to video RAM
       lz77(2);
       return true;
+    case 0x13:  // HuffmanUnComp
+      huffman();
+      return true;
     case 0x14:
       runLength(1);
       return true;
