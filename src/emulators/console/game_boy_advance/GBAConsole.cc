@@ -258,7 +258,6 @@ void GBAConsole::stepFrame() {
   advancingCycles_ = false;
   ppuRenderedLineAbsolute_ = ~uint64_t{0};
   ppuRenderedX_ = 0;
-  ppu_.renderScanline(0);
   constexpr unsigned kMaxInstructions = 400000;
   unsigned instructions = 0;
   while (frameCycles_ < kCyclesPerFrame && instructions++ < kMaxInstructions) {
