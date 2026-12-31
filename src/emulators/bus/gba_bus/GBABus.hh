@@ -69,7 +69,7 @@ class GBABus {
   void writeEepromBit(uint8_t value);
   void flashCommand(uint32_t address, uint8_t value);
   static uint32_t rotateRight(uint32_t value, unsigned amount);
-  unsigned chargeAccess(uint32_t address, unsigned width);
+  unsigned chargeAccess(uint32_t address, unsigned width);\n  void updateInterruptLines();
 
   ARM7TDMI cpu_;
   std::array<uint8_t, kBiosSize> bios_{};
