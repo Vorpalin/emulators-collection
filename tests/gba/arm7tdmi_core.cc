@@ -638,8 +638,8 @@ void testInterruptSampling() {
   cpu.step();
   require(cpu.mode() == ARM7TDMI::Mode::kIrq && cpu.reg(ARM7TDMI::kPc) == 0x18u,
           "unmasked IRQ is sampled before the next instruction");
-  require(cpu.reg(ARM7TDMI::kLr) == 0x08001004u,
-          "IRQ saves the next instruction plus the ARM pipeline offset");
+  require(cpu.reg(ARM7TDMI::kLr) == 0x08001008u,
+          "ARM IRQ saves the instruction address plus eight");
 
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
               ARM7TDMI::kFlagI);
