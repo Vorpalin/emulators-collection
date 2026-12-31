@@ -59,7 +59,7 @@ void GBABios::directBoot(ARM7TDMI& cpu) {
 
 bool GBABios::softwareInterrupt(uint32_t number) {
   ARM7TDMI& cpu = bus_.cpu();
-  const uint32_t r0 = cpu.reg(0), r1 = cpu.reg(1);
+  const uint32_t r0 = cpu.reg(0), r1 = cpu.reg(1), r2 = cpu.reg(2);
   switch (number) {
     case 0x01: {  // RegisterRamReset
       if (r0 & 0x01u)
