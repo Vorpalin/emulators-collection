@@ -283,11 +283,6 @@ void GBAConsole::stepFrame() {
         static_cast<uint32_t>((previous / 1232u) % 228u);
     const uint64_t previousAbsoluteLine = previous / 1232u;
     const uint64_t currentAbsoluteLine = frameCycles_ / 1232u;
-    for (uint64_t completed = previousAbsoluteLine;
-         completed < currentAbsoluteLine; ++completed) {
-      const unsigned completedLine = static_cast<unsigned>(completed % 228u);
-      if (completedLine < 160u) ppu_.renderScanline(completedLine);
-    }
     const uint64_t firstAbsoluteLine = previous / 1232u;
     const uint64_t lastAbsoluteLine = frameCycles_ / 1232u;
     for (uint64_t absoluteLine = firstAbsoluteLine;
