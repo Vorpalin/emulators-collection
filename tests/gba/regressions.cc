@@ -645,7 +645,7 @@ void testMusicPlayerCreatesPcmVoice() {
 
 void testBiosPcmAdsrStages() {
   Machine m({0xEF1A0000u, 0xEF1C0000u, 0xEF1C0000u,
-             0xEF1C0000u, 0xEF1C0000u});
+             0xEF1C0000u, 0xEF1C0000u, 0xEF1C0000u, 0xEF1C0000u});
   constexpr uint32_t area = 0x02001000u;
   constexpr uint32_t wave = 0x02002000u;
   constexpr uint32_t data = wave + 0x10u;
