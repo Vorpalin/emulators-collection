@@ -25,7 +25,8 @@ class GBABus {
     kFlash64K,
     kFlash128K,
     kEeprom512B,
-    kEeprom8K
+    kEeprom8K,
+    kEepromAuto
   };
   struct SoundFifoState {
     std::array<std::array<int8_t, 32>, 2> data{};
@@ -92,6 +93,7 @@ class GBABus {
   const std::vector<uint8_t>& saveData() const { return save_; }
   bool loadSaveData(const uint8_t* data, std::size_t size);
   bool consumeSaveDirty();
+  bool configureEepromFromDmaCount(unsigned count);
 
  private:
   uint8_t readMapped8(uint32_t address);
