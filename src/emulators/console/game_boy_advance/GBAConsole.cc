@@ -64,6 +64,11 @@ void GBAConsole::reset() {
   GBABios::directBoot(bus_.cpu());
   frameCycles_ = 0;
   audioFrameStartCycle_ = 0;
+  pendingCycles_ = 0;
+  ppuRenderedLineAbsolute_ = ~uint64_t{0};
+  ppuRenderedX_ = 0;
+  advancingCycles_ = false;
+  tickingPeripherals_ = false;
   controller_.reset();
   timerCounter_.fill(0);
   timerReload_.fill(0);
