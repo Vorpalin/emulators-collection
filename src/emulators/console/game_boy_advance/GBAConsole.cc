@@ -346,6 +346,7 @@ uint16_t GBAConsole::applyColorEffects(uint16_t color, unsigned layer, std::size
   if((!semiTransparent && (control&(1u<<layer))==0) || effect==0u) return color;
   const unsigned secondLayer=pixelLayer_[pixel];
   const bool second=(control&(1u<<(8u+secondLayer)))!=0;
+  if(semiTransparent && !second) return color;
   const uint16_t alpha=io16(bus,0x0052u);
   const unsigned eva=std::min(16u,static_cast<unsigned>(alpha&31u));
   const unsigned evb=std::min(16u,static_cast<unsigned>((alpha>>8u)&31u));
