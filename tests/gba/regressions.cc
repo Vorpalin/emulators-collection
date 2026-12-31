@@ -421,7 +421,7 @@ void testMusicPlayerCreatesPcmVoice() {
   m.bus.write8(tone + 9u, 2u);
   m.bus.write8(tone + 10u, 8u);
   m.bus.write8(tone + 11u, 4u);
-  m.bus.write32(wave + 4u, 13379u);
+  m.bus.write32(wave + 4u, 13379u << 10u);
   m.bus.write32(wave + 8u, 0u);
   m.bus.write32(wave + 12u, 4u);
   m.bus.write8(wave + 16u, 64u);
@@ -476,7 +476,7 @@ void testMusicPlayerCreatesPcmVoice() {
           "MPlay EOT releases the matching tied note");
 
   // A second note may omit its status byte and reuse the previous TIE opcode.
-  m.bus.write8(sequence + 0u, 0xC8u);
+  m.bus.write8(sequence + 0u, 0xCFu);
   m.bus.write8(sequence + 1u, 62u);
   m.bus.write8(sequence + 2u, 100u);
   m.bus.write8(sequence + 3u, 61u);
