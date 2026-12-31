@@ -76,6 +76,12 @@ export interface SystemDef {
 }
 
 const HEX = '0123456789ABCDEF'.split('');
+const CHIP8_DIRECTION_BINDINGS: Record<string, string[]> = {
+  '2': ['Digit2', 'ArrowUp', 'KeyW'],
+  '8': ['Digit8', 'ArrowDown', 'KeyS'],
+  '4': ['Digit4', 'ArrowLeft', 'KeyA'],
+  '6': ['Digit6', 'ArrowRight', 'KeyD'],
+};
 
 export const SYSTEMS: Record<SystemId, SystemDef> = {
   chip8: {
@@ -88,14 +94,7 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     defaultBindings: Object.fromEntries(
       HEX.map((h) => [
         h,
-        (
-          {
-            '2': ['Digit2', 'ArrowUp', 'KeyW'],
-            '8': ['Digit8', 'ArrowDown', 'KeyS'],
-            '4': ['Digit4', 'ArrowLeft', 'KeyA'],
-            '6': ['Digit6', 'ArrowRight', 'KeyD'],
-          } as Record<string, string[]>
-        )[h] ?? (/\d/.test(h) ? `Digit${h}` : `Key${h}`),
+        CHIP8_DIRECTION_BINDINGS[h] ?? ( /\d/.test(h) ? `Digit${h}` : `Key${h}`),
       ]),
     ),
   },
