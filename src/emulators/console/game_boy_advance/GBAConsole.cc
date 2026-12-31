@@ -308,7 +308,9 @@ void GBAConsole::renderBitmapMode(unsigned mode) {
         color=static_cast<uint16_t>(vram[p]|(uint16_t{vram[p+1]}<<8u));
       }
     }
-    const std::size_t o=(y*kWidth+x)*4u;
+    const std::size_t pixel=static_cast<std::size_t>(y)*kWidth+x;
+    pixelColor_[pixel]=color; pixelLayer_[pixel]=2u;
+    const std::size_t o=pixel*4u;
     framebuffer_[o]=expand5(color);
     framebuffer_[o+1]=expand5(color>>5u);
     framebuffer_[o+2]=expand5(color>>10u);
@@ -335,6 +337,7 @@ void GBAConsole::buildWindowMask() {
   const auto& oam=bus_.oam(); const auto& vram=bus_.vram();
   constexpr unsigned dims[3][4][2]={{{8,8},{16,16},{32,32},{64,64}},{{16,8},{32,8},{32,16},{64,32}},{{8,16},{8,32},{16,32},{32,64}}};
   const uint8_t objMask=static_cast<uint8_t>((winOut>>8u)&0x3Fu);
+  const bool oneDimensional=(display&0x40u)!=0;
   for(unsigned object=0;object<128;++object) {
     const std::size_t base=static_cast<std::size_t>(object)*8u;
     const uint16_t a0=static_cast<uint16_t>(oam[base]|(uint16_t{oam[base+1]}<<8u));
@@ -349,7 +352,8 @@ void GBAConsole::buildWindowMask() {
     for(unsigned dy=0;dy<height;++dy) { const int y=oy+static_cast<int>(dy); if(y<0||y>=kHeight) continue;
       for(unsigned dx=0;dx<width;++dx) { const int x=ox+static_cast<int>(dx); if(x<0||x>=kWidth) continue;
         const unsigned sx=hflip?width-1u-dx:dx,sy=vflip?height-1u-dy:dy;
-        const unsigned tile=tileBase+(sy/8u)*(width/8u)+(sx/8u)*(color256?2u:1u);
+        const unsigned tilesPerRow=oneDimensional?width/8u:32u;
+        const unsigned tile=tileBase+(sy/8u)*tilesPerRow+(sx/8u)*(color256?2u:1u);
         const std::size_t offset=0x10000u+static_cast<std::size_t>(tile)*32u;
         uint8_t index=0;
         if(color256) index=vram[(offset+(sy&7u)*8u+(sx&7u))%vram.size()];
