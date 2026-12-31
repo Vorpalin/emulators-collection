@@ -406,30 +406,40 @@ void GBAConsole::stepFrame() {
 void GBAConsole::renderBitmapMode(unsigned mode) {
   const uint16_t control=io16(bus_,kDispCnt);
   const unsigned page=(control&0x10u)?0xA000u:0u;
+  const unsigned priority=io16(bus_,0x000Cu)&3u;
   const auto& vram=bus_.vram();
   const auto& palette=bus_.paletteRam();
   for (unsigned y=0;y<kHeight;++y) for (unsigned x=0;x<kWidth;++x) {
-    uint16_t color=0;
-    if (mode==3) {
-      const std::size_t p=(y*kWidth+x)*2u;
-      color=static_cast<uint16_t>(vram[p]|(uint16_t{vram[p+1]}<<8u));
-    } else if (mode==4) {
-      const std::size_t p=page+y*kWidth+x;
-      const uint8_t index=vram[p];
-      color=static_cast<uint16_t>(palette[index*2u]|(uint16_t{palette[index*2u+1u]}<<8u));
-    } else {
-      if (x<160 && y<128) {
-        const std::size_t p=page+(y*160u+x)*2u;
-        color=static_cast<uint16_t>(vram[p]|(uint16_t{vram[p+1]}<<8u));
-      }
-    }
     const std::size_t pixel=static_cast<std::size_t>(y)*kWidth+x;
-    pixelColor_[pixel]=color; pixelLayer_[pixel]=2u;
-    const std::size_t o=pixel*4u;
-    framebuffer_[o]=expand5(color);
-    framebuffer_[o+1]=expand5(color>>5u);
-    framebuffer_[o+2]=expand5(color>>10u);
-    framebuffer_[o+3]=0xFF;
+    // Bitmap modes use BG2. A disabled BG2 or a window that masks BG2
+    // leaves the backdrop/underlying layers visible at this pixel.
+    if ((control&0x0400u)==0 || (pixelWindow_[pixel]&0x04u)==0) continue;
+    uint16_t color=0;
+    bool present=true;
+    if (mode==3) {
+      const std::size_t p=pixel*2u;
+      color=static_cast<uint16_t>(vram[p]|(uint16_t{vram[p+1u]}<<8u));
+    } else if (mode==4) {
+      const std::size_t p=page+pixel;
+      const uint8_t index=vram[p];
+      color=static_cast<uint16_t>(palette[index*2u]|
+                                  (uint16_t{palette[index*2u+1u]}<<8u));
+    } else if (x<160u && y<128u) {
+      const std::size_t p=page+(static_cast<std::size_t>(y)*160u+x)*2u;
+      color=static_cast<uint16_t>(vram[p]|(uint16_t{vram[p+1u]}<<8u));
+    } else {
+      present=false;
+    }
+    if (!present) continue;
+    color=applyColorEffects(color,2u,pixel);
+    pixelColor_[pixel]=color;
+    pixelLayer_[pixel]=2u;
+    pixelPriority_[pixel]=static_cast<uint8_t>(priority);
+    const std::size_t out=pixel*4u;
+    framebuffer_[out]=expand5(color);
+    framebuffer_[out+1u]=expand5(color>>5u);
+    framebuffer_[out+2u]=expand5(color>>10u);
+    framebuffer_[out+3u]=0xFF;
   }
 }
 
@@ -758,8 +768,18 @@ void GBAConsole::renderFrame() {
   pixelPriority_.fill(4u);
   const unsigned mode=io16(bus_,kDispCnt)&7u;
   if(mode==3||mode==4||mode==5) {
+    const uint16_t backdrop=static_cast<uint16_t>(bus_.paletteRam()[0]|
+        (uint16_t{bus_.paletteRam()[1]}<<8u));
+    for(std::size_t pixel=0;pixel<kWidth*kHeight;++pixel) {
+      const std::size_t out=pixel*4u;
+      pixelColor_[pixel]=backdrop; pixelLayer_[pixel]=5u;
+      framebuffer_[out]=expand5(backdrop);
+      framebuffer_[out+1u]=expand5(backdrop>>5u);
+      framebuffer_[out+2u]=expand5(backdrop>>10u);
+      framebuffer_[out+3u]=0xFF;
+      pixelPriority_[pixel]=4u;
+    }
     renderBitmapMode(mode);
-    pixelPriority_.fill(static_cast<uint8_t>(io16(bus_,0x000Cu)&3u));
   }
   else if(mode<=2) renderBackgrounds(mode);
   else {
