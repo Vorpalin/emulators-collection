@@ -179,11 +179,15 @@ int main() {
     testRomAndBios();
     testSramAndFlash();
     testEeprom();
-    testIoSideEffectsAndWaitStates();\n    testInterruptControllerDrivesCpu();\n    testThumbFetchUsesSingleHalfwordBusCycle();
+    testIoSideEffectsAndWaitStates();
+    testInterruptControllerDrivesCpu();
+    testThumbFetchUsesSingleHalfwordBusCycle();
   } catch (const std::exception& error) {
-    std::cerr << "FAIL: " << error.what() << '\n';
+    std::cerr << "FAIL: " << error.what() << '
+';
     return 1;
   }
-  std::cout << "GBA bus tests passed\n";
+  std::cout << "GBA bus tests passed
+";
   return 0;
 }
