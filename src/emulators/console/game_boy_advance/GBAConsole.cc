@@ -110,19 +110,28 @@ uint8_t GBAConsole::expand5(uint16_t value) {
 uint16_t GBAConsole::applyColorEffects(uint16_t color, unsigned layer,
                                        std::size_t pixel, bool semiTransparent) const {
   if (pixel >= pixelColor_.size()) return color;
-  auto& bus = const_cast<GBABus&>(bus_);
-  const uint16_t control = io16(bus, 0x0050);
+  const auto& io = bus_.io();
+  const auto readIo16 = [&io](std::size_t offset) {
+    return static_cast<uint16_t>(io[offset] |
+                                 (static_cast<uint16_t>(io[offset + 1u]) << 8u));
+  };
+  const uint16_t control = readIo16(0x0050);
   const unsigned effect = (control >> 6u) & 3u;
   const uint16_t firstTargets = static_cast<uint16_t>(control & 0x003Fu);
   const uint16_t secondTargets = static_cast<uint16_t>((control >> 8u) & 0x003Fu);
   const unsigned layerBit = layer < 6u ? layer : 5u;
+  const unsigned backdropLayer =
+      pixelLayer_[pixel] < 6u ? pixelLayer_[pixel] : 5u;
   const bool firstTarget = (firstTargets & (1u << layerBit)) != 0;
-  const bool secondTarget =
-      (secondTargets & (1u << static_cast<unsigned>(pixelLayer_[pixel] < 6u
-                                                        ? pixelLayer_[pixel] : 5u))) != 0;
-  const bool blend = semiTransparent || (effect == 1u && firstTarget && secondTarget);
+  const bool secondTarget = (secondTargets & (1u << backdropLayer)) != 0;
+
+  // Semi-transparent OBJ pixels force alpha blending when the underlying
+  // pixel is selected as a second target. Otherwise they are drawn normally.
+  if (semiTransparent && !secondTarget) return color;
+  const bool blend = secondTarget &&
+                     (semiTransparent || (effect == 1u && firstTarget));
   if (blend) {
-    const uint16_t alpha = io16(bus, 0x0052);
+    const uint16_t alpha = readIo16(0x0052);
     const unsigned eva = std::min<unsigned>(alpha & 31u, 16u);
     const unsigned evb = std::min<unsigned>((alpha >> 8u) & 31u, 16u);
     const uint16_t backdrop = pixelColor_[pixel];
@@ -136,7 +145,7 @@ uint16_t GBAConsole::applyColorEffects(uint16_t color, unsigned layer,
     return result;
   }
   if (!firstTarget || (effect != 2u && effect != 3u)) return color;
-  const unsigned amount = std::min<unsigned>(io16(bus, 0x0054) & 31u, 16u);
+  const unsigned amount = std::min<unsigned>(readIo16(0x0054) & 31u, 16u);
   uint16_t result = 0;
   for (unsigned shift : {0u, 5u, 10u}) {
     const unsigned component = (color >> shift) & 31u;
