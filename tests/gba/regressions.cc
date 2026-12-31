@@ -26,6 +26,11 @@ struct Machine {
     require(bus.loadRom(rom.data(), rom.size()), "loads the program");
     GBABios::directBoot(bus.cpu());
   }
+  explicit Machine(const std::vector<uint8_t>& rom, bool rawRom) {
+    (void)rawRom;
+    require(bus.loadRom(rom.data(), rom.size()), "loads the raw test ROM");
+    GBABios::directBoot(bus.cpu());
+  }
   void run(unsigned steps) {
     for (unsigned i = 0; i < steps; ++i) bus.step();
   }
@@ -581,6 +586,65 @@ void testBiosPcmAdsrStages() {
           "M4A release continues from the current envelope level");
 }
 
+
+void testMusicPlayerReadsSongDataFromRom() {
+  std::vector<uint8_t> rom(0x12000u, 0u);
+  const auto put8 = [&rom](uint32_t address, uint8_t value) {
+    rom[address - 0x08000000u] = value;
+  };
+  const auto put32 = [&put8](uint32_t address, uint32_t value) {
+    for (unsigned i = 0; i < 4u; ++i)
+      put8(address + i, static_cast<uint8_t>(value >> (i * 8u)));
+  };
+  const uint32_t program[] = {
+      0xEF1A0000u, 0xEF200000u, 0xEF210000u, 0xEF1C0000u};
+  for (unsigned i = 0; i < 4u; ++i)
+    put32(0x08000000u + i * 4u, program[i]);
+
+  constexpr uint32_t song = 0x08001000u;
+  constexpr uint32_t sequence = 0x08001100u;
+  constexpr uint32_t tones = 0x08001200u;
+  constexpr uint32_t wave = 0x08001300u;
+  put8(song, 1u);
+  put8(song + 2u, 4u);
+  put32(song + 4u, tones);
+  put32(song + 8u, sequence);
+  const uint8_t commands[] = {
+      0xBDu, 0u, 0xBEu, 127u, 0xBFu, 64u,
+      0xD0u, 60u, 127u, 0x81u, 0xB1u};
+  for (unsigned i = 0; i < sizeof(commands); ++i)
+    put8(sequence + i, commands[i]);
+  put8(tones, 0u);
+  put8(tones + 1u, 60u);
+  put32(tones + 4u, wave);
+  put8(tones + 8u, 4u);
+  put8(tones + 9u, 2u);
+  put8(tones + 10u, 8u);
+  put8(tones + 11u, 4u);
+  put32(wave + 4u, 13379u << 10u);
+  put32(wave + 12u, 40000u);
+
+  Machine m(rom, true);
+  constexpr uint32_t area = 0x02001000u;
+  constexpr uint32_t player = 0x02002000u;
+  constexpr uint32_t tracks = 0x02003000u;
+  m.run(1);
+  m.bus.cpu().setReg(0, area);
+  m.bus.cpu().setReg(1, player);
+  m.bus.cpu().setReg(2, tracks);
+  m.bus.cpu().setReg(3, 1u);
+  m.run(1);
+  m.bus.cpu().setReg(0, player);
+  m.bus.cpu().setReg(1, song);
+  m.run(1);
+  m.run(1);
+  const uint32_t channel = area + 0x50u;
+  require((m.bus.read8(channel) & 0xD7u) != 0u,
+          "MPlay reads sequence and tone data stored in cartridge ROM");
+  require(m.bus.read32(channel + 0x24u) == wave &&
+              m.bus.read32(channel + 0x20u) == 13379u,
+          "MPlay resolves ROM WaveData and computes its pitch");
+}
 
 void testMusicPlayerExtendedToneCommands() {
   Machine m({0xEF1A0000u, 0xEF200000u, 0xEF210000u, 0xEF1C0000u});
