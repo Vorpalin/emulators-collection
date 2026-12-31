@@ -662,6 +662,13 @@ void GBABios::musicPlayerMain() {
       for (unsigned budget = 0; budget < 96u && !yielded; ++budget) {
         if (!validRam(pc, 1u)) { flags = 0u; break; }
         uint8_t op = bus_.read8(pc++);
+        if (op < 0x80u) {
+          op = bus_.read8(t + 7u);
+          if (op < 0xBDu) { flags = 0u; break; }
+          --pc; // Running-status data is consumed by the command handler.
+        } else if (op >= 0xBDu) {
+          bus_.write8(t + 7u, op);
+        }
         if (op >= 0x80u && op <= 0xB0u) {
           bus_.write8(t + 1u, static_cast<uint8_t>(clocks[std::min<unsigned>(op - 0x80u, 47u)] - 1u));
           yielded = true;
@@ -707,8 +714,8 @@ void GBABios::musicPlayerMain() {
           const uint8_t value = bus_.read8(pc++);
           const uint32_t mem = bus_.read32(player + 0x18u);
           if (!validRam(mem, 16u) || offset >= 16u ||
-              ((operation >= 3u && operation <= 5u) || operation >= 12u) &&
-                  value >= 16u) { flags = 0u; break; }
+              ((operation >= 3u && operation <= 5u) ||
+               (operation >= 12u && operation <= 17u)) && value >= 16u) { flags = 0u; break; }
           const uint8_t current = bus_.read8(mem + offset);
           const uint8_t operand = operation >= 12u
               ? bus_.read8(mem + value) : value;
