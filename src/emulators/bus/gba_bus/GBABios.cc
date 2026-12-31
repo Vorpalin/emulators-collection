@@ -856,9 +856,10 @@ void GBABios::musicPlayerMain() {
           }
         } else if (op == 0xB4u) {
           const unsigned depth = bus_.read8(t + 2u);
-          if (depth == 0u) { flags = 0u; break; }
-          pc = bus_.read32(t + 0x44u + (depth - 1u) * 4u);
-          bus_.write8(t + 2u, static_cast<uint8_t>(depth - 1u));
+          if (depth != 0u) {
+            pc = bus_.read32(t + 0x44u + (depth - 1u) * 4u);
+            bus_.write8(t + 2u, static_cast<uint8_t>(depth - 1u));
+          }
         } else if (op == 0xB5u) {
           if (!validReadable(pc, 5u)) { flags = 0u; break; }
           const uint8_t repeats = bus_.read8(pc);
