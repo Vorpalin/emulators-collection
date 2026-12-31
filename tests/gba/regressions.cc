@@ -183,7 +183,8 @@ void testBiosSoundHelpers() {
 
 
 void testBiosSoundDriverInitAndVSync() {
-  Machine m({0xEF1A0000u, 0xEF1D0000u});
+  Machine m({0xEF1A0000u, 0xEF1D0000u, 0xEF1B0000u,
+             0xEF1E0000u});
   constexpr uint32_t soundArea = 0x02001000u;
   m.bus.cpu().setReg(0, soundArea);
   m.run(1);
@@ -200,6 +201,23 @@ void testBiosSoundDriverInitAndVSync() {
   require(m.bus.read16(0x040000C6u) == 0xB640u &&
               m.bus.read16(0x040000D2u) == 0xB640u,
           "SoundDriverVSync enables FIFO A/B DMA channels");
+
+  for (unsigned channel = 0; channel < 12u; ++channel)
+    m.bus.write8(soundArea + 0x50u + channel * 0x40u, 0x80u);
+  m.bus.cpu().setReg(0, 3u << 8u);
+  m.run(1);
+  require(m.bus.read8(soundArea + 6u) == 3u,
+          "SoundDriverMode updates the active PCM voice limit");
+  for (unsigned channel = 0; channel < 12u; ++channel)
+    require(m.bus.read8(soundArea + 0x50u + channel * 0x40u) == 0u,
+            "SoundDriverMode clears all software PCM voices");
+
+  for (unsigned channel = 0; channel < 12u; ++channel)
+    m.bus.write8(soundArea + 0x50u + channel * 0x40u, 0x80u);
+  m.run(1);
+  for (unsigned channel = 0; channel < 12u; ++channel)
+    require(m.bus.read8(soundArea + 0x50u + channel * 0x40u) == 0u,
+            "SoundChannelClear stops all software PCM voices");
 }
 
 void testMusicPlayerLifecycle() {
