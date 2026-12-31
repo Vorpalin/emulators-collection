@@ -80,6 +80,9 @@ void GBAConsole::reset() {
   timerEnabled_.fill(false);
   dmaActive_.fill(0);
   squarePhase_.fill(0.0);
+  soundCurrentSample_.fill(0);
+  soundDmaPending_.fill(false);
+  bus_.clearSoundFifo(0); bus_.clearSoundFifo(1);
   audio_.clear();
   bus_.setKeyInput(keys_);
   renderFrame();
@@ -202,43 +205,86 @@ void GBAConsole::tickPeripherals(unsigned cycles) {
     bus_.setTimerCounter(i,timerCounter_[i]);
   }
 
-  // Immediate and display-synchronised DMA channels. HBlank/VBlank/special timing is scheduled by the
-  // display loop below; this path handles writes that enable immediate DMA.
-  for (unsigned i=0;i<4;++i) {
-    const uint16_t base=static_cast<uint16_t>(kDmaBase+i*12);
-    const uint16_t control=io16(bus_,static_cast<uint16_t>(base+10));
-    if (!(control&0x8000u)) { dmaActive_[i]=0; continue; }
-    const unsigned timing=(control>>12u)&3u;
-    const uint64_t previous=frameCycles_>=cycles?frameCycles_-cycles:0;
-    const uint32_t lineCycle=static_cast<uint32_t>(frameCycles_%1232u);
-    const uint32_t previousCycle=static_cast<uint32_t>(previous%1232u);
-    const uint32_t line=static_cast<uint32_t>((frameCycles_/1232u)%228u);
-    const uint32_t previousLine=static_cast<uint32_t>((previous/1232u)%228u);
-    const bool hblank=previous/1232u==frameCycles_/1232u && previousCycle<960u && lineCycle>=960u;
-    const bool vblank=previousLine<160u && line>=160u;
-    const bool trigger=timing==0 || (timing==1 && hblank) || (timing==2 && vblank);
-    if (!trigger || dmaActive_[i]) continue;
-    dmaActive_[i]=1;
-    const unsigned width=(control&0x0400u)?4u:2u;
-    uint32_t count=io16(bus_,static_cast<uint16_t>(base+8));
-    if (!count) count=(i==3?0x10000u:0x4000u);
-    uint32_t src=io32(bus_,base)&(width==4?~3u:~1u);
-    uint32_t dst=io32(bus_,static_cast<uint16_t>(base+4))&(width==4?~3u:~1u);
-    const unsigned srcMode=(control>>7u)&3u, dstMode=(control>>5u)&3u;
-    for (uint32_t n=0;n<count;++n) {
-      if (width==4) bus_.write32(dst,bus_.read32(src));
-      else bus_.write16(dst,bus_.read16(src));
-      if (srcMode==0) src+=width; else if (srcMode==1) src-=width;
-      if (dstMode==0 || dstMode==3) dst+=width;
-      else if (dstMode==1) dst-=width;
+  // Timer overflow clocks Direct Sound and can request FIFO DMA.
+  for (unsigned timer=0;timer<4;++timer)
+    if (overflows[timer]) clockSoundFifos(timer,overflows[timer]);
+
+  // Immediate DMA is started as soon as the enable bit is observed.
+  for (unsigned channel=0;channel<4;++channel) {
+    const uint16_t base=static_cast<uint16_t>(kDmaBase+channel*12u);
+    const uint16_t control=io16(bus_,static_cast<uint16_t>(base+10u));
+    if ((control&0x8000u) && ((control>>12u)&3u)==0u && !dmaActive_[channel])
+      runDma(channel,0u);
+  }
+}
+
+void GBAConsole::runDma(unsigned channel, unsigned timing) {
+  if (channel>=4 || dmaActive_[channel]) return;
+  const uint16_t base=static_cast<uint16_t>(kDmaBase+channel*12u);
+  const uint16_t control=io16(bus_,static_cast<uint16_t>(base+10u));
+  if ((control&0x8000u)==0 || ((control>>12u)&3u)!=timing) return;
+  dmaActive_[channel]=1;
+  const bool fifoTransfer=timing==3u && channel>=1u && channel<=2u;
+  const unsigned width=fifoTransfer?4u:((control&0x0400u)?4u:2u);
+  uint32_t count=fifoTransfer?4u:io16(bus_,static_cast<uint16_t>(base+8u));
+  if (count==0) count=channel==3u?0x10000u:0x4000u;
+  uint32_t source=io32(bus_,base)&(width==4u?~3u:~1u);
+  uint32_t destination=io32(bus_,static_cast<uint16_t>(base+4u))&(width==4u?~3u:~1u);
+  const unsigned sourceMode=(control>>7u)&3u;
+  const unsigned destinationMode=fifoTransfer?2u:((control>>5u)&3u);
+  if (fifoTransfer) {
+    destination=(channel==1u?0x040000A0u:0x040000A4u);
+  }
+  for (uint32_t n=0;n<count;++n) {
+    if (width==4u) bus_.write32(destination,bus_.read32(source));
+    else bus_.write16(destination,bus_.read16(source));
+    if (sourceMode==0u || sourceMode==3u) source+=width;
+    else if (sourceMode==1u) source-=width;
+    if (destinationMode==0u || destinationMode==3u) destination+=width;
+    else if (destinationMode==1u) destination-=width;
+  }
+  setIo32(bus_,base,source);
+  if (!fifoTransfer && destinationMode!=3u)
+    setIo32(bus_,static_cast<uint16_t>(base+4u),destination);
+  if (control&0x4000u) raiseInterrupt(bus_,static_cast<uint16_t>(1u<<(8u+channel)));
+  const bool repeat=(control&0x0200u)!=0 && timing!=0u;
+  if (!repeat) {
+    setIo16(bus_,static_cast<uint16_t>(base+10u),
+            static_cast<uint16_t>(control&~0x8000u));
+  } else if (destinationMode==3u && !fifoTransfer) {
+    const uint32_t reload=io32(bus_,static_cast<uint16_t>(base+4u));
+    setIo32(bus_,static_cast<uint16_t>(base+4u),reload);
+  }
+  dmaActive_[channel]=0;
+}
+
+void GBAConsole::clockSoundFifos(unsigned timer, uint32_t overflows) {
+  const uint16_t soundControl=io16(bus_,0x0082u);
+  for (unsigned fifo=0;fifo<2;++fifo) {
+    const unsigned selectedTimer=(soundControl>>(10u+4u*fifo))&1u;
+    if (selectedTimer!=timer) continue;
+    for (uint32_t tick=0;tick<overflows;++tick) {
+      soundCurrentSample_[fifo]=bus_.popSoundFifo(fifo);
+      if (bus_.soundFifoLevel(fifo)<=16u) {
+        const unsigned channel=fifo+1u;
+        const uint16_t base=static_cast<uint16_t>(kDmaBase+channel*12u);
+        if ((io16(bus_,static_cast<uint16_t>(base+10u))&0x8000u)!=0)
+          runDma(channel,3u);
+      }
     }
-    if (dstMode!=3) setIo32(bus_,static_cast<uint16_t>(base+4),dst);
-    setIo32(bus_,base,src);
-    if (control&0x4000u)
-      raiseInterrupt(bus_,static_cast<uint16_t>(1u<<(8u+i)));
-    if (!(control&0x0200u) || timing==0)
-      setIo16(bus_,static_cast<uint16_t>(base+10),static_cast<uint16_t>(control&~0x8000u));
-    dmaActive_[i]=0;
+  }
+}
+
+void GBAConsole::mixDirectSound(float& left, float& right) {
+  const uint16_t routing=io16(bus_,0x0080u);
+  const uint16_t control=io16(bus_,0x0082u);
+  const float master=(control&4u)?1.0f:0.5f;
+  for (unsigned fifo=0;fifo<2;++fifo) {
+    const unsigned volumeBit= fifo==0 ? 2u : 3u;
+    const float volume=(control&(1u<<volumeBit))?1.0f:0.5f;
+    const float sample=static_cast<float>(soundCurrentSample_[fifo])/128.0f*master*volume;
+    if (routing&(1u<<(8u+fifo))) right+=sample;
+    if (routing&(1u<<(12u+fifo))) left+=sample;
   }
 }
 
@@ -296,6 +342,7 @@ void GBAConsole::pushAudio() {
       if(routing&routeLeft[channel]) left+=sample;
       if(routing&routeRight[channel]) right+=sample;
     }
+    mixDirectSound(left,right);
     audio_.push_back(left*leftGain);
     audio_.push_back(right*rightGain);
   }
