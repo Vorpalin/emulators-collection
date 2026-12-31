@@ -19,7 +19,6 @@ constexpr uint16_t kIf = 0x0202;
 constexpr uint16_t kIme = 0x0208;
 constexpr uint16_t kDmaBase = 0x00B0;
 constexpr uint16_t kTimerBase = 0x0100;
-constexpr uint16_t kSound1Sweep = 0x0060;
 constexpr uint16_t kSound1Duty = 0x0062;
 constexpr uint16_t kSound1Freq = 0x0064;
 constexpr uint16_t kSound2Duty = 0x0068;
