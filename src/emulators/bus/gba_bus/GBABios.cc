@@ -889,8 +889,6 @@ void GBABios::soundDriverMain() {
   std::array<int32_t, 704> right{};
   const unsigned voices = std::min<unsigned>(bus_.read8(area + 0x06u), 12u);
   const unsigned master = std::min<unsigned>(bus_.read8(area + 0x07u), 15u);
-  // SoundArea+0x14 is the driver's derived PCM output frequency.
-  const uint32_t outputRate = std::max<uint32_t>(1u, bus_.read32(area + 0x14u));
 
   for (unsigned index = 0; index < voices; ++index) {
     const uint32_t voice = area + kVoiceBase + index * kVoiceStride;
