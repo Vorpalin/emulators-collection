@@ -300,12 +300,8 @@ bool GBABios::softwareInterrupt(uint32_t number) {
           bus_.write32(track + 0x40u, 0u);
         }
       }
-      const uint32_t soundArea = bus_.read32(0x03007FF0u);
-      if (validRam(soundArea, 0x0FB0u))
-        bus_.write8(soundArea + 5u,
-                    static_cast<uint8_t>(bus_.read8(song + 3u) & 0x7Fu));
-      if (bus_.read8(song + 3u) & 0x80u)
-        soundDriverMode((uint32_t{bus_.read8(song + 3u) & 0x7Fu}) << 8u);
+      const uint8_t songReverb = bus_.read8(song + 3u);
+      if (songReverb & 0x80u) soundDriverMode(songReverb);
       return true;
     }
     case 0x22: {  // MusicPlayerStop / MPlayStop
@@ -1191,6 +1187,8 @@ void GBABios::musicPlayerMain() {
             bus_.write8(t, 0u);
           }
           bus_.write16(player + 0x24u, 0u);
+          bus_.write32(player + 0x04u,
+                       bus_.read32(player + 0x04u) | 0x80000000u);
         } else {
           for (unsigned n = 0; n < count; ++n) {
             const uint32_t t = tracks + n * 0x50u;
