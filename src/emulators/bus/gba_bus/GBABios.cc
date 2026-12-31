@@ -537,7 +537,11 @@ void GBABios::soundDriverInit(uint32_t soundArea) {
 
 void GBABios::soundDriverMode(uint32_t mode) {
   const uint32_t soundArea = bus_.read32(0x03007FF0u);
-  if (soundArea == 0) return;
+  const bool validEwram = soundArea >= 0x02000000u &&
+                          soundArea <= 0x02040000u - 0xFB0u;
+  const bool validIwram = soundArea >= 0x03000000u &&
+                          soundArea <= 0x03008000u - 0xFB0u;
+  if (!validEwram && !validIwram) return;
   if (mode & 0x80u) bus_.write8(soundArea + 0x05u, mode & 0x7Fu);
   const unsigned channelCount = (mode >> 8u) & 15u;
   if (channelCount != 0u) {
@@ -574,11 +578,10 @@ void GBABios::soundChannelClear() {
                           soundArea <= 0x02040000u - 0xFB0u;
   const bool validIwram = soundArea >= 0x03000000u &&
                           soundArea <= 0x03008000u - 0xFB0u;
-  if (validEwram || validIwram) {
-    if (bus_.read32(soundArea) != 0x68736D53u) return;
-    for (unsigned channel = 0; channel < 12u; ++channel)
-      bus_.write8(soundArea + 0x50u + channel * 0x40u, 0u);
-  }
+  if (!validEwram && !validIwram) return;
+  if (bus_.read32(soundArea) != 0x68736D53u) return;
+  for (unsigned channel = 0; channel < 12u; ++channel)
+    bus_.write8(soundArea + 0x50u + channel * 0x40u, 0u);
   bus_.write16(0x040000C6u, 0);
   bus_.write16(0x040000D2u, 0);
   for (uint32_t offset = 0x60u; offset <= 0x7Eu; offset += 2u)
