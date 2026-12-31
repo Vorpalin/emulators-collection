@@ -165,7 +165,14 @@ void GBABus::step() {
     }
     cpuHalted_ = false;
   }
+  const uint32_t instructionAddress = cpu_.reg(ARM7TDMI::kPc);
+  const bool thumb = cpu_.thumbState();
   cpu_.step();
+  // A control-flow change flushes the ARM7TDMI prefetch pipeline. Do not let
+  // the following fetch inherit sequential wait states from the old stream.
+  const uint32_t sequentialAddress = instructionAddress + (thumb ? 2u : 4u);
+  if (cpu_.reg(ARM7TDMI::kPc) != sequentialAddress)
+    invalidateSequentialAccess();
 }
 
 uint16_t GBABus::io16(uint32_t offset) const {
