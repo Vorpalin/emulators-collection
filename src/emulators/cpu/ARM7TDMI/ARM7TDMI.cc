@@ -18,7 +18,7 @@ unsigned multiplyInternalCycles(uint32_t value, bool accumulate) {
 ARM7TDMI::ARM7TDMI() { reset(); }
 
 void ARM7TDMI::setMemoryCallbacks(Read8 read8, Read32 read32, Write8 write8,
-                                  Write32 write32, Read16 read16) {
+                                  Write32 write32, Read16 read16, Write16 write16) {
   if (!read8 || !read32 || !write8 || !write32) {
     throw std::invalid_argument("ARM7TDMI memory callbacks must all be set");
   }
@@ -28,6 +28,10 @@ void ARM7TDMI::setMemoryCallbacks(Read8 read8, Read32 read32, Write8 write8,
   });
   read32_ = std::move(read32);
   write8_ = std::move(write8);
+  write16_ = write16 ? std::move(write16) : Write16([this](uint32_t a, uint16_t v) {
+    write8_(a, static_cast<uint8_t>(v));
+    write8_(a + 1u, static_cast<uint8_t>(v >> 8u));
+  });
   write32_ = std::move(write32);
 }
 
@@ -542,15 +546,12 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     uint32_t value = 0;
     if (load) {
       if (sh == 1u)
-        value = read8_(address) |
-                (static_cast<uint32_t>(read8_(address + 1u)) << 8u);
+        value = read16_(address & ~1u);
       else if (sh == 2u)
         value = static_cast<uint32_t>(
             static_cast<int32_t>(static_cast<int8_t>(read8_(address))));
       else {
-        const uint32_t half =
-            read8_(address) |
-            (static_cast<uint32_t>(read8_(address + 1u)) << 8u);
+        const uint32_t half = read16_(address & ~1u);
         value = static_cast<uint32_t>(
             static_cast<int32_t>(static_cast<int16_t>(half)));
       }
@@ -888,14 +889,12 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
   const auto read16 = [this](uint32_t a) {
     if (!read8_)
       throw std::logic_error("Thumb memory read requires bus callbacks");
-    return static_cast<uint32_t>(read8_(a)) |
-           (static_cast<uint32_t>(read8_(a + 1u)) << 8u);
+    return read16_(a & ~1u);
   };
   const auto write16 = [this](uint32_t a, uint16_t value) {
-    if (!write8_)
+    if (!write16_)
       throw std::logic_error("Thumb memory write requires bus callbacks");
-    write8_(a, static_cast<uint8_t>(value));
-    write8_(a + 1u, static_cast<uint8_t>(value >> 8u));
+    write16_(a, value);
   };
   const auto setArithmeticFlags = [this](const AddResult& result) {
     setNz(result.value);
