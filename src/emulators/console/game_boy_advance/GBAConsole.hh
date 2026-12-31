@@ -47,7 +47,6 @@ class GBAConsole final : public Console {
   uint16_t applyColorEffects(uint16_t color, unsigned layer, std::size_t pixel, bool semiTransparent=false) const;
   void pushAudio();
   void runDma(unsigned channel, unsigned timing);
-  void pushSoundFifo(unsigned fifo, uint32_t value, unsigned width);
   void clockSoundFifos(unsigned timer, uint32_t overflows);
   void mixDirectSound(float& left, float& right);
   static uint8_t expand5(uint16_t value);
