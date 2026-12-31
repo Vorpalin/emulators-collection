@@ -10,13 +10,14 @@ class GBAPPU {
   explicit GBAPPU(GBABus& bus) : bus_(bus) {}
   void renderFrame();
   void renderScanline(unsigned line);
+  void renderSegment(unsigned line, unsigned xStart, unsigned xEnd);
   const uint8_t* framebuffer() const { return framebuffer_.data(); }
 
  private:
-  void buildWindowMask();
-  void renderBitmapMode(unsigned mode, unsigned line);
-  void renderBackgrounds(unsigned mode, unsigned line);
-  void renderSprites(unsigned line);
+  void buildWindowMask(unsigned line, unsigned xStart, unsigned xEnd);
+  void renderBitmapMode(unsigned mode, unsigned line, unsigned xStart, unsigned xEnd);
+  void renderBackgrounds(unsigned mode, unsigned line, unsigned xStart, unsigned xEnd);
+  void renderSprites(unsigned line, unsigned xStart, unsigned xEnd);
   uint16_t applyColorEffects(uint16_t color, unsigned layer, std::size_t pixel,
                              bool semiTransparent = false) const;
   static uint8_t expand5(uint16_t value);
