@@ -339,6 +339,26 @@ void GBAConsole::buildWindowMask() {
   }
 }
 
+uint16_t GBAConsole::applyColorEffects(uint16_t color, unsigned layer, std::size_t pixel, bool semiTransparent) const {
+  auto& bus=const_cast<GBABus&>(bus_);
+  const uint16_t control=io16(bus,0x0050u);
+  const unsigned effect=(control>>6u)&3u;
+  if((!semiTransparent && (control&(1u<<layer))==0) || effect==0u) return color;
+  const unsigned secondLayer=pixelLayer_[pixel];
+  const bool second=(control&(1u<<(8u+secondLayer)))!=0;
+  const uint16_t alpha=io16(bus,0x0052u);
+  const unsigned eva=std::min(16u,static_cast<unsigned>(alpha&31u));
+  const unsigned evb=std::min(16u,static_cast<unsigned>((alpha>>8u)&31u));
+  const unsigned y=std::min(16u,static_cast<unsigned>(io16(bus,0x0054u)&31u));
+  if((effect==1u || semiTransparent) && second) {
+    const uint16_t back=pixelColor_[pixel]; uint16_t result=0;
+    for(unsigned shift : {0u,5u,10u}) { const unsigned a=(color>>shift)&31u,b=(back>>shift)&31u; result|=static_cast<uint16_t>(std::min(31u,(a*eva+b*evb)/16u)<<shift); }
+    return result;
+  }
+  if(effect==2u) { uint16_t result=0; for(unsigned shift : {0u,5u,10u}) { const unsigned v=(color>>shift)&31u; result|=static_cast<uint16_t>((v+((31u-v)*y)/16u)<<shift); } return result; }
+  if(effect==3u) { uint16_t result=0; for(unsigned shift : {0u,5u,10u}) { const unsigned v=(color>>shift)&31u; result|=static_cast<uint16_t>((v-(v*y)/16u)<<shift); } return result; }
+  return color;
+}
 void GBAConsole::renderBackgrounds(unsigned mode) {
   const uint16_t display=io16(bus_,kDispCnt);
   const auto& vram=bus_.vram();
@@ -347,6 +367,7 @@ void GBAConsole::renderBackgrounds(unsigned mode) {
       (uint16_t{palette[1]}<<8u));
   for(std::size_t pixel=0;pixel<kWidth*kHeight;++pixel) {
     const std::size_t out=pixel*4u;
+    pixelColor_[pixel]=backdrop; pixelLayer_[pixel]=5u;
     framebuffer_[out]=expand5(backdrop);
     framebuffer_[out+1]=expand5(backdrop>>5u);
     framebuffer_[out+2]=expand5(backdrop>>10u);
@@ -440,10 +461,12 @@ void GBAConsole::renderBackgrounds(unsigned mode) {
         }
         if(index==0) continue;
         const std::size_t paletteOffset=static_cast<std::size_t>(index)*2u;
-        const uint16_t color=static_cast<uint16_t>(palette[paletteOffset]|
+        uint16_t color=static_cast<uint16_t>(palette[paletteOffset]|
             (uint16_t{palette[paletteOffset+1u]}<<8u));
         const std::size_t pixel=static_cast<std::size_t>(y)*kWidth+x;
         if((pixelWindow_[pixel]&(1u<<static_cast<unsigned>(layer)))==0) continue;
+        color=applyColorEffects(color,static_cast<unsigned>(layer),pixel);
+        pixelColor_[pixel]=color; pixelLayer_[pixel]=static_cast<uint8_t>(layer);
         const std::size_t out=pixel*4u;
         framebuffer_[out]=expand5(color);
         framebuffer_[out+1]=expand5(color>>5u);
@@ -475,7 +498,7 @@ void GBAConsole::renderSprites() {
       const unsigned shape=a0>>14u, size=(a1>>14u)&3u;
       const bool affine=(a0&0x0100u)!=0;
       const unsigned objectMode=(a0>>10u)&3u;
-      if(shape==3u || objectMode!=0u || (!affine && (a0&0x0200u)!=0u)) continue;
+      if(shape==3u || objectMode>=2u || (!affine && (a0&0x0200u)!=0u)) continue;
       const unsigned width=dimensions[shape][size][0],height=dimensions[shape][size][1];
       const bool doubleSize=affine && (a0&0x0200u)!=0u;
       const unsigned drawWidth=doubleSize?width*2u:width;
@@ -534,9 +557,11 @@ void GBAConsole::renderSprites() {
           if(index==0) continue;
           const std::size_t pixel=static_cast<std::size_t>(y)*kWidth+static_cast<std::size_t>(x);
           if((pixelWindow_[pixel]&0x10u)==0 || priority>pixelPriority_[pixel]) continue;
-          pixelPriority_[pixel]=static_cast<uint8_t>(priority);
-          const uint16_t color=static_cast<uint16_t>(palette[0x200u+index*2u]|
+          const uint16_t rawColor=static_cast<uint16_t>(palette[0x200u+index*2u]|
               (uint16_t{palette[0x201u+index*2u]}<<8u));
+          const uint16_t color=applyColorEffects(rawColor,4u,pixel,objectMode==1u);
+          pixelPriority_[pixel]=static_cast<uint8_t>(priority);
+          pixelColor_[pixel]=color; pixelLayer_[pixel]=4u;
           const std::size_t out=(static_cast<std::size_t>(y)*kWidth+
                                  static_cast<std::size_t>(x))*4u;
           framebuffer_[out]=expand5(color);

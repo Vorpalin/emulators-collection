@@ -44,6 +44,7 @@ class GBAConsole final : public Console {
   void renderBitmapMode(unsigned mode);
   void renderBackgrounds(unsigned mode);
   void renderSprites();
+  uint16_t applyColorEffects(uint16_t color, unsigned layer, std::size_t pixel, bool semiTransparent=false) const;
   void pushAudio();
   static uint8_t expand5(uint16_t value);
 
@@ -56,6 +57,8 @@ class GBAConsole final : public Console {
   std::array<uint8_t, kWidth*kHeight*4> framebuffer_{};
   std::array<uint8_t, kWidth*kHeight> pixelPriority_{};
   std::array<uint8_t, kWidth*kHeight> pixelWindow_{};
+  std::array<uint16_t, kWidth*kHeight> pixelColor_{};
+  std::array<uint8_t, kWidth*kHeight> pixelLayer_{};
   std::vector<float> audio_;
   std::array<uint16_t, 4> timerCounter_{};
   std::array<uint16_t, 4> timerReload_{};
