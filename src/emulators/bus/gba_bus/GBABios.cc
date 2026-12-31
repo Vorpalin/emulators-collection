@@ -178,6 +178,98 @@ bool GBABios::softwareInterrupt(uint32_t number) {
     case 0x29:  // SoundDriverVSyncOn
       soundDriverVSync(true);
       return true;
+    case 0x20: {  // MusicPlayerOpen / MPlayOpen
+      const uint32_t player = r0;
+      const uint32_t tracks = r1;
+      const uint32_t count = std::clamp<uint32_t>(r2, 1u, 16u);
+      const auto validRam = [](uint32_t address, uint32_t size) {
+        const uint64_t end = uint64_t{address} + size;
+        return (address >= 0x02000000u && end <= 0x02040000u) ||
+               (address >= 0x03000000u && end <= 0x03008000u);
+      };
+      if (!validRam(player, 0x40u) || !validRam(tracks, count * 0x50u))
+        return true;
+      bus_.write32(player + 0x00u, 0u);
+      bus_.write32(player + 0x04u, 0x00008000u);
+      bus_.write8(player + 0x08u, static_cast<uint8_t>(count));
+      bus_.write8(player + 0x09u, 0u);
+      bus_.write16(player + 0x1Cu, 0x0096u);
+      bus_.write16(player + 0x1Eu, 0x0100u);
+      bus_.write16(player + 0x20u, 0x0096u);
+      bus_.write16(player + 0x22u, 0u);
+      bus_.write16(player + 0x24u, 0u);
+      bus_.write16(player + 0x26u, 0u);
+      bus_.write16(player + 0x28u, 0x0100u);
+      bus_.write32(player + 0x2Cu, tracks);
+      bus_.write32(player + 0x30u, 0u);
+      bus_.write32(player + 0x34u, 0x68736D53u);
+      bus_.write32(player + 0x38u, 0u);
+      bus_.write32(player + 0x3Cu, 0u);
+      for (uint32_t i = 0; i < count; ++i) {
+        const uint32_t track = tracks + i * 0x50u;
+        bus_.write8(track, 0u);
+        bus_.write32(track + 0x40u, 0u);
+      }
+      return true;
+    }
+    case 0x21: {  // MusicPlayerStart / MPlayStart
+      const uint32_t player = r0;
+      const uint32_t song = r1;
+      if (bus_.read32(player + 0x34u) != 0x68736D53u) return true;
+      const uint32_t trackArray = bus_.read32(player + 0x2Cu);
+      const unsigned opened = std::min<unsigned>(bus_.read8(player + 0x08u), 16u);
+      const unsigned songTracks = std::min<unsigned>(bus_.read8(song), opened);
+      bus_.write32(player + 0x04u, 0u);
+      bus_.write32(player + 0x00u, song);
+      bus_.write8(player + 0x09u, bus_.read8(song + 2u));
+      bus_.write32(player + 0x30u, bus_.read32(song + 4u));
+      bus_.write16(player + 0x1Cu, 0x0096u);
+      bus_.write16(player + 0x1Eu, 0x0100u);
+      bus_.write16(player + 0x20u, 0x0096u);
+      bus_.write16(player + 0x22u, 0u);
+      bus_.write16(player + 0x24u, 0u);
+      bus_.write16(player + 0x26u, 0u);
+      bus_.write16(player + 0x28u, 0x0100u);
+      for (unsigned i = 0; i < opened; ++i) {
+        const uint32_t track = trackArray + i * 0x50u;
+        if (i < songTracks) {
+          bus_.write8(track, 0xC0u);
+          bus_.write32(track + 0x40u, bus_.read32(song + 8u + i * 4u));
+        } else {
+          bus_.write8(track, 0u);
+          bus_.write32(track + 0x40u, 0u);
+        }
+      }
+      if (bus_.read8(song + 3u) & 0x80u)
+        soundDriverMode((uint32_t{bus_.read8(song + 3u) & 0x7Fu}) << 8u);
+      return true;
+    }
+    case 0x22: {  // MusicPlayerStop / MPlayStop
+      const uint32_t player = r0;
+      if (bus_.read32(player + 0x34u) != 0x68736D53u) return true;
+      bus_.write32(player + 0x04u, bus_.read32(player + 0x04u) | 1u);
+      const uint32_t tracks = bus_.read32(player + 0x2Cu);
+      const unsigned count = std::min<unsigned>(bus_.read8(player + 0x08u), 16u);
+      for (unsigned i = 0; i < count; ++i)
+        bus_.write8(tracks + i * 0x50u, 0u);
+      return true;
+    }
+    case 0x23: {  // MusicPlayerContinue / MPlayContinue
+      const uint32_t player = r0;
+      if (bus_.read32(player + 0x34u) == 0x68736D53u)
+        bus_.write32(player + 0x04u, bus_.read32(player + 0x04u) & ~1u);
+      return true;
+    }
+    case 0x24: {  // MusicPlayerFadeOut / MPlayFadeOut
+      const uint32_t player = r0;
+      if (bus_.read32(player + 0x34u) == 0x68736D53u) {
+        const uint16_t speed = static_cast<uint16_t>(r1);
+        bus_.write16(player + 0x24u, speed);
+        bus_.write16(player + 0x26u, speed);
+        bus_.write16(player + 0x28u, 0x0100u);
+      }
+      return true;
+    }
     case 0x1F: {  // MidiKey2Freq
       const uint32_t baseFrequency = bus_.read32(r0 + 4u);
       const int64_t semitone256 =
