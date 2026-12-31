@@ -650,8 +650,20 @@ void GBABios::soundDriverMode(uint32_t mode) {
   }
   if ((mode >> 12u) & 15u)
     bus_.write8(soundArea + 0x07u, static_cast<uint8_t>((mode >> 12u) & 15u));
-  if ((mode >> 16u) & 15u)
-    bus_.write8(soundArea + 0x08u, static_cast<uint8_t>((mode >> 16u) & 15u));
+  const unsigned rateIndex = (mode >> 16u) & 15u;
+  if (rateIndex != 0u && rateIndex <= 12u) {
+    // BIOS PCM rate table: samples generated during one VBlank and the
+    // corresponding nominal output frequency.
+    static constexpr std::array<uint16_t, 12> kSamplesPerFrame{
+        96u, 132u, 176u, 224u, 264u, 304u,
+        352u, 448u, 528u, 608u, 672u, 704u};
+    static constexpr std::array<uint32_t, 12> kSampleRates{
+        5734u, 7884u, 10512u, 13379u, 15768u, 18157u,
+        21024u, 26758u, 31536u, 36314u, 40137u, 42048u};
+    bus_.write8(soundArea + 0x08u, static_cast<uint8_t>(rateIndex));
+    bus_.write32(soundArea + 0x10u, kSamplesPerFrame[rateIndex - 1u]);
+    bus_.write32(soundArea + 0x14u, kSampleRates[rateIndex - 1u]);
+  }
   const unsigned resolution = (mode >> 20u) & 15u;
   if (resolution >= 8u && resolution <= 11u) {
     const uint16_t bias = bus_.read16(0x04000088u);
