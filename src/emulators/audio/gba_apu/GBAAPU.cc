@@ -166,14 +166,20 @@ void GBAAPU::clockSequencer(GBABus& bus) {
 
 float GBAAPU::samplePsg(GBABus& bus, unsigned channel, int sampleRate) {
   auto& state = state_.channels[channel];
-  const uint16_t high = io16(
-      bus, channel == 0 ? 0x0064u : channel == 1 ? 0x006Cu :
-           channel == 2 ? 0x0074u : 0x007Cu);
-  if ((high & 0x8000u) && !(state_.previousControl[channel] & 0x8000u))
+  const uint16_t frequencyOffset =
+      channel == 0 ? 0x0064u
+                   : channel == 1 ? 0x006Cu
+                                  : channel == 2 ? 0x0074u : 0x007Cu;
+  const uint16_t high = io16(bus, frequencyOffset);
+  if (high & 0x8000u) {
     triggerChannel(bus, channel, high);
-  else
+    // The trigger bit is write-only and self-clears on the hardware.
+    bus.pokeIo16(frequencyOffset, static_cast<uint16_t>(high & ~0x8000u));
+  } else {
     state.frequency = static_cast<uint16_t>(high & 0x07FFu);
-  state_.previousControl[channel] = high;
+  }
+  state_.previousControl[channel] =
+      static_cast<uint16_t>(high & ~0x8000u);
   if (!state.enabled || (io16(bus, kSoundCnt) & 0x80u) == 0) return 0.0f;
 
   float wave = -1.0f;
