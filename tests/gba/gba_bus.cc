@@ -107,6 +107,23 @@ void testSramAndFlash() {
   require(bus.read8(0x0E000010u) == 0xF0, "Flash bank switching works");
 }
 
+void testDirectSoundFifoApi() {
+  GBABus bus;
+  bus.write32(0x040000A0u,0x44332211u);
+  require(bus.soundFifoLevel(0)==4u,"FIFO A accepts four bytes from a word write");
+  require(bus.popSoundFifo(0)==0x11 && bus.popSoundFifo(0)==0x22 &&
+          bus.popSoundFifo(0)==0x33 && bus.popSoundFifo(0)==0x44,
+          "FIFO A preserves little-endian byte order");
+  bus.write16(0x040000A0u,0xBBAAu);
+  require(bus.soundFifoLevel(0)==0u,"halfword writes do not feed Direct Sound FIFO");
+  for(unsigned i=0;i<10;++i) bus.write32(0x040000A4u,0x01020304u);
+  require(bus.soundFifoLevel(1)==32u,"FIFO B saturates at 32 bytes");
+  bus.write32(0x040000A4u,0xFFFFFFFFu);
+  require(bus.soundFifoLevel(1)==32u,"FIFO B does not overwrite unread samples when full");
+  bus.clearSoundFifo(1);
+  require(bus.soundFifoLevel(1)==0u,"FIFO reset empties its queue");
+}
+
 void testThumbFetchUsesSingleHalfwordBusCycle() {
   GBABus bus;
   const std::array<uint8_t,4> rom{0x2A,0x20,0x00,0x00}; // MOV r0,#42
@@ -175,6 +192,7 @@ void testIoSideEffectsAndWaitStates() {
 int main() {
   try {
     testWorkRamAndMirrors();
+    testDirectSoundFifoApi();
     testVideoMemory();
     testRomAndBios();
     testSramAndFlash();
