@@ -419,10 +419,10 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
 
   // Software interrupt enters Supervisor mode using the ARM SWI vector.
   if ((instruction & 0x0F000000u) == 0x0F000000u) {
-    lastStepFlushedPipeline_ = true;
     registers_[kPc] = sequentialPc;
     if (softwareInterrupt_ && softwareInterrupt_((instruction >> 16u) & 0xFFu))
       return;
+    lastStepFlushedPipeline_ = true;
     enterException(Mode::kSupervisor, 0x08u, sequentialPc);
     return;
   }
@@ -1399,9 +1399,9 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
   if ((instruction & 0xF000u) == 0xD000u) {
     const uint32_t cond = (instruction >> 8u) & 0xFu;
     if (cond == 0xFu) {
-      lastStepFlushedPipeline_ = true;
       registers_[kPc] = next;
       if (softwareInterrupt_ && softwareInterrupt_(instruction & 0xFFu)) return;
+      lastStepFlushedPipeline_ = true;
       enterException(Mode::kSupervisor, 0x08u, next);
       return;
     }
