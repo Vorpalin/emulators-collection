@@ -67,7 +67,7 @@ void testWaveAndNoise() {
   GBABus bus;
   GBAAPU apu;
   std::vector<float> audio;
-  set(bus, 0x0080u, 0x0077u);
+  set(bus, 0x0080u, 0x7777u);
   set(bus, 0x0084u, 0x0080u);
   set(bus, 0x0070u, 0x0080u);  // Enable wave RAM playback.
   for (unsigned i = 0; i < 16; ++i)
