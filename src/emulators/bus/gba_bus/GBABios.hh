@@ -34,7 +34,8 @@ class GBABios {
   void bitUnpack();
   void lz77(unsigned width);
   void runLength(unsigned width);
-  void differenceFilter(unsigned width);
+  void differenceFilter(unsigned outputWidth);
+  void huffman();
   void writeBlock(uint32_t destination, const uint8_t* data, std::size_t size,
                   unsigned width);
 
