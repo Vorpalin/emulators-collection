@@ -9,7 +9,8 @@ GBABus::GBABus() {
       [this](uint32_t a) { return read32(a); },
       [this](uint32_t a, uint8_t v) { write8(a, v); },
       [this](uint32_t a, uint32_t v) { write32(a, v); },
-      [this](uint32_t a) { return read16(a); });
+      [this](uint32_t a) { return read16(a); },
+      [this](uint32_t a, uint16_t v) { write16(a, v); });
   reset();
 }
 
