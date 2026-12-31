@@ -692,11 +692,6 @@ void testBiosPcmAdsrStages() {
           "M4A decay clamps to the sustain level");
   m.bus.write8(voice, static_cast<uint8_t>(m.bus.read8(voice) | 0x40u));
   m.run(1);
-  std::cerr << "ADSR release: env=" << static_cast<unsigned>(m.bus.read8(voice + 9u))
-            << " status=" << static_cast<unsigned>(m.bus.read8(voice))
-            << " echo=" << static_cast<unsigned>(m.bus.read8(voice + 0x0Cu))
-            << " echoLength=" << static_cast<unsigned>(m.bus.read8(voice + 0x0Du))
-            << '\n';
   require(m.bus.read8(voice + 9u) == 16u &&
               (m.bus.read8(voice) & 0x40u) != 0u,
           "M4A stop applies the multiplicative release curve");
