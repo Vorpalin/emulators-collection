@@ -611,6 +611,33 @@ void testCpuStepFetch() {
           "step fetches and executes one Thumb opcode from memory");
 }
 
+void testInterruptSampling() {
+  ARM7TDMI cpu;
+  cpu.setReg(ARM7TDMI::kPc, 0x08001000u);
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+  cpu.setMemoryCallbacks(
+      [](uint32_t) { return uint8_t{0}; }, [](uint32_t) { return uint32_t{0xE1A00000u}; },
+      [](uint32_t,uint8_t) {}, [](uint32_t,uint32_t) {});
+  cpu.setIrqLine(true);
+  cpu.step();
+  require(cpu.mode()==ARM7TDMI::Mode::kIrq && cpu.reg(ARM7TDMI::kPc)==0x18u,
+          "unmasked IRQ is sampled before the next instruction");
+  require(cpu.reg(ARM7TDMI::kLr)==0x08001004u,
+          "IRQ saves the next instruction plus the ARM pipeline offset");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem)|ARM7TDMI::kFlagI);
+  cpu.setReg(ARM7TDMI::kPc,0x08002000u);
+  cpu.step();
+  require(cpu.mode()==ARM7TDMI::Mode::kSystem && cpu.reg(ARM7TDMI::kPc)==0x08002004u,
+          "CPSR I mask suppresses IRQ sampling");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+  cpu.setFiqLine(true);
+  cpu.step();
+  require(cpu.mode()==ARM7TDMI::Mode::kFiq && cpu.reg(ARM7TDMI::kPc)==0x1Cu,
+          "unmasked FIQ has priority over IRQ and enters vector 0x1C");
+}
+
 void testAddWithCarry() {
   const auto carry =
       ARM7TDMI::addWithCarry(std::numeric_limits<uint32_t>::max(), 0, true);
@@ -694,7 +721,7 @@ int main() {
   testMultiplyCycleAccounting();
   testThumbStackAndHighRegisters();
   testUserBankBlockTransfers();
-  testAddWithCarry();
+  testAddWithCarry();\n  testInterruptSampling();
   std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;
 }
