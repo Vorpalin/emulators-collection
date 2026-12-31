@@ -170,6 +170,8 @@ float GBAAPU::samplePsg(GBABus& bus, unsigned channel, int sampleRate) {
            channel == 2 ? 0x0074u : 0x007Cu);
   if ((high & 0x8000u) && !(state_.previousControl[channel] & 0x8000u))
     triggerChannel(bus, channel, high);
+  else
+    state.frequency = static_cast<uint16_t>(high & 0x07FFu);
   state_.previousControl[channel] = high;
   if (!state.enabled || (io16(bus, kSoundCnt) & 0x80u) == 0) return 0.0f;
 
