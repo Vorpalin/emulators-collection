@@ -18,6 +18,34 @@ int32_t signed16(uint32_t value) {
   return static_cast<int16_t>(static_cast<uint16_t>(value));
 }
 
+uint32_t midiKeyToFrequency(uint32_t waveFrequency, int key,
+                            uint8_t fineAdjust) {
+  static constexpr uint32_t kFrequencyTable[12] = {
+      2147483648u, 2275179671u, 2410468894u, 2553802834u,
+      2705659852u, 2866546760u, 3037000500u, 3217589947u,
+      3408917802u, 3611622603u, 3826380858u, 4053909305u};
+  if (key < 0) key = 0;
+  if (key > 178) {
+    key = 178;
+    fineAdjust = 255u;
+  }
+  const auto scale = [](unsigned midiKey) {
+    return static_cast<unsigned>(((14u - midiKey / 12u) << 4u) |
+                                 (midiKey % 12u));
+  };
+  const unsigned firstScale = scale(static_cast<unsigned>(key));
+  const unsigned nextScale = scale(static_cast<unsigned>(key + 1));
+  const uint32_t first =
+      kFrequencyTable[firstScale & 0x0Fu] >> (firstScale >> 4u);
+  const uint32_t next =
+      kFrequencyTable[nextScale & 0x0Fu] >> (nextScale >> 4u);
+  const uint32_t interpolated = static_cast<uint32_t>(
+      static_cast<int64_t>(first) +
+      ((static_cast<int64_t>(next) - first) * fineAdjust) / 256);
+  return static_cast<uint32_t>(
+      (static_cast<uint64_t>(waveFrequency) * interpolated) >> 32u);
+}
+
 // angle is 0..0xFFFF for a full turn.
 void rotationMatrix(int32_t sx, int32_t sy, uint32_t angle, int32_t (&m)[4]) {
   const double theta =
