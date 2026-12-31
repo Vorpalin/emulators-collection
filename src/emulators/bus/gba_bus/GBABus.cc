@@ -369,11 +369,16 @@ unsigned GBABus::chargeAccess(uint32_t address, unsigned width) {
   for (unsigned beat = 0; beat < beats; ++beat) {
     const uint32_t current = address + beat * 2u;
     const uint32_t region = current >> 24u;
-    // Sequentiality belongs to the current bus owner, not to the whole
-    // instruction. A DMA started by the cycle callback may steal the bus
-    // between two halfword beats and change the next beat's wait state.
+    // WS0, WS1 and WS2 each span two 16 MiB windows. Sequential transfers
+    // remain sequential when they cross the 08/09, 0A/0B or 0C/0D boundary,
+    // but never when they cross into a different wait-state bank.
+    const uint32_t sequenceRegion =
+        region == 0x08u || region == 0x09u ? 0x08u
+        : region == 0x0Au || region == 0x0Bu ? 0x0Au
+        : region == 0x0Cu || region == 0x0Du ? 0x0Cu
+                                              : region;
     const bool sequential =
-        hasLastAccess_ && lastAccessRegion_ == region &&
+        hasLastAccess_ && lastAccessRegion_ == sequenceRegion &&
         lastAccessAddress_ + lastAccessWidth_ == current;
     unsigned cost = 1;
     if (region == 0x02u) {
@@ -399,7 +404,7 @@ unsigned GBABus::chargeAccess(uint32_t address, unsigned width) {
     // Publish the current beat before advancing peripherals. Re-entrant DMA
     // accesses then update bus history before the next CPU beat is scheduled.
     lastAccessAddress_ = current;
-    lastAccessRegion_ = region;
+    lastAccessRegion_ = sequenceRegion;
     lastAccessWidth_ = width == 1u ? 1u : 2u;
     hasLastAccess_ = true;
     total += cost;

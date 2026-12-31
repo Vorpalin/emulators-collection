@@ -116,6 +116,27 @@ void testDmaBreaksCpuSequentialBusHistory() {
           "a bus-master handoff restarts game-pak timing as non-sequential");
 }
 
+void testGamePakWindowBoundariesPreserveWaitStateBank() {
+  GBABus bus;
+  const std::vector<uint8_t> rom(16u, 0u);
+  require(bus.loadRom(rom.data(), rom.size()), "loads game-pak bank test ROM");
+  const uint64_t before = bus.accessCycles();
+  (void)bus.read16(0x08FFFFFEu);
+  const uint64_t firstWs0 = bus.accessCycles() - before;
+  (void)bus.read16(0x09000000u);
+  const uint64_t nextWs0 = bus.accessCycles() - before - firstWs0;
+  bus.invalidateSequentialAccess();
+  (void)bus.read16(0x09FFFFFEu);
+  const uint64_t restartedWs0 =
+      bus.accessCycles() - before - firstWs0 - nextWs0;
+  (void)bus.read16(0x0A000000u);
+  const uint64_t firstWs1 =
+      bus.accessCycles() - before - firstWs0 - nextWs0 - restartedWs0;
+  require(firstWs0 == 4u && nextWs0 == 2u && restartedWs0 == 4u &&
+              firstWs1 == 4u,
+          "adjacent ROM windows share sequential timing only within one wait-state bank");
+}
+
 void testPpuBusWriteBoundary() {
   GBABus bus;
   GBAPPU ppu(bus);
@@ -841,6 +862,7 @@ int main() {
   testMultiplyInternalCyclesReachScheduler();
   testWordReadInterleavesItsTwoBusBeats();
   testDmaBreaksCpuSequentialBusHistory();
+  testGamePakWindowBoundariesPreserveWaitStateBank();
   testPpuBusWriteBoundary();
   testArmBx();
   testThumbRegisterTransfers();
