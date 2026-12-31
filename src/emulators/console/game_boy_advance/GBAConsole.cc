@@ -107,6 +107,47 @@ uint8_t GBAConsole::expand5(uint16_t value) {
   return static_cast<uint8_t>((v<<3u)|(v>>2u));
 }
 
+uint16_t GBAConsole::applyColorEffects(uint16_t color, unsigned layer,
+                                       std::size_t pixel, bool semiTransparent) const {
+  if (pixel >= pixelColor_.size()) return color;
+  auto& bus = const_cast<GBABus&>(bus_);
+  const uint16_t control = io16(bus, 0x0050);
+  const unsigned effect = (control >> 6u) & 3u;
+  const uint16_t firstTargets = static_cast<uint16_t>(control & 0x003Fu);
+  const uint16_t secondTargets = static_cast<uint16_t>((control >> 8u) & 0x003Fu);
+  const unsigned layerBit = layer < 6u ? layer : 5u;
+  const bool firstTarget = (firstTargets & (1u << layerBit)) != 0;
+  const bool secondTarget =
+      (secondTargets & (1u << static_cast<unsigned>(pixelLayer_[pixel] < 6u
+                                                        ? pixelLayer_[pixel] : 5u))) != 0;
+  const bool blend = semiTransparent || (effect == 1u && firstTarget && secondTarget);
+  if (blend) {
+    const uint16_t alpha = io16(bus, 0x0052);
+    const unsigned eva = std::min<unsigned>(alpha & 31u, 16u);
+    const unsigned evb = std::min<unsigned>((alpha >> 8u) & 31u, 16u);
+    const uint16_t backdrop = pixelColor_[pixel];
+    uint16_t result = 0;
+    for (unsigned shift : {0u, 5u, 10u}) {
+      const unsigned a = (color >> shift) & 31u;
+      const unsigned b = (backdrop >> shift) & 31u;
+      const unsigned mixed = std::min<unsigned>(31u, (a * eva + b * evb) / 16u);
+      result |= static_cast<uint16_t>(mixed << shift);
+    }
+    return result;
+  }
+  if (!firstTarget || (effect != 2u && effect != 3u)) return color;
+  const unsigned amount = std::min<unsigned>(io16(bus, 0x0054) & 31u, 16u);
+  uint16_t result = 0;
+  for (unsigned shift : {0u, 5u, 10u}) {
+    const unsigned component = (color >> shift) & 31u;
+    const unsigned adjusted = effect == 2u
+        ? component + ((31u - component) * amount) / 16u
+        : component - (component * amount) / 16u;
+    result |= static_cast<uint16_t>(adjusted << shift);
+  }
+  return result;
+}
+
 void GBAConsole::tickPeripherals(unsigned cycles) {
   // Timer reload values are latched on the enable edge. The visible counter
   // register is updated while running and must not be mistaken for the reload.
