@@ -46,8 +46,7 @@ bool GBAConsole::loadProgram(const uint8_t* data, std::size_t size) {
   else if (contains("SRAM_V"))
     saveType = GBABus::SaveType::kSram;
   else if (contains("EEPROM_V"))
-    saveType = size > 0x01000000u ? GBABus::SaveType::kEeprom8K
-                                  : GBABus::SaveType::kEeprom512B;
+    saveType = GBABus::SaveType::kEepromAuto;
   if (!bus_.loadRom(data, size, saveType)) return false;
   loaded_ = true;
   halted_ = false;
@@ -167,6 +166,11 @@ void GBAConsole::runDma(unsigned channel, unsigned timing) {
   uint32_t source = io32(bus_, base) & (width == 4u ? ~3u : ~1u);
   uint32_t destination =
       io32(bus_, static_cast<uint16_t>(base + 4u)) & (width == 4u ? ~3u : ~1u);
+  const auto isEepromAddress = [](uint32_t address) {
+    return address >= 0x0D000000u && address < 0x0E000000u;
+  };
+  if (isEepromAddress(source) || isEepromAddress(destination))
+    bus_.configureEepromFromDmaCount(count);
   dmaSource_[channel] = source;
   dmaDest_[channel] = destination;
   dmaCount_[channel] = count;
