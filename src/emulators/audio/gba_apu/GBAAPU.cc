@@ -2,14 +2,24 @@
 
 #include <algorithm>
 #include <cmath>
+
 namespace {
 constexpr uint16_t kDmaBase = 0x00B0;
-constexpr uint16_t kSound1Duty = 0x0062, kSound1Freq = 0x0064,
-                   kSound2Duty = 0x0068, kSound2Freq = 0x006C,
-                   kSoundCnt = 0x0084;
-uint16_t io16(GBABus& b, uint16_t o) { return b.io16(o); }
-uint32_t io32(GBABus& b, uint16_t o) { return b.io32(o); }
+constexpr uint16_t kSoundCnt = 0x0084;
+constexpr uint32_t kCpuHz = 16777216u;
+constexpr uint16_t kDutyMasks[4] = {0x0001u, 0x0081u, 0x0087u, 0x007Eu};
+uint16_t io16(GBABus& bus, uint16_t offset) { return bus.io16(offset); }
+uint32_t io32(GBABus& bus, uint16_t offset) { return bus.io32(offset); }
+uint8_t io8(GBABus& bus, uint16_t offset) {
+  return bus.io()[offset];
+}
 }  // namespace
+
+void GBAAPU::reset() {
+  state_ = {};
+  state_.noiseLfsr = 0x7FFFu;
+}
+
 void GBAAPU::clockFifos(GBABus& bus, unsigned timer, uint32_t overflows,
                         const std::function<void(unsigned)>& dma) {
   const uint16_t soundControl = io16(bus, 0x0082u);
@@ -17,7 +27,7 @@ void GBAAPU::clockFifos(GBABus& bus, unsigned timer, uint32_t overflows,
     const unsigned selectedTimer = (soundControl >> (10u + 4u * fifo)) & 1u;
     if (selectedTimer != timer) continue;
     for (uint32_t tick = 0; tick < overflows; ++tick) {
-      soundCurrentSample_[fifo] = bus.popSoundFifo(fifo);
+      state_.currentSamples[fifo] = bus.popSoundFifo(fifo);
       if (bus.soundFifoLevel(fifo) <= 16u) {
         const uint32_t fifoAddress = fifo == 0u ? 0x040000A0u : 0x040000A4u;
         for (unsigned channel = 1; channel <= 2; ++channel) {
@@ -33,13 +43,193 @@ void GBAAPU::clockFifos(GBABus& bus, unsigned timer, uint32_t overflows,
   }
 }
 
+void GBAAPU::triggerChannel(GBABus& bus, unsigned channel, uint16_t frequency) {
+  auto& state = state_.channels[channel];
+  state.frequency = frequency & 0x07FFu;
+  const uint16_t envelope = io16(bus, channel == 0 ? 0x0062u :
+                                     channel == 1 ? 0x0068u :
+                                     channel == 2 ? 0x0072u : 0x0078u);
+  if (channel < 2) {
+    state.length = static_cast<uint16_t>(64u - (envelope & 0x3Fu));
+    state.envelopeVolume = static_cast<uint8_t>((envelope >> 12u) & 15u);
+    state.envelopeIncrease = (envelope & 0x0800u) != 0;
+    state.envelopeTimer = static_cast<uint8_t>((envelope >> 8u) & 7u);
+  } else if (channel == 2) {
+    state.length = static_cast<uint16_t>(256u - (envelope & 0xFFu));
+    state.envelopeVolume = 15u;
+  } else {
+    state.length = static_cast<uint16_t>(64u - (envelope & 0x3Fu));
+    state.envelopeVolume = static_cast<uint8_t>((envelope >> 12u) & 15u);
+    state.envelopeIncrease = (envelope & 0x0800u) != 0;
+    state.envelopeTimer = static_cast<uint8_t>((envelope >> 8u) & 7u);
+  }
+  state.phase = 0;
+  state.enabled = true;
+  if (channel == 0) {
+    const uint16_t sweep = io16(bus, 0x0060u);
+    state.sweepShadow = static_cast<int16_t>(state.frequency);
+    state.sweepTimer = static_cast<uint8_t>((sweep >> 4u) & 7u);
+    state.sweepNegateUsed = false;
+  } else if (channel == 3) {
+    state_.noiseLfsr = 0x7FFFu;
+    state_.noiseDivider = 0;
+  }
+}
+
+void GBAAPU::clockLength(GBABus& bus) {
+  const uint16_t sound1 = io16(bus, 0x0064u);
+  const uint16_t sound2 = io16(bus, 0x006Cu);
+  const uint16_t sound3 = io16(bus, 0x0074u);
+  const uint16_t sound4 = io16(bus, 0x007Cu);
+  const uint16_t regs[4] = {sound1, sound2, sound3, sound4};
+  for (unsigned channel = 0; channel < 4; ++channel) {
+    if (!state_.channels[channel].enabled) continue;
+    const uint16_t high = channel == 0 ? io16(bus, 0x0064u) :
+                          channel == 1 ? io16(bus, 0x006Cu) :
+                          channel == 2 ? io16(bus, 0x0074u) : io16(bus, 0x007Cu);
+    const bool lengthEnable = (high & 0x4000u) != 0;
+    if (lengthEnable && state_.channels[channel].length > 0 &&
+        --state_.channels[channel].length == 0)
+      state_.channels[channel].enabled = false;
+  }
+}
+
+void GBAAPU::clockEnvelope(GBABus& bus) {
+  for (unsigned channel : {0u, 1u, 3u}) {
+    auto& state = state_.channels[channel];
+    if (!state.enabled) continue;
+    const uint16_t envelope = io16(
+        bus, channel == 0 ? 0x0062u : channel == 1 ? 0x0068u : 0x0078u);
+    const unsigned period = (envelope >> 8u) & 7u;
+    if (period == 0) continue;
+    if (state.envelopeTimer > 0) --state.envelopeTimer;
+    if (state.envelopeTimer != 0) continue;
+    state.envelopeTimer = static_cast<uint8_t>(period);
+    if (state.envelopeIncrease) {
+      if (state.envelopeVolume < 15u) ++state.envelopeVolume;
+    } else if (state.envelopeVolume > 0u) {
+      --state.envelopeVolume;
+    }
+  }
+}
+
+void GBAAPU::clockSweep(GBABus& bus) {
+  auto& state = state_.channels[0];
+  if (!state.enabled) return;
+  const uint16_t sweep = io16(bus, 0x0060u);
+  const unsigned period = (sweep >> 4u) & 7u;
+  const unsigned shift = sweep & 7u;
+  if (period == 0) return;
+  if (state.sweepTimer > 0) --state.sweepTimer;
+  if (state.sweepTimer != 0) return;
+  state.sweepTimer = static_cast<uint8_t>(period);
+  if (shift == 0) return;
+  int delta = state.sweepShadow >> shift;
+  if (sweep & 0x0008u) {
+    delta = -delta;
+    state.sweepNegateUsed = true;
+  }
+  const int next = state.sweepShadow + delta;
+  if (next < 0 || next > 2047) {
+    state.enabled = false;
+    return;
+  }
+  state.sweepShadow = static_cast<int16_t>(next);
+  state.frequency = static_cast<uint16_t>(next);
+  const uint16_t updated = static_cast<uint16_t>(
+      (io16(bus, 0x0064u) & 0xF800u) | state.frequency);
+  bus.pokeIo16(0x0064u, updated);
+  const int check = next + (sweep & 8u ? -(next >> shift) : (next >> shift));
+  if (check < 0 || check > 2047) state.enabled = false;
+}
+
+void GBAAPU::clockSequencer(GBABus& bus) {
+  switch (state_.sequencerStep) {
+    case 0:
+    case 2:
+    case 4:
+    case 6:
+      clockLength(bus);
+      if (state_.sequencerStep == 2 || state_.sequencerStep == 6)
+        clockSweep(bus);
+      break;
+    case 7:
+      clockEnvelope(bus);
+      break;
+    default:
+      break;
+  }
+  state_.sequencerStep = static_cast<uint8_t>((state_.sequencerStep + 1u) & 7u);
+}
+
+float GBAAPU::samplePsg(GBABus& bus, unsigned channel, int sampleRate) {
+  auto& state = state_.channels[channel];
+  const uint16_t high = io16(
+      bus, channel == 0 ? 0x0064u : channel == 1 ? 0x006Cu :
+           channel == 2 ? 0x0074u : 0x007Cu);
+  if ((high & 0x8000u) && !(state_.previousControl[channel] & 0x8000u))
+    triggerChannel(bus, channel, high);
+  state_.previousControl[channel] = high;
+  if (!state.enabled || (io16(bus, kSoundCnt) & 0x80u) == 0) return 0.0f;
+
+  float wave = -1.0f;
+  if (channel < 2) {
+    const uint16_t envelope = io16(bus, channel == 0 ? 0x0062u : 0x0068u);
+    const unsigned duty = (envelope >> 6u) & 3u;
+    const double frequency = 131072.0 / (2048.0 - state.frequency);
+    state.phase += static_cast<uint32_t>(
+        std::max(1.0, frequency * 4294967296.0 / sampleRate));
+    const unsigned step = static_cast<unsigned>(state.phase >> 29u) & 7u;
+    wave = (kDutyMasks[duty] & (1u << step)) ? 1.0f : -1.0f;
+  } else if (channel == 2) {
+    const uint16_t control = io16(bus, 0x0070u);
+    if ((control & 0x0080u) == 0) return 0.0f;
+    const unsigned divisor = 2048u - state.frequency;
+    const double frequency = 2097152.0 / std::max(1u, divisor) / 32.0;
+    state.phase += static_cast<uint32_t>(
+        std::max(1.0, frequency * 4294967296.0 / sampleRate));
+    const unsigned position = static_cast<unsigned>(state.phase >> 28u) & 31u;
+    const uint8_t packed = io8(bus, static_cast<uint16_t>(0x0090u + position / 2u));
+    const unsigned nibble = (position & 1u) ? packed >> 4u : packed & 15u;
+    const unsigned volumeCode = (control >> 13u) & 3u;
+    const unsigned volumeShift = volumeCode == 0 ? 4u : volumeCode == 1 ? 0u :
+                                 volumeCode == 2 ? 1u : 2u;
+    wave = (static_cast<float>(nibble >> volumeShift) / 7.5f) - 1.0f;
+  } else {
+    const uint16_t noise = io16(bus, 0x007Cu);
+    const unsigned ratio = noise & 7u;
+    const unsigned shift = (noise >> 4u) & 15u;
+    const unsigned divisor = ratio == 0 ? 8u : ratio * 16u;
+    const double frequency = 524288.0 / divisor / (1u << shift);
+    state.phase += static_cast<uint32_t>(
+        std::max(1.0, frequency * 4294967296.0 / sampleRate));
+    while (state.phase >= 0x10000000u) {
+      state.phase -= 0x10000000u;
+      const uint16_t feedback =
+          static_cast<uint16_t>((state_.noiseLfsr ^ (state_.noiseLfsr >> 1u)) & 1u);
+      state_.noiseLfsr = static_cast<uint16_t>(
+          (state_.noiseLfsr >> 1u) | (feedback << 14u));
+      if (noise & 8u)
+        state_.noiseLfsr = static_cast<uint16_t>(
+            (state_.noiseLfsr & ~(1u << 6u)) | (feedback << 6u));
+    }
+    wave = (state_.noiseLfsr & 1u) ? -1.0f : 1.0f;
+  }
+
+  const uint16_t envelope = io16(
+      bus, channel == 0 ? 0x0062u : channel == 1 ? 0x0068u :
+           channel == 2 ? 0x0072u : 0x0078u);
+  const unsigned volume = channel == 2 ? 15u : state.envelopeVolume;
+  return wave * static_cast<float>(volume) / 15.0f * 0.25f;
+}
+
 void GBAAPU::mixDirectSound(GBABus& bus, float& left, float& right) {
   const uint16_t control = io16(bus, 0x0082u);
   for (unsigned fifo = 0; fifo < 2; ++fifo) {
     const unsigned volumeBit = fifo == 0 ? 2u : 3u;
     const float volume = (control & (1u << volumeBit)) ? 1.0f : 0.5f;
     const float sample =
-        static_cast<float>(soundCurrentSample_[fifo]) / 128.0f * volume;
+        static_cast<float>(state_.currentSamples[fifo]) / 128.0f * volume;
     if (control & (1u << (8u + 4u * fifo))) right += sample;
     if (control & (1u << (9u + 4u * fifo))) left += sample;
   }
@@ -48,60 +238,37 @@ void GBAAPU::mixDirectSound(GBABus& bus, float& left, float& right) {
 void GBAAPU::pushAudio(GBABus& bus, int sampleRate, uint64_t frameCycles,
                        std::vector<float>& audio) {
   const std::size_t target = static_cast<std::size_t>(
-      (static_cast<uint64_t>(frameCycles) * static_cast<uint64_t>(sampleRate)) /
-      16777216u);
+      (frameCycles * static_cast<uint64_t>(sampleRate)) / kCpuHz);
   const std::size_t current = audio.size() / 2u;
   if (target <= current) return;
-
+  const double cyclesPerSample = static_cast<double>(kCpuHz) / sampleRate;
   const uint16_t master = io16(bus, kSoundCnt);
-  if ((master & 0x80u) == 0) {
-    audio.insert(audio.end(), (target - current) * 2u, 0.0f);
-    return;
-  }
   const uint16_t routing = io16(bus, 0x0080u);
   const uint16_t ratio = io16(bus, 0x0082u);
-  const float psgRatio = (ratio & 3u) == 0u   ? 0.25f
-                         : (ratio & 3u) == 1u ? 0.5f
-                                              : 1.0f;
+  const float psgRatio = (ratio & 3u) == 0u ? 0.25f :
+                         (ratio & 3u) == 1u ? 0.5f : 1.0f;
   const float leftGain = static_cast<float>((routing >> 4u) & 7u) / 7.0f;
   const float rightGain = static_cast<float>(routing & 7u) / 7.0f;
-  const uint16_t regs[2] = {kSound1Freq, kSound2Freq};
-  const uint16_t envelopes[2] = {kSound1Duty, kSound2Duty};
-  const uint16_t routeLeft[2] = {1u << 12u, 1u << 13u};
-  const uint16_t routeRight[2] = {1u << 8u, 1u << 9u};
-  const uint8_t dutyMasks[4] = {0x01u, 0x81u, 0x87u, 0x7Eu};
-  double frequencies[2]{};
-  float amplitudes[2]{};
-  unsigned duties[2]{};
-  bool enabled[2]{};
-  for (unsigned channel = 0; channel < 2; ++channel) {
-    const uint16_t frequency = io16(bus, regs[channel]);
-    const uint16_t envelope = io16(bus, envelopes[channel]);
-    const unsigned period = 2048u - (frequency & 0x07FFu);
-    frequencies[channel] = 131072.0 / static_cast<double>(std::max(1u, period));
-    amplitudes[channel] = static_cast<float>((envelope >> 12u) & 15u) / 15.0f;
-    duties[channel] = (envelope >> 6u) & 3u;
-    enabled[channel] = (frequency & 0x8000u) != 0;
-  }
+  const uint16_t leftRoute[4] = {1u << 12u, 1u << 13u, 1u << 14u, 1u << 15u};
+  const uint16_t rightRoute[4] = {1u << 8u, 1u << 9u, 1u << 10u, 1u << 11u};
+
   for (std::size_t n = current; n < target; ++n) {
-    float left = 0.0f, right = 0.0f;
-    for (unsigned channel = 0; channel < 2; ++channel) {
-      if (!enabled[channel]) continue;
-      squarePhase_[channel] +=
-          frequencies[channel] / static_cast<double>(sampleRate);
-      squarePhase_[channel] -= std::floor(squarePhase_[channel]);
-      const unsigned step =
-          static_cast<unsigned>(squarePhase_[channel] * 8.0) & 7u;
-      const float wave =
-          (dutyMasks[duties[channel]] & (1u << step)) ? 1.0f : -1.0f;
-      const float sample = wave * amplitudes[channel] * psgRatio * 0.25f;
-      if (routing & routeLeft[channel]) left += sample;
-      if (routing & routeRight[channel]) right += sample;
+    state_.sequencerCycles += static_cast<uint32_t>(cyclesPerSample);
+    while (state_.sequencerCycles >= 32768u) {
+      state_.sequencerCycles -= 32768u;
+      clockSequencer(bus);
     }
-    // The PSG master volume does not attenuate Direct Sound.
-    left *= leftGain;
-    right *= rightGain;
-    mixDirectSound(bus, left, right);
+    float left = 0.0f, right = 0.0f;
+    if (master & 0x80u) {
+      for (unsigned channel = 0; channel < 4; ++channel) {
+        const float sample = samplePsg(bus, channel, sampleRate) * psgRatio;
+        if (routing & leftRoute[channel]) left += sample;
+        if (routing & rightRoute[channel]) right += sample;
+      }
+      left *= leftGain;
+      right *= rightGain;
+      mixDirectSound(bus, left, right);
+    }
     audio.push_back(std::clamp(left, -1.0f, 1.0f));
     audio.push_back(std::clamp(right, -1.0f, 1.0f));
   }
