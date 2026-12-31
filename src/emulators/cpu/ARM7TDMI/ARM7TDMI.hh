@@ -146,6 +146,10 @@ class ARM7TDMI {
   void setSoftwareInterruptHandler(SoftwareInterrupt handler) {
     softwareInterrupt_ = std::move(handler);
   }
+  using InternalCycleCallback = std::function<void(unsigned)>;
+  void setInternalCycleCallback(InternalCycleCallback callback) {
+    internalCycleCallback_ = std::move(callback);
+  }
   void setIrqLine(bool asserted) { irqLine_ = asserted; }
   void setFiqLine(bool asserted) { fiqLine_ = asserted; }
   bool irqLine() const { return irqLine_; }
@@ -173,6 +177,7 @@ class ARM7TDMI {
   Write8 write8_{};
   Write32 write32_{};
   unsigned lastStepCycles_ = 1;
+  InternalCycleCallback internalCycleCallback_{};
   bool irqLine_ = false;
   bool fiqLine_ = false;
 };

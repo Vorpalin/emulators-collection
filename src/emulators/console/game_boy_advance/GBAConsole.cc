@@ -29,7 +29,10 @@ void setIo32(GBABus& bus, uint16_t offset, uint32_t value) {
 void raiseInterrupt(GBABus& bus, uint16_t mask) { bus.requestInterrupt(mask); }
 }  // namespace
 
-GBAConsole::GBAConsole() { ppu_.renderFrame(); }
+GBAConsole::GBAConsole() {
+  bus_.setCycleCallback([this](unsigned cycles) { advanceMachineCycles(cycles); });
+  ppu_.renderFrame();
+}
 
 bool GBAConsole::loadProgram(const uint8_t* data, std::size_t size) {
   if (!data || size == 0) return false;
@@ -79,6 +82,19 @@ void GBAConsole::setAudioSampleRate(int hz) {
 
 void GBAConsole::setKey(int key, bool pressed) {
   controller_.setKey(key, pressed);
+}
+
+void GBAConsole::advanceMachineCycles(unsigned cycles) {
+  pendingCycles_ += cycles;
+  if (advancingCycles_) return;
+  advancingCycles_ = true;
+  while (pendingCycles_ != 0) {
+    const unsigned elapsed = static_cast<unsigned>(std::min<uint64_t>(pendingCycles_, 0xFFFFFFFFu));
+    pendingCycles_ -= elapsed;
+    tickPeripherals(elapsed);
+    frameCycles_ += elapsed;
+  }
+  advancingCycles_ = false;
 }
 
 void GBAConsole::tickPeripherals(unsigned cycles) {
@@ -214,23 +230,21 @@ void GBAConsole::stepFrame() {
   audio_.clear();
   if (!loaded_ || halted_) return;
   frameCycles_ = 0;
+  pendingCycles_ = 0;
+  advancingCycles_ = false;
   ppu_.renderScanline(0);
   constexpr unsigned kMaxInstructions = 400000;
   unsigned instructions = 0;
   while (frameCycles_ < kCyclesPerFrame && instructions++ < kMaxInstructions) {
-    const uint64_t accessStart = bus_.accessCycles();
+    const uint64_t previous = frameCycles_;
     try {
       bus_.step();
     } catch (...) {
       halted_ = true;
       break;
     }
-    const unsigned cycles =
-        static_cast<unsigned>(bus_.accessCycles() - accessStart) +
-        bus_.cpu().lastStepCycles();
-    const unsigned elapsed = std::max(1u, cycles);
-    frameCycles_ += elapsed;
-    tickPeripherals(elapsed);
+    const unsigned elapsed = static_cast<unsigned>(frameCycles_ - previous);
+    if (elapsed == 0) advanceMachineCycles(1u);
     const uint32_t line = static_cast<uint32_t>((frameCycles_ / 1232u) % 228u);
     const uint32_t hcycle = static_cast<uint32_t>(frameCycles_ % 1232u);
     uint16_t status = io16(bus_, kDispStat);
@@ -240,7 +254,6 @@ void GBAConsole::stepFrame() {
     if (hcycle >= 960u) status |= kDispStatHBlank;
     if (line == (status >> 8u)) status |= kDispStatMatch;
     bus_.setDisplayStatus(static_cast<uint16_t>(line), status);
-    const uint64_t previous = frameCycles_ - elapsed;
     const uint32_t previousLine =
         static_cast<uint32_t>((previous / 1232u) % 228u);
     const uint64_t previousAbsoluteLine = previous / 1232u;

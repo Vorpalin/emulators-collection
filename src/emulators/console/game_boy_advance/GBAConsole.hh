@@ -51,6 +51,7 @@ class GBAConsole final : public Console {
 
  private:
   void tickPeripherals(unsigned cycles);
+  void advanceMachineCycles(unsigned cycles);
   void runDma(unsigned channel, unsigned timing);
 
   GBABus bus_;
@@ -61,6 +62,8 @@ class GBAConsole final : public Console {
   bool halted_ = false;
   int sampleRate_ = 48000;
   uint64_t frameCycles_ = 0;
+  uint64_t pendingCycles_ = 0;
+  bool advancingCycles_ = false;
   std::vector<float> audio_;
   std::array<uint16_t, 4> timerCounter_{};
   std::array<uint16_t, 4> timerReload_{};

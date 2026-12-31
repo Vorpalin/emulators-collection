@@ -297,6 +297,7 @@ void ARM7TDMI::step() {
   if (fiqLine_ && (cpsr_ & kFlagF) == 0) {
     enterException(Mode::kFiq, 0x1Cu, instructionAddress + 4u);
     lastStepCycles_ = 3u;
+    if (internalCycleCallback_) internalCycleCallback_(lastStepCycles_);
     return;
   }
   if (irqLine_ && (cpsr_ & kFlagI) == 0) {
@@ -311,12 +312,14 @@ void ARM7TDMI::step() {
     const uint16_t opcode = read16_(instructionAddress & ~1u);
     executeThumbInstruction(opcode);
     if (registers_[kPc] != instructionAddress + 2u) lastStepCycles_ += 2u;
+    if (internalCycleCallback_) internalCycleCallback_(lastStepCycles_);
     return;
   }
   if (!read32_)
     throw std::logic_error("ARM instruction fetch requires memory callbacks");
   executeArmInstruction(read32_(instructionAddress & ~3u));
   if (registers_[kPc] != instructionAddress + 4u) lastStepCycles_ += 2u;
+  if (internalCycleCallback_) internalCycleCallback_(lastStepCycles_);
 }
 
 void ARM7TDMI::executeArmInstruction(uint32_t instruction) {

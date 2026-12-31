@@ -10,6 +10,7 @@ GBABus::GBABus() {
                           [this](uint32_t a, uint32_t v) { write32(a, v); },
                           [this](uint32_t a) { return read16(a); },
                           [this](uint32_t a, uint16_t v) { write16(a, v); });
+  cpu_.setInternalCycleCallback([this](unsigned cycles) { advanceInternalCycles(cycles); });
   cpu_.setSoftwareInterruptHandler([this](uint32_t comment) {
     if (biosLoaded_) return false;
     // Without firmware the exception vector is empty: unimplemented calls
@@ -150,10 +151,15 @@ void GBABus::reset() {
   cpu_.reset();
 }
 
+void GBABus::advanceInternalCycles(unsigned cycles) {
+  if (cycles != 0 && cycleCallback_) cycleCallback_(cycles);
+}
+
 void GBABus::step() {
   if (cpuHalted_) {
     if ((io16(0x200u) & io16(0x202u)) == 0) {
       accessCycles_ += 16u;
+      if (cycleCallback_) cycleCallback_(16u);
       return;
     }
     cpuHalted_ = false;
@@ -397,6 +403,7 @@ unsigned GBABus::chargeAccess(uint32_t address, unsigned width) {
   }
   if (width == 1u) lastAccessWidth_ = 1;
   accessCycles_ += total;
+  if (cycleCallback_) cycleCallback_(total);
   return total;
 }
 

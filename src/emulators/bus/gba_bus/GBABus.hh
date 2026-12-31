@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <vector>
 
 #include "emulators/bus/gba_bus/GBABios.hh"
@@ -35,7 +36,10 @@ class GBABus {
     std::array<unsigned, 2> count{};
   };
 
+  using CycleCallback = std::function<void(unsigned)>;
   GBABus();
+  void setCycleCallback(CycleCallback callback) { cycleCallback_ = std::move(callback); }
+  void advanceInternalCycles(unsigned cycles);
 
   bool loadBios(const uint8_t* data, std::size_t size);
   bool loadRom(const uint8_t* data, std::size_t size,
@@ -107,6 +111,7 @@ class GBABus {
   unsigned chargeAccess(uint32_t address, unsigned width);
   void updateInterruptLines();
 
+  CycleCallback cycleCallback_{};
   ARM7TDMI cpu_;
   std::array<uint8_t, kBiosSize> bios_{};
   std::array<uint8_t, kEwramSize> ewram_{};
