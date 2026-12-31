@@ -155,6 +155,26 @@ bool GBABios::softwareInterrupt(uint32_t number) {
                    static_cast<uint16_t>((current & ~0x03FFu) | bias));
       return true;
     }
+    case 0x1A:  // SoundDriverInit
+      soundDriverInit(r0);
+      return true;
+    case 0x1B:  // SoundDriverMode
+      soundDriverMode(r0);
+      return true;
+    case 0x1C:  // SoundDriverMain (software voice mixer; not yet emulated)
+      return true;
+    case 0x1D:  // SoundDriverVSync
+      soundDriverVSync(true);
+      return true;
+    case 0x1E:  // SoundChannelClear
+      soundChannelClear();
+      return true;
+    case 0x28:  // SoundDriverVSyncOff
+      soundDriverVSync(false);
+      return true;
+    case 0x29:  // SoundDriverVSyncOn
+      soundDriverVSync(true);
+      return true;
     case 0x1F: {  // MidiKey2Freq
       const uint32_t baseFrequency = bus_.read32(r0 + 4u);
       const int64_t semitone256 =
@@ -351,6 +371,75 @@ void GBABios::runLength(unsigned width) {
     }
   }
   writeBlock(cpu.reg(1), out.data(), size, width);
+}
+
+
+void GBABios::soundDriverInit(uint32_t soundArea) {
+  constexpr uint32_t kSoundAreaSize = 0x0FB0u;
+  const bool inEwram = soundArea >= 0x02000000u &&
+                       soundArea <= 0x02040000u - kSoundAreaSize;
+  const bool inIwram = soundArea >= 0x03000000u &&
+                       soundArea <= 0x03008000u - kSoundAreaSize;
+  if ((soundArea & 3u) != 0 || (!inEwram && !inIwram)) return;
+
+  // SoundArea is caller-owned RAM. The BIOS driver ABI reserves 0xFB0 bytes.
+  for (uint32_t offset = 0; offset < kSoundAreaSize; offset += 4u)
+    bus_.write32(soundArea + offset, 0);
+  bus_.write32(0x03007FF0u, soundArea);
+  bus_.write8(soundArea + 0x06u, 8u);
+  bus_.write8(soundArea + 0x07u, 15u);
+  bus_.write8(soundArea + 0x08u, 4u);
+  bus_.write8(soundArea + 0x0Bu, 1u);
+  bus_.write32(soundArea + 0x34u, 0x00003738u);
+  bus_.write32(soundArea + 0x38u, 0x00002424u);
+
+  bus_.write16(0x040000BEu, 0);
+  bus_.write16(0x040000CAu, 0);
+  bus_.write16(0x04000084u, 0x008Fu);
+  bus_.write16(0x04000082u, 0xA90Eu);
+  const uint16_t bias = bus_.read16(0x04000088u);
+  bus_.write16(0x04000088u, static_cast<uint16_t>(bias | 0x4000u));
+  bus_.write32(0x040000BCu, soundArea + 0x350u);
+  bus_.write32(0x040000C0u, 0x040000A0u);
+  bus_.write32(0x040000C8u, soundArea + 0x980u);
+  bus_.write32(0x040000CCu, 0x040000A4u);
+  soundDriverMode(4u << 16u);
+  bus_.write32(soundArea, 0x68736D53u);  // "Smsh": initialized SoundArea.
+}
+
+void GBABios::soundDriverMode(uint32_t mode) {
+  const uint32_t soundArea = bus_.read32(0x03007FF0u);
+  if (soundArea == 0) return;
+  if (mode & 0x80u) bus_.write8(soundArea + 0x05u, mode & 0x7Fu);
+  if ((mode >> 8u) & 15u)
+    bus_.write8(soundArea + 0x06u, static_cast<uint8_t>((mode >> 8u) & 15u));
+  if ((mode >> 12u) & 15u)
+    bus_.write8(soundArea + 0x07u, static_cast<uint8_t>((mode >> 12u) & 15u));
+  if ((mode >> 16u) & 15u)
+    bus_.write8(soundArea + 0x08u, static_cast<uint8_t>((mode >> 16u) & 15u));
+  const unsigned resolution = (mode >> 20u) & 15u;
+  if (resolution >= 8u && resolution <= 11u) {
+    const uint16_t bias = bus_.read16(0x04000088u);
+    const uint16_t bits = static_cast<uint16_t>((11u - resolution) << 14u);
+    bus_.write16(0x04000088u,
+                 static_cast<uint16_t>((bias & ~0xC000u) | bits));
+  }
+}
+
+void GBABios::soundDriverVSync(bool enabled) {
+  const uint32_t soundArea = bus_.read32(0x03007FF0u);
+  if (soundArea == 0 || bus_.read32(soundArea) != 0x68736D53u) return;
+  const uint16_t control = enabled ? 0xB640u : 0u;
+  bus_.write16(0x040000BEu, control);
+  bus_.write16(0x040000CAu, control);
+}
+
+void GBABios::soundChannelClear() {
+  bus_.write16(0x040000BEu, 0);
+  bus_.write16(0x040000CAu, 0);
+  for (uint32_t offset = 0x60u; offset <= 0x7Eu; offset += 2u)
+    bus_.write16(0x04000000u + offset, 0);
+  bus_.write16(0x04000082u, 0x8800u);
 }
 
 void GBABios::differenceFilter(unsigned outputWidth) {
