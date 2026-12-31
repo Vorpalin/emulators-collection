@@ -1014,10 +1014,12 @@ void GBABios::musicPlayerMain() {
           while (validRam(channel, 0x40u)) {
             const uint32_t next = bus_.read32(channel + 0x34u);
             const uint8_t channelStatus = bus_.read8(channel);
-            if ((channelStatus & 0xD7u) != 0u &&
+            if ((channelStatus & 0x83u) != 0u &&
                 (channelStatus & 0x40u) == 0u &&
-                bus_.read8(channel + 0x11u) == key)
+                bus_.read8(channel + 0x11u) == key) {
               bus_.write8(channel, static_cast<uint8_t>(channelStatus | 0x40u));
+              break;
+            }
             channel = next;
           }
         } else if (op >= 0xCFu) { // Note / TIE
