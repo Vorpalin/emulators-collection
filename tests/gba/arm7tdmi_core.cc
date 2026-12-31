@@ -720,6 +720,22 @@ void testStepPipelineCycleAccounting() {
   cpu.step();
   require(cpu.reg(ARM7TDMI::kPc) == 0x08000004u && cpu.lastStepCycles() == 3u,
           "taken ARM branch includes pipeline refill cycles");
+
+  opcode = 0xEAFFFFFFu;  // B to the next instruction (PC+8-4).
+  cpu.setReg(ARM7TDMI::kPc, 0x08000008u);
+  cpu.step();
+  require(cpu.reg(ARM7TDMI::kPc) == 0x0800000Cu &&
+              cpu.lastStepCycles() == 3u,
+          "ARM branch to the sequential address still pays refill cycles");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
+              ARM7TDMI::kFlagT);
+  opcode = 0xE7FFu;  // Thumb B to the next instruction (PC+4-2).
+  cpu.setReg(ARM7TDMI::kPc, 0x08000010u);
+  cpu.step();
+  require(cpu.reg(ARM7TDMI::kPc) == 0x08000012u &&
+              cpu.lastStepCycles() == 3u,
+          "Thumb branch to the sequential address still pays refill cycles");
 }
 
 }  // namespace
