@@ -30,7 +30,7 @@ class GBAAPU {
     uint8_t sequencerStep = 0;
     uint8_t wavePosition = 0;
     uint16_t noiseLfsr = 0x7FFF;
-    uint8_t noiseDivider = 0;
+    uint64_t noisePhase = 0;
     std::array<uint16_t, 4> previousControl{};
   };
 
