@@ -169,13 +169,15 @@ void GBAConsole::advanceMachineCycles(unsigned cycles) {
   }
 
   advancingCycles_ = true;
-  advanceDisplayClock(cycles);
-  pendingCycles_ += cycles;
-  while (pendingCycles_ != 0u) {
-    const unsigned elapsed = static_cast<unsigned>(
-        std::min<uint64_t>(pendingCycles_, 0xFFFFFFFFu));
-    pendingCycles_ -= elapsed;
-    tickPeripherals(elapsed);
+  for (unsigned cycle = 0; cycle < cycles; ++cycle) {
+    advanceDisplayClock(1u);
+    tickPeripherals(1u);
+    // DMA/FIFO bus accesses advance the display clock immediately, while
+    // their timer clocks are drained here in the same one-cycle granularity.
+    while (pendingCycles_ != 0u) {
+      --pendingCycles_;
+      tickPeripherals(1u);
+    }
   }
   advancingCycles_ = false;
 }
