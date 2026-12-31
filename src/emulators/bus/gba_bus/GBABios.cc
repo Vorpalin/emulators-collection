@@ -1151,6 +1151,7 @@ void GBABios::musicPlayerMain() {
       bus_.write16(player + 0x26u, fadeCounter);
     }
   }
+  }
 }
 
 void GBABios::soundDriverMain() {
