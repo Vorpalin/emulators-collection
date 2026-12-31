@@ -562,6 +562,18 @@ void GBABios::musicPlayerMain() {
         bus_.write8(t, flags);
       }
       if (!tick) continue;
+      const uint32_t activeChannel = bus_.read32(t + 0x20u);
+      if (validRam(activeChannel, 0x40u) &&
+          (bus_.read8(activeChannel) & 0x80u) != 0u) {
+        uint8_t gate = bus_.read8(activeChannel + 0x10u);
+        if (gate != 0u) {
+          --gate;
+          bus_.write8(activeChannel + 0x10u, gate);
+          if (gate == 0u)
+            bus_.write8(activeChannel, static_cast<uint8_t>(
+                bus_.read8(activeChannel) | 0x40u));
+        }
+      }
       uint8_t wait = bus_.read8(t + 1u);
       if (wait) { bus_.write8(t + 1u, static_cast<uint8_t>(wait - 1u)); continue; }
       uint32_t pc = bus_.read32(t + 0x40u);
@@ -840,8 +852,23 @@ void GBABios::soundDriverMain() {
 
     const uint32_t step = static_cast<uint32_t>(
         (static_cast<uint64_t>(frequency) << 16u) / outputRate);
-    const unsigned volumeRight = bus_.read8(voice + 0x0Au);
-    const unsigned volumeLeft = bus_.read8(voice + 0x0Bu);
+    unsigned envelope = bus_.read8(voice + 0x09u);
+    const bool releasing = (status & 0x40u) != 0u;
+    if (envelope == 0u && !releasing) envelope = 127u;
+    if (releasing) {
+      const unsigned release = bus_.read8(voice + 0x07u);
+      const unsigned decrement = std::max<unsigned>(1u, 128u / (release + 1u));
+      envelope = envelope > decrement ? envelope - decrement : 0u;
+      bus_.write8(voice + 0x09u, static_cast<uint8_t>(envelope));
+      if (envelope == 0u) {
+        bus_.write8(voice, 0u);
+        continue;
+      }
+    }
+    const unsigned volumeRight =
+        (static_cast<unsigned>(bus_.read8(voice + 0x0Au)) * envelope) / 127u;
+    const unsigned volumeLeft =
+        (static_cast<unsigned>(bus_.read8(voice + 0x0Bu)) * envelope) / 127u;
     for (unsigned sample = 0; sample < samples; ++sample) {
       uint32_t offset = position >> 16u;
       if (offset >= sampleLength) {
