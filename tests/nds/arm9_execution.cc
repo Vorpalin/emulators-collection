@@ -124,6 +124,23 @@ int main() {
   assert(cp15.itcmEnabled());
   assert(cp15.dtcmEnabled());
 
+  // Attach the real DS ARM9 memory path: fetch from main RAM and use it for
+  // subsequent data transfers instead of the standalone test callbacks.
+  NDSBus bus;
+  NDSARM9Memory arm9Memory(bus, cp15);
+  arm9Memory.write32(NDSBus::kMainRamBase, 0xE3A00055u); // MOV r0, #85
+  cpu.attachMemory(arm9Memory);
+  cpu.state().setReg(15, NDSBus::kMainRamBase);
+  cpu.step();
+  assert(cpu.state().reg(0) == 85u);
+  assert(cpu.state().reg(15) == NDSBus::kMainRamBase + 4u);
+  cpu.state().setReg(1, NDSBus::kMainRamBase + 0x100u);
+  cpu.state().setReg(0, 0xAABBCCDDu);
+  cpu.executeArmInstruction(0xE5810000u); // STR r0, [r1]
+  cpu.state().setReg(2, 0u);
+  cpu.executeArmInstruction(0xE5912000u); // LDR r2, [r1]
+  assert(cpu.state().reg(2) == 0xAABBCCDDu);
+
   // A non-CP15 coprocessor instruction remains an Undefined Instruction.
   cpu.state().setReg(15, 0x80u);
   cpu.executeArmInstruction(0xEE000010u);
