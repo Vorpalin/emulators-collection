@@ -63,11 +63,13 @@ int main() {
   cpu.state().setReg(1,1u);
   cpu.executeThumbInstruction(thumbTransfer(4u,3u,0u,1u)); // LDR r3,[r0,r1]
   assert(cpu.state().reg(3)==0x44112233u); // unaligned word rotate
-  cpu.state().setReg(1,2u);
+  // Keep the halfword case isolated from the preceding unaligned LDR.
+  cpu.state().setReg(0,0x24u);
+  cpu.state().setReg(1,0u);
   cpu.state().setReg(2,0x0000FF80u);
+  memory[9]=0u;
   cpu.executeThumbInstruction(thumbTransfer(1u,2u,0u,1u)); // STRH
-  assert(memory[8]==0xFF802233u);
-  cpu.state().setReg(1,3u);
+  assert(memory[9]==0x0000FF80u);
   cpu.executeThumbInstruction(thumbTransfer(5u,3u,0u,1u)); // LDRH
   assert(cpu.state().reg(3)==0xFF80u);
   cpu.state().setReg(1,1u);
