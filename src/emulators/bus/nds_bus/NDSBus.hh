@@ -50,6 +50,7 @@ class NDSBus {
   void setKeyState(unsigned key, bool pressed);
   void setTouchState(unsigned x, unsigned y, bool pressed);
   void setKeyIrqCallback(std::function<void()> callback);
+  void setGameCardReadCallback(std::function<void()> callback);
   bool loadCartridgeRom(const uint8_t* data, std::size_t size);
   bool loadBios(Cpu cpu, const uint8_t* data, std::size_t size);
   std::size_t biosSize(Cpu cpu) const;
@@ -100,6 +101,7 @@ class NDSBus {
   bool touchLowPending_ = false;
   bool keyConditionActive_ = false;
   std::function<void()> keyIrqCallback_{};
+  std::function<void()> gameCardReadCallback_{};
   uint8_t sharedWramControl_ = 0;
   uint8_t vramStatus_ = 0;
 
