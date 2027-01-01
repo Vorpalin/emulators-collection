@@ -133,6 +133,11 @@ add_library(nds_interrupt_controller STATIC
 )
 target_link_libraries(nds_interrupt_controller PUBLIC emulator_options)
 
+add_library(nds_timer STATIC
+    src/emulators/timer/nds_timer/NDSTimer.cc
+)
+target_link_libraries(nds_timer PUBLIC emulator_options nds_interrupt_controller)
+
 # ============================================================
 # Atari 2600
 # ============================================================
