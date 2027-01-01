@@ -50,6 +50,7 @@ void NDSBus::reset() {
   vramStatus_ = 0;
   cardDataPosition_ = 0u;
   cardDataRemaining_ = 0u;
+  displayFifo_.clear();
 }
 
 void NDSBus::setKeyState(unsigned key, bool pressed) {
@@ -261,6 +262,13 @@ uint8_t NDSBus::readVramBankByte(unsigned bank, std::size_t offset) const {
   if (bank >= vramBanks_.size() || offset >= vramBanks_[bank].size())
     return 0xFFu;
   return vramBanks_[bank][offset];
+}
+
+bool NDSBus::popDisplayFifoPixel(uint16_t& pixel) {
+  if (displayFifo_.empty()) return false;
+  pixel = displayFifo_.front();
+  displayFifo_.pop_front();
+  return true;
 }
 
 void NDSBus::writeVramBankByte(unsigned bank, std::size_t offset,
@@ -627,6 +635,11 @@ void NDSBus::write16(Cpu cpu, uint32_t address, uint16_t value) {
 
 void NDSBus::write32(Cpu cpu, uint32_t address, uint32_t value) {
   const uint32_t aligned = address & ~3u;
+  if (cpu == Cpu::Arm9 && aligned == 0x04000068u) {
+    displayFifo_.push_back(static_cast<uint16_t>(value));
+    displayFifo_.push_back(static_cast<uint16_t>(value >> 16u));
+    return;
+  }
   if (ioWrite_ && ioWrite_(cpu, aligned, 4u, value)) return;
   if (cpu == Cpu::Arm9 && aligned >= 0x05000000u &&
       aligned + 3u < 0x05000800u) {
