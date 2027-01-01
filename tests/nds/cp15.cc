@@ -1,5 +1,4 @@
 #include "emulators/cpu/nds_cp15/NDSCP15.hh"
-#include "emulators/cpu/ARM7TDMI/ARM7TDMI.hh"
 
 #include <cassert>
 #include <cstdint>
@@ -19,13 +18,14 @@ int main() {
   assert(!cp15.executeTransfer(0xEE102E10u, registers, true));
 
   // MRC to r15 transfers only NZCV, not the entire CP15 value or CPSR.
-  uint32_t cpsr = static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor) |
-                  ARM7TDMI::kFlagI | ARM7TDMI::kFlagC;
+  constexpr uint32_t kSupervisorMode = 0x13u;
+  constexpr uint32_t kIrqDisable = 1u << 7u;
+  constexpr uint32_t kCarry = 1u << 29u;
+  uint32_t cpsr = kSupervisorMode | kIrqDisable | kCarry;
   assert(cp15.executeTransfer(0xEE10FF10u, registers, cpsr, true));
   assert((cpsr & 0xF0000000u) == 0x40000000u);
   assert((cpsr & 0x0FFFFFFFu) ==
-         (static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor) |
-          ARM7TDMI::kFlagI | ARM7TDMI::kFlagC));
+         (kSupervisorMode | kIrqDisable | kCarry));
   assert(!cp15.executeTransfer(0xEE01FF10u, registers, cpsr, true));
 
   // MCR p15, 0, r3, c1, c0, 0 writes the control register.
