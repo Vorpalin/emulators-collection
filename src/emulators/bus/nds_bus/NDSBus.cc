@@ -360,8 +360,7 @@ uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
     return static_cast<uint8_t>((io_[index] & 0x7Fu) |
                                 (cardDataRemaining_ != 0u ? 0x80u : 0u));
   }
-  if (cpu == Cpu::Arm9 && address >= 0x04100010u &&
-      address < 0x04100014u) {
+  if (address >= 0x04100010u && address < 0x04100014u) {
     if (cardDataRemaining_ == 0u) return 0xFFu;
     const std::size_t position = cardDataPosition_++;
     --cardDataRemaining_;
