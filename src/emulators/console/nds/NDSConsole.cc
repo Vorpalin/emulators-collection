@@ -92,6 +92,8 @@ void NDSConsole::reset() {
   arm9Timers_.reset();
   arm7Timers_.reset();
   interrupts_.reset();
+  displayStatus_.fill(0);
+  displayVCount_.fill(0);
   arm9Dma_.reset();
   arm7Dma_.reset();
   ipc_.reset();
@@ -125,9 +127,8 @@ void NDSConsole::stepFrame() {
   if (rom_.empty()) return;
 
   for (uint32_t line = 0; line < kLinesPerFrame; ++line) {
-    const uint16_t status = bus_.read16(NDSBus::Cpu::Arm9, kDisplayStatus);
-    const uint16_t arm7Status =
-        bus_.read16(NDSBus::Cpu::Arm7, kDisplayStatus);
+    const uint16_t status = displayStatus_[0];
+    const uint16_t arm7Status = displayStatus_[1];
     const bool vblank = line >= kVisibleLines && line < kLinesPerFrame - 1;
     const bool enteringVBlank = line == kVisibleLines;
     const uint16_t arm9Compare =
@@ -142,10 +143,10 @@ void NDSConsole::stepFrame() {
     const uint16_t arm7ActiveStatus = static_cast<uint16_t>(
         (arm7Status & ~7u) | (vblank ? 1u : 0u) |
         (arm7VCountMatch ? (1u << 2u) : 0u));
-    bus_.write16(NDSBus::Cpu::Arm9, kDisplayStatus, activeStatus);
-    bus_.write16(NDSBus::Cpu::Arm7, kDisplayStatus, arm7ActiveStatus);
-    bus_.write16(NDSBus::Cpu::Arm9, kLineCounter, static_cast<uint16_t>(line));
-    bus_.write16(NDSBus::Cpu::Arm7, kLineCounter, static_cast<uint16_t>(line));
+    displayStatus_[0] = activeStatus;
+    displayStatus_[1] = arm7ActiveStatus;
+    displayVCount_[0] = static_cast<uint16_t>(line);
+    displayVCount_[1] = static_cast<uint16_t>(line);
 
     if (enteringVBlank) {
       if ((status & (1u << 3u)) != 0u)
@@ -166,10 +167,8 @@ void NDSConsole::stepFrame() {
         kVisibleDots * kArm9CyclesPerDot, [this] { return arm9_.step(); },
         [this] { return arm7_.step(); });
 
-    bus_.write16(NDSBus::Cpu::Arm9, kDisplayStatus,
-                 static_cast<uint16_t>(activeStatus | (1u << 1u)));
-    bus_.write16(NDSBus::Cpu::Arm7, kDisplayStatus,
-                 static_cast<uint16_t>(arm7ActiveStatus | (1u << 1u)));
+    displayStatus_[0] = static_cast<uint16_t>(activeStatus | (1u << 1u));
+    displayStatus_[1] = static_cast<uint16_t>(arm7ActiveStatus | (1u << 1u));
     if ((status & (1u << 4u)) != 0u)
       interrupts_.request(NDSInterruptController::Cpu::Arm9, kHBlankIrq);
     if ((arm7Status & (1u << 4u)) != 0u)
@@ -199,6 +198,17 @@ bool NDSConsole::readIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
     const uint32_t mask = width == 1u ? 0xFFu : width == 2u ? 0xFFFFu : 0xFFFFFFFFu;
     return (raw >> shift) & mask;
   };
+
+  if (address >= kDisplayStatus && address < kDisplayStatus + 4u) {
+    const std::size_t index = cpu == NDSInterruptController::Cpu::Arm9 ? 0u : 1u;
+    const uint32_t reg = address & ~1u;
+    const uint32_t raw = reg == kDisplayStatus ? displayStatus_[index]
+                                                : displayVCount_[index];
+    const unsigned shift = static_cast<unsigned>((address - reg) * 8u);
+    const uint32_t mask = width == 1u ? 0xFFu : width == 2u ? 0xFFFFu : 0xFFFFFFFFu;
+    value = (raw >> shift) & mask;
+    return true;
+  }
 
   if (address >= NDSInterruptController::kImeAddress &&
       address < NDSInterruptController::kIfAddress + 4u) {
@@ -265,6 +275,20 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
     const uint32_t mask = byteMask << shift;
     return (oldValue & ~mask) | ((value << shift) & mask);
   };
+
+  if (address >= kDisplayStatus && address < kDisplayStatus + 4u) {
+    const std::size_t index = cpu == NDSInterruptController::Cpu::Arm9 ? 0u : 1u;
+    const uint32_t reg = address & ~1u;
+    if (reg == kDisplayStatus) {
+      const unsigned shift = static_cast<unsigned>((address - reg) * 8u);
+      const uint32_t mask = (width == 1u ? 0xFFu : width == 2u ? 0xFFFFu : 0xFFFFFFFFu) << shift;
+      const uint32_t merged = (displayStatus_[index] & ~mask) | ((value << shift) & mask);
+      displayStatus_[index] = static_cast<uint16_t>(
+          (displayStatus_[index] & ~0xFF38u) | (merged & 0xFF38u));
+    }
+    // VCOUNT is read-only.
+    return true;
+  }
 
   if (address >= NDSInterruptController::kImeAddress &&
       address < NDSInterruptController::kIfAddress + 4u) {
