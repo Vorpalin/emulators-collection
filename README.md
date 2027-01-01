@@ -147,8 +147,8 @@ The project is deliberately split into layers:
       │            │           │
       ▼            ▼           ▼            ▼
   ┌───────┐  ┌───────────┐ ┌─────────┐ ┌───────┐
-  │CHIP-8 │  │ Atari2600 │ │Game Boy │ │  NES  │
-  └───────┘  └───────────┘ └─────────┘ └───────┘
+  │CHIP-8 │  │ Atari2600 │ │Game Boy │ │  NES  │ │   GBA   │
+  └───────┘  └───────────┘ └─────────┘ └───────┘ └─────────┘
 ```
 
 The important design principle is that the **C++ emulator does not depend on the web application**.
@@ -381,6 +381,7 @@ emulators-collection/
 │       │   ├── chip8/
 │       │   ├── atari2600/
 │       │   ├── game_boy/
+│       │   ├── game_boy_advance/
 │       │   ├── game_gear/
 │       │   ├── master_system/
 │       │   ├── nes/
