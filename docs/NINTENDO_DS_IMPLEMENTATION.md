@@ -43,10 +43,10 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] ARM9 core fetch/load-store callback integration with `NDSARM9Memory`, including ITCM instruction fetch and CP15 TCM overlays (integration-tested).
 - [x] Initial ARM-state LDM/STM increment/decrement addressing modes with register-list ordering and writeback (native synthetic tests; user-bank/exception-return variants remain unsupported).
 - [x] Initial ARM-state MRS/MSR CPSR/SPSR transfers with field masks, immediate/register operands, privileged control writes and User-mode flag-only CPSR writes (synthetic tests; full ARM946E-S validation remains outstanding).
-- [x] Initial ARM-state MUL/MLA and UMULL/UMLAL/SMULL/SMLAL instruction execution with optional N/Z updates (synthetic tests; cycle timing and full ARM946E-S validation remain outstanding).
+- [x] Initial ARM-state MUL/MLA and UMULL/UMLAL/SMULL/SMLAL instruction execution with optional N/Z updates, plus ARMv5TE CLZ (synthetic tests; cycle timing and full ARM946E-S validation remain outstanding).
 - [x] Initial ARM-state SWP/SWPB read-modify-write exchange instructions with aligned word and byte-lane handling (synthetic tests; bus-level atomicity and hardware timing still require validation).
 - [x] Initial ARM9 Thumb execution path with 16-bit fetch, ALU, register/immediate memory transfers (including correctly decoded STRH/LDSB/LDRH/LDSH forms, odd-address LDSH byte behaviour and LDMIA base-in-list writeback suppression), stack operations, conditional/unconditional branches, two-part BL and ARMv5T BLX interworking, SWI and BX state exchange (synthetic tests; timing and compatibility validation remain outstanding).
-- [ ] Complete ARM946E-S execution: user-bank/exception-return block transfers, remaining ARMv5TE instructions, cache/protection behavior, precise exception return semantics and cycle timing.
+- [ ] Complete ARM946E-S execution: user-bank/exception-return block transfers, remaining ARMv5TE instructions (including saturating arithmetic and DSP multiply variants), cache/protection behavior, precise exception return semantics and cycle timing.
 - [ ] ARM7 core integration and DS-specific boot sequence.
 - [x] CPU-local IME/IE/IF interrupt controller with pending requests, masking, master enable and write-one-to-clear acknowledgement (unit-tested).
 - [x] Four timer channels per CPU with prescalers, reload/counter registers, overflow IRQs and cascade chaining (unit-tested).
