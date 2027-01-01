@@ -17,9 +17,30 @@ const SPECIAL_NAMES: Record<string, string> = {
   AltRight: 'Alt right',
 };
 
+const FRENCH_SPECIAL_NAMES: Record<string, string> = {
+  Space: 'Espace',
+  Enter: 'Entrée',
+  Backspace: 'Retour arrière',
+  Tab: 'Tabulation',
+  ShiftLeft: 'Maj gauche',
+  ShiftRight: 'Maj droite',
+  ControlLeft: 'Ctrl gauche',
+  ControlRight: 'Ctrl droite',
+  AltLeft: 'Alt gauche',
+  AltRight: 'Alt droite',
+};
+
 /** Returns a readable keyboard label using the active physical layout when available. */
-export function keyLabelFor(code: string, layout: LayoutMap | null): string {
-  if (SPECIAL_NAMES[code]) return SPECIAL_NAMES[code];
+export function keyLabelFor(
+  code: string,
+  layout: LayoutMap | null,
+  language: 'en' | 'fr' = 'en',
+): string {
+  if (SPECIAL_NAMES[code]) {
+    return language === 'fr'
+      ? (FRENCH_SPECIAL_NAMES[code] ?? SPECIAL_NAMES[code])
+      : SPECIAL_NAMES[code];
+  }
   const printed = layout?.get(code);
   if (printed) return printed.length === 1 ? printed.toUpperCase() : printed;
   if (code.startsWith('Key')) return code.slice(3);

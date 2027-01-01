@@ -12,7 +12,7 @@ import RetroGhostMascot from '../components/RetroGhostMascot';
 
 export default function LibraryPage() {
   const { games, loading, error, add, rename, remove } = useGames();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [filter, setFilter] = useState<SystemId | 'all'>('all');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<LibrarySortMode>('recent');
@@ -106,7 +106,10 @@ export default function LibraryPage() {
             </p>
             <div className="mt-6 flex flex-wrap gap-2 text-xs text-slate-300">
               <span className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
-                {loading ? '…' : games.length} {games.length === 1 ? t('game') : t('games')}
+                {loading ? '…' : games.length}{' '}
+                {new Intl.PluralRules(language).select(games.length) === 'one'
+                  ? t('game')
+                  : t('games')}
               </span>
               <span className="rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-1.5">
                 {SYSTEM_LIST.length} {t('systemsSupported')}
@@ -221,7 +224,10 @@ export default function LibraryPage() {
       )}
 
       <section className="ec-library-section space-y-4" aria-busy={loading}>
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+        <div
+          hidden={!loading && games.length === 0}
+          className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between"
+        >
           <div>
             <h2 className="text-lg font-semibold text-white">{t('browseGames')}</h2>
             <p className="mt-1 text-sm text-slate-400" role="status" aria-live="polite">
@@ -234,7 +240,7 @@ export default function LibraryPage() {
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative min-w-0 sm:w-72">
+            <div className="relative min-w-0 sm:w-80">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="search"
@@ -281,6 +287,7 @@ export default function LibraryPage() {
         </div>
 
         <div
+          hidden={!loading && games.length === 0}
           className="ec-library-filters rounded-2xl p-3 sm:p-4"
           role="group"
           aria-label={t('filterBySystem')}
@@ -370,9 +377,20 @@ export default function LibraryPage() {
             </h3>
             <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
               {games.length === 0
-                ? t('addRomStart', { formats: ACCEPTED_EXTENSIONS.split(',').join(', ') })
+                ? t('addRomStart', {
+                    formats: [...new Set(ACCEPTED_EXTENSIONS.split(','))].join(', '),
+                  })
                 : t('tryAnotherFilter')}
             </p>
+            {games.length === 0 && (
+              <ul className="mx-auto mt-4 flex max-w-2xl flex-wrap justify-center gap-2 text-xs text-slate-400">
+                {SYSTEM_LIST.map((system) => (
+                  <li key={system.id} className="rounded-lg border border-slate-700 px-3 py-1.5">
+                    {system.label} · {system.extensions.join(' ')}
+                  </li>
+                ))}
+              </ul>
+            )}
             {games.length === 0 && (
               <button
                 type="button"

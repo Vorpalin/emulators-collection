@@ -145,3 +145,120 @@
     animation: none !important;
   }
 }
+
+/* Refined Digital Spirit presentation: keep the approved character artwork untouched. */
+.arcade-mascot {
+  --spirit-amber: rgba(240, 164, 75, 0.22);
+  --spirit-teal: rgba(77, 155, 145, 0.16);
+  contain: layout paint;
+}
+.arcade-mascot-aura {
+  background:
+    radial-gradient(circle at 42% 42%, var(--spirit-amber), transparent 58%),
+    radial-gradient(circle at 65% 68%, var(--spirit-teal), transparent 66%);
+  filter: blur(12px);
+  opacity: 0.82;
+  transform: scale(0.92);
+  animation: arcade-spirit-aura 6s ease-in-out infinite;
+}
+.arcade-mascot-stage {
+  transform-origin: 50% 58%;
+  will-change: transform;
+}
+.arcade-mascot-stage::before,
+.arcade-mascot-stage::after {
+  position: absolute;
+  z-index: -1;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  content: '';
+  opacity: 0.72;
+  pointer-events: none;
+}
+.arcade-mascot-stage::before {
+  top: 19%;
+  left: 8%;
+  background: #f0a44b;
+  box-shadow: 13px 20px 0 -2px rgba(240, 164, 75, 0.7);
+  animation: arcade-spirit-pixel-left 5.2s ease-in-out infinite;
+}
+.arcade-mascot-stage::after {
+  right: 7%;
+  bottom: 20%;
+  background: #4d9b91;
+  box-shadow: -13px -19px 0 -2px rgba(77, 155, 145, 0.72);
+  animation: arcade-spirit-pixel-right 5.8s ease-in-out infinite;
+}
+.arcade-mascot-art {
+  backface-visibility: hidden;
+  transform-origin: 50% 58%;
+  transition: filter 220ms ease;
+}
+.arcade-mascot--happy .arcade-mascot-aura {
+  opacity: 1;
+  transform: scale(1.08);
+}
+.arcade-mascot--teleport .arcade-mascot-aura {
+  animation: arcade-spirit-teleport-aura 0.9s steps(5, end) both;
+}
+.arcade-mascot--static .arcade-mascot-aura,
+.arcade-mascot--static .arcade-mascot-stage::before,
+.arcade-mascot--static .arcade-mascot-stage::after {
+  animation: none !important;
+}
+.arcade-mascot--logo .arcade-mascot-stage::before,
+.arcade-mascot--logo .arcade-mascot-stage::after {
+  display: none;
+}
+@keyframes arcade-spirit-aura {
+  0%,
+  100% {
+    opacity: 0.68;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.06);
+  }
+}
+@keyframes arcade-spirit-pixel-left {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translate(0, 2px);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translate(-3px, -7px);
+  }
+}
+@keyframes arcade-spirit-pixel-right {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: translate(0, -2px);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate(4px, 6px);
+  }
+}
+@keyframes arcade-spirit-teleport-aura {
+  0%,
+  100% {
+    opacity: 0.8;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.15;
+    transform: scale(1.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arcade-mascot-aura,
+  .arcade-mascot-stage::before,
+  .arcade-mascot-stage::after {
+    animation: none !important;
+  }
+}

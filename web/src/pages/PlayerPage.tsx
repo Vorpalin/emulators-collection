@@ -48,12 +48,17 @@ export default function PlayerPage() {
   // controls and the control bar are all visible at once without scrolling.
   const immersive = isTouch && compactLandscape;
   const gamepad = useGamepadName();
-  const { t } = useI18n();
-  const keyLabel = useKeyLabel();
+  const { t, language } = useI18n();
+  const keyLabel = useKeyLabel(language);
 
   const loader = useGameLoader(gameId);
   const { game, rom, status, error, setError } = loader;
   const playing = status === 'playing';
+
+  useEffect(() => {
+    const pageTitle = game?.title ?? (status === 'error' ? t('gameUnavailable') : t('loading'));
+    document.title = `${pageTitle} · PortalByte`;
+  }, [game?.title, status, t]);
 
   // Game Boy Color games (cartridge header flag 0x80/0xC0 at 0x143) render in
   // real colours, so the monochrome Game Boy palettes do not apply to them.

@@ -66,7 +66,7 @@ export function useLayoutMap(): LayoutMap | null {
  * A custom React hook that returns a function to get the human-readable label for a given keyboard code.
  * @returns A function that takes a keyboard code and returns its human-readable label.
  */
-export function useKeyLabel(): (code: string) => string {
+export function useKeyLabel(language: 'en' | 'fr' = 'en'): (code: string) => string {
   const layout = useLayoutMap();
-  return (code) => keyLabelFor(code, layout);
+  return (code) => keyLabelFor(code, layout, language);
 }

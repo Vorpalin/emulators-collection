@@ -4,7 +4,9 @@ The visual identity combines a compact CRT monitor, a pixel-built amber portal a
 
 ## Assets
 
-- `web/public/brand/logo-horizontal.svg` — primary horizontal logo with tagline
+- `web/public/brand/logo-horizontal.svg` — primary horizontal logo with English tagline
+- `web/public/brand/logo-horizontal-transparent.svg` and `logo-horizontal-light.svg` — theme-specific English header variants
+- `web/public/brand/logo-horizontal-transparent-fr.svg` and `logo-horizontal-light-fr.svg` — theme-specific French header variants
 - `web/public/brand/logo-stacked.svg` — stacked lockup
 - `web/public/brand/symbol.svg` — standalone symbol
 - `web/public/brand/symbol-monochrome.svg` — monochrome symbol
