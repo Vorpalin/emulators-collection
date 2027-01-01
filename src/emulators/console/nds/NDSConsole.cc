@@ -141,7 +141,7 @@ void NDSConsole::stepFrame() {
         interrupts_.request(NDSInterruptController::Cpu::Arm9, kVBlankIrq);
       if ((arm7Status & (1u << 3u)) != 0u)
         interrupts_.request(NDSInterruptController::Cpu::Arm7, kVBlankIrq);
-      triggerDma(1u);
+      triggerDma(1u, 1u);
     }
 
     const uint16_t arm9Compare =
@@ -165,7 +165,7 @@ void NDSConsole::stepFrame() {
       interrupts_.request(NDSInterruptController::Cpu::Arm9, kHBlankIrq);
     if ((arm7Status & (1u << 4u)) != 0u)
       interrupts_.request(NDSInterruptController::Cpu::Arm7, kHBlankIrq);
-    triggerDma(2u);
+    triggerDma(2u, 0xFFu);
 
     scheduler_.runFor(
         kHBlankDots * kArm9CyclesPerDot, [this] { return arm9_.step(); },
@@ -181,45 +181,64 @@ bool NDSConsole::readIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
   const auto cpu = busCpu == NDSBus::Cpu::Arm9
                        ? NDSInterruptController::Cpu::Arm9
                        : NDSInterruptController::Cpu::Arm7;
-  if (address == NDSInterruptController::kImeAddress && width == 4u) {
-    value = interrupts_.ime(cpu);
-    return true;
+  const auto lane = [address](uint32_t aligned, unsigned bytes) {
+    return static_cast<unsigned>((address - aligned) * 8u) % (bytes * 8u);
+  };
+  const auto extract = [&](uint32_t raw, uint32_t aligned) {
+    const unsigned shift = lane(aligned, width);
+    const uint32_t mask = width == 1u ? 0xFFu : width == 2u ? 0xFFFFu : 0xFFFFFFFFu;
+    return (raw >> shift) & mask;
+  };
+
+  if (address >= NDSInterruptController::kImeAddress &&
+      address < NDSInterruptController::kIfAddress + 4u) {
+    const uint32_t reg = address & ~3u;
+    if (reg == NDSInterruptController::kImeAddress ||
+        reg == NDSInterruptController::kIeAddress ||
+        reg == NDSInterruptController::kIfAddress) {
+      value = extract(interrupts_.readRegister(cpu, reg), reg);
+      return true;
+    }
   }
-  if (address >= NDSInterruptController::kIeAddress &&
-      address < NDSInterruptController::kIeAddress + 8u && width == 4u) {
-    value = interrupts_.readRegister(cpu, address);
-    return true;
-  }
+
   if (address >= NDSTimer::kTimerBase &&
-      address < NDSTimer::kTimerBase + 0x10u && width == 2u) {
-    value = (cpu == NDSInterruptController::Cpu::Arm9 ? arm9Timers_
-                                                       : arm7Timers_)
-                .readRegister(address);
+      address < NDSTimer::kTimerBase + 0x10u) {
+    const uint32_t reg = address & ~1u;
+    value = extract((cpu == NDSInterruptController::Cpu::Arm9 ? arm9Timers_
+                                                               : arm7Timers_)
+                        .readRegister(reg),
+                    reg);
     return true;
   }
+
   if (address >= NDSDMA::kDmaBase &&
-      address < NDSDMA::kDmaBase + 0x30u &&
-      (width == 2u || width == 4u)) {
+      address < NDSDMA::kDmaBase + 0x30u) {
     const auto& dma =
         cpu == NDSInterruptController::Cpu::Arm9 ? arm9Dma_ : arm7Dma_;
-    if (width == 4u && (address - NDSDMA::kDmaBase) % 12u == 8u) {
-      value = (dma.readRegister(address) & 0xFFFFu) |
-              ((dma.readRegister(address + 2u) & 0xFFFFu) << 16u);
-    } else {
-      value = dma.readRegister(address);
-    }
+    const uint32_t offset = address - NDSDMA::kDmaBase;
+    const uint32_t channelBase = NDSDMA::kDmaBase + (offset / 12u) * 12u;
+    const uint32_t within = offset % 12u;
+    const uint32_t reg = within < 4u ? channelBase
+                        : within < 8u ? channelBase + 4u
+                        : within < 10u ? channelBase + 8u
+                                       : channelBase + 10u;
+    const uint32_t raw = dma.readRegister(reg);
+    value = extract(raw, reg);
     return true;
   }
-  if (address == NDSIPC::kSyncAddress && width == 2u) {
-    value = ipc_.readSync(cpu);
+
+  if (address >= NDSIPC::kSyncAddress &&
+      address < NDSIPC::kFifoControlAddress + 2u) {
+    const uint32_t reg = address & ~1u;
+    const uint32_t raw = reg == NDSIPC::kSyncAddress
+                             ? ipc_.readSync(cpu)
+                             : ipc_.readFifoControl(cpu);
+    value = extract(raw, reg);
     return true;
   }
-  if (address == NDSIPC::kFifoControlAddress && width == 2u) {
-    value = ipc_.readFifoControl(cpu);
-    return true;
-  }
-  if (address == NDSIPC::kFifoReceiveAddress && width == 4u) {
-    value = ipc_.receive(cpu);
+  if (address >= NDSIPC::kFifoReceiveAddress &&
+      address < NDSIPC::kFifoReceiveAddress + 4u) {
+    value = extract(ipc_.receive(cpu), NDSIPC::kFifoReceiveAddress);
     return true;
   }
   return false;
@@ -230,54 +249,92 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
   const auto cpu = busCpu == NDSBus::Cpu::Arm9
                        ? NDSInterruptController::Cpu::Arm9
                        : NDSInterruptController::Cpu::Arm7;
-  if ((address == NDSInterruptController::kImeAddress ||
-       address == NDSInterruptController::kIeAddress ||
-       address == NDSInterruptController::kIfAddress) &&
-      width == 4u) {
-    interrupts_.writeRegister(cpu, address, value);
-    return true;
-  }
-  if (address >= NDSTimer::kTimerBase &&
-      address < NDSTimer::kTimerBase + 0x10u && width == 2u) {
-    (cpu == NDSInterruptController::Cpu::Arm9 ? arm9Timers_ : arm7Timers_)
-        .writeRegister(address, static_cast<uint16_t>(value));
-    return true;
-  }
-  if (address >= NDSDMA::kDmaBase &&
-      address < NDSDMA::kDmaBase + 0x30u &&
-      (width == 2u || width == 4u)) {
-    auto& dma = cpu == NDSInterruptController::Cpu::Arm9 ? arm9Dma_ : arm7Dma_;
-    uint32_t controlValue = value;
-    uint32_t controlAddress = address;
-    if (width == 4u && (address - NDSDMA::kDmaBase) % 12u == 8u) {
-      dma.writeRegister(address, value & 0xFFFFu);
-      controlAddress = address + 2u;
-      controlValue = value >> 16u;
-      dma.writeRegister(controlAddress, controlValue);
-    } else {
-      dma.writeRegister(address, value);
+  const uint32_t byteMask = width == 1u ? 0xFFu : width == 2u ? 0xFFFFu : 0xFFFFFFFFu;
+  const auto merge = [&](uint32_t oldValue, uint32_t aligned) {
+    const unsigned shift = static_cast<unsigned>((address - aligned) * 8u);
+    const uint32_t mask = byteMask << shift;
+    return (oldValue & ~mask) | ((value << shift) & mask);
+  };
+
+  if (address >= NDSInterruptController::kImeAddress &&
+      address < NDSInterruptController::kIfAddress + 4u) {
+    const uint32_t reg = address & ~3u;
+    if (reg == NDSInterruptController::kImeAddress ||
+        reg == NDSInterruptController::kIeAddress) {
+      const uint32_t oldValue = interrupts_.readRegister(cpu, reg);
+      interrupts_.writeRegister(cpu, reg, merge(oldValue, reg));
+      return true;
     }
-    if ((controlAddress - NDSDMA::kDmaBase) % 12u == 10u &&
-        ((controlValue >> 15u) & 1u) != 0u)
-      triggerDma(0u);
+    if (reg == NDSInterruptController::kIfAddress) {
+      const unsigned shift = static_cast<unsigned>((address - reg) * 8u);
+      interrupts_.writeRegister(cpu, reg, (value & byteMask) << shift);
+      return true;
+    }
+  }
+
+  if (address >= NDSTimer::kTimerBase &&
+      address < NDSTimer::kTimerBase + 0x10u) {
+    const uint32_t reg = address & ~1u;
+    auto& timers = cpu == NDSInterruptController::Cpu::Arm9 ? arm9Timers_
+                                                            : arm7Timers_;
+    const uint16_t oldValue = timers.readRegister(reg);
+    timers.writeRegister(reg, static_cast<uint16_t>(merge(oldValue, reg)));
     return true;
   }
-  if (address == NDSIPC::kSyncAddress && width == 2u) {
-    ipc_.writeSync(cpu, static_cast<uint16_t>(value));
+
+  if (address >= NDSDMA::kDmaBase &&
+      address < NDSDMA::kDmaBase + 0x30u) {
+    auto& dma = cpu == NDSInterruptController::Cpu::Arm9 ? arm9Dma_ : arm7Dma_;
+    const uint32_t offset = address - NDSDMA::kDmaBase;
+    const uint32_t channelBase = NDSDMA::kDmaBase + (offset / 12u) * 12u;
+    const uint32_t within = offset % 12u;
+    const uint32_t reg = within < 4u ? channelBase
+                        : within < 8u ? channelBase + 4u
+                        : within < 10u ? channelBase + 8u
+                                       : channelBase + 10u;
+    const bool halfwordRegister = reg == channelBase + 8u || reg == channelBase + 10u;
+    const uint32_t aligned = halfwordRegister ? reg : reg;
+    const uint32_t oldValue = dma.readRegister(reg);
+    const uint32_t newValue = merge(oldValue, aligned);
+    const uint16_t oldControl = dma.readControl(offset / 12u);
+    if (width == 4u && reg == channelBase + 8u) {
+      dma.writeRegister(reg, value & 0xFFFFu);
+      dma.writeRegister(reg + 2u, value >> 16u);
+    } else {
+      dma.writeRegister(reg, newValue);
+    }
+    const uint16_t newControl = dma.readControl(offset / 12u);
+    if ((oldControl & 0x8000u) == 0u && (newControl & 0x8000u) != 0u) {
+      const uint8_t timing = cpu == NDSInterruptController::Cpu::Arm9
+                                 ? static_cast<uint8_t>((newControl >> 11u) & 7u)
+                                 : static_cast<uint8_t>((newControl >> 12u) & 3u);
+      if (timing == 0u) triggerDma(0u, 0u);
+    }
     return true;
   }
-  if (address == NDSIPC::kFifoControlAddress && width == 2u) {
-    ipc_.writeFifoControl(cpu, static_cast<uint16_t>(value));
+
+  if (address >= NDSIPC::kSyncAddress &&
+      address < NDSIPC::kFifoControlAddress + 2u) {
+    const uint32_t reg = address & ~1u;
+    const uint16_t oldValue = reg == NDSIPC::kSyncAddress
+                                  ? ipc_.readSync(cpu)
+                                  : ipc_.readFifoControl(cpu);
+    const uint16_t next = static_cast<uint16_t>(merge(oldValue, reg));
+    if (reg == NDSIPC::kSyncAddress)
+      ipc_.writeSync(cpu, next);
+    else
+      ipc_.writeFifoControl(cpu, next);
     return true;
   }
-  if (address == NDSIPC::kFifoSendAddress && width == 4u) {
+  if (address >= NDSIPC::kFifoSendAddress &&
+      address < NDSIPC::kFifoSendAddress + 4u && width == 4u) {
     ipc_.send(cpu, value);
     return true;
   }
   return false;
 }
 
-void NDSConsole::triggerDma(uint8_t timing) {
+void NDSConsole::triggerDma(uint8_t arm9Timing, uint8_t arm7Timing) {
   const auto read9 = [this](uint32_t address, bool word) {
     return word ? bus_.read32(NDSBus::Cpu::Arm9, address)
                 : bus_.read16(NDSBus::Cpu::Arm9, address);
@@ -288,7 +345,7 @@ void NDSConsole::triggerDma(uint8_t timing) {
     else
       bus_.write16(NDSBus::Cpu::Arm9, address, static_cast<uint16_t>(value));
   };
-  arm9Dma_.trigger(timing, read9, write9);
+  if (arm9Timing != 0xFFu) arm9Dma_.trigger(arm9Timing, read9, write9);
 
   const auto read7 = [this](uint32_t address, bool word) {
     return word ? bus_.read32(NDSBus::Cpu::Arm7, address)
@@ -300,7 +357,7 @@ void NDSConsole::triggerDma(uint8_t timing) {
     else
       bus_.write16(NDSBus::Cpu::Arm7, address, static_cast<uint16_t>(value));
   };
-  arm7Dma_.trigger(timing, read7, write7);
+  if (arm7Timing != 0xFFu) arm7Dma_.trigger(arm7Timing, read7, write7);
 }
 
 void NDSConsole::setKey(int key, bool pressed) {
