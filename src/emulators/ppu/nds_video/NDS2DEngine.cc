@@ -242,8 +242,9 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
   return found;
 }
 
-void NDS2DEngine::renderScanline(const NDSBus& bus, unsigned line,
-                                 Scanline& output) const {
+void NDS2DEngine::renderScanline(
+    const NDSBus& bus, unsigned line, Scanline& output,
+    const NDS3DEngine::Scanline* threeDLine) const {
   const uint32_t ioBase = engineB_ ? 0x04001000u : 0x04000000u;
   const uint16_t displayControl =
       bus.read16(NDSBus::Cpu::Arm9, ioBase);
@@ -291,10 +292,17 @@ void NDS2DEngine::renderScanline(const NDSBus& bus, unsigned line,
     for (unsigned layer = 0; layer < layerCount; ++layer) {
       uint32_t color = backdrop;
       const unsigned bg = layers[layer].index;
-      const bool affine = bgMode != 0u && bg >= 2u;
-      const bool visible = affine
-          ? sampleAffineBackground(bus, bg, line, x, color)
-          : sampleTextBackground(bus, bg, line, x, color);
+      bool visible = false;
+      if (bg == 0u && !engineB_ && threeDLine != nullptr &&
+          (displayControl & (1u << 3u)) != 0u) {
+        color = (*threeDLine)[x];
+        visible = (color >> 24u) != 0u;
+      } else {
+        const bool affine = bgMode != 0u && bg >= 2u;
+        visible = affine
+            ? sampleAffineBackground(bus, bg, line, x, color)
+            : sampleTextBackground(bus, bg, line, x, color);
+      }
       if (visible) {
         backgroundColor = color;
         backgroundPriority = layers[layer].priority;
