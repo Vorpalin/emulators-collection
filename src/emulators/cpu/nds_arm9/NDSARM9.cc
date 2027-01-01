@@ -298,13 +298,46 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
     return;
   }
   if((instruction&0xF800u)==0x4800u){const unsigned rd=(instruction>>8u)&7u;const uint32_t a=((pc+4u)&~3u)+((instruction&255u)<<2u);state_.setReg(rd,read32_(a));state_.setReg(kPc,nextPc);return;}
+  // Thumb register-offset transfers (STR/STRH/STRB/LDSB/LDR/LDRH/LDRB/LDSH).
   if((instruction&0xF000u)==0x5000u){
-    const unsigned op=(instruction>>9u)&7u,ro=(instruction>>6u)&7u,rb=(instruction>>3u)&7u,rd=instruction&7u;const uint32_t a=state_.reg(rb)+state_.reg(ro);
-    if(op==0u)write32_(a&~3u,state_.reg(rd));else if(op==1u)state_.setReg(rd,std::rotr(read32_(a&~3u),static_cast<int>((a&3u)*8u)));
-    else if(op==2u)write8_(a,static_cast<uint8_t>(state_.reg(rd)));else if(op==3u)state_.setReg(rd,read8_(a));
-    else if(op==4u){const uint32_t v=state_.reg(rd);write8_(a,static_cast<uint8_t>(v));write8_(a+1u,static_cast<uint8_t>(v>>8u));}
-    else if(op==5u)state_.setReg(rd,read16(a&~1u));else if(op==6u)state_.setReg(rd,(read8_(a)^0x80u)-0x80u);else state_.setReg(rd,(read16(a&~1u)^0x8000u)-0x8000u);
-    state_.setReg(kPc,nextPc);return;
+    const unsigned op=(instruction>>9u)&7u,ro=(instruction>>6u)&7u;
+    const unsigned rb=(instruction>>3u)&7u,rd=instruction&7u;
+    const uint32_t address=state_.reg(rb)+state_.reg(ro);
+    switch(op){
+      case 0u: // STR
+        write32_(address&~3u,state_.reg(rd));
+        break;
+      case 1u: { // STRH
+        const uint32_t value=state_.reg(rd);
+        write8_(address,static_cast<uint8_t>(value));
+        write8_(address+1u,static_cast<uint8_t>(value>>8u));
+        break;
+      }
+      case 2u: // STRB
+        write8_(address,static_cast<uint8_t>(state_.reg(rd)));
+        break;
+      case 3u: // LDSB
+        state_.setReg(rd,(read8_(address)^0x80u)-0x80u);
+        break;
+      case 4u: // LDR
+        state_.setReg(rd,std::rotr(read32_(address&~3u),
+                                   static_cast<int>((address&3u)*8u)));
+        break;
+      case 5u: // LDRH
+        state_.setReg(rd,read16(address&~1u));
+        break;
+      case 6u: // LDRB
+        state_.setReg(rd,read8_(address));
+        break;
+      default: // LDSH; odd addresses use the signed-byte transfer.
+        if((address&1u)!=0u)
+          state_.setReg(rd,(read8_(address)^0x80u)-0x80u);
+        else
+          state_.setReg(rd,(read16(address)^0x8000u)-0x8000u);
+        break;
+    }
+    state_.setReg(kPc,nextPc);
+    return;
   }
   if((instruction&0xE000u)==0x6000u){
     const bool byte=(instruction&(1u<<12u))!=0u,load=(instruction&(1u<<11u))!=0u;const unsigned imm=(instruction>>6u)&31u,rb=(instruction>>3u)&7u,rd=instruction&7u;
