@@ -50,6 +50,8 @@ export interface SystemDef {
    * The aspect ratio of the display for the system, used to correctly render the output.
    */
   displayAspect: number;
+  /** Number of native video displays exposed by this system (defaults to one). */
+  displayCount?: number;
   /**
    * Nominal frame rate (Hz), used when audio cannot pace emulation.
    */

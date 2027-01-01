@@ -190,6 +190,50 @@ class EmulatorWrapper {
   }
 
   /**
+   * @brief Returns the number of video displays exposed by the current emulator.
+   */
+  std::size_t displayCount() const { return console_ ? console_->displayCount() : 0; }
+
+  /**
+   * @brief Returns display metadata as a plain JavaScript object.
+   *
+   * The role field is 0 for primary, 1 for secondary and 2 for auxiliary.
+   */
+  val displayInfo(std::size_t displayId) const {
+    val info = val::object();
+    info.set("id", displayId);
+    info.set("width", 0);
+    info.set("height", 0);
+    info.set("strideBytes", 0);
+    info.set("role", 0);
+    info.set("touchEnabled", false);
+    if (!console_ || displayId >= console_->displayCount()) return info;
+
+    const DisplayInfo descriptor = console_->displayInfo(displayId);
+    info.set("id", descriptor.id);
+    info.set("width", descriptor.width);
+    info.set("height", descriptor.height);
+    info.set("strideBytes", descriptor.strideBytes);
+    info.set("role", static_cast<int>(descriptor.role));
+    info.set("touchEnabled", descriptor.touchEnabled);
+    return info;
+  }
+
+  /**
+   * @brief Returns the byte address of a display framebuffer in WASM memory.
+   */
+  uintptr_t displayFramebufferPtr(std::size_t displayId) const {
+    return console_ ? reinterpret_cast<uintptr_t>(console_->displayFramebuffer(displayId)) : 0;
+  }
+
+  /**
+   * @brief Forwards pointer/touch input to a display.
+   */
+  void setPointer(std::size_t displayId, int x, int y, bool pressed) {
+    if (console_) console_->setPointer(displayId, x, y, pressed);
+  }
+
+  /**
    * @brief Returns the number of audio frames currently available.
    *
    * @return Number of audio frames, or 0 if no emulator is loaded.
@@ -290,6 +334,10 @@ EMSCRIPTEN_BINDINGS(emulators) {
       .function("width", &EmulatorWrapper::width)
       .function("height", &EmulatorWrapper::height)
       .function("framebufferPtr", &EmulatorWrapper::framebufferPtr)
+      .function("displayCount", &EmulatorWrapper::displayCount)
+      .function("displayInfo", &EmulatorWrapper::displayInfo)
+      .function("displayFramebufferPtr", &EmulatorWrapper::displayFramebufferPtr)
+      .function("setPointer", &EmulatorWrapper::setPointer)
       .function("audioFrameCount", &EmulatorWrapper::audioFrameCount)
       .function("audioPtr", &EmulatorWrapper::audioPtr)
       .function("loadState", &EmulatorWrapper::loadState)

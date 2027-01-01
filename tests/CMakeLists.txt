@@ -1,3 +1,8 @@
+# Backward-compatible multi-display and optional pointer-input defaults.
+add_executable(console_display_api console_display_api.cc)
+target_link_libraries(console_display_api PRIVATE emulator_options)
+add_test(NAME console.display_api COMMAND console_display_api)
+
 # Native test runners. ROMs are not stored in the repository: point
 # TEST_ROMS_DIR at a directory created by tests/fetch_roms.sh (default:
 # <build dir>/test-roms). Tests whose ROM is missing are simply not registered.

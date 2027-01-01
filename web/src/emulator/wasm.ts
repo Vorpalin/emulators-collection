@@ -1,5 +1,22 @@
 import { LocalizedError } from '../lib/errors';
 
+/** Semantic role of a display exposed by an emulator. */
+export type DisplayRole = 0 | 1 | 2;
+
+/**
+ * Metadata describing one framebuffer exposed by the emulated system.
+ * strideBytes is the distance in bytes between the start of two consecutive rows.
+ */
+export interface DisplayInfo {
+  id: number;
+  width: number;
+  height: number;
+  strideBytes: number;
+  /** 0 = primary, 1 = secondary, 2 = auxiliary (WASM bridge representation). */
+  role: DisplayRole;
+  touchEnabled: boolean;
+}
+
 /**
  * Interface representing an instance of an emulator, providing methods to load ROMs, control execution, manage input, and access audio and video data.
  * This interface defines the core functionality required to interact with an emulator instance, allowing for loading games, stepping through frames, handling input, and managing audio and video output.
@@ -70,6 +87,22 @@ export interface EmulatorInstance {
    * @returns A number representing the pointer to the framebuffer in memory.
    */
   framebufferPtr(): number;
+  /**
+   * Returns the number of displays currently exposed by the loaded emulator.
+   */
+  displayCount(): number;
+  /**
+   * Returns metadata for a display, or an empty descriptor for an invalid index.
+   */
+  displayInfo(displayId: number): DisplayInfo;
+  /**
+   * Returns the byte pointer to a display framebuffer in WebAssembly memory.
+   */
+  displayFramebufferPtr(displayId: number): number;
+  /**
+   * Sends pointer/touch input in the selected display's native pixel coordinates.
+   */
+  setPointer(displayId: number, x: number, y: number, pressed: boolean): void;
   /**
    * Returns the number of audio frames available in the emulator's audio output buffer.
    * This method provides information about the amount of audio data that can be processed or played back, allowing for synchronization of audio output with the emulator's execution.
