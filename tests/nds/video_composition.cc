@@ -281,6 +281,7 @@ int main() {
               3u | (1u << 8u) | (1u << 10u));
   bus.write16(NDSBus::Cpu::Arm9, 0x04000008u, 1u << 8u);
   bus.write16(NDSBus::Cpu::Arm9, 0x06000000u, 0x801Fu);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000010u, 0x801Fu); // bitmap pixel at x=8
   bus.write16(NDSBus::Cpu::Arm9, 0x06000800u, 1u);
   // Keep the adjacent text tile transparent: bitmap pixels share this VRAM.
   bus.write16(NDSBus::Cpu::Arm9, 0x06000802u, 2u);
