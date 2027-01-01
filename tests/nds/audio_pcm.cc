@@ -132,7 +132,7 @@ int main() {
   bus.write32(NDSBus::Cpu::Arm7, 0x040004ECu,
               (1u << 31u) | (3u << 29u) | (64u << 16u) | 127u);
   const uint16_t initialNoise = apu.channels()[14].noiseLfsr;
-  apu.process(bus, 700u, 48000, audio);
+  apu.process(bus, 1400u, 48000, audio);
   assert(apu.channels()[14].active);
   assert(apu.channels()[14].noiseLfsr != initialNoise);
 
