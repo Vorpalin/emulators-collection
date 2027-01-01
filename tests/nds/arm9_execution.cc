@@ -32,7 +32,7 @@ int main() {
   // Thumb fetch and core immediate ALU/branch instructions.
   assert(cpu.state().setCpsr(cpu.state().cpsr() | (1u << 5u)));
   cpu.state().setReg(15,0u);
-  memory[0]=0x2007002Au; // MOV r0,#42 ; MOV r1,#7
+  memory[0]=0x2107202Au; // MOV r0,#42 ; MOV r1,#7
   cpu.step(); assert(cpu.state().reg(0)==42u); assert(cpu.state().reg(15)==2u);
   cpu.step(); assert(cpu.state().reg(1)==7u); assert(cpu.state().reg(15)==4u);
   cpu.executeThumbInstruction(0x3001u); assert(cpu.state().reg(0)==43u);
