@@ -421,6 +421,7 @@ if(EMSCRIPTEN)
             mastersystem
             megadrive
             nes
+            nds
     )
 
     target_link_options(emulators
