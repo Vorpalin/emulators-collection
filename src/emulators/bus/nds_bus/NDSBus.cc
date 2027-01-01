@@ -9,6 +9,7 @@ void NDSBus::reset() {
   io_.fill(0);
   for (auto& bank : vramBanks_) bank.fill(0);
   sharedWramControl_ = 0;
+  vramStatus_ = 0;
 }
 
 bool NDSBus::mapLcdcVram(uint32_t address, unsigned& bank,
@@ -17,31 +18,164 @@ bool NDSBus::mapLcdcVram(uint32_t address, unsigned& bank,
       address >= kLcdcVramBase + kLcdcVramWindowSize)
     return false;
 
-  // Only MST=0 (LCDC) is mapped in this first VRAM pass. Engine BG/OBJ,
-  // texture, extended-palette and ARM7 mappings are intentionally separate
-  // follow-up work. When LCDC windows overlap, the lowest bank index wins.
   constexpr std::array<std::size_t, 9> sizes{
       0x20000u, 0x20000u, 0x20000u, 0x20000u,
       0x10000u, 0x04000u, 0x04000u, 0x08000u, 0x04000u};
   for (unsigned candidate = 0; candidate < sizes.size(); ++candidate) {
-    const uint32_t controlAddress =
-        kIoBase + 0x240u + candidate + (candidate >= 7u ? 1u : 0u);
-    const uint8_t control = io_[controlAddress - kIoBase];
+    const unsigned registerOffset =
+        candidate <= 6u ? candidate : candidate + 1u;
+    const uint8_t control = io_[0x240u + registerOffset];
     if ((control & 0x80u) == 0u || (control & 0x7u) != 0u) continue;
-
-    const unsigned offsetSelect = (control >> 3u) & 0x3u;
-    std::size_t bankBase = 0u;
-    if (candidate <= 3u)
-      bankBase = offsetSelect * 0x20000u;
-    else if (candidate == 5u || candidate == 6u)
-      bankBase = offsetSelect * 0x04000u;
-
-    const uint32_t physicalBase = kLcdcVramBase +
-                                  static_cast<uint32_t>(bankBase);
-    if (address >= physicalBase &&
-        address < physicalBase + sizes[candidate]) {
+    const unsigned slot = (control >> 3u) & (candidate <= 1u ? 3u : 7u);
+    const std::size_t base =
+        (candidate <= 3u) ? slot * 0x20000u
+        : (candidate == 5u || candidate == 6u) ? slot * 0x4000u
+                                                : 0u;
+    if (address >= kLcdcVramBase + base &&
+        address < kLcdcVramBase + base + sizes[candidate]) {
       bank = candidate;
-      offset = address - physicalBase;
+      offset = address - (kLcdcVramBase + base);
+      return true;
+    }
+  }
+  return false;
+}
+
+bool NDSBus::mapCpuVram(Cpu cpu, uint32_t address, unsigned& bank,
+                        std::size_t& offset) const {
+  constexpr std::array<std::size_t, 9> sizes{
+      0x20000u, 0x20000u, 0x20000u, 0x20000u,
+      0x10000u, 0x04000u, 0x04000u, 0x08000u, 0x04000u};
+  for (unsigned candidate = 0; candidate < sizes.size(); ++candidate) {
+    const unsigned registerOffset =
+        candidate <= 6u ? candidate : candidate + 1u;
+    const uint8_t control = io_[0x240u + registerOffset];
+    if ((control & 0x80u) == 0u) continue;
+    const unsigned mode = control & (candidate <= 1u || candidate >= 7u
+                                         ? 0x3u
+                                         : 0x7u);
+    const unsigned slot = (control >> 3u) & (candidate <= 1u ? 0x3u : 0x7u);
+    uint32_t base = 0u;
+    std::size_t bankOffset = 0u;
+    bool mapped = false;
+
+    if (mode == 0u) continue;  // LCDC is handled by mapLcdcVram().
+    if (cpu == Cpu::Arm7) {
+      if ((candidate == 2u || candidate == 3u) && mode == 2u) {
+        base = kArm7VramBase + (slot & 1u) * 0x20000u;
+        mapped = true;
+      }
+    } else if (candidate <= 1u) {
+      if (mode == 1u) {
+        base = kBgVramBase + slot * 0x20000u;
+        mapped = true;
+      } else if (mode == 2u) {
+        base = kObjVramBase + (slot & 1u) * 0x20000u;
+        mapped = true;
+      }
+    } else if (candidate == 2u || candidate == 3u) {
+      if (mode == 1u) {
+        base = kBgVramBase + slot * 0x20000u;
+        mapped = true;
+      } else if (mode == 4u) {
+        base = candidate == 2u ? kBgVramBBase : kObjVramBBase;
+        mapped = true;
+      }
+    } else if (candidate == 4u) {
+      if (mode == 1u) {
+        base = kBgVramBase;
+        mapped = true;
+      } else if (mode == 2u) {
+        base = kObjVramBase;
+        mapped = true;
+      }
+    } else if (candidate == 5u || candidate == 6u) {
+      if (mode == 1u || mode == 2u) {
+        const unsigned page = (slot & 1u) + ((slot & 2u) << 1u);
+        base = (mode == 1u ? kBgVramBase : kObjVramBase) +
+               page * 0x4000u;
+        // F/G each mirror into the corresponding second 32 KiB page.
+        const uint32_t second = base + 0x8000u;
+        if ((address >= base && address < base + 0x4000u) ||
+            (address >= second && address < second + 0x4000u)) {
+          bank = candidate;
+          offset = address < second ? address - base
+                                    : address - second;
+          return true;
+        }
+      }
+    } else if (candidate == 7u) {
+      if (mode == 1u) {
+        constexpr std::array<uint32_t, 4> pages{0u, 0x4000u, 0x10000u,
+                                                0x14000u};
+        for (const uint32_t page : pages) {
+          if (address >= kBgVramBBase + page &&
+              address < kBgVramBBase + page + 0x4000u) {
+            bank = candidate;
+            offset = (address - (kBgVramBBase + page)) +
+                     ((page >= 0x10000u) ? 0x4000u : 0u);
+            return true;
+          }
+        }
+      }
+    } else if (candidate == 8u) {
+      if (mode == 1u) {
+        constexpr std::array<uint32_t, 4> pages{0x8000u, 0xC000u,
+                                                0x18000u, 0x1C000u};
+        for (const uint32_t page : pages) {
+          if (address >= kBgVramBBase + page &&
+              address < kBgVramBBase + page + 0x4000u) {
+            bank = candidate;
+            offset = (address - (kBgVramBBase + page)) & 0x3FFFu;
+            return true;
+          }
+        }
+      } else if (mode == 2u) {
+        base = kObjVramBBase;
+        mapped = true;
+      }
+    }
+
+    if (mapped && address >= base && address < base + sizes[candidate]) {
+      bank = candidate;
+      offset = bankOffset + (address - base);
+      return true;
+    }
+  }
+  return false;
+}
+
+bool NDSBus::mapTextureVram(unsigned slot, unsigned& bank,
+                            std::size_t& base) const {
+  for (unsigned candidate = 0; candidate <= 3u; ++candidate) {
+    const uint8_t control = io_[0x240u + candidate];
+    if ((control & 0x80u) == 0u || (control & 0x7u) != 3u) continue;
+    if (((control >> 3u) & 0x7u) == slot) {
+      bank = candidate;
+      base = 0u;
+      return true;
+    }
+  }
+  return false;
+}
+
+bool NDSBus::mapTexturePalette(unsigned slot, unsigned& bank,
+                               std::size_t& base) const {
+  // E supplies the first four 16 KiB palette pages. F/G supply the
+  // additional selectable pages; this accessor exposes one physical bank
+  // at a time and leaves palette-format interpretation to the renderer.
+  const uint8_t e = io_[0x244u];
+  if ((e & 0x80u) != 0u && (e & 0x7u) == 3u && slot < 4u) {
+    bank = 4u;
+    base = slot * 0x4000u;
+    return true;
+  }
+  for (unsigned candidate = 5u; candidate <= 6u; ++candidate) {
+    const uint8_t control = io_[0x240u + candidate];
+    if ((control & 0x80u) != 0u && (control & 0x7u) == 3u &&
+        ((control >> 3u) & 0x3u) == slot) {
+      bank = candidate;
+      base = 0u;
       return true;
     }
   }
@@ -98,7 +232,7 @@ uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
     return arm7Wram_[(address - kArm7WramBase) % kArm7WramSize];
 
   if (address >= kIoBase && address < 0x04001000u) {
-    if (address == 0x04000247u) return sharedWramControl_;
+    if (address == 0x04000247u) return sharedWramControl_;\n    if (address == 0x04000240u + 0x6u) return vramStatus_;
     return io_[address - kIoBase];
   }
 
@@ -157,6 +291,35 @@ void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
       io_[address - kIoBase] = value;
     }
   }
+}
+
+uint8_t NDSBus::readVramBankByte(unsigned bank, std::size_t offset) const {
+  if (bank >= vramBanks_.size() || offset >= vramBanks_[bank].size())
+    return 0xFFu;
+  return vramBanks_[bank][offset];
+}
+
+void NDSBus::writeVramBankByte(unsigned bank, std::size_t offset,
+                               uint8_t value) {
+  if (bank < vramBanks_.size() && offset < vramBanks_[bank].size())
+    vramBanks_[bank][offset] = value;
+}
+
+uint8_t NDSBus::readTextureVramByte(unsigned slot, std::size_t offset) const {
+  unsigned bank = 0u;
+  std::size_t base = 0u;
+  if (!mapTextureVram(slot, bank, base) || offset >= 0x20000u)
+    return 0xFFu;
+  return readVramBankByte(bank, base + offset);
+}
+
+uint8_t NDSBus::readTexturePaletteByte(unsigned slot,
+                                       std::size_t offset) const {
+  unsigned bank = 0u;
+  std::size_t base = 0u;
+  if (!mapTexturePalette(slot, bank, base) || offset >= 0x4000u)
+    return 0xFFu;
+  return readVramBankByte(bank, base + offset);
 }
 
 uint8_t NDSBus::read8(Cpu cpu, uint32_t address) const {
