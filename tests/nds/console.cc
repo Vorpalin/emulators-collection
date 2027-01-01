@@ -105,6 +105,29 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm7, 0x04000004u, 1u << 5u);
   assert((bus.read16(NDSBus::Cpu::Arm7, 0x04000004u) & (1u << 5u)) != 0u);
   assert((bus.read16(NDSBus::Cpu::Arm9, 0x04000004u) & (1u << 5u)) == 0u);
+  // Frontend pointer input targets the lower display and is exposed by
+  // the ARM7 touchscreen SPI ADC as X/Y and contact-pressure channels.
+  console->setPointer(0u, 10, 20, true);
+  console->setPointer(1u, 10, 20, true);
+  bus.write16(NDSBus::Cpu::Arm7, 0x040001C0u, 0x8200u);
+  bus.write8(NDSBus::Cpu::Arm7, 0x040001C2u, 0xD0u); // X channel
+  assert(bus.read8(NDSBus::Cpu::Arm7, 0x040001C2u) == 5u);
+  bus.write8(NDSBus::Cpu::Arm7, 0x040001C2u, 0u);
+  assert(bus.read8(NDSBus::Cpu::Arm7, 0x040001C2u) == 0u);
+  bus.write8(NDSBus::Cpu::Arm7, 0x040001C2u, 0x90u); // Y channel
+  assert(bus.read8(NDSBus::Cpu::Arm7, 0x040001C2u) == 10u);
+  bus.write8(NDSBus::Cpu::Arm7, 0x040001C2u, 0u);
+  assert(bus.read8(NDSBus::Cpu::Arm7, 0x040001C2u) == 0u);
+  bus.write8(NDSBus::Cpu::Arm7, 0x040001C2u, 0xB0u); // Z1 contact
+  assert(bus.read8(NDSBus::Cpu::Arm7, 0x040001C2u) == 64u);
+  bus.write8(NDSBus::Cpu::Arm7, 0x040001C2u, 0u);
+  (void)bus.read8(NDSBus::Cpu::Arm7, 0x040001C2u);
+  console->setPointer(1u, 10, 20, false);
+  bus.write8(NDSBus::Cpu::Arm7, 0x040001C2u, 0xB0u);
+  assert(bus.read8(NDSBus::Cpu::Arm7, 0x040001C2u) == 0u);
+  bus.write8(NDSBus::Cpu::Arm7, 0x040001C2u, 0u);
+  (void)bus.read8(NDSBus::Cpu::Arm7, 0x040001C2u);
+
   console->setAudioSampleRate(48000);
   console->stepFrame();
   assert(console->bus().read32(NDSBus::Cpu::Arm9, 0x02000100) == 0x2A);
