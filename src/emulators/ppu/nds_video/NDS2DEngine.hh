@@ -27,5 +27,6 @@ class NDS2DEngine {
   bool sampleAffineBackground(const NDSBus& bus, unsigned bg, unsigned line,
                               unsigned x, uint32_t& color) const;
   bool sampleObject(const NDSBus& bus, unsigned line, unsigned x,
-                    unsigned& priority, uint32_t& color) const;
+                    unsigned& priority, uint32_t& color,
+                    bool& objectWindow) const;
 };
