@@ -274,7 +274,7 @@ int main() {
   cpu.executeArmInstruction(0xE8B10005u); // LDMIA r1!, {r0, r2}
   assert(cpu.state().reg(0) == 0x11223344u);
   assert(cpu.state().reg(2) == 0x55667788u);
-  assert(cpu.state().reg(1) == 0x110u);
+  assert(cpu.state().reg(1) == 0x108u);
 
   // STMDB/LDMDB implement the full-descending stack convention.
   cpu.state().setReg(1, 0x120u);
