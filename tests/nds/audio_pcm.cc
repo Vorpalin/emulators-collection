@@ -49,6 +49,27 @@ int main() {
   assert(audio.size() == 2u);
   assert(audio[0] == 0.0f && audio[1] == 0.0f);
 
+
+  // IMA ADPCM: predictor/index header followed by low-nibble-first data.
+  // A 0x7 nibble raises a zero predictor; the following 0xF lowers it.
+  apu.reset();
+  audio.clear();
+  bus.write32(NDSBus::Cpu::Arm7, 0x02000020u, 0x00000000u);
+  bus.write32(NDSBus::Cpu::Arm7, 0x02000024u, 0x000000F7u);
+  bus.write32(NDSBus::Cpu::Arm7, 0x04000420u, 0x02000020u);
+  bus.write32(NDSBus::Cpu::Arm7, 0x04000424u, 0x0000FFFFu);
+  bus.write32(NDSBus::Cpu::Arm7, 0x04000428u, 2u);
+  bus.write32(NDSBus::Cpu::Arm7, 0x0400042Cu,
+              (1u << 31u) | (1u << 27u) | (2u << 29u) | 127u);
+  bus.write16(NDSBus::Cpu::Arm7, 0x04000500u, 0x807Fu);
+  apu.process(bus, 700u, 48000, audio);
+  assert(apu.channels()[2].active);
+  assert(apu.channels()[2].format == 2u);
+  assert(apu.channels()[2].currentSample > 0);
+  audio.clear();
+  apu.process(bus, 700u, 48000, audio);
+  assert(apu.channels()[2].currentSample < 0);
+
   apu.reset();
   assert(!apu.channels()[0].active);
   assert(!apu.channels()[1].active);
