@@ -1,6 +1,7 @@
 #include "emulators/cpu/nds_arm7/NDSARM7.hh"
 
-NDSARM7::NDSARM7(NDSBus& bus) : bus_(bus) {
+NDSARM7::NDSARM7(NDSBus& bus, NDSInterruptController* interrupts)
+    : bus_(bus), interrupts_(interrupts) {
   core_.setMemoryCallbacks(
       [this](uint32_t address) { return bus_.read8(NDSBus::Cpu::Arm7, address); },
       [this](uint32_t address) {
@@ -21,12 +22,21 @@ NDSARM7::NDSARM7(NDSBus& bus) : bus_(bus) {
   reset();
 }
 
+void NDSARM7::attachInterruptController(
+    NDSInterruptController& interrupts) {
+  interrupts_ = &interrupts;
+  core_.setIrqLine(interrupts_->irqLine(NDSInterruptController::Cpu::Arm7));
+}
+
 void NDSARM7::reset(uint32_t entryPoint) {
   core_.reset();
   core_.setReg(ARM7TDMI::kPc, entryPoint);
 }
 
 unsigned NDSARM7::step() {
+  if (interrupts_ != nullptr) {
+    core_.setIrqLine(interrupts_->irqLine(NDSInterruptController::Cpu::Arm7));
+  }
   core_.step();
   return core_.lastStepCycles();
 }
