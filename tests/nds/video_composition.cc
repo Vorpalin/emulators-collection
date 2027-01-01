@@ -333,7 +333,8 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 3u << 10u); // bitmap OBJ, 8x8
   bus.write16(NDSBus::Cpu::Arm9, 0x07000002u, 0u);
   bus.write16(NDSBus::Cpu::Arm9, 0x07000004u, 15u << 12u); // alpha coefficient
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u, 1u << 12u); // OBJ enabled
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              (1u << 12u) | (2u << 5u)); // OBJ + 1D bitmap mapping
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   assert(frame[1] == 0xFF000000u);
