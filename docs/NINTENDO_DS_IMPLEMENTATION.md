@@ -45,7 +45,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Initial ARM-state MRS/MSR CPSR/SPSR transfers with field masks, immediate/register operands, privileged control writes and User-mode flag-only CPSR writes (synthetic tests; full ARM946E-S validation remains outstanding).
 - [x] Initial ARM-state MUL/MLA and UMULL/UMLAL/SMULL/SMLAL instruction execution with optional N/Z updates (synthetic tests; cycle timing and full ARM946E-S validation remain outstanding).
 - [x] Initial ARM-state SWP/SWPB read-modify-write exchange instructions with aligned word and byte-lane handling (synthetic tests; bus-level atomicity and hardware timing still require validation).
-- [x] Initial ARM9 Thumb execution path with 16-bit fetch, ALU, memory transfers, stack operations, conditional/unconditional branches, two-part BL and ARMv5T BLX interworking, SWI and BX state exchange (synthetic tests; timing and compatibility validation remain outstanding).
+- [x] Initial ARM9 Thumb execution path with 16-bit fetch, ALU, register/immediate memory transfers (including correctly decoded STRH/LDSB/LDRH/LDSH forms and odd-address LDSH byte behaviour), stack operations, conditional/unconditional branches, two-part BL and ARMv5T BLX interworking, SWI and BX state exchange (synthetic tests; timing and compatibility validation remain outstanding).
 - [ ] Complete ARM946E-S execution: user-bank/exception-return block transfers, remaining ARMv5TE instructions, cache/protection behavior, precise exception return semantics and cycle timing.
 - [ ] ARM7 core integration and DS-specific boot sequence.
 - [x] CPU-local IME/IE/IF interrupt controller with pending requests, masking, master enable and write-one-to-clear acknowledgement (unit-tested).
