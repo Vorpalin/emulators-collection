@@ -22,6 +22,11 @@ add_executable(nds_key_input nds/key_input.cc)
 target_link_libraries(nds_key_input PRIVATE nds_bus)
 add_test(NAME nds.key_input COMMAND nds_key_input)
 
+# Nintendo DS memory-mapped peripheral callback dispatch and fallback.
+add_executable(nds_io_dispatch nds/io_dispatch.cc)
+target_link_libraries(nds_io_dispatch PRIVATE nds_bus)
+add_test(NAME nds.io_dispatch COMMAND nds_io_dispatch)
+
 # Nintendo DS initial memory bus: shared/main/private RAM and access widths.
 add_executable(nds_bus_core nds/nds_bus.cc)
 target_link_libraries(nds_bus_core PRIVATE nds_bus)
