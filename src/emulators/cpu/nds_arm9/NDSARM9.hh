@@ -28,6 +28,7 @@ class NDSARM9 {
   void attachCP15(NDSCP15& cp15) { cp15_ = &cp15; }
   void step();
   void executeArmInstruction(uint32_t instruction);
+  void executeThumbInstruction(uint16_t instruction);
   bool lastStepFlushedPipeline() const { return pipelineFlushed_; }
 
  private:
