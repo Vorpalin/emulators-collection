@@ -65,7 +65,8 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Initial GX command FIFO and decoder for matrix mode, push/pop, identity, MTX_LOAD_4x4/4x3, MTX_MULT_4x4/4x3/3x3, scale/translation, color, polygon alpha attributes, BEGIN/END, VTX_16/VTX_10/VTX_DIFF and triangle/quad/strip assembly. Multiword commands remain queued until all parameters are present (synthetic matrix/FIFO/vertex tests). This is still a limited command subset; packed FIFO register semantics, remaining geometry commands and hardware stack/error flags remain.
 - [x] Initial affine OBJ sampling using OAM affine parameter matrices, double-size bounds and semi-transparent OBJ pixels; window 0/1 region masks and basic alpha blending for semi-transparent OBJ over selected second targets are implemented.
 - [ ] 3D normal/light pipeline, texture coordinate generation, perspective-correct interpolation, texture formats/palettes and texture sampling, translucency ordering, edge marking, fog and accurate polygon ID/depth/priority semantics. Homogeneous clipping is implemented in the initial rasterizer.
-- [ ] Audio, input, touchscreen, lid and microphone abstraction.
+- [x] Initial host-injected ten-button KEYINPUT state, active-low register reads for both CPUs, read-only register semantics and reset state (synthetic bus tests; KEYCNT IRQ conditions, touchscreen ADC, lid and microphone remain outstanding).
+- [ ] Audio, touchscreen ADC, lid and microphone abstraction.
 - [ ] Save states, WASM bindings, frontend controls and compatibility tests.
 
 The current bus is an early development slice, not a claim of accurate or usable
