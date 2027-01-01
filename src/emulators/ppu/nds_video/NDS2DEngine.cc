@@ -237,4 +237,4 @@ void NDS2DEngine::renderScanline(const NDSBus& bus, unsigned line,
     else
       output[x] = backgroundColor;
   }
-}}
+}
