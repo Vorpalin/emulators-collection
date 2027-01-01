@@ -16,7 +16,7 @@ import { LocalizedError } from '../lib/errors';
  * the current frame.
  */
 /** Semantic role of a display exposed by an emulator. */
-export type DisplayRole = 'primary' | 'secondary' | 'auxiliary';
+export type DisplayRole = 0 | 1 | 2;
 
 /**
  * Metadata describing one framebuffer exposed by the emulated system.
@@ -28,7 +28,7 @@ export interface DisplayInfo {
   height: number;
   strideBytes: number;
   /** 0 = primary, 1 = secondary, 2 = auxiliary (WASM bridge representation). */
-  role: number;
+  role: DisplayRole;
   touchEnabled: boolean;
 }
 
@@ -88,11 +88,6 @@ export interface EmulatorInstance {
    */
   framebufferPtr(): number;
   /**
-   * Returns the number of audio frames available in the emulator's audio output buffer.
-   * This method provides information about the amount of audio data that can be processed or played back, allowing for synchronization of audio output with the emulator's execution.
-   * @returns A number representing the count of audio frames available in the output buffer.
-   */
-  /**
    * Returns the number of displays currently exposed by the loaded emulator.
    */
   displayCount(): number;
@@ -108,6 +103,9 @@ export interface EmulatorInstance {
    * Sends pointer/touch input in the selected display's native pixel coordinates.
    */
   setPointer(displayId: number, x: number, y: number, pressed: boolean): void;
+  /**
+   * Returns the number of audio frames available in the emulator's audio output buffer.
+   */
   audioFrameCount(): number;
   /**
    * Returns a pointer to the audio buffer containing audio data for the current frame.
