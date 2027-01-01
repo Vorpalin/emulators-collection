@@ -93,7 +93,8 @@ void NDSVideo::renderFrame(NDSBus& bus, Frame& output) {
     const unsigned evb = std::min(16u, (capture >> 8u) & 0x1Fu);
     const bool destinationValid = (destinationControl & 0x87u) == 0x80u;
     const bool sourceVramValid =
-        sourceFifo || (sourceControl & 0x87u) == 0x80u;
+        sourceMode == 0u || sourceFifo ||
+        (sourceControl & 0x87u) == 0x80u;
 
     if (destinationValid && sourceVramValid) {
       for (unsigned y = 0; y < height; ++y) {
