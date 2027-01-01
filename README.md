@@ -141,8 +141,8 @@ The project is deliberately split into layers:
       │            │           │
       ▼            ▼           ▼            ▼
   ┌───────┐  ┌───────────┐ ┌─────────┐ ┌───────┐
-  │CHIP-8 │  │ Atari2600 │ │Game Boy │ │  NES  │
-  └───────┘  └───────────┘ └─────────┘ └───────┘
+  │CHIP-8 │  │ Atari2600 │ │Game Boy │ │  NES  │ │   GBA   │
+  └───────┘  └───────────┘ └─────────┘ └───────┘ └─────────┘
 ```
 
 The important design principle is that the **C++ emulator does not depend on the web application**.
@@ -233,6 +233,34 @@ The Game Boy Advance is implemented as a complete console around the ARM7TDMI, w
 ```
 
 The Mega Drive combines a Motorola 68000 main CPU, a Z80 sound CPU, the Mode 5 VDP, YM2612 FM synthesizer and SN76489 PSG. Its controller supports both three- and six-button input, including the Mode switch.
+
+The Game Boy Advance is composed around an ARM7TDMI CPU and a cycle-aware bus. Its PPU renders the 240×160 display with scanline segmentation so mid-line register changes are respected; DMA, timers and interrupt delivery are synchronized with machine progress. The APU combines the four legacy PSG channels (square, wave and noise) with Direct Sound FIFO output, timer-driven sampling and BIOS sound-driver support. Cartridge save memory supports SRAM, Flash and EEPROM variants.
+
+```text
+                 ┌──────────────────┐
+                 │  Game Boy Advance│
+                 │      Console     │
+                 └────────┬─────────┘
+                          │
+                          ▼
+                 ┌──────────────────┐
+                 │     GBABus       │
+                 └────────┬─────────┘
+                          │
+       ┌──────────────────┼───────────────────┐
+       ▼                  ▼                   ▼
+  ┌──────────┐       ┌──────────┐        ┌──────────┐
+  │ ARM7TDMI │       │   PPU    │        │   APU    │
+  │ ARM/Thumb│       │240×160   │        │ PSG + DMA│
+  └──────────┘       └──────────┘        └──────────┘
+                          │
+             ┌────────────┼────────────┐
+             ▼            ▼            ▼
+          ┌───────┐   ┌────────┐   ┌──────────┐
+          │ Timers│   │  DMA   │   │ Cartridge│
+          │       │   │        │   │ SRAM/EEP.│
+          └───────┘   └────────┘   └──────────┘
+```
 
 The same approach is used for the Atari 2600:
 
