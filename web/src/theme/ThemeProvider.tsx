@@ -38,6 +38,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const resolved = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
     document.documentElement.dataset.theme = resolved;
     document.documentElement.style.colorScheme = resolved;
+    document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', resolved);
     // Keep the browser UI (address bar, status bar) in step with the chosen theme.
     document
       .querySelector('meta[name="theme-color"]')

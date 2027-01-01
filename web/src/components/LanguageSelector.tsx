@@ -2,28 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useI18n } from '../i18n/I18nProvider';
 
-function FlagIcon({ country, className }: { country: 'en' | 'fr'; className?: string }) {
-  if (country === 'fr') {
-    return (
-      <svg viewBox="0 0 24 18" className={className} aria-hidden="true" focusable="false">
-        <rect width="8" height="18" fill="#1B3F8B" />
-        <rect x="8" width="8" height="18" fill="#FFFFFF" />
-        <rect x="16" width="8" height="18" fill="#ED2939" />
-      </svg>
-    );
-  }
-
-  return (
-    <svg viewBox="0 0 24 18" className={className} aria-hidden="true" focusable="false">
-      <rect width="24" height="18" fill="#012169" />
-      <path stroke="#FFFFFF" strokeWidth="4.5" d="M0 0l24 18M24 0L0 18" />
-      <path stroke="#C8102E" strokeWidth="1.8" d="M0 0l24 18M24 0L0 18" />
-      <path stroke="#FFFFFF" strokeWidth="7" d="M12 0v18M0 9h24" />
-      <path stroke="#C8102E" strokeWidth="4" d="M12 0v18M0 9h24" />
-    </svg>
-  );
-}
-
 export default function LanguageSelector({
   id,
   align = 'right',
@@ -67,9 +45,9 @@ export default function LanguageSelector({
         aria-expanded={open}
         aria-controls={id + '-menu'}
         onClick={() => setOpen((value) => !value)}
-        className="flex size-11 items-center justify-center rounded-full text-[27px] leading-none transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+        className="flex size-11 items-center justify-center rounded-full text-sm font-semibold transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
       >
-        <FlagIcon country={language} className="h-[18px] w-6 rounded-[2px] shadow-sm" />
+        <span aria-hidden="true">{language.toUpperCase()}</span>
       </button>
       {open && (
         <div
@@ -97,10 +75,6 @@ export default function LanguageSelector({
                     : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100')
                 }
               >
-                <FlagIcon
-                  country={option.value}
-                  className="h-[18px] w-6 shrink-0 rounded-[2px] shadow-sm"
-                />
                 <span className="flex-1">{option.label}</span>
                 {selected && (
                   <Check className="h-5 w-5 shrink-0 text-slate-200" aria-hidden="true" />
