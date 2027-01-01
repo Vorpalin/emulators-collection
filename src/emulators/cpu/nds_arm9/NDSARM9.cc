@@ -1,5 +1,6 @@
 #include "emulators/cpu/nds_arm9/NDSARM9.hh"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <stdexcept>
