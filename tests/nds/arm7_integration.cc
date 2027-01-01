@@ -33,4 +33,25 @@ int main() {
   assert(arm7.step() >= 1u);
   assert(arm7.core().mode() == ARM7TDMI::Mode::kIrq);
   assert(arm7.core().reg(ARM7TDMI::kPc) == 0x18u);
+
+  // The ARM7 can start at its user-supplied 16 KiB BIOS mapping at address 0.
+  std::array<uint8_t, 16u * 1024u> bios{};
+  const uint32_t biosProgram[] = {
+      0xE3A0005Au, // MOV r0, #0x5A
+      0xE5810000u, // STR r0, [r1]
+      0xEAFFFFFEu  // B .
+  };
+  for (unsigned word = 0; word < 3u; ++word) {
+    for (unsigned byte = 0; byte < 4u; ++byte)
+      bios[word * 4u + byte] =
+          static_cast<uint8_t>(biosProgram[word] >> (byte * 8u));
+  }
+  assert(bus.loadBios(NDSBus::Cpu::Arm7, bios.data(), bios.size()));
+  arm7.reset();
+  arm7.core().setReg(1, NDSBus::kMainRamBase + 0x104u);
+  assert(arm7.step() >= 1u);
+  assert(arm7.core().reg(0) == 0x5Au);
+  assert(arm7.step() >= 1u);
+  assert(bus.read32(NDSBus::Cpu::Arm7, NDSBus::kMainRamBase + 0x104u) ==
+         0x5Au);
 }
