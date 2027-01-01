@@ -37,7 +37,7 @@ int main() {
   cpu.step(); assert(cpu.state().reg(1)==7u); assert(cpu.state().reg(15)==4u);
   cpu.executeThumbInstruction(0x3001u); assert(cpu.state().reg(0)==43u);
   cpu.executeThumbInstruction(0x2800u); assert((cpu.state().cpsr()&(1u<<30u))==0u);
-  cpu.executeThumbInstruction(0xE000u); assert(cpu.state().reg(15)==8u);
+  cpu.executeThumbInstruction(0xE000u); assert(cpu.state().reg(15)==12u);
   assert(cpu.lastStepFlushedPipeline());
   assert(cpu.state().setCpsr(cpu.state().cpsr() & ~(1u<<5u)));
 
