@@ -17,6 +17,8 @@ class NDSBus {
   static constexpr std::size_t kArm7WramSize = 64u * 1024u;
   static constexpr uint32_t kIoBase = 0x04000000u;
   static constexpr std::size_t kIoSize = 4u * 1024u;
+  static constexpr uint32_t kLcdcVramBase = 0x06800000u;
+  static constexpr std::size_t kLcdcVramWindowSize = 0x000A4000u;
 
   NDSBus();
 
@@ -36,8 +38,15 @@ class NDSBus {
   std::array<uint8_t, kSharedWramSize> sharedWram_{};
   std::array<uint8_t, kArm7WramSize> arm7Wram_{};
   std::array<uint8_t, kIoSize> io_{};
+  // Physical banks A-I; each slot uses the largest bank size (128 KiB).
+  // Smaller banks use only the prefix matching their hardware capacity.
+  std::array<std::array<uint8_t, 0x20000u>, 9> vramBanks_{};
   uint8_t sharedWramControl_ = 0;
 
   uint8_t readMapped8(Cpu cpu, uint32_t address) const;
   void writeMapped8(Cpu cpu, uint32_t address, uint8_t value);
+  bool mapLcdcVram(uint32_t address, unsigned& bank,
+                   std::size_t& offset) const;
+  uint8_t readVramBank(unsigned bank, std::size_t offset) const;
+  void writeVramBank(unsigned bank, std::size_t offset, uint8_t value);
 };
