@@ -6,7 +6,8 @@
 int main() {
   NDSCP15 cp15;
   assert(cp15.readRegister(0, 0, 0, 0) == 0x41059461u);
-  assert(cp15.readRegister(0, 0, 0, 2) == 0x00010001u);
+  assert(cp15.readRegister(0, 0, 0, 1) == 0x0F0D2112u);
+  assert(cp15.readRegister(0, 0, 0, 2) == ((5u << 18u) | (6u << 6u)));
   assert(cp15.readRegister(0, 1, 0, 0) == 0u);
   assert(!cp15.itcmEnabled() && !cp15.dtcmEnabled());
 
@@ -18,6 +19,7 @@ int main() {
                      NDSCP15::kControlITCMEnable |
                          NDSCP15::kControlDTCMEnable);
   assert(cp15.itcmEnabled() && cp15.dtcmEnabled());
+  assert((cp15.control() & 0x78u) == 0x78u);
 
   uint8_t value = 0;
   assert(cp15.readData8(0x00000000u, value) && value == 0u);
