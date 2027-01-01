@@ -284,7 +284,7 @@ int main() {
   bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 1u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               4u | (1u << 10u)); // mode 4: BG2 affine
-  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 1u << 8u);
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
