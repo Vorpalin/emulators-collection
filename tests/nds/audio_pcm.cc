@@ -57,7 +57,7 @@ int main() {
   bus.write32(NDSBus::Cpu::Arm7, 0x02000020u, 0x00000000u);
   bus.write32(NDSBus::Cpu::Arm7, 0x02000024u, 0x000000F7u);
   bus.write32(NDSBus::Cpu::Arm7, 0x04000420u, 0x02000020u);
-  bus.write32(NDSBus::Cpu::Arm7, 0x04000424u, 0x0000FFFFu);
+  bus.write32(NDSBus::Cpu::Arm7, 0x04000424u, 0x0000FE0Cu);
   bus.write32(NDSBus::Cpu::Arm7, 0x04000428u, 2u);
   bus.write32(NDSBus::Cpu::Arm7, 0x0400042Cu,
               (1u << 31u) | (1u << 27u) | (2u << 29u) | 127u);
