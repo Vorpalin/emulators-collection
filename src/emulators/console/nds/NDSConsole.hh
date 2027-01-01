@@ -46,6 +46,7 @@ class NDSConsole : public Console {
   std::string saveState() const override { return {}; }
   bool loadState(const std::string&) override { return false; }
 
+  NDSBus& bus() { return bus_; }
   const NDSBus& bus() const { return bus_; }
 
  private:
