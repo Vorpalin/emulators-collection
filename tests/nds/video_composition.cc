@@ -61,6 +61,14 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
 
+  // POWCNT1 bit 15 swaps the two physical screens.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0x8000u);
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF00FF00u);
+  assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
+         0xFFFF0000u);
+
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0u);
   // The initial 3D rasterizer feeds engine A's BG0 when DISPCNT bit 3 is set.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               (1u << 3u) | (1u << 8u)); // BG0 3D + BG0 enabled
@@ -75,11 +83,5 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF0000FFu);
 
-  // POWCNT1 bit 15 swaps the two physical screens.
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0x8000u);
-  video.renderFrame(bus, frame);
-  assert(frame[0] == 0xFF00FF00u);
-  assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
-         0xFFFF0000u);
   return 0;
 }
