@@ -284,6 +284,7 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x06000800u, 1u);
   // Keep the adjacent text tile transparent: bitmap pixels share this VRAM.
   bus.write16(NDSBus::Cpu::Arm9, 0x06000802u, 2u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 0u); // tile 2 begins transparent
   bus.write8(NDSBus::Cpu::Arm9, 0x06000020u, 0x01u);
   bus.write16(NDSBus::Cpu::Arm9, 0x05000002u, 0x03E0u);
   video.renderFrame(bus, frame);
