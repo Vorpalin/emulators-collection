@@ -146,4 +146,15 @@ int main() {
   cpu.executeArmInstruction(0xEE000010u);
   assert(cpu.state().mode() == NDSARM9State::Mode::Undefined);
   assert(cpu.state().reg(15) == 0x04u);
+
+  // MOVS pc, r0 requires an SPSR; User mode takes Undefined instead of
+  // attempting to restore a nonexistent saved status register.
+  const uint32_t userCpsr =
+      (cpu.state().cpsr() & ~NDSARM9State::kModeMask) |
+      static_cast<uint32_t>(NDSARM9State::Mode::User);
+  assert(cpu.state().setCpsr(userCpsr));
+  cpu.state().setReg(15, 0xC0u);
+  cpu.executeArmInstruction(0xE1B0F000u);
+  assert(cpu.state().mode() == NDSARM9State::Mode::Undefined);
+  assert(cpu.state().reg(15) == 0x04u);
 }
