@@ -200,8 +200,14 @@ bool NDSConsole::readIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
   if (address >= NDSDMA::kDmaBase &&
       address < NDSDMA::kDmaBase + 0x30u &&
       (width == 2u || width == 4u)) {
-    value = (cpu == NDSInterruptController::Cpu::Arm9 ? arm9Dma_ : arm7Dma_)
-                .readRegister(address);
+    const auto& dma =
+        cpu == NDSInterruptController::Cpu::Arm9 ? arm9Dma_ : arm7Dma_;
+    if (width == 4u && (address - NDSDMA::kDmaBase) % 12u == 8u) {
+      value = (dma.readRegister(address) & 0xFFFFu) |
+              ((dma.readRegister(address + 2u) & 0xFFFFu) << 16u);
+    } else {
+      value = dma.readRegister(address);
+    }
     return true;
   }
   if (address == NDSIPC::kSyncAddress && width == 2u) {
@@ -241,9 +247,18 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
       address < NDSDMA::kDmaBase + 0x30u &&
       (width == 2u || width == 4u)) {
     auto& dma = cpu == NDSInterruptController::Cpu::Arm9 ? arm9Dma_ : arm7Dma_;
-    dma.writeRegister(address, value);
-    if ((address - NDSDMA::kDmaBase) % 12u == 10u &&
-        ((value >> 15u) & 1u) != 0u)
+    uint32_t controlValue = value;
+    uint32_t controlAddress = address;
+    if (width == 4u && (address - NDSDMA::kDmaBase) % 12u == 8u) {
+      dma.writeRegister(address, value & 0xFFFFu);
+      controlAddress = address + 2u;
+      controlValue = value >> 16u;
+      dma.writeRegister(controlAddress, controlValue);
+    } else {
+      dma.writeRegister(address, value);
+    }
+    if ((controlAddress - NDSDMA::kDmaBase) % 12u == 10u &&
+        ((controlValue >> 15u) & 1u) != 0u)
       triggerDma(0u);
     return true;
   }
