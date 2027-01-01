@@ -241,7 +241,18 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
       case 3:{const unsigned n=b&255u;r=n>=32u?0u:a>>n;if(n!=0u){uint32_t f=state_.cpsr()&~kC;if(n<=32u&&((a>>(n-1u))&1u))f|=kC;state_.setCpsr(f);}break;}
       case 4:{const unsigned n=b&255u;r=static_cast<uint32_t>(static_cast<int32_t>(a)>>std::min(n,31u));if(n!=0u){uint32_t f=state_.cpsr()&~kC;if((a&kN)!=0u)f|=kC;state_.setCpsr(f);}break;}
       case 5:{const uint32_t c=(state_.cpsr()&kC)!=0u;const uint64_t sum=uint64_t{a}+b+c;r=static_cast<uint32_t>(sum);uint32_t f=state_.cpsr()&~(kN|kZ|kC|kV);if(r&kN)f|=kN;if(!r)f|=kZ;if(sum>>32u)f|=kC;if((~(a^b)&(a^r)&kN)!=0u)f|=kV;state_.setCpsr(f);break;}
-      case 6:{const uint32_t borrow=(state_.cpsr()&kC)?0u:1u,sub=b+borrow;r=a-sub;uint32_t f=state_.cpsr()&~(kN|kZ|kC|kV);if(r&kN)f|=kN;if(!r)f|=kZ;if(a>=sub)f|=kC;if(((a^sub)&(a^r)&kN)!=0u)f|=kV;state_.setCpsr(f);break;}
+      case 6:{
+        const uint32_t borrow=(state_.cpsr()&kC)?0u:1u;
+        r=a-b-borrow;
+        const uint64_t subtrahend=uint64_t{b}+borrow;
+        const int64_t signedResult=static_cast<int64_t>(static_cast<int32_t>(a))-
+            static_cast<int64_t>(static_cast<int32_t>(b))-borrow;
+        uint32_t f=state_.cpsr()&~(kN|kZ|kC|kV);
+        if(r&kN)f|=kN;if(!r)f|=kZ;
+        if(uint64_t{a}>=subtrahend)f|=kC;
+        if(signedResult>INT32_MAX||signedResult<INT32_MIN)f|=kV;
+        state_.setCpsr(f);break;
+      }
       case 7:{const unsigned n=b&255u;r=std::rotr(a,static_cast<int>(n&31u));uint32_t f=state_.cpsr()&~kC;if(n>0u&&(r&kN))f|=kC;state_.setCpsr(f);break;}
       case 8:r=a&b;write=false;break;case 9:r=0u-b;break;
       case 10:r=a-b;write=false;break;case 11:r=a+b;write=false;break;
