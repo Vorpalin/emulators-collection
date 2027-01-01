@@ -111,6 +111,31 @@ int main() {
   assert(wholeApu.channels()[0].timerCounter ==
          splitApu.channels()[0].timerCounter);
 
+  // PSG square-wave generation on channel 8 is timer-driven and does not
+  // fetch sample data from SAD. Duty 0 is low after its first phase step.
+  apu.reset();
+  audio.clear();
+  bus.write32(NDSBus::Cpu::Arm7, 0x04000484u, 0x0000FD46u); // period 698
+  bus.write32(NDSBus::Cpu::Arm7, 0x04000488u, 0u);
+  bus.write32(NDSBus::Cpu::Arm7, 0x0400048Cu,
+              (1u << 31u) | (3u << 29u) | (64u << 16u) | 127u);
+  bus.write16(NDSBus::Cpu::Arm7, 0x04000500u, 0x807Fu);
+  apu.process(bus, 700u, 48000, audio);
+  assert(apu.channels()[8].active);
+  assert(apu.channels()[8].format == 3u);
+  assert(apu.channels()[8].psgPhase == 1u);
+  assert(apu.channels()[8].currentSample < 0);
+
+  // Noise channel 14 advances its 15-bit LFSR rather than reading sample RAM.
+  bus.write32(NDSBus::Cpu::Arm7, 0x040004E4u, 0x0000FD46u);
+  bus.write32(NDSBus::Cpu::Arm7, 0x040004E8u, 0u);
+  bus.write32(NDSBus::Cpu::Arm7, 0x040004ECu,
+              (1u << 31u) | (3u << 29u) | (64u << 16u) | 127u);
+  const uint16_t initialNoise = apu.channels()[14].noiseLfsr;
+  apu.process(bus, 700u, 48000, audio);
+  assert(apu.channels()[14].active);
+  assert(apu.channels()[14].noiseLfsr != initialNoise);
+
   apu.reset();
   assert(!apu.channels()[0].active);
   assert(!apu.channels()[1].active);
