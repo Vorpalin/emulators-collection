@@ -31,8 +31,18 @@ void NDSBus::reset() {
   palette_.fill(0);
   oam_.fill(0);
   for (auto& bank : vramBanks_) bank.fill(0);
+  keyInput_ = 0x03FFu;
   sharedWramControl_ = 0;
   vramStatus_ = 0;
+}
+
+void NDSBus::setKeyState(unsigned key, bool pressed) {
+  if (key >= 10u) return;
+  const uint16_t mask = static_cast<uint16_t>(1u << key);
+  if (pressed)
+    keyInput_ &= static_cast<uint16_t>(~mask);
+  else
+    keyInput_ |= mask;
 }
 
 bool NDSBus::mapLcdcVram(uint32_t address, unsigned& bank,
@@ -295,6 +305,10 @@ uint8_t NDSBus::readExtendedPaletteByte(bool engineB, bool object,
 }
 
 uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
+  if (address == 0x04000130u)
+    return static_cast<uint8_t>(keyInput_);
+  if (address == 0x04000131u)
+    return static_cast<uint8_t>(keyInput_ >> 8u);
   // The two processors have distinct, user-supplied boot ROM images.
   if (cpu == Cpu::Arm7 && address < 0x00004000u)
     return address < arm7Bios_.size() ? arm7Bios_[address] : 0xFFu;
@@ -359,6 +373,7 @@ uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
 }
 
 void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
+  if (address == 0x04000130u || address == 0x04000131u) return;
   if (cpu == Cpu::Arm9 && address >= 0x05000000u &&
       address < 0x05000800u) {
     const std::size_t index = (address - 0x05000000u) & ~std::size_t{1};
