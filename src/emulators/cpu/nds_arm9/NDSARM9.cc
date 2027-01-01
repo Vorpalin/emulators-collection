@@ -163,6 +163,31 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // BX exchanges ARM/Thumb state and branches through Rm.
+  if ((instruction & 0x0FFFFFF0u) == 0x012FFF10u) {
+    const unsigned rm = instruction & 0xFu;
+    const uint32_t target = rm == kPc ? pc + 8u : state_.reg(rm);
+    uint32_t cpsr = state_.cpsr() & ~kT;
+    if ((target & 1u) != 0u) cpsr |= kT;
+    if (!state_.setCpsr(cpsr))
+      throw std::logic_error("BX produced an invalid ARM9 CPSR");
+    state_.setReg(kPc, target & ((cpsr & kT) != 0u ? ~1u : ~3u));
+    pipelineFlushed_ = true;
+    return;
+  }
+
+  // B and BL use a signed, word-scaled 24-bit displacement from PC+8.
+  if ((instruction & 0x0E000000u) == 0x0A000000u) {
+    const uint32_t immediate = instruction & 0x00FFFFFFu;
+    int32_t displacement = static_cast<int32_t>(immediate);
+    if ((immediate & 0x00800000u) != 0u) displacement -= 0x01000000;
+    if ((instruction & (1u << 24u)) != 0u)
+      state_.setReg(14, pc + 4u);
+    state_.setReg(kPc, pc + 8u + static_cast<uint32_t>(displacement * 4));
+    pipelineFlushed_ = true;
+    return;
+  }
+
   // ARM data-processing instructions (logical, arithmetic, compare and test).
   if ((instruction & 0x0C000000u) == 0u &&
       (instruction & 0x00000090u) != 0x00000090u) {
