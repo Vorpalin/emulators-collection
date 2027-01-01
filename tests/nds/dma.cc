@@ -23,12 +23,12 @@ int main() {
   memory[1] = 0x12345678u;
   memory[2] = 0xAABBCCDDu;
   dma.writeRegister(NDSDMA::kDmaBase + 0u, 4u);
-  dma.writeRegister(NDSDMA::kDmaBase + 4u, 8u);
+  dma.writeRegister(NDSDMA::kDmaBase + 4u, 40u);
   dma.writeRegister(NDSDMA::kDmaBase + 8u, 2u);
   dma.writeRegister(NDSDMA::kDmaBase + 10u, 0x8400u); // enable + IRQ, immediate
   dma.trigger(0u, read, write);
-  assert(memory[2] == 0x12345678u);
-  assert(memory[3] == 0xAABBCCDDu);
+  assert(memory[10] == 0x12345678u);
+  assert(memory[11] == 0xAABBCCDDu);
   assert((dma.readControl(0) & 0x8000u) == 0u);
   assert((interrupts.flags(Cpu::Arm9) & (1u << 8u)) != 0u);
 
