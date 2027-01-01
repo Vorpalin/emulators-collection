@@ -231,9 +231,8 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
     const bool affine = (attr0 & (1u << 8u)) != 0u;
     if (!affine && (attr0 & (1u << 9u)) != 0u) continue;
     const unsigned objectMode = (attr0 >> 10u) & 0x3u;
-    if (objectMode == 3u ||
-        (objectMode == 2u && (displayControl & (1u << 15u)) == 0u))
-      continue; // Invalid mode, or OBJ window disabled.
+    if (objectMode == 2u && (displayControl & (1u << 15u)) == 0u)
+      continue; // OBJ window mode is ignored unless OBJ-window is enabled.
 
     const unsigned shape = (attr0 >> 14u) & 0x3u;
     if (shape >= 3u) continue;
@@ -284,6 +283,7 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
           sourceY >= static_cast<int>(height)) continue;
     }
 
+    const bool bitmapObject = objectMode == 3u;
     const bool color256 = (attr0 & (1u << 13u)) != 0u;
     const unsigned tileIndex = attr2 & 0x03FFu;
     const unsigned tileSize = color256 ? 64u : 32u;
@@ -293,27 +293,47 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
     const unsigned pixelY = !affine && (attr1 & (1u << 13u)) != 0u
                                 ? height - 1u - static_cast<unsigned>(sourceY)
                                 : static_cast<unsigned>(sourceY);
-    const unsigned tileX = pixelX / 8u;
-    const unsigned tileY = pixelY / 8u;
-    const unsigned inTileX = pixelX & 7u;
-    const unsigned inTileY = pixelY & 7u;
-    const uint32_t base = tileIndex * 32u;
-    uint32_t tileOffset = 0u;
-    if (oneDimensional) {
-      const unsigned tilesPerRow = width / 8u;
-      tileOffset = (tileY * tilesPerRow + tileX) * tileSize;
+    uint32_t bitmapColor = 0u;
+    unsigned paletteIndex = 0u;
+    unsigned bitmapAlpha = 16u;
+    if (bitmapObject) {
+      // Bitmap OBJ pixels are RGB555 words. ATTR2 supplies the bitmap's
+      // 32-byte-unit base and its 4-bit alpha coefficient.
+      const uint32_t boundary = (displayControl & (1u << 5u)) != 0u
+                                    ? 0x40000u : 0x20000u;
+      const uint32_t bitmapOffset =
+          (tileIndex * 32u) % boundary +
+          (pixelY * width + pixelX) * 2u;
+      const uint16_t pixel = bus.read16(
+          NDSBus::Cpu::Arm9, objBase + bitmapOffset);
+      if ((pixel & 0x8000u) == 0u) continue;
+      bitmapColor = expandColor(pixel);
+      bitmapAlpha = (attr2 >> 12u) & 0xFu;
+      if (bitmapAlpha == 0u) continue;
+      bitmapAlpha = std::min(bitmapAlpha, 16u);
     } else {
-      tileOffset = (tileY * 32u + tileX) * tileSize;
+      const unsigned tileX = pixelX / 8u;
+      const unsigned tileY = pixelY / 8u;
+      const unsigned inTileX = pixelX & 7u;
+      const unsigned inTileY = pixelY & 7u;
+      const uint32_t base = tileIndex * 32u;
+      uint32_t tileOffset = 0u;
+      if (oneDimensional) {
+        const unsigned tilesPerRow = width / 8u;
+        tileOffset = (tileY * tilesPerRow + tileX) * tileSize;
+      } else {
+        tileOffset = (tileY * 32u + tileX) * tileSize;
+      }
+      const uint32_t pixelOffset =
+          base + tileOffset + inTileY * (color256 ? 8u : 4u) +
+          (color256 ? inTileX : inTileX / 2u);
+      const uint8_t packed =
+          bus.read8(NDSBus::Cpu::Arm9, objBase + pixelOffset);
+      paletteIndex = color256
+          ? packed
+          : ((inTileX & 1u) != 0u ? packed >> 4u : packed & 0xFu);
+      if (paletteIndex == 0u) continue;
     }
-    const uint32_t pixelOffset =
-        base + tileOffset + inTileY * (color256 ? 8u : 4u) +
-        (color256 ? inTileX : inTileX / 2u);
-    const uint8_t packed =
-        bus.read8(NDSBus::Cpu::Arm9, objBase + pixelOffset);
-    const unsigned paletteIndex =
-        color256 ? packed
-                 : ((inTileX & 1u) != 0u ? packed >> 4u : packed & 0xFu);
-    if (paletteIndex == 0u) continue;
     if (objectMode == 2u) {
       objectWindow = true;
       continue;
@@ -321,7 +341,10 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
 
     const unsigned objectPriority = (attr2 >> 10u) & 0x3u;
     if (objectPriority >= bestPriority) continue;
-    if (color256 && (displayControl & (1u << 31u)) != 0u) {
+    if (bitmapObject) {
+      bestColor = (bitmapColor & 0x00FFFFFFu) |
+                  ((bitmapAlpha * 255u / 16u) << 24u);
+    } else if (color256 && (displayControl & (1u << 31u)) != 0u) {
       // OBJ extended palettes are addressed as 16 consecutive 512-byte
       // banks selected by ATTR2.Palette; only nonzero indices are opaque.
       const std::size_t offset =
