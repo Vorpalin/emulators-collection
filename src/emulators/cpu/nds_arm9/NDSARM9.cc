@@ -522,6 +522,35 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // SWP/SWPB perform an indivisible read-then-write exchange on the data bus.
+  // Word transfers use the aligned word lane; byte transfers preserve the
+  // selected byte lane and do not alter neighbouring bytes.
+  if ((instruction & 0x0FB00FF0u) == 0x01000090u) {
+    const bool byteTransfer = (instruction & (1u << 22u)) != 0u;
+    const unsigned rn = (instruction >> 16u) & 0xFu;
+    const unsigned rd = (instruction >> 12u) & 0xFu;
+    const unsigned rm = instruction & 0xFu;
+    if (rn == kPc || rd == kPc || rm == kPc) {
+      undefinedInstruction();
+      return;
+    }
+    const uint32_t address = state_.reg(rn);
+    const uint32_t source = state_.reg(rm);
+    if (byteTransfer) {
+      const uint8_t previous = read8_(address);
+      write8_(address, static_cast<uint8_t>(source));
+      state_.setReg(rd, previous);
+    } else {
+      const uint32_t aligned = address & ~3u;
+      const uint32_t previous = read32_(aligned);
+      write32_(aligned, source);
+      state_.setReg(rd, std::rotr(previous,
+                                  static_cast<int>((address & 3u) * 8u)));
+    }
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
   // Block data transfers (LDM/STM), with ascending register/address order.
   if ((instruction & 0x0E000000u) == 0x08000000u) {
     const bool preIndexed = (instruction & (1u << 24u)) != 0u;
