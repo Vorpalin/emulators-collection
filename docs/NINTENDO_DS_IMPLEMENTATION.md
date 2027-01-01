@@ -32,7 +32,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Basic I/O register backing storage.
 - [x] Little-endian byte/halfword/word access and native unit tests.
 - [x] Initial WRAMCNT ownership modes and CPU-specific shared-WRAM access (needs hardware-test validation).
-- [x] Separate user-provided ARM9 (32 KiB) and ARM7 (16 KiB) BIOS images, exact-size validation, CPU-specific read-only boot mappings and persistence across machine reset (synthetic bus tests; BIOS execution policy, secure boot flow and HLE fallback remain outstanding).
+- [x] Separate user-provided ARM9 (32 KiB) and ARM7 (16 KiB) BIOS images, exact-size validation, CPU-specific read-only boot mappings, reset persistence, and synthetic ARM9/ARM7 instruction-fetch/execute tests from the BIOS vectors (secure boot flow, BIOS service execution and HLE fallback remain outstanding).
 - [x] Physical VRAM A-I bank storage and initial ARM9 LCDC, engine-A BG/OBJ, engine-B BG/OBJ and ARM7 C/D VRAM windows, including bank enable/mode/offset selection and VRAMSTAT ownership reporting (synthetic bus tests; overlap and hardware timing validation outstanding).
 - [x] Graphics-side VRAM accessors for 3D texture and texture-palette banks plus A/B extended BG/OBJ palette mappings.
 - [x] ARM9 palette RAM and OAM backing stores, with halfword OAM writes and ignored OAM byte writes (synthetic bus tests).
@@ -52,7 +52,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Initial ARM9 Thumb execution path with 16-bit fetch, ALU, register/immediate memory transfers (including correctly decoded STRH/LDSB/LDRH/LDSH forms, odd-address LDSH byte behaviour and LDMIA base-in-list writeback suppression), stack operations, conditional/unconditional branches, two-part BL and ARMv5T BLX interworking, SWI and BX state exchange (synthetic tests; timing and compatibility validation remain outstanding).
 - [x] ARM9 IRQ/FIQ line sampling at instruction boundaries, banked exception entry and connection to the CPU-local interrupt controller (synthetic tests; exception-return corner cases and priority/timing accuracy remain outstanding).
 - [ ] Complete ARM946E-S execution: user-bank/exception-return block transfers, remaining ARMv5TE instructions (including DSP multiply variants), cache/protection behavior, precise exception return semantics and cycle timing.
-- [x] ARM7TDMI core connected to the DS bus with optional ARM7 interrupt-controller IRQ line and BIOS address-space fetch (unit-tested on synthetic main-RAM code; complete DS boot sequencing and wait-state timing remain outstanding).
+- [x] ARM7TDMI core connected to the DS bus with optional ARM7 interrupt-controller IRQ line and execution from both main RAM and the user-supplied ARM7 BIOS mapping (synthetic tests; complete DS boot sequencing and wait-state timing remain outstanding).
 - [x] CPU-local IME/IE/IF interrupt controller with pending requests, masking, master enable and write-one-to-clear acknowledgement (unit-tested).
 - [x] Four timer channels per CPU with prescalers, reload/counter registers, overflow IRQs and cascade chaining (unit-tested).
 - [x] Initial four-channel DMA controller per CPU with register model, immediate/event-triggered transfers, address stepping and completion IRQs (unit-tested).
