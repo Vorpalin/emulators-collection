@@ -357,7 +357,7 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x06804006u, 0x03E0u); // BG0 slot 1 green
   bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x81u);
   bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x84u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000000u,
               (1u << 30u) | (1u << 8u)); // extended BG palettes enabled
   bus.write16(NDSBus::Cpu::Arm9, 0x04000008u,
               (1u << 7u) | (1u << 8u)); // BG0 uses extended palette slot 0
