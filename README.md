@@ -44,12 +44,6 @@ No native emulator installation is required. Emulation runs locally in the brows
   <img src="docs/brand/screenshots/library-home.png" alt="PortalByte game library with the CRT Pixel Portal identity and Digital Spirit mascot" width="100%" />
 </p>
 
-### Playing a Game Boy game
-
-<p align="center">
-  <img src="docs/brand/screenshots/gameboy-pokemon-yellow.png" alt="Pokémon Yellow running in the Game Boy emulator, with the CRT display and on-screen controls" width="100%" />
-</p>
-
 ---
 
 ## 🎮 Supported Systems
@@ -60,6 +54,7 @@ No native emulator installation is required. Emulation runs locally in the brows
 | **Super-CHIP 48** | ✅ | Extended CHIP-8 instructions, 128×64 display |
 | **Atari 2600** | ✅ | MOS 6507, MOS 6532 RIOT, TIA, cartridges |
 | **Game Boy / Game Boy Color** | ✅ | Sharp LR35902, PPU, timer, interrupts, joypad, APU, cartridges with battery-backed RAM. Game Boy Color (`.gbc`, detected from the cartridge header): colour palettes, VRAM/WRAM banking, double-speed mode, HDMA |
+| **Game Boy Advance** | 🚧 | Initial ARM7TDMI core and peripherals (`.gba`, `.agb`) |
 | **NES** | ✅ | Ricoh 2A03 (6502), 2C02 PPU, 5-channel APU, mappers 0, 1, 2, 3, 4 (MMC3), 7, 66 (`.nes`), battery-backed RAM |
 | **Sega Mega Drive / Genesis** | ✅ | Motorola 68000, Z80 sound coprocessor, Mega Drive VDP (Mode 5), YM2612 FM synthesizer and SN76489 PSG, 3-/6-button controller (`.md`, `.gen`, `.bin`, `.smd`) |
 | **Sega Master System / Game Gear** | ✅ | Zilog Z80 (passes the `zexdoc` and `zexall` exercisers), Mode 4 VDP (scrolling, sprites, 192/224/240 lines), SN76489 PSG, Sega and Codemasters mappers, cartridge RAM (`.sms`, `.gg`). Game Gear: 160×144 viewport, 12-bit palette, stereo PSG. No BIOS (the machine starts in the state the BIOS leaves it in) and no SG-1000 / TMS9918 modes |

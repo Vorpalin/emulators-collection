@@ -11,6 +11,7 @@ import { useSettings } from '../hooks/useSettings';
 import { SYSTEM_LIST, SYSTEMS, type SystemId } from '../emulator/systems';
 import { useKeyLabel } from '../emulator/keyboardLayout';
 import { useI18n } from '../i18n/I18nProvider';
+import { actionLabel } from '../i18n/actionLabels';
 import ControllerLayout from '../components/ControllerLayout';
 
 interface ListeningTarget {
@@ -21,7 +22,7 @@ interface ListeningTarget {
 export default function ControlsPage() {
   const { settings, loading, update, bindingsFor, defaultsFor } = useSettings();
   const keyLabel = useKeyLabel();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [systemId, setSystemId] = useState<SystemId>('gameboy');
   const [listening, setListening] = useState<ListeningTarget | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -204,7 +205,7 @@ export default function ControlsPage() {
     `controls-system-button rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${active ? 'is-active' : ''}`;
 
   return (
-    <div className="controls-page mx-auto max-w-4xl space-y-7" data-arcade-system={systemId}>
+    <div className="controls-page space-y-7" data-arcade-system={systemId}>
       <header className="ec-panel controls-page-heading rounded-3xl p-6 sm:p-8">
         <div className="flex items-start gap-4">
           <div className="controls-page-icon rounded-2xl p-3 ring-1 ring-current/15">
@@ -238,11 +239,7 @@ export default function ControlsPage() {
         <h2 className="controls-section-title text-sm font-semibold tracking-wide">
           {t('chooseSystem')}
         </h2>
-        <div
-          className="flex gap-2 overflow-x-auto pb-1"
-          role="group"
-          aria-label={t('chooseSystem')}
-        >
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('chooseSystem')}>
           {SYSTEM_LIST.map((item) => (
             <button
               key={item.id}
@@ -313,7 +310,7 @@ export default function ControlsPage() {
         <div className="controls-bindings-header flex flex-col gap-3 border-b p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="controls-panel-title font-semibold">
-              {system.label} {t('keyboardLayout')}
+              {t('keyboardLayout')} · {system.label}
             </h2>
             <p className="controls-panel-description mt-1 text-xs">
               {system.actions.length} {t('actions')} · {t('multipleKeysHint')}
@@ -387,7 +384,7 @@ export default function ControlsPage() {
                     <Keyboard className="h-4 w-4" />
                   </div>
                   <span className="controls-action-label truncate text-sm font-medium">
-                    {action.label}
+                    {actionLabel(action.label, language)}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -399,7 +396,9 @@ export default function ControlsPage() {
                           type="button"
                           disabled={loading || saving}
                           title={code}
-                          aria-label={t('remapKey', { action: action.label })}
+                          aria-label={t('remapKey', {
+                            action: actionLabel(action.label, language),
+                          })}
                           aria-pressed={active}
                           onClick={() => {
                             setListening({ actionId: action.id, index });

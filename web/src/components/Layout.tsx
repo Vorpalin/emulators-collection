@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, Link } from 'react-router-dom';
+import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import {
   FolderOpen,
   Gamepad2,
@@ -38,8 +38,16 @@ export default function Layout() {
   const { t } = useI18n();
   const horizontalLogo =
     resolvedTheme === 'light' ? 'logo-horizontal-light.svg' : 'logo-horizontal-transparent.svg';
+  const { pathname } = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const page = pathname === '/controls' ? t('controls') : pathname === '/' ? t('library') : null;
+    document.title = page
+      ? `${page} · PortalByte`
+      : 'PortalByte — Play the classics. Relive the experience.';
+  }, [pathname, t]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
