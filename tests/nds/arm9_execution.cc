@@ -99,6 +99,53 @@ int main() {
   assert(cpu.state().reg(2) == 0x12345678u);
   assert(cpu.state().reg(1) == 0x108u);
 
+  // MRS reads CPSR and the current exception mode's SPSR.
+  cpu.state().setReg(15, 0x60u);
+  cpu.executeArmInstruction(0xE10F0000u); // MRS r0, CPSR
+  assert(cpu.state().reg(0) == cpu.state().cpsr());
+  cpu.state().setReg(15, 0x60u);
+  cpu.executeArmInstruction(0xE14F1000u); // MRS r1, SPSR (reset Supervisor mode)
+  assert(cpu.state().reg(1) == cpu.state().spsr());
+
+  // MSR CPSR_f updates only the selected flag byte.
+  const uint32_t beforeFlagsWrite =
+      cpu.state().cpsr() & ~0xFF000000u;
+  cpu.state().setReg(2, NDSARM9State::kFlagN | NDSARM9State::kFlagC);
+  cpu.executeArmInstruction(0xE128F002u); // MSR CPSR_f, r2
+  assert((cpu.state().cpsr() & 0xFF000000u) ==
+         (NDSARM9State::kFlagN | NDSARM9State::kFlagC));
+  assert((cpu.state().cpsr() & ~0xFF000000u) == beforeFlagsWrite);
+
+  // MSR CPSR_c can switch processor mode and banked registers.
+  cpu.state().setReg(3, static_cast<uint32_t>(NDSARM9State::Mode::Irq));
+  cpu.executeArmInstruction(0xE121F003u); // MSR CPSR_c, r3
+  assert(cpu.state().mode() == NDSARM9State::Mode::Irq);
+  cpu.state().setReg(3, static_cast<uint32_t>(NDSARM9State::Mode::Supervisor));
+  cpu.executeArmInstruction(0xE121F003u);
+  assert(cpu.state().mode() == NDSARM9State::Mode::Supervisor);
+
+  // MSR SPSR_f changes only the saved condition flags.
+  cpu.state().setSpsr(0xA0000013u);
+  cpu.state().setReg(2, NDSARM9State::kFlagZ);
+  cpu.executeArmInstruction(0xE168F002u); // MSR SPSR_f, r2
+  assert((cpu.state().spsr() & 0xFF000000u) == NDSARM9State::kFlagZ);
+  assert((cpu.state().spsr() & 0x00FFFFFFu) == 0x13u);
+
+  // User mode cannot change CPSR control bits, but can change flags.
+  const uint32_t userMode =
+      (cpu.state().cpsr() & ~NDSARM9State::kModeMask) |
+      static_cast<uint32_t>(NDSARM9State::Mode::User);
+  assert(cpu.state().setCpsr(userMode));
+  cpu.state().setReg(3, static_cast<uint32_t>(NDSARM9State::Mode::Supervisor));
+  cpu.executeArmInstruction(0xE121F003u); // ignored privileged control field
+  assert(cpu.state().mode() == NDSARM9State::Mode::User);
+  cpu.state().setReg(2, NDSARM9State::kFlagV);
+  cpu.executeArmInstruction(0xE128F002u); // user MSR CPSR_f, r2
+  assert((cpu.state().cpsr() & 0xFF000000u) == NDSARM9State::kFlagV);
+  cpu.state().setReg(15, 0x70u);
+  cpu.executeArmInstruction(0xE14F1000u); // MRS SPSR is undefined in User mode
+  assert(cpu.state().mode() == NDSARM9State::Mode::Undefined);
+
   // MUL/MLA 32-bit multiplication and accumulation.
   cpu.state().setReg(0, 7u);
   cpu.state().setReg(1, 9u);
