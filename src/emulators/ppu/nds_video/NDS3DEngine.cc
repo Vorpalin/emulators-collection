@@ -31,7 +31,7 @@ void NDS3DEngine::reset() {
   for(auto& m:matrices_) m=identity();
   for(auto& s:matrixStacks_) s.clear();
   gxFifo_.clear(); primitives_.clear(); vertices_.clear();
-  primitiveOpen_=false; currentColor_=0xFFFFFFFFu; polygonAttribute_=0;
+  primitiveOpen_=false; currentColor_=0xFFFFFFFFu; polygonAttribute_=31u<<16u;
   matrixMode_=MatrixMode::Position; beginFrame();
 }
 void NDS3DEngine::beginFrame(uint32_t clear) {
