@@ -271,5 +271,18 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[4] == 0xFF0000FFu);
 
+  // Bitmap OBJ mode reads direct-color RGB555 pixels from OBJ VRAM.
+  // Bank A is mapped to engine-A OBJ memory; ATTR2 carries bitmap alpha.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x82u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06400000u, 0x801Fu); // opaque red
+  bus.write16(NDSBus::Cpu::Arm9, 0x06400002u, 0x03E0u); // transparent green
+  bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 3u << 10u); // bitmap OBJ, 8x8
+  bus.write16(NDSBus::Cpu::Arm9, 0x07000002u, 0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x07000004u, 15u << 12u); // alpha coefficient
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u, 1u << 12u); // OBJ enabled
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFFFF0000u);
+  assert(frame[1] == 0xFF000000u);
+
   return 0;
 }
