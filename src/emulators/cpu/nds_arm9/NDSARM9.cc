@@ -32,6 +32,12 @@ void NDSARM9::reset() {
   fiqLine_ = false;
 }
 
+void NDSARM9::attachInterruptController(
+    NDSInterruptController& interrupts) {
+  interrupts_ = &interrupts;
+  irqLine_ = interrupts_->irqLine(NDSInterruptController::Cpu::Arm9);
+}
+
 void NDSARM9::setMemoryCallbacks(Read8 read8, Read32 read32,
                                  Write8 write8, Write32 write32,
                                  Fetch32 fetch32) {
@@ -183,6 +189,8 @@ unsigned NDSARM9::step() {
   if (!read32_)
     throw std::logic_error("NDSARM9 instruction bus is not attached");
   pipelineFlushed_ = false;
+  if (interrupts_ != nullptr)
+    irqLine_ = interrupts_->irqLine(NDSInterruptController::Cpu::Arm9);
   const uint32_t pc = state_.reg(kPc);
   const uint32_t cpsr = state_.cpsr();
   if (fiqLine_ && (cpsr & (1u << 6u)) == 0u) {
