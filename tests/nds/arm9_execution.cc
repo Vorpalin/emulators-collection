@@ -97,6 +97,7 @@ int main() {
   assert(cpu.state().reg(1)==0x40u);
   cpu.state().setReg(0,43u);
   cpu.executeThumbInstruction(0x2800u); assert((cpu.state().cpsr()&(1u<<30u))==0u);
+  cpu.state().setReg(15,12u); // B +0 branches from PC+4 to 0x10.
   cpu.executeThumbInstruction(0xE000u); assert(cpu.state().reg(15)==16u);
   assert(cpu.lastStepFlushedPipeline());
 
