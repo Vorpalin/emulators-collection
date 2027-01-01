@@ -48,8 +48,8 @@ export default function PlayerPage() {
   // controls and the control bar are all visible at once without scrolling.
   const immersive = isTouch && compactLandscape;
   const gamepad = useGamepadName();
-  const { t } = useI18n();
-  const keyLabel = useKeyLabel();
+  const { t, language } = useI18n();
+  const keyLabel = useKeyLabel(language);
 
   const loader = useGameLoader(gameId);
   const { game, rom, status, error, setError } = loader;

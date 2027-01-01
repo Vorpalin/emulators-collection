@@ -21,8 +21,8 @@ interface ListeningTarget {
 
 export default function ControlsPage() {
   const { settings, loading, update, bindingsFor, defaultsFor } = useSettings();
-  const keyLabel = useKeyLabel();
   const { t, language } = useI18n();
+  const keyLabel = useKeyLabel(language);
   const [systemId, setSystemId] = useState<SystemId>('gameboy');
   const [listening, setListening] = useState<ListeningTarget | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
