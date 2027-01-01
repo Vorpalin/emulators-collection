@@ -363,7 +363,9 @@ void NDS2DEngine::renderScanline(
   unsigned layerCount = 0u;
   for (unsigned bg = 0; bg < 4u; ++bg) {
     if ((displayControl & (1u << (8u + bg))) == 0u) continue;
-    if (bgMode >= 3u && bg != 2u) continue;
+    // In bitmap modes 3-5, BG0/BG1 remain text layers while BG2
+    // switches to bitmap. BG3 is disabled in these modes.
+    if (bgMode >= 3u && bg == 3u) continue;
     const uint16_t control = bus.read16(
         NDSBus::Cpu::Arm9, ioBase + 0x08u + bg * 2u);
     layers[layerCount++] = {bg, control & 0x3u};
