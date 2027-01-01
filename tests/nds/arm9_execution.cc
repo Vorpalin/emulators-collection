@@ -92,7 +92,7 @@ int main() {
   memory[8]=0x00000030u;
   memory[9]=0x00000040u;
   cpu.state().setReg(0,0x20u);
-  cpu.executeThumbInstruction(0xC003u); // LDMIA r0!, {r0, r1}
+  cpu.executeThumbInstruction(0xC803u); // LDMIA r0!, {r0, r1}
   assert(cpu.state().reg(0)==0x30u);
   assert(cpu.state().reg(1)==0x40u);
   cpu.state().setReg(0,43u);
