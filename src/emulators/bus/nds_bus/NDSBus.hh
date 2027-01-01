@@ -78,8 +78,8 @@ class NDSBus {
  private:
   NDSHeapBuffer<kMainRamSize> mainRam_;
   std::vector<uint8_t> cartridgeRom_;
-  std::size_t cardDataPosition_ = 0;
-  std::size_t cardDataRemaining_ = 0;
+  mutable std::size_t cardDataPosition_ = 0;
+  mutable std::size_t cardDataRemaining_ = 0;
   std::vector<uint8_t> arm9Bios_;
   std::vector<uint8_t> arm7Bios_;
   std::array<uint8_t, kSharedWramSize> sharedWram_{};
