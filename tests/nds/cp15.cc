@@ -64,6 +64,10 @@ int main() {
   assert(cp15.writeData8(0x00010000u, 0x77u));
   assert(cp15.readInstruction8(0x00010000u, value) && value == 0x77u);
 
+  // The largest legal region encoding must not overflow a 32-bit shift.
+  cp15.writeRegister(0, 9, 1, 1, (0x1Fu << 1u));
+  assert(cp15.readInstruction8(0xFFFF'FFFFu, value));
+
   cp15.reset();
   assert(!cp15.itcmEnabled() && !cp15.dtcmEnabled());
   assert(!cp15.readData8(0x027C0000u, value));
