@@ -15,18 +15,22 @@ export function mapPointerCoordinates(
   rect: { left: number; top: number; width: number; height: number },
   display: Pick<FramebufferLayout, 'width' | 'height'>,
 ): { x: number; y: number } | null {
-  if (
-    rect.width <= 0 ||
-    rect.height <= 0 ||
-    display.width <= 0 ||
-    display.height <= 0
-  ) {
+  if (rect.width <= 0 || rect.height <= 0 || display.width <= 0 || display.height <= 0) {
     return null;
   }
 
   return {
-    x: Math.max(0, Math.min(display.width - 1, Math.floor(((clientX - rect.left) * display.width) / rect.width))),
-    y: Math.max(0, Math.min(display.height - 1, Math.floor(((clientY - rect.top) * display.height) / rect.height))),
+    x: Math.max(
+      0,
+      Math.min(display.width - 1, Math.floor(((clientX - rect.left) * display.width) / rect.width)),
+    ),
+    y: Math.max(
+      0,
+      Math.min(
+        display.height - 1,
+        Math.floor(((clientY - rect.top) * display.height) / rect.height),
+      ),
+    ),
   };
 }
 

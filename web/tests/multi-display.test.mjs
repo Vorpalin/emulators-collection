@@ -19,21 +19,28 @@ test('pointer coordinates clamp outside positions to display edges', () => {
 
 test('zero-sized canvas or display cannot produce pointer coordinates', () => {
   assert.equal(
-    mapPointerCoordinates(1, 1, { left: 0, top: 0, width: 0, height: 10 }, { width: 256, height: 192 }),
+    mapPointerCoordinates(
+      1,
+      1,
+      { left: 0, top: 0, width: 0, height: 10 },
+      { width: 256, height: 192 },
+    ),
     null,
   );
   assert.equal(
-    mapPointerCoordinates(1, 1, { left: 0, top: 0, width: 10, height: 10 }, { width: 0, height: 192 }),
+    mapPointerCoordinates(
+      1,
+      1,
+      { left: 0, top: 0, width: 10, height: 10 },
+      { width: 0, height: 192 },
+    ),
     null,
   );
 });
 
 test('framebuffer copy removes row padding without mixing display rows', () => {
   // Two 1-pixel RGBA rows, with two padding bytes after each row.
-  const source = new Uint8Array([
-    1, 2, 3, 4, 90, 91,
-    5, 6, 7, 8, 92, 93,
-  ]);
+  const source = new Uint8Array([1, 2, 3, 4, 90, 91, 5, 6, 7, 8, 92, 93]);
   const destination = new Uint8ClampedArray(8);
   assert.equal(
     copyRgbaFramebuffer(source, destination, { width: 1, height: 2, strideBytes: 6 }),
@@ -55,7 +62,11 @@ test('framebuffer copy supports tightly packed rows and rejects invalid layouts'
     false,
   );
   assert.equal(
-    copyRgbaFramebuffer(source.subarray(0, 4), destination, { width: 1, height: 2, strideBytes: 4 }),
+    copyRgbaFramebuffer(source.subarray(0, 4), destination, {
+      width: 1,
+      height: 2,
+      strideBytes: 4,
+    }),
     false,
   );
 });
