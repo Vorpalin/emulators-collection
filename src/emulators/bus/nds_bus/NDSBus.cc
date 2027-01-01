@@ -1,5 +1,7 @@
 #include "emulators/bus/nds_bus/NDSBus.hh"
 
+#include <utility>
+
 NDSBus::NDSBus() { reset(); }
 
 bool NDSBus::loadCartridgeRom(const uint8_t* data, std::size_t size) {
