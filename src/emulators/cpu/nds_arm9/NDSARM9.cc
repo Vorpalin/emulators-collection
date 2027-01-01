@@ -1,0 +1,272 @@
+#include "emulators/cpu/nds_arm9/NDSARM9.hh"
+
+#include <bit>
+#include <stdexcept>
+#include <utility>
+
+namespace {
+constexpr uint32_t kN = 1u << 31u;
+constexpr uint32_t kZ = 1u << 30u;
+constexpr uint32_t kC = 1u << 29u;
+constexpr uint32_t kV = 1u << 28u;
+constexpr uint32_t kT = 1u << 5u;
+constexpr uint32_t kPc = 15u;
+}
+
+NDSARM9::NDSARM9() { reset(); }
+
+void NDSARM9::reset() {
+  state_.reset();
+  pipelineFlushed_ = false;
+}
+
+void NDSARM9::setMemoryCallbacks(Read32 read32, Write32 write32) {
+  if (!read32 || !write32)
+    throw std::invalid_argument("NDSARM9 requires read32 and write32 callbacks");
+  read32_ = std::move(read32);
+  write32_ = std::move(write32);
+}
+
+bool NDSARM9::conditionPassed(uint32_t condition) const {
+  const uint32_t flags = state_.cpsr();
+  const bool n = (flags & kN) != 0u;
+  const bool z = (flags & kZ) != 0u;
+  const bool c = (flags & kC) != 0u;
+  const bool v = (flags & kV) != 0u;
+  switch (condition & 0xFu) {
+    case 0x0: return z;
+    case 0x1: return !z;
+    case 0x2: return c;
+    case 0x3: return !c;
+    case 0x4: return n;
+    case 0x5: return !n;
+    case 0x6: return v;
+    case 0x7: return !v;
+    case 0x8: return c && !z;
+    case 0x9: return !c || z;
+    case 0xA: return n == v;
+    case 0xB: return n != v;
+    case 0xC: return !z && n == v;
+    case 0xD: return z || n != v;
+    case 0xE: return true;
+    default: return false;
+  }
+}
+
+NDSARM9::ShifterResult NDSARM9::operand2(uint32_t instruction) const {
+  const bool oldCarry = (state_.cpsr() & kC) != 0u;
+  if ((instruction & (1u << 25u)) != 0u) {
+    const unsigned rotate = ((instruction >> 8u) & 0xFu) * 2u;
+    const uint32_t value = std::rotr(instruction & 0xFFu,
+                                     static_cast<int>(rotate));
+    return {value, rotate == 0u ? oldCarry : (value >> 31u) != 0u};
+  }
+
+  const unsigned rm = instruction & 0xFu;
+  uint32_t value = rm == kPc ? state_.reg(kPc) + 8u : state_.reg(rm);
+  const unsigned type = (instruction >> 5u) & 3u;
+  const bool registerShift = (instruction & (1u << 4u)) != 0u;
+  unsigned amount = registerShift
+      ? (state_.reg((instruction >> 8u) & 0xFu) & 0xFFu)
+      : ((instruction >> 7u) & 0x1Fu);
+  if (registerShift && ((instruction >> 8u) & 0xFu) == kPc)
+    throw std::invalid_argument("ARM register-shift amount cannot use PC");
+
+  if (registerShift && amount == 0u) return {value, oldCarry};
+  if (!registerShift && amount == 0u) {
+    if (type == 0u) return {value, oldCarry};
+    if (type == 1u) amount = 32u;
+    else if (type == 2u) amount = 32u;
+    else {
+      const uint32_t result = (uint32_t{oldCarry} << 31u) | (value >> 1u);
+      return {result, (value & 1u) != 0u};
+    }
+  }
+
+  switch (type) {
+    case 0: // LSL
+      if (amount < 32u)
+        return {value << amount, ((value >> (32u - amount)) & 1u) != 0u};
+      if (amount == 32u) return {0u, (value & 1u) != 0u};
+      return {0u, false};
+    case 1: // LSR
+      if (amount < 32u)
+        return {value >> amount, ((value >> (amount - 1u)) & 1u) != 0u};
+      if (amount == 32u) return {0u, (value >> 31u) != 0u};
+      return {0u, false};
+    case 2: // ASR
+      if (amount >= 32u) {
+        const bool sign = (value >> 31u) != 0u;
+        return {sign ? 0xFFFFFFFFu : 0u, sign};
+      }
+      return {static_cast<uint32_t>(static_cast<int32_t>(value) >> amount),
+              ((value >> (amount - 1u)) & 1u) != 0u};
+    default: // ROR
+      amount &= 31u;
+      if (amount == 0u) return {value, (value >> 31u) != 0u};
+      value = std::rotr(value, static_cast<int>(amount));
+      return {value, (value >> 31u) != 0u};
+  }
+}
+
+void NDSARM9::writeResult(uint32_t rd, uint32_t value, bool setFlags,
+                          bool carry, bool overflow, bool arithmetic) {
+  if (rd == kPc) {
+    if (setFlags) {
+      const uint32_t saved = state_.spsr();
+      if (!state_.setCpsr(saved))
+        throw std::logic_error("ARM exception return requires a valid SPSR");
+    }
+    const uint32_t alignment = (state_.cpsr() & kT) != 0u ? ~1u : ~3u;
+    state_.setReg(kPc, value & alignment);
+    pipelineFlushed_ = true;
+    return;
+  }
+  state_.setReg(rd, value);
+  if (!setFlags) return;
+  uint32_t cpsr = state_.cpsr() & ~(kN | kZ);
+  if ((value & kN) != 0u) cpsr |= kN;
+  if (value == 0u) cpsr |= kZ;
+  if (carry) cpsr |= kC;
+  else cpsr &= ~kC;
+  if (arithmetic) {
+    if (overflow) cpsr |= kV;
+    else cpsr &= ~kV;
+  }
+  if (!state_.setCpsr(cpsr))
+    throw std::logic_error("internal ARM9 CPSR mode became invalid");
+}
+
+void NDSARM9::undefinedInstruction() {
+  state_.enterUndefined(state_.reg(kPc) + 4u);
+  pipelineFlushed_ = true;
+}
+
+void NDSARM9::step() {
+  if (!read32_) throw std::logic_error("NDSARM9 instruction bus is not attached");
+  if ((state_.cpsr() & kT) != 0u)
+    throw std::logic_error("NDSARM9 Thumb execution is not implemented yet");
+  pipelineFlushed_ = false;
+  const uint32_t pc = state_.reg(kPc);
+  const uint32_t instruction = read32_(pc & ~3u);
+  executeArmInstruction(instruction);
+}
+
+void NDSARM9::executeArmInstruction(uint32_t instruction) {
+  if ((state_.cpsr() & kT) != 0u)
+    throw std::logic_error("cannot execute ARM opcode while CPSR.T is set");
+  pipelineFlushed_ = false;
+  const uint32_t pc = state_.reg(kPc);
+  const uint32_t sequentialPc = pc + 4u;
+  if (!conditionPassed(instruction >> 28u)) {
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
+  // ARM data-processing instructions (logical, arithmetic, compare and test).
+  if ((instruction & 0x0C000000u) == 0u &&
+      (instruction & 0x00000090u) != 0x00000090u) {
+    const unsigned opcode = (instruction >> 21u) & 0xFu;
+    const bool setFlags = (instruction & (1u << 20u)) != 0u;
+    const unsigned rn = (instruction >> 16u) & 0xFu;
+    const unsigned rd = (instruction >> 12u) & 0xFu;
+    const uint32_t lhs = rn == kPc ? pc + 8u : state_.reg(rn);
+    const ShifterResult shifted = operand2(instruction);
+    const uint32_t rhs = shifted.value;
+    uint32_t result = 0;
+    bool carry = shifted.carry;
+    bool overflow = (state_.cpsr() & kV) != 0u;
+    bool arithmetic = false;
+    bool writesResult = true;
+
+    switch (opcode) {
+      case 0x0: result = lhs & rhs; break; // AND
+      case 0x1: result = lhs ^ rhs; break; // EOR
+      case 0x2: { // SUB
+        const uint64_t wide = uint64_t{lhs} + uint64_t{~rhs} + 1u;
+        result = static_cast<uint32_t>(wide);
+        carry = (wide >> 32u) != 0u;
+        overflow = ((lhs ^ rhs) & (lhs ^ result) & kN) != 0u;
+        arithmetic = true; break;
+      }
+      case 0x3: { // RSB
+        const uint64_t wide = uint64_t{rhs} + uint64_t{~lhs} + 1u;
+        result = static_cast<uint32_t>(wide);
+        carry = (wide >> 32u) != 0u;
+        overflow = ((rhs ^ lhs) & (rhs ^ result) & kN) != 0u;
+        arithmetic = true; break;
+      }
+      case 0x4: { // ADD
+        const uint64_t wide = uint64_t{lhs} + rhs;
+        result = static_cast<uint32_t>(wide);
+        carry = (wide >> 32u) != 0u;
+        overflow = ((~(lhs ^ rhs)) & (lhs ^ result) & kN) != 0u;
+        arithmetic = true; break;
+      }
+      case 0x5: { // ADC
+        const uint32_t cin = (state_.cpsr() & kC) != 0u ? 1u : 0u;
+        const uint64_t wide = uint64_t{lhs} + rhs + cin;
+        result = static_cast<uint32_t>(wide);
+        carry = (wide >> 32u) != 0u;
+        overflow = ((~(lhs ^ rhs)) & (lhs ^ result) & kN) != 0u;
+        arithmetic = true; break;
+      }
+      case 0x6: { // SBC
+        const uint32_t borrow = (state_.cpsr() & kC) != 0u ? 0u : 1u;
+        const uint64_t wide = uint64_t{lhs} + uint64_t{~rhs} + (1u - borrow);
+        result = static_cast<uint32_t>(wide);
+        carry = (wide >> 32u) != 0u;
+        overflow = ((lhs ^ rhs) & (lhs ^ result) & kN) != 0u;
+        arithmetic = true; break;
+      }
+      case 0x7: { // RSC
+        const uint32_t borrow = (state_.cpsr() & kC) != 0u ? 0u : 1u;
+        const uint64_t wide = uint64_t{rhs} + uint64_t{~lhs} + (1u - borrow);
+        result = static_cast<uint32_t>(wide);
+        carry = (wide >> 32u) != 0u;
+        overflow = ((rhs ^ lhs) & (rhs ^ result) & kN) != 0u;
+        arithmetic = true; break;
+      }
+      case 0x8: result = lhs & rhs; writesResult = false; break; // TST
+      case 0x9: result = lhs ^ rhs; writesResult = false; break; // TEQ
+      case 0xA: { // CMP
+        const uint64_t wide = uint64_t{lhs} + uint64_t{~rhs} + 1u;
+        result = static_cast<uint32_t>(wide);
+        carry = (wide >> 32u) != 0u;
+        overflow = ((lhs ^ rhs) & (lhs ^ result) & kN) != 0u;
+        arithmetic = true; writesResult = false; break;
+      }
+      case 0xB: { // CMN
+        const uint64_t wide = uint64_t{lhs} + rhs;
+        result = static_cast<uint32_t>(wide);
+        carry = (wide >> 32u) != 0u;
+        overflow = ((~(lhs ^ rhs)) & (lhs ^ result) & kN) != 0u;
+        arithmetic = true; writesResult = false; break;
+      }
+      case 0xC: result = lhs | rhs; break; // ORR
+      case 0xD: result = rhs; break; // MOV
+      case 0xE: result = lhs & ~rhs; break; // BIC
+      case 0xF: result = ~rhs; break; // MVN
+      default: undefinedInstruction(); return;
+    }
+    if (!writesResult && !setFlags) { undefinedInstruction(); return; }
+    if (writesResult) writeResult(rd, result, setFlags, carry, overflow, arithmetic);
+    else {
+      uint32_t cpsr = state_.cpsr() & ~(kN | kZ | kC);
+      if ((result & kN) != 0u) cpsr |= kN;
+      if (result == 0u) cpsr |= kZ;
+      if (carry) cpsr |= kC;
+      if (arithmetic) {
+        if (overflow) cpsr |= kV;
+        else cpsr &= ~kV;
+      }
+      state_.setCpsr(cpsr);
+    }
+    if (!pipelineFlushed_) state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
+  // Unconditional branch encoding is outside this initial ARMv4-compatible
+  // conditional ARM instruction subset; add ordinary B/BL separately.
+  undefinedInstruction();
+}
