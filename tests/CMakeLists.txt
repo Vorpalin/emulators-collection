@@ -38,6 +38,12 @@ add_executable(nds_cp15_core nds/cp15.cc)
 target_link_libraries(nds_cp15_core PRIVATE nds_cp15)
 add_test(NAME nds.cp15 COMMAND nds_cp15_core)
 
+# Nintendo DS ARM7TDMI core connected to the DS bus and executing a synthetic
+# program from main RAM (BIOS mapping and IRQ wiring are not part of this slice).
+add_executable(nds_arm7_integration nds/arm7_integration.cc)
+target_link_libraries(nds_arm7_integration PRIVATE nds_arm7)
+add_test(NAME nds.arm7_integration COMMAND nds_arm7_integration)
+
 # Native test runners. ROMs are not stored in the repository: point
 # TEST_ROMS_DIR at a directory created by tests/fetch_roms.sh (default:
 # <build dir>/test-roms). Tests whose ROM is missing are simply not registered.
