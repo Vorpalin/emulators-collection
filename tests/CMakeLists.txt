@@ -50,7 +50,7 @@ add_test(NAME nds.arm7_integration COMMAND nds_arm7_integration)
 
 # ARM9 data/instruction memory path with CP15 ITCM/DTCM overlays.
 add_executable(nds_arm9_memory_test nds/arm9_memory.cc)
-target_link_libraries(nds_arm9_memory PRIVATE nds_arm9_memory)
+target_link_libraries(nds_arm9_memory PRIVATE nds_arm9_memory_lib)
 add_test(NAME nds.arm9_memory COMMAND nds_arm9_memory_test)
 
 # ARM946E-S banked registers, SPSRs and exception-entry state.
