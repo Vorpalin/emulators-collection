@@ -154,7 +154,7 @@ int main() {
   assert(memory[1] == 0x12345678u);
   cpu.executeArmInstruction(0xE5912004u); // LDR r2, [r1, #4]
   assert(cpu.state().reg(2) == 0x12345678u);
-  cpu.executeArmInstruction(0xE5912001u); // Unaligned LDR rotates by 8.
+  cpu.executeArmInstruction(0xE5912005u); // Unaligned LDR rotates the word at 0x104 by 8.
   assert(cpu.state().reg(2) == 0x78123456u);
   cpu.executeArmInstruction(0xE5D13005u); // LDRB r3, [r1, #5]
   assert(cpu.state().reg(3) == 0x56u);
