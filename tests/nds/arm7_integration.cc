@@ -1,5 +1,6 @@
 #include "emulators/cpu/nds_arm7/NDSARM7.hh"
 
+#include <array>
 #include <cassert>
 #include <cstdint>
 
