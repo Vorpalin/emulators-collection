@@ -58,6 +58,9 @@ int main() {
   assert(bus.read16(NDSBus::Cpu::Arm9, NDSInterruptController::kIeAddress) ==
          0x0100u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000004u, 1u << 3u);
+  bus.write16(NDSBus::Cpu::Arm7, 0x04000004u, 1u << 5u);
+  assert((bus.read16(NDSBus::Cpu::Arm7, 0x04000004u) & (1u << 5u)) != 0u);
+  assert((bus.read16(NDSBus::Cpu::Arm9, 0x04000004u) & (1u << 5u)) == 0u);
   console->setAudioSampleRate(48000);
   console->stepFrame();
   assert(console->bus().read32(NDSBus::Cpu::Arm9, 0x02000100) == 0x2A);
@@ -69,6 +72,8 @@ int main() {
   assert(console->displayFramebuffer(2) == nullptr);
   assert((bus.read32(NDSBus::Cpu::Arm9, NDSInterruptController::kIfAddress) &
           1u) != 0u);
+  assert(bus.read16(NDSBus::Cpu::Arm9, 0x04000006u) == 262u);
+  assert(bus.read16(NDSBus::Cpu::Arm7, 0x04000006u) == 262u);
   bus.write8(NDSBus::Cpu::Arm9, NDSInterruptController::kIfAddress, 1u);
   assert((bus.read32(NDSBus::Cpu::Arm9, NDSInterruptController::kIfAddress) &
           1u) == 0u);
