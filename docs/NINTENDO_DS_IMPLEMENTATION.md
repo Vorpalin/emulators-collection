@@ -38,7 +38,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Initial ARM946E-S CP15 ID/cache-type/TCM-size registers, control and ITCM/DTCM region model with physical TCM storage and aliasing (unit-tested; partial CP15 coverage).
 - [x] Initial ARM9 memory-access path routing data accesses through ITCM/DTCM overlays and instruction fetches through ITCM before falling back to the DS bus (integration-tested; not yet connected to an ARM946E-S execution core).
 - [x] Privileged ARM MRC/MCR p15 transfer decoding for modeled CP15 registers, including MRC-to-R15 NZCV flag transfer (unit-tested; must still be wired into the ARM946E-S execution core).
-- [ ] ARM9 execution core, ARMv5TE instruction set, CP15 protection/cache operations, bus integration and MRC-to-R15 CPSR flag semantics.
+- [ ] ARM9 execution core and ARMv5TE instruction set, CP15 protection/cache operations and bus integration (the MRC-to-R15 NZCV transfer primitive is implemented and unit-tested, but not yet connected to a CPU core).
 - [ ] ARM7 core integration and DS-specific boot sequence.
 - [x] CPU-local IME/IE/IF interrupt controller with pending requests, masking, master enable and write-one-to-clear acknowledgement (unit-tested).
 - [x] Four timer channels per CPU with prescalers, reload/counter registers, overflow IRQs and cascade chaining (unit-tested).
