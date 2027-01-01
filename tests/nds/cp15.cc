@@ -15,7 +15,7 @@ int main() {
   assert(cp15.executeTransfer(0xEE102F10u, registers, true));
   assert(registers[2] == 0x41059461u);
   assert(!cp15.executeTransfer(0xEE102F10u, registers, false));
-  assert(!cp15.executeTransfer(0xEE102FF0u, registers, true));
+  assert(!cp15.executeTransfer(0xEE102E10u, registers, true));
 
   // MCR p15, 0, r3, c1, c0, 0 writes the control register.
   registers[3] = NDSCP15::kControlITCMEnable;
