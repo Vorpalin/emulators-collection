@@ -95,6 +95,14 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF0000FFu);
 
+  // A triangle crossing the left clip plane must keep its visible portion.
+  video.threeD().beginFrame();
+  video.threeD().submitTriangle(
+      {-1.5F, -0.8F, 0.5F, 1.0F}, {0.8F, -0.8F, 0.5F, 1.0F},
+      {0.0F, 0.8F, 0.5F, 1.0F}, 0xFFFF0000u);
+  video.renderFrame(bus, frame);
+  assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFFFF0000u);
+
   // GX command FIFO: matrix mode/identity, color, polygon attributes,
   // BEGIN/END and packed VTX_16 parameters generate a visible triangle.
   video.threeD().beginFrame();
