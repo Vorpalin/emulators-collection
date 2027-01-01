@@ -84,6 +84,14 @@ int main() {
   cpu.state().setReg(1,1u);
   cpu.executeThumbInstruction(thumbTransfer(7u,3u,0u,1u)); // LDSH, odd -> LDSB
   assert(cpu.state().reg(3)==0xFFFFFF80u);
+
+  // Thumb LDMIA suppresses base writeback when the base is in the list.
+  memory[8]=0x00000030u;
+  memory[9]=0x00000040u;
+  cpu.state().setReg(0,0x20u);
+  cpu.executeThumbInstruction(0xC003u); // LDMIA r0!, {r0, r1}
+  assert(cpu.state().reg(0)==0x30u);
+  assert(cpu.state().reg(1)==0x40u);
   cpu.state().setReg(0,43u);
   cpu.executeThumbInstruction(0x2800u); assert((cpu.state().cpsr()&(1u<<30u))==0u);
   cpu.executeThumbInstruction(0xE000u); assert(cpu.state().reg(15)==16u);
