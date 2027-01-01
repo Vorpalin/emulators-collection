@@ -87,9 +87,10 @@ int main() {
   cpu.state().setReg(4, 0xAAu);
   cpu.executeArmInstruction(0xE5C14006u); // STRB r4, [r1, #6]
   assert(static_cast<uint8_t>(memory[1] >> 16u) == 0xAAu);
+  cpu.state().setReg(1, 0x104u);
   cpu.executeArmInstruction(0xE4912004u); // LDR r2, [r1], #4
   assert(cpu.state().reg(2) == 0x12345678u);
-  assert(cpu.state().reg(1) == 0x104u);
+  assert(cpu.state().reg(1) == 0x108u);
 
   // CP15 transfers are dispatched to the ARM946E-S system-control model.
   NDSCP15 cp15;
