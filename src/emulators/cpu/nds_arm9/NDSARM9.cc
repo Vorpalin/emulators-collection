@@ -261,12 +261,26 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
         if(signedResult>INT32_MAX||signedResult<INT32_MIN)f|=kV;
         state_.setCpsr(f);break;
       }
-      case 7:{const unsigned n=b&255u;r=std::rotr(a,static_cast<int>(n&31u));uint32_t f=state_.cpsr()&~kC;if(n>0u&&(r&kN))f|=kC;state_.setCpsr(f);break;}
+      case 7:{
+        const unsigned n=b&255u;
+        r=std::rotr(a,static_cast<int>(n&31u));
+        if(n>0u){
+          uint32_t f=state_.cpsr()&~kC;
+          if(r&kN)f|=kC;
+          state_.setCpsr(f);
+        }
+        break;
+      }
       case 8:r=a&b;write=false;break;case 9:r=0u-b;break;
       case 10:r=a-b;write=false;break;case 11:r=a+b;write=false;break;
       case 12:r=a|b;break;case 13:r=a*b;break;case 14:r=a&~b;break;default:r=~b;break;
     }
-    if(op!=5u&&op!=6u&&op!=2u&&op!=3u&&op!=4u&&op!=7u){if(op==9u)subFlags(0u,b,r);else if(op==10u)subFlags(a,b,r);else if(op==11u)addFlags(a,b,r);else setNZ(r);}
+    if(op!=5u&&op!=6u){
+      if(op==9u)subFlags(0u,b,r);
+      else if(op==10u)subFlags(a,b,r);
+      else if(op==11u)addFlags(a,b,r);
+      else setNZ(r);
+    }
     if(write)state_.setReg(rd,r);state_.setReg(kPc,nextPc);return;
   }
   if((instruction&0xFC00u)==0x4400u) {
