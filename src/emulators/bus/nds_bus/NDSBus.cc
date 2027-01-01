@@ -48,6 +48,8 @@ void NDSBus::reset() {
   keyConditionActive_ = false;
   sharedWramControl_ = 0;
   vramStatus_ = 0;
+  cardDataPosition_ = 0u;
+  cardDataRemaining_ = 0u;
 }
 
 void NDSBus::setKeyState(unsigned key, bool pressed) {
@@ -348,6 +350,13 @@ uint8_t NDSBus::readExtendedPaletteByte(bool engineB, bool object,
 }
 
 uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
+  if (cpu == Cpu::Arm9 && address >= 0x04100010u &&
+      address < 0x04100014u) {
+    const std::size_t byteOffset = address - 0x04100010u;
+    if (cardDataRemaining_ == 0u) return 0xFFu;
+    const std::size_t position = cardDataPosition_ + byteOffset;
+    return position < cartridgeRom_.size() ? cartridgeRom_[position] : 0xFFu;
+  }
   if (cpu == Cpu::Arm7 && address == 0x040001C2u) return spiData_;
   if (address == 0x04000130u)
     return static_cast<uint8_t>(keyInput_);
@@ -497,7 +506,34 @@ void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
   }
 
   if (address >= kIoBase && address < 0x04002000u) {
-    if (address == 0x04000247u) {
+    if (address == 0x040001A7u && cpu == Cpu::Arm9) {
+      io_[0x1A7u] = value;
+      if ((value & 0x80u) != 0u) {
+        const uint32_t romControl =
+            static_cast<uint32_t>(io_[0x1A4u]) |
+            (uint32_t{io_[0x1A5u]} << 8u) |
+            (uint32_t{io_[0x1A6u]} << 16u) |
+            (uint32_t{io_[0x1A7u]} << 24u);
+        const unsigned lengthCode = (romControl >> 24u) & 7u;
+        const uint8_t command = io_[0x1A8u];
+        cardDataPosition_ = 0u;
+        cardDataRemaining_ = 0u;
+        if (command == 0xB7u && lengthCode != 0u) {
+          const uint32_t offset =
+              (uint32_t{io_[0x1A9u]} << 24u) |
+              (uint32_t{io_[0x1AAu]} << 16u) |
+              (uint32_t{io_[0x1ABu]} << 8u) |
+              uint32_t{io_[0x1ACu]};
+          cardDataPosition_ = offset;
+          cardDataRemaining_ = std::size_t{0x200u} << (lengthCode - 1u);
+          // The card data-ready flag and transfer-busy flag are read-only.
+          io_[0x1A6u] |= 0x80u;
+        } else {
+          io_[0x1A6u] &= 0x7Fu;
+          io_[0x1A7u] &= 0x7Fu;
+        }
+      }
+    } else if (address == 0x04000247u) {
       sharedWramControl_ = value & 0x3u;
       io_[address - kIoBase] = sharedWramControl_;
     } else if (address == 0x04000240u && cpu == Cpu::Arm7) {
