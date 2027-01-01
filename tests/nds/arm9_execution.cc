@@ -80,6 +80,7 @@ int main() {
   assert(cpu.state().reg(3)==0xFFFFFF80u);
   cpu.executeThumbInstruction(thumbTransfer(6u,3u,0u,1u)); // LDRB
   assert(cpu.state().reg(3)==0x80u);
+  memory[9]=0xFF808000u; // signed halfword at +2 and signed byte at +1
   cpu.state().setReg(1,2u);
   cpu.executeThumbInstruction(thumbTransfer(7u,3u,0u,1u)); // LDSH, even
   assert(cpu.state().reg(3)==0xFFFFFF80u);
