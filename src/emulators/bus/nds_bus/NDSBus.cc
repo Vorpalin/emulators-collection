@@ -7,6 +7,8 @@ void NDSBus::reset() {
   sharedWram_.fill(0);
   arm7Wram_.fill(0);
   io_.fill(0);
+  palette_.fill(0);
+  oam_.fill(0);
   for (auto& bank : vramBanks_) bank.fill(0);
   sharedWramControl_ = 0;
   vramStatus_ = 0;
@@ -204,7 +206,80 @@ uint8_t NDSBus::readTexturePaletteByte(unsigned slot,
   return readVramBankByte(bank, base + offset);
 }
 
+uint8_t NDSBus::readPaletteByte(std::size_t offset) const {
+  return offset < palette_.size() ? palette_[offset] : 0xFFu;
+}
+
+uint8_t NDSBus::readOamByte(std::size_t offset) const {
+  return offset < oam_.size() ? oam_[offset] : 0xFFu;
+}
+
+uint8_t NDSBus::readExtendedPaletteByte(bool engineB, bool object,
+                                        unsigned slot,
+                                        std::size_t offset) const {
+  unsigned bank = 0u;
+  std::size_t base = 0u;
+  if (engineB) {
+    if (object) {
+      const uint8_t control = io_[0x249u];
+      if ((control & 0x83u) != 0x83u || slot != 0u ||
+          offset >= 0x4000u)
+        return 0xFFu;
+      bank = 8u;
+      base = 0u;
+    } else {
+      const uint8_t control = io_[0x248u];
+      if ((control & 0x83u) != 0x82u || slot > 3u ||
+          offset >= 0x2000u)
+        return 0xFFu;
+      bank = 7u;
+      base = slot * 0x2000u;
+    }
+  } else if (object) {
+    if (slot != 0u || offset >= 0x4000u) return 0xFFu;
+    bool found = false;
+    for (unsigned candidate = 5u; candidate <= 6u; ++candidate) {
+      const uint8_t control = io_[0x240u + candidate];
+      if ((control & 0x9Fu) == 0x95u) {
+        bank = candidate;
+        found = true;
+        break;
+      }
+    }
+    if (!found) return 0xFFu;
+    base = 0u;
+  } else {
+    if (slot > 3u || offset >= 0x4000u) return 0xFFu;
+    const uint8_t e = io_[0x244u];
+    if ((e & 0x87u) == 0x84u) {
+      bank = 4u;
+      base = slot * 0x4000u;
+    } else {
+      bool found = false;
+      for (unsigned candidate = 5u; candidate <= 6u; ++candidate) {
+        const uint8_t control = io_[0x240u + candidate];
+        const unsigned selected = ((control >> 4u) & 1u) << 1u;
+        if ((control & 0x97u) == 0x94u &&
+            slot >= selected && slot <= selected + 1u) {
+          bank = candidate;
+          base = (slot - selected) * 0x2000u;
+          found = true;
+          break;
+        }
+      }
+      if (!found || offset >= 0x2000u) return 0xFFu;
+    }
+  }
+  return readVramBankByte(bank, base + offset);
+}
+
 uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
+  if (cpu == Cpu::Arm9 && address >= 0x05000000u &&
+      address < 0x05000800u)
+    return palette_[address - 0x05000000u];
+  if (cpu == Cpu::Arm9 && address >= 0x07000000u &&
+      address < 0x07000800u)
+    return oam_[address - 0x07000000u];
   unsigned bank = 0u;
   std::size_t offset = 0u;
   if ((cpu == Cpu::Arm9 && mapLcdcVram(address, bank, offset)) ||
@@ -250,6 +325,16 @@ uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
 }
 
 void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
+  if (cpu == Cpu::Arm9 && address >= 0x05000000u &&
+      address < 0x05000800u) {
+    const std::size_t index = (address - 0x05000000u) & ~std::size_t{1};
+    palette_[index] = value;
+    palette_[index + 1u] = value;
+    return;
+  }
+  if (cpu == Cpu::Arm9 && address >= 0x07000000u &&
+      address < 0x07000800u)
+    return;  // OAM byte writes are ignored by the hardware.
   unsigned bank = 0u;
   std::size_t offset = 0u;
   if ((cpu == Cpu::Arm9 && mapLcdcVram(address, bank, offset)) ||
@@ -343,12 +428,38 @@ void NDSBus::write8(Cpu cpu, uint32_t address, uint8_t value) {
 
 void NDSBus::write16(Cpu cpu, uint32_t address, uint16_t value) {
   const uint32_t aligned = address & ~1u;
+  if (cpu == Cpu::Arm9 && aligned >= 0x05000000u &&
+      aligned + 1u < 0x05000800u) {
+    const std::size_t index = aligned - 0x05000000u;
+    palette_[index] = static_cast<uint8_t>(value);
+    palette_[index + 1u] = static_cast<uint8_t>(value >> 8u);
+    return;
+  }
+  if (cpu == Cpu::Arm9 && aligned >= 0x07000000u &&
+      aligned + 1u < 0x07000800u) {
+    const std::size_t index = aligned - 0x07000000u;
+    oam_[index] = static_cast<uint8_t>(value);
+    oam_[index + 1u] = static_cast<uint8_t>(value >> 8u);
+    return;
+  }
   writeMapped8(cpu, aligned, static_cast<uint8_t>(value));
   writeMapped8(cpu, aligned + 1u, static_cast<uint8_t>(value >> 8u));
 }
 
 void NDSBus::write32(Cpu cpu, uint32_t address, uint32_t value) {
   const uint32_t aligned = address & ~3u;
+  if (cpu == Cpu::Arm9 && aligned >= 0x05000000u &&
+      aligned + 3u < 0x05000800u) {
+    write16(cpu, aligned, static_cast<uint16_t>(value));
+    write16(cpu, aligned + 2u, static_cast<uint16_t>(value >> 16u));
+    return;
+  }
+  if (cpu == Cpu::Arm9 && aligned >= 0x07000000u &&
+      aligned + 3u < 0x07000800u) {
+    write16(cpu, aligned, static_cast<uint16_t>(value));
+    write16(cpu, aligned + 2u, static_cast<uint16_t>(value >> 16u));
+    return;
+  }
   for (unsigned byte = 0; byte < 4u; ++byte)
     writeMapped8(cpu, aligned + byte,
                  static_cast<uint8_t>(value >> (byte * 8u)));
