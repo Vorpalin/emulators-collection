@@ -1,5 +1,7 @@
 #pragma once
 
+#include "emulators/ppu/nds_video/NDS3DEngine.hh"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -14,8 +16,8 @@ class NDS2DEngine {
   using Scanline = std::array<uint32_t, 256>;
 
   explicit NDS2DEngine(bool engineB = false) : engineB_(engineB) {}
-  void renderScanline(const NDSBus& bus, unsigned line,
-                      Scanline& output) const;
+  void renderScanline(const NDSBus& bus, unsigned line, Scanline& output,
+                      const NDS3DEngine::Scanline* threeDLine = nullptr) const;
 
  private:
   bool engineB_;
