@@ -16,7 +16,7 @@ class NDSBus {
   static constexpr uint32_t kArm7WramBase = 0x03800000u;
   static constexpr std::size_t kArm7WramSize = 64u * 1024u;
   static constexpr uint32_t kIoBase = 0x04000000u;
-  static constexpr std::size_t kIoSize = 4u * 1024u;
+  static constexpr std::size_t kIoSize = 8u * 1024u;
   static constexpr uint32_t kLcdcVramBase = 0x06800000u;
   static constexpr std::size_t kLcdcVramWindowSize = 0x000A4000u;
   static constexpr uint32_t kBgVramBase = 0x06000000u;
