@@ -54,6 +54,11 @@ add_executable(nds_arm9_state_core nds/arm9_state.cc)
 target_link_libraries(nds_arm9_state_core PRIVATE nds_arm9_state)
 add_test(NAME nds.arm9_state COMMAND nds_arm9_state_core)
 
+# Initial ARM946E-S ARM-state data-processing, branch and BX execution.
+add_executable(nds_arm9_execution nds/arm9_execution.cc)
+target_link_libraries(nds_arm9_execution PRIVATE nds_arm9)
+add_test(NAME nds.arm9_execution COMMAND nds_arm9_execution)
+
 # Native test runners. ROMs are not stored in the repository: point
 # TEST_ROMS_DIR at a directory created by tests/fetch_roms.sh (default:
 # <build dir>/test-roms). Tests whose ROM is missing are simply not registered.
