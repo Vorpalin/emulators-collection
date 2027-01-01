@@ -21,10 +21,13 @@ void NDSARM9::reset() {
   pipelineFlushed_ = false;
 }
 
-void NDSARM9::setMemoryCallbacks(Read32 read32, Write32 write32) {
-  if (!read32 || !write32)
-    throw std::invalid_argument("NDSARM9 requires read32 and write32 callbacks");
+void NDSARM9::setMemoryCallbacks(Read8 read8, Read32 read32,
+                                 Write8 write8, Write32 write32) {
+  if (!read8 || !read32 || !write8 || !write32)
+    throw std::invalid_argument("NDSARM9 requires complete memory callbacks");
+  read8_ = std::move(read8);
   read32_ = std::move(read32);
+  write8_ = std::move(write8);
   write32_ = std::move(write32);
 }
 
@@ -186,6 +189,64 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
       state_.setReg(14, pc + 4u);
     state_.setReg(kPc, pc + 8u + static_cast<uint32_t>(displacement * 4));
     pipelineFlushed_ = true;
+    return;
+  }
+
+  // Single data transfers: immediate or shifted-register offsets,
+  // pre/post indexing, optional writeback, and word/unsigned-byte accesses.
+  if ((instruction & 0x0C000000u) == 0x04000000u) {
+    const bool registerOffset = (instruction & (1u << 25u)) != 0u;
+    const bool preIndexed = (instruction & (1u << 24u)) != 0u;
+    const bool addOffset = (instruction & (1u << 23u)) != 0u;
+    const bool byteTransfer = (instruction & (1u << 22u)) != 0u;
+    const bool writeback = (instruction & (1u << 21u)) != 0u || !preIndexed;
+    const bool load = (instruction & (1u << 20u)) != 0u;
+    const unsigned rn = (instruction >> 16u) & 0xFu;
+    const unsigned rd = (instruction >> 12u) & 0xFu;
+
+    if ((!preIndexed && (instruction & (1u << 21u)) != 0u) ||
+        (writeback && rn == kPc) || (load && writeback && rn == rd) ||
+        (byteTransfer && rd == kPc)) {
+      undefinedInstruction();
+      return;
+    }
+
+    const uint32_t base = rn == kPc ? pc + 8u : state_.reg(rn);
+    uint32_t offset = instruction & 0xFFFu;
+    if (registerOffset) {
+      if ((instruction & (1u << 4u)) != 0u) {
+        undefinedInstruction();
+        return;
+      }
+      const uint32_t shiftedInstruction = instruction & ~(1u << 25u);
+      offset = operand2(shiftedInstruction).value;
+    }
+    const uint32_t adjusted = addOffset ? base + offset : base - offset;
+    const uint32_t address = preIndexed ? adjusted : base;
+
+    if (load) {
+      uint32_t value = 0;
+      if (byteTransfer) {
+        value = read8_(address);
+      } else {
+        const uint32_t aligned = address & ~3u;
+        value = std::rotr(read32_(aligned),
+                          static_cast<int>((address & 3u) * 8u));
+      }
+      if (rd == kPc) {
+        state_.setReg(kPc, value & ~3u);
+        pipelineFlushed_ = true;
+      } else {
+        state_.setReg(rd, value);
+      }
+    } else {
+      const uint32_t value = rd == kPc ? pc + 12u : state_.reg(rd);
+      if (byteTransfer) write8_(address, static_cast<uint8_t>(value));
+      else write32_(address & ~3u, value);
+    }
+
+    if (writeback) state_.setReg(rn, adjusted);
+    if (!pipelineFlushed_) state_.setReg(kPc, sequentialPc);
     return;
   }
 
