@@ -35,7 +35,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [ ] BIOS/boot ROM interfaces and user-provided firmware handling.
 - [ ] VRAM banks, LCDC/engine mappings, palettes and OAM.
 - [ ] Cartridge ROM and save-memory regions.
-- [x] Initial ARM946E-S CP15 identity/control and ITCM/DTCM region register model with physical TCM storage and aliasing (unit-tested).
+- [x] Initial ARM946E-S CP15 identity/control and ITCM/DTCM region register model with physical TCM storage and aliasing (unit-tested; partial CP15 coverage).
 - [ ] ARM9 execution core, ARMv5TE instructions, CP15 protection unit/cache behaviour and bus integration.
 - [ ] ARM7 core integration and DS-specific boot sequence.
 - [x] CPU-local IME/IE/IF interrupt controller with pending requests, masking, master enable and write-one-to-clear acknowledgement (unit-tested).
@@ -59,6 +59,7 @@ keys, or commercial ROMs. Required system files must be supplied by the user.
 
 ## References
 
+- [ARM946E-S Technical Reference Manual (ARM DDI 0201D)](https://documentation-service.arm.com/static/5e8e3ee588295d1e18d3aa82)
 - [melonDS](https://github.com/melonDS-emu/melonDS)
 - [DeSmuME](https://github.com/TASEmulators/desmume)
 - [GBATEK](https://problemkaputt.de/gbatek.htm)
