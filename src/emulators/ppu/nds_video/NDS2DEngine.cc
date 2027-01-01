@@ -200,6 +200,9 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
   const uint32_t objBase = engineB_ ? NDSBus::kObjVramBBase
                                     : NDSBus::kObjVramBase;
   const bool oneDimensional = (displayControl & (1u << 4u)) != 0u;
+  const uint16_t mosaic = bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x4Cu);
+  const unsigned objectMosaicWidth = ((mosaic >> 8u) & 0xFu) + 1u;
+  const unsigned objectMosaicHeight = ((mosaic >> 12u) & 0xFu) + 1u;
   bool found = false;
   unsigned bestPriority = 4u;
   uint32_t bestColor = 0u;
@@ -239,8 +242,15 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
     if (localY < 0 || localY >= static_cast<int>(drawHeight) ||
         localX < 0 || localX >= static_cast<int>(drawWidth))
       continue;
-    int sourceX = localX;
-    int sourceY = localY;
+    // OBJ mosaic is enabled independently for each sprite through ATTR0.
+    // Quantize its local coordinates before regular flips or affine mapping.
+    const bool mosaicEnabled = (attr0 & (1u << 12u)) != 0u;
+    const int sampledLocalX = mosaicEnabled
+        ? localX - localX % static_cast<int>(objectMosaicWidth) : localX;
+    const int sampledLocalY = mosaicEnabled
+        ? localY - localY % static_cast<int>(objectMosaicHeight) : localY;
+    int sourceX = sampledLocalX;
+    int sourceY = sampledLocalY;
     if (affine) {
       const unsigned matrixIndex = (attr1 >> 9u) & 0x1Fu;
       const std::size_t matrixEntry = oamBase + matrixIndex * 32u + 6u;
@@ -253,8 +263,8 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
       const int pb = matrixValue(matrixEntry + 8u);
       const int pc = matrixValue(matrixEntry + 16u);
       const int pd = matrixValue(matrixEntry + 24u);
-      const int dx = localX - static_cast<int>(drawWidth / 2u);
-      const int dy = localY - static_cast<int>(drawHeight / 2u);
+      const int dx = sampledLocalX - static_cast<int>(drawWidth / 2u);
+      const int dy = sampledLocalY - static_cast<int>(drawHeight / 2u);
       sourceX = ((pa * dx + pb * dy) >> 8) +
                 static_cast<int>(width / 2u);
       sourceY = ((pc * dx + pd * dy) >> 8) +
