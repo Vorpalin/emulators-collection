@@ -49,6 +49,14 @@ int main() {
   assert((bus.read32(NDSBus::Cpu::Arm9, 0x040001A4u) & 0x80800000u) == 0u);
   assert(bus.read32(NDSBus::Cpu::Arm9, 0x04100010u) == 0xFFFFFFFFu);
 
+  // Commercial DS titles commonly exceed the old 32 MiB implementation limit.
+  // The full cartridge image is retained for CARD_DATA reads even though the
+  // directly mapped CPU ROM aperture is only 32 MiB.
+  NDSBus largeCartridgeBus;
+  std::vector<uint8_t> largeRom(32u * 1024u * 1024u + 1u, 0xA5u);
+  assert(largeCartridgeBus.loadCartridgeRom(largeRom.data(), largeRom.size()));
+  assert(largeCartridgeBus.cartridgeRomSize() == largeRom.size());
+
   bus.reset();
   assert(bus.cartridgeRomSize() == rom.size());
   assert(bus.read32(NDSBus::Cpu::Arm9, 0x08000000u) == 0x76543210u);
