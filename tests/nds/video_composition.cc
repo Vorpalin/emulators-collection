@@ -333,6 +333,15 @@ int main() {
   assert(frame[0] == 0xFFFF0000u);
   assert(frame[1] == 0xFF000000u);
 
+  // Bitmap OBJ ATTR2 alpha is the source coefficient when alpha blending
+  // targets the backdrop; half strength over black yields half-intensity red.
+  bus.write16(NDSBus::Cpu::Arm9, 0x07000004u, 8u << 12u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000050u,
+              (1u << 6u) | (1u << 4u) | (1u << 13u));
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF7F0000u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000050u, 0u);
+
   // BLDCNT brightness-up affects only selected first-target BG layers.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               3u | (1u << 10u)); // BG2 bitmap
