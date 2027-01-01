@@ -106,7 +106,7 @@ int main() {
   bus.write8(Cpu::Arm9, 0x04000244u, 0x84u); // E -> A BG extended palette
   bus.writeVramBankByte(4u, 0x8001u, 0x5Bu);
   assert(bus.readExtendedPaletteByte(false, false, 2u, 1u) == 0x5Bu);
-  bus.write8(Cpu::Arm9, 0x04000245u, 0x8Cu); // F -> A BG ext-palette slot 2
+  bus.write8(Cpu::Arm9, 0x04000244u, 0u); // release E's A BG ext-palette mapping\n  bus.write8(Cpu::Arm9, 0x04000245u, 0x8Cu); // F -> A BG ext-palette slot 2
   bus.writeVramBankByte(5u, 0x0012u, 0x6Cu);
   assert(bus.readExtendedPaletteByte(false, false, 2u, 0x12u) == 0x6Cu);
   bus.write8(Cpu::Arm9, 0x04000245u, 0x95u); // F -> A OBJ ext palette
