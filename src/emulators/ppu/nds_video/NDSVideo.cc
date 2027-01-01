@@ -13,8 +13,8 @@ uint16_t toRgb555(uint32_t color) {
   const unsigned red = (color >> 19u) & 0x1Fu;
   const unsigned green = (color >> 11u) & 0x1Fu;
   const unsigned blue = (color >> 3u) & 0x1Fu;
-  return static_cast<uint16_t>(0x8000u | (red << 10u) | (green << 5u) |
-                               blue);
+  const unsigned alpha = (color >> 24u) != 0u ? 0x8000u : 0u;
+  return static_cast<uint16_t>(alpha | (red << 10u) | (green << 5u) | blue);
 }
 
 uint16_t blendCapturePixels(uint32_t sourceA, uint16_t sourceB,
@@ -66,8 +66,9 @@ void NDSVideo::renderFrame(NDSBus& bus, Frame& output) {
               output.begin() + (y + kScreenHeight) * kWidth);
   }
 
-  // Display capture is a one-shot operation beginning at the next frame.
-  // Only VRAM banks A-D mapped to LCDC are valid capture destinations.
+  // Capture starts on the next frame and completes at VCOUNT 192.
+  // This frame-level compositor models the captured pixel transfer; the
+  // scanline scheduler still needs to own the exact hardware start/end dots.
   const uint32_t capture = bus.read32(NDSBus::Cpu::Arm9, 0x04000064u);
   if ((capture & (1u << 31u)) != 0u) {
     constexpr uint32_t kCaptureRegister = 0x04000064u;
@@ -77,33 +78,47 @@ void NDSVideo::renderFrame(NDSBus& bus, Frame& output) {
         size == 0u ? 128u : (size == 1u ? 64u : (size == 2u ? 128u : 192u));
     const unsigned destinationBank = (capture >> 16u) & 3u;
     const unsigned destinationOffset = ((capture >> 18u) & 3u) * 0x8000u;
-    const uint8_t destinationControl = bus.read8(
-        NDSBus::Cpu::Arm9, 0x04000240u + destinationBank);
-    if ((destinationControl & 0x87u) == 0x80u) {
-      const unsigned sourceMode = (capture >> 29u) & 3u;
-      const unsigned sourceBMode = (capture >> 25u) & 1u;
-      const unsigned sourceBank = (bus.read16(
-          NDSBus::Cpu::Arm9, 0x04000000u) >> 18u) & 3u;
-      const unsigned sourceOffset = ((capture >> 26u) & 3u) * 0x8000u;
-      const unsigned eva = std::min(16u, capture & 0x1Fu);
-      const unsigned evb = std::min(16u, (capture >> 8u) & 0x1Fu);
+    const uint8_t destinationControl =
+        bus.read8(NDSBus::Cpu::Arm9, 0x04000240u + destinationBank);
+    const unsigned sourceMode = (capture >> 29u) & 3u;
+    const bool source3D = (capture & (1u << 24u)) != 0u;
+    const bool sourceFifo = (capture & (1u << 25u)) != 0u;
+    const uint32_t displayControl =
+        bus.read32(NDSBus::Cpu::Arm9, 0x04000000u);
+    const unsigned sourceBank = (displayControl >> 18u) & 3u;
+    const unsigned sourceOffset = ((capture >> 26u) & 3u) * 0x8000u;
+    const uint8_t sourceControl =
+        bus.read8(NDSBus::Cpu::Arm9, 0x04000240u + sourceBank);
+    const unsigned eva = std::min(16u, capture & 0x1Fu);
+    const unsigned evb = std::min(16u, (capture >> 8u) & 0x1Fu);
+    const bool destinationValid = (destinationControl & 0x87u) == 0x80u;
+    const bool sourceVramValid =
+        sourceFifo || (sourceControl & 0x87u) == 0x80u;
+
+    if (destinationValid && sourceVramValid) {
       for (unsigned y = 0; y < height; ++y) {
         for (unsigned x = 0; x < width; ++x) {
-          const std::size_t pixel = y * kWidth + x;
+          // The source is always addressed as a 256-pixel-wide display;
+          // the destination is packed using the selected capture width.
+          const std::size_t sourcePixel = y * kWidth + x;
+          const std::size_t destinationPixel = y * width + x;
           const uint32_t sourceA =
-              (capture & (1u << 24u)) != 0u
-                  ? engine3D_.framebuffer()[pixel]
-                  : captureA[pixel];
+              source3D ? engine3D_.framebuffer()[sourcePixel]
+                       : captureA[sourcePixel];
           uint16_t sourceB = 0u;
-          if (sourceBMode == 0u) {
+          if (sourceFifo) {
+            if (!bus.popDisplayFifoPixel(sourceB)) sourceB = 0u;
+            else sourceB |= 0x8000u;  // FIFO pixels are opaque RGB555.
+          } else {
             const std::size_t sourceAddress =
-                (sourceOffset + pixel * 2u) & 0x1FFFFu;
+                (sourceOffset + sourcePixel * 2u) & 0x1FFFFu;
             sourceB = static_cast<uint16_t>(
                 bus.readVramBankByte(sourceBank, sourceAddress) |
-                (uint16_t{bus.readVramBankByte(sourceBank,
-                                               (sourceAddress + 1u) & 0x1FFFFu)}
+                (uint16_t{bus.readVramBankByte(
+                    sourceBank, (sourceAddress + 1u) & 0x1FFFFu)}
                  << 8u));
           }
+
           uint16_t result = 0u;
           if (sourceMode == 0u) {
             result = toRgb555(sourceA);
@@ -113,7 +128,7 @@ void NDSVideo::renderFrame(NDSBus& bus, Frame& output) {
             result = blendCapturePixels(sourceA, sourceB, eva, evb);
           }
           const std::size_t destinationAddress =
-              (destinationOffset + pixel * 2u) & 0x1FFFFu;
+              (destinationOffset + destinationPixel * 2u) & 0x1FFFFu;
           bus.writeVramBankByte(destinationBank, destinationAddress,
                                 static_cast<uint8_t>(result));
           bus.writeVramBankByte(destinationBank,
@@ -125,4 +140,5 @@ void NDSVideo::renderFrame(NDSBus& bus, Frame& output) {
     bus.write32(NDSBus::Cpu::Arm9, kCaptureRegister,
                 capture & ~(1u << 31u));
   }
+}
 }
