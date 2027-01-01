@@ -53,7 +53,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Initial four-channel DMA controller per CPU with register model, immediate/event-triggered transfers, address stepping and completion IRQs (unit-tested).
 - [x] Initial IPCSYNC synchronization register and bidirectional 16-word IPC FIFO with status/error flags (unit-tested).
 - [ ] Edge-accurate FIFO IRQ transitions, IPC timing and deterministic dual-CPU scheduler.
-- [ ] 2D engines, 3D engine and display composition.
+- [x] Initial software renderer for tiled text backgrounds on both 2D engines (4bpp/8bpp, scrolling, 256/512 map sizes, flips, palette banks and BG priority), plus vertical dual-screen composition and POWCNT1 screen swap (synthetic tests; partial renderer only).\n- [ ] Both 2D engines: affine/extended BG modes, sprites, windows, blending, display capture, scanline timing and full hardware priorities.\n- [ ] 3D geometry command FIFO, matrix/vector pipeline, polygon setup/rasterization, texture sampling, depth/translucency and integration with engine-A BG0.
 - [ ] Audio, input, touchscreen, lid and microphone abstraction.
 - [ ] Save states, WASM bindings, frontend controls and compatibility tests.
 
