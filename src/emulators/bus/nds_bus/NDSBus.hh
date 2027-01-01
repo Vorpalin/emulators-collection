@@ -19,11 +19,21 @@ class NDSBus {
   static constexpr std::size_t kIoSize = 4u * 1024u;
   static constexpr uint32_t kLcdcVramBase = 0x06800000u;
   static constexpr std::size_t kLcdcVramWindowSize = 0x000A4000u;
+  static constexpr uint32_t kBgVramBase = 0x06000000u;
+  static constexpr uint32_t kObjVramBase = 0x06400000u;
+  static constexpr uint32_t kBgVramBBase = 0x06200000u;
+  static constexpr uint32_t kObjVramBBase = 0x06600000u;
+  static constexpr uint32_t kArm7VramBase = 0x06000000u;
 
   NDSBus();
 
   void reset();
   uint8_t sharedWramControl() const { return sharedWramControl_; }
+  uint8_t vramStatus() const { return vramStatus_; }
+  uint8_t readVramBankByte(unsigned bank, std::size_t offset) const;
+  void writeVramBankByte(unsigned bank, std::size_t offset, uint8_t value);
+  uint8_t readTextureVramByte(unsigned slot, std::size_t offset) const;
+  uint8_t readTexturePaletteByte(unsigned slot, std::size_t offset) const;
   void setSharedWramControl(uint8_t value) { sharedWramControl_ = value & 0x3u; }
 
   uint8_t read8(Cpu cpu, uint32_t address) const;
@@ -42,11 +52,18 @@ class NDSBus {
   // Smaller banks use only the prefix matching their hardware capacity.
   std::array<std::array<uint8_t, 0x20000u>, 9> vramBanks_{};
   uint8_t sharedWramControl_ = 0;
+  uint8_t vramStatus_ = 0;
 
   uint8_t readMapped8(Cpu cpu, uint32_t address) const;
   void writeMapped8(Cpu cpu, uint32_t address, uint8_t value);
   bool mapLcdcVram(uint32_t address, unsigned& bank,
                    std::size_t& offset) const;
+  bool mapCpuVram(Cpu cpu, uint32_t address, unsigned& bank,
+                  std::size_t& offset) const;
+  bool mapTextureVram(unsigned slot, unsigned& bank,
+                      std::size_t& base) const;
+  bool mapTexturePalette(unsigned slot, unsigned& bank,
+                         std::size_t& base) const;
   uint8_t readVramBank(unsigned bank, std::size_t offset) const;
   void writeVramBank(unsigned bank, std::size_t offset, uint8_t value);
 };
