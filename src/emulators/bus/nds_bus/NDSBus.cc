@@ -1,5 +1,6 @@
 #include "emulators/bus/nds_bus/NDSBus.hh"
 
+#include <algorithm>
 #include <utility>
 
 NDSBus::NDSBus() { reset(); }
