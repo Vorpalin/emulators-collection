@@ -43,6 +43,8 @@ class NDSIPC {
   std::array<CpuState, 2> state_{};
   // Queue index identifies its sender; the other CPU receives from it.
   std::array<std::deque<uint32_t>, 2> queues_{};
+  std::array<bool, 2> sendEmptyCondition_{};
+  std::array<bool, 2> receiveNotEmptyCondition_{};
 
   static std::size_t index(Cpu cpu);
   static Cpu other(Cpu cpu);
