@@ -84,16 +84,20 @@ int main() {
   if (multi.displayCount() != 2) return 12;
   const DisplayInfo primary = multi.displayInfo(0);
   const DisplayInfo secondary = multi.displayInfo(1);
-  if (primary.role != DisplayRole::Primary || primary.touchEnabled) return 13;
-  if (secondary.role != DisplayRole::Secondary || !secondary.touchEnabled) return 14;
-  if (multi.displayFramebuffer(0) == multi.displayFramebuffer(1)) return 15;
-  if (multi.displayFramebuffer(2) != nullptr) return 16;
+  if (primary.id != 0 || primary.width != 256 || primary.height != 192) return 13;
+  if (primary.strideBytes != 256U * 4U) return 14;
+  if (primary.role != DisplayRole::Primary || primary.touchEnabled) return 15;
+  if (secondary.id != 1 || secondary.width != 256 || secondary.height != 192) return 16;
+  if (secondary.strideBytes != 256U * 4U) return 17;
+  if (secondary.role != DisplayRole::Secondary || !secondary.touchEnabled) return 18;
+  if (multi.displayFramebuffer(0) == multi.displayFramebuffer(1)) return 19;
+  if (multi.displayFramebuffer(2) != nullptr) return 20;
 
   multi.setPointer(1, 120, 80, true);
   if (multi.lastDisplay() != 1 || multi.lastX() != 120 || multi.lastY() != 80 ||
       !multi.lastPressed()) {
-    return 17;
+    return 21;
   }
   multi.setPointer(1, 120, 80, false);
-  if (multi.lastPressed()) return 18;
+  if (multi.lastPressed()) return 22;
 }
