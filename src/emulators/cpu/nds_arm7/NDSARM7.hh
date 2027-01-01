@@ -1,6 +1,7 @@
 #pragma once
 
 #include "emulators/bus/nds_bus/NDSBus.hh"
+#include "emulators/interrupt_controller/nds_interrupt_controller/NDSInterruptController.hh"
 #include "emulators/cpu/ARM7TDMI/ARM7TDMI.hh"
 
 #include <cstdint>
@@ -11,7 +12,9 @@
 /// responsibilities of the containing machine.
 class NDSARM7 {
  public:
-  explicit NDSARM7(NDSBus& bus);
+  explicit NDSARM7(NDSBus& bus,
+                    NDSInterruptController* interrupts = nullptr);
+  void attachInterruptController(NDSInterruptController& interrupts);
 
   void reset(uint32_t entryPoint = 0);
   unsigned step();
@@ -21,5 +24,6 @@ class NDSARM7 {
 
  private:
   NDSBus& bus_;
+  NDSInterruptController* interrupts_ = nullptr;
   ARM7TDMI core_;
 };
