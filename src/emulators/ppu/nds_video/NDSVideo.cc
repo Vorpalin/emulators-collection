@@ -142,4 +142,3 @@ void NDSVideo::renderFrame(NDSBus& bus, Frame& output) {
                 capture & ~(1u << 31u));
   }
 }
-}
