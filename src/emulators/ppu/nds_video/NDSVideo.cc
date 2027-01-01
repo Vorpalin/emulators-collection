@@ -5,7 +5,7 @@
 
 #include <algorithm>
 
-NDSVideo::NDSVideo() : engineA_(false), engineB_(true) {}
+NDSVideo::NDSVideo() : engineA_(false), engineB_(true) { engine3D_.reset(); }
 
 void NDSVideo::reset() { engine3D_.reset(); }
 
