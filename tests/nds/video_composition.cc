@@ -1,0 +1,40 @@
+#include "emulators/bus/nds_bus/NDSBus.hh"
+#include "emulators/ppu/nds_video/NDSVideo.hh"
+
+#include <cassert>
+#include <cstdint>
+
+int main() {
+  NDSBus bus;
+  NDSVideo video;
+  NDSVideo::Frame frame{};
+
+  // Engine A: BG0 text map at 06000800, tile 1 at character base 0.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x81u); // VRAM A -> A BG
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u, 1u << 8u); // enable BG0
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000008u, 1u << 8u); // screen base 1
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000800u, 1u); // tile 1
+  bus.write8(NDSBus::Cpu::Arm9, 0x06000020u, 0x01u); // pixel 0 = palette 1
+  bus.write16(NDSBus::Cpu::Arm9, 0x05000002u, 0x001Fu); // red
+
+  // Engine B: its own BG0 map, VRAM and palette.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000248u, 0x81u); // VRAM H -> B BG
+  bus.write16(NDSBus::Cpu::Arm9, 0x04001000u, 1u << 8u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04001008u, 1u << 8u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06200800u, 1u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x06200020u, 0x01u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x05000402u, 0x03E0u); // green
+
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFFFF0000u);
+  assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
+         0xFF00FF00u);
+
+  // POWCNT1 bit 15 swaps the two physical screens.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0x8000u);
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF00FF00u);
+  assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
+         0xFFFF0000u);
+  return 0;
+}
