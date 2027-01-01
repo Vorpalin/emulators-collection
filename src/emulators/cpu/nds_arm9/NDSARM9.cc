@@ -304,6 +304,15 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
     branch(target);
     return;
   }
+  // Thumb BLX (ARMv5T): the second halfword switches to ARM state.
+  if((instruction&0xF800u)==0xE800u){
+    const uint32_t target=(state_.reg(14)+((instruction&0x07FFu)<<1u))&~3u;
+    state_.setReg(14,(pc+2u)|1u);
+    state_.setCpsr(state_.cpsr()&~kT);
+    state_.setReg(kPc,target);
+    pipelineFlushed_=true;
+    return;
+  }
   if((instruction&0xF800u)==0xE000u){int32_t off=instruction&0x7FFu;if(off&0x400)off-=0x800;branch(pc+4u+static_cast<uint32_t>(off*2));return;}
   state_.enterUndefined(nextPc);pipelineFlushed_=true;
 }
