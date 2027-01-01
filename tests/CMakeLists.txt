@@ -3,6 +3,11 @@ add_executable(console_display_api console_display_api.cc)
 target_link_libraries(console_display_api PRIVATE emulator_options)
 add_test(NAME console.display_api COMMAND console_display_api)
 
+# Nintendo DS initial memory bus: shared/main/private RAM and access widths.
+add_executable(nds_bus_core nds/nds_bus.cc)
+target_link_libraries(nds_bus_core PRIVATE nds_bus)
+add_test(NAME nds.bus COMMAND nds_bus_core)
+
 # Native test runners. ROMs are not stored in the repository: point
 # TEST_ROMS_DIR at a directory created by tests/fetch_roms.sh (default:
 # <build dir>/test-roms). Tests whose ROM is missing are simply not registered.
