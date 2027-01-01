@@ -203,7 +203,7 @@ describe("catalogue tools", () => {
     expect(result.isError).toBeFalsy();
     const systems = jsonOf(result) as typeof CATALOG;
     expect(systems.map((system) => system.id).sort()).toEqual(
-      ["atari2600", "chip8", "gba", "gamegear", "gameboy", "mastersystem", "megadrive", "nes"].sort(),
+      ["atari2600", "chip8", "gba", "gamegear", "gameboy", "mastersystem", "megadrive", "nds", "nes"].sort(),
     );
     const masterSystem = systems.find((system) => system.id === "mastersystem")!;
     expect(masterSystem.action_labels.START).toBe("Pause");
