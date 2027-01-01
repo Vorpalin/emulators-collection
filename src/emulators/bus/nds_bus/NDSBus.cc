@@ -11,7 +11,9 @@ void NDSBus::setIoCallbacks(IoRead read, IoWrite write) {
 }
 
 bool NDSBus::loadCartridgeRom(const uint8_t* data, std::size_t size) {
-  constexpr std::size_t kMaxCartridgeRomSize = 32u * 1024u * 1024u;
+  // Nintendo DS Slot-1 cartridges support ROM capacities up to 4 Gbit (512 MiB).
+  // The CPU-visible ROM aperture is smaller; larger images are read through CARD_DATA.
+  constexpr std::size_t kMaxCartridgeRomSize = 512u * 1024u * 1024u;
   if (data == nullptr || size == 0u || size > kMaxCartridgeRomSize)
     return false;
   cartridgeRom_.assign(data, data + size);
