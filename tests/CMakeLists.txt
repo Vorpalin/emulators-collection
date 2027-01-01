@@ -12,6 +12,11 @@ add_executable(nds_bios_mapping nds/bios_mapping.cc)
 target_link_libraries(nds_bios_mapping PRIVATE nds_bus)
 add_test(NAME nds.bios_mapping COMMAND nds_bios_mapping)
 
+# Nintendo DS active-low ten-button KEYINPUT register and host key injection.
+add_executable(nds_key_input nds/key_input.cc)
+target_link_libraries(nds_key_input PRIVATE nds_bus)
+add_test(NAME nds.key_input COMMAND nds_key_input)
+
 # Nintendo DS initial memory bus: shared/main/private RAM and access widths.
 add_executable(nds_bus_core nds/nds_bus.cc)
 target_link_libraries(nds_bus_core PRIVATE nds_bus)
