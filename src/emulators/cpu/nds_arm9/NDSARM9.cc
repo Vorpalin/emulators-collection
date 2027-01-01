@@ -356,7 +356,23 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
     if(extra){if(pop)branch(read32_(a));else write32_(a,state_.reg(14));a+=4u;}
     state_.setReg(13,pop?state_.reg(13)+count*4u:state_.reg(13)-count*4u);if(!pipelineFlushed_)state_.setReg(kPc,nextPc);return;
   }
-  if((instruction&0xF000u)==0xC000u){const bool load=(instruction&(1u<<11u))!=0u;const unsigned rb=(instruction>>8u)&7u;const uint32_t list=instruction&255u;uint32_t a=state_.reg(rb);for(unsigned r=0;r<8u;++r)if(list&(1u<<r)){if(load)state_.setReg(r,read32_(a));else write32_(a,state_.reg(r));a+=4u;}state_.setReg(rb,a);state_.setReg(kPc,nextPc);return;}
+  if((instruction&0xF000u)==0xC000u){
+    const bool load=(instruction&(1u<<11u))!=0u;
+    const unsigned rb=(instruction>>8u)&7u;
+    const uint32_t list=instruction&255u;
+    uint32_t address=state_.reg(rb);
+    for(unsigned r=0;r<8u;++r){
+      if((list&(1u<<r))==0u)continue;
+      if(load)state_.setReg(r,read32_(address));
+      else write32_(address,state_.reg(r));
+      address+=4u;
+    }
+    // Thumb LDMIA suppresses writeback when the base register is loaded
+    // from the register list; the loaded value must remain in the base.
+    if(!load||(list&(1u<<rb))==0u)state_.setReg(rb,address);
+    state_.setReg(kPc,nextPc);
+    return;
+  }
   if((instruction&0xF000u)==0xD000u){
     const unsigned cond=(instruction>>8u)&15u;if(cond==15u){state_.enterSoftwareInterrupt(nextPc);pipelineFlushed_=true;return;}if(cond==14u){state_.enterUndefined(nextPc);pipelineFlushed_=true;return;}
     if(conditionPassed(cond)){const int32_t off=static_cast<int8_t>(instruction&255u);branch(pc+4u+static_cast<uint32_t>(off*2));}else state_.setReg(kPc,nextPc);return;
