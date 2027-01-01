@@ -31,6 +31,12 @@ class NDSCP15 {
                        std::array<uint32_t, 16>& registers,
                        bool privileged);
 
+  /// Variant for a CPU integration that supplies CPSR. MRC with Rd=15
+  /// updates only CPSR.NZCV from the value returned by CP15.
+  bool executeTransfer(uint32_t instruction,
+                       std::array<uint32_t, 16>& registers,
+                       uint32_t& cpsr, bool privileged);
+
   bool readInstruction8(uint32_t address, uint8_t& value) const;
   bool readData8(uint32_t address, uint8_t& value) const;
   bool writeData8(uint32_t address, uint8_t value);
