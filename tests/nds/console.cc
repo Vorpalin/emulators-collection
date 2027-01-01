@@ -23,6 +23,7 @@ std::vector<uint8_t> makeRom() {
   putWord(rom, 0x38, 0x03800000);
   putWord(rom, 0x3C, 16);
   // MOV r0,#0x02000000; MOV r1,#imm; STR r1,[r0,#0x100|0x104]; B .
+  putWord(rom, 0x100, 0xC0DEC0DE); // Game Card DMA source marker.
   putWord(rom, 0x200, 0xE3A00402);
   putWord(rom, 0x204, 0xE3A0102A);
   putWord(rom, 0x208, 0xE5801100);
@@ -79,6 +80,22 @@ int main() {
          0x1234ABCDu);
   assert(bus.read16(NDSBus::Cpu::Arm7, NDSBus::kMainRamBase + 0x232u) ==
          0xBEEFu);
+
+  // A real ARM9 0xB7 READ DATA command raises Game Card readiness and
+  // transfers CARD_DATA through the configured Game Card DMA channel.
+  bus.write32(NDSBus::Cpu::Arm9, arm9Dma1,
+              0x04100010u); // CARD_DATA
+  bus.write32(NDSBus::Cpu::Arm9, arm9Dma1 + 4u,
+              NDSBus::kMainRamBase + 0x240u);
+  bus.write32(NDSBus::Cpu::Arm9, arm9Dma1 + 8u, (0xAC00u << 16u) | 1u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x040001A8u, 0xB7u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x040001A9u, 0u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x040001AAu, 0u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x040001ABu, 1u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x040001ACu, 0u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x040001A4u, 0x81000000u);
+  assert(bus.read32(NDSBus::Cpu::Arm9, NDSBus::kMainRamBase + 0x240u) ==
+         0xC0DEC0DEu);
 
   // The ARM7 sound-FIFO and ARM9 geometry-FIFO request codes stay CPU-local.
   bus.write32(NDSBus::Cpu::Arm7, dmaBase + 12u, NDSBus::kMainRamBase + 0x230u);
