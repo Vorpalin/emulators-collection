@@ -53,6 +53,15 @@ int main() {
   assert(bus.read16(NDSBus::Cpu::Arm9, NDSTimer::kTimerBase + 2u) == 0x00C1u);
   bus.write8(NDSBus::Cpu::Arm9, NDSTimer::kTimerBase + 2u, 0u);
 
+  // A combined DMA count/control word write must start an immediate transfer.
+  constexpr uint32_t dmaBase = NDSDMA::kDmaBase;
+  bus.write32(NDSBus::Cpu::Arm9, NDSBus::kMainRamBase + 0x200u, 0xDEADBEEFu);
+  bus.write32(NDSBus::Cpu::Arm9, dmaBase, NDSBus::kMainRamBase + 0x200u);
+  bus.write32(NDSBus::Cpu::Arm9, dmaBase + 4u, NDSBus::kMainRamBase + 0x204u);
+  bus.write32(NDSBus::Cpu::Arm9, dmaBase + 8u, (0x8400u << 16u) | 1u);
+  assert(bus.read32(NDSBus::Cpu::Arm9, NDSBus::kMainRamBase + 0x204u) ==
+         0xDEADBEEFu);
+
   // The byte lane of IE is preserved, and DISPSTAT VBlank enable reaches IF.
   bus.write8(NDSBus::Cpu::Arm9, NDSInterruptController::kIeAddress + 1u, 0x01u);
   assert(bus.read16(NDSBus::Cpu::Arm9, NDSInterruptController::kIeAddress) ==
