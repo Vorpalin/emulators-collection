@@ -23,10 +23,8 @@ class NDSCP15 {
   void writeRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
                      uint8_t opcode2, uint32_t value);
 
-  /// Execute an ARM MRC/MCR p15 instruction. Returns false when the encoding
-  /// is not a CP15 transfer, the access is unprivileged, or Rd is unsupported.
-  /// Rd=15 is deliberately rejected until CPSR flag semantics are integrated
-  /// with the ARM9 core.
+  /// Execute an ARM MRC/MCR p15 instruction without a CPSR reference.
+  /// Returns false for non-CP15 encodings, unprivileged access, or Rd=15.
   bool executeTransfer(uint32_t instruction,
                        std::array<uint32_t, 16>& registers,
                        bool privileged);
@@ -54,6 +52,6 @@ class NDSCP15 {
   std::array<uint8_t, kITCMPhysicalSize> itcm_{};
   std::array<uint8_t, kDTCMPhysicalSize> dtcm_{};
 
-  static uint32_t configuredSize(uint32_t region);
-  static bool contains(uint32_t address, uint32_t base, uint32_t size);
+  static uint64_t configuredSize(uint32_t region);
+  static bool contains(uint32_t address, uint32_t base, uint64_t size);
 };
