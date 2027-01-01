@@ -74,12 +74,23 @@ bool NDS2DEngine::sampleTextBackground(const NDSBus& bus, unsigned bg,
       color256 ? packed : ((pixelX & 1u) != 0u ? packed >> 4u : packed & 0xFu);
   if (paletteIndex == 0u) return false;
 
-  const std::size_t paletteBase = engineB_ ? 0x400u : 0u;
-  const std::size_t paletteOffset =
-      paletteBase + (color256 ? paletteIndex * 2u
-                              : (((entry >> 12u) & 0xFu) * 32u +
-                                 paletteIndex * 2u));
-  color = paletteColor(bus, paletteOffset);
+  if (color256 && (control & (1u << 13u)) != 0u) {
+    // Extended BG palettes are selected per BG layer. The palette bank
+    // contains 256 RGB555 entries, addressed directly by the tile index.
+    const std::size_t offset = paletteIndex * 2u;
+    const uint16_t extended = static_cast<uint16_t>(
+        bus.readExtendedPaletteByte(engineB_, false, bg, offset) |
+        (uint16_t{bus.readExtendedPaletteByte(engineB_, false, bg,
+                                               offset + 1u)} << 8u));
+    color = expandColor(extended);
+  } else {
+    const std::size_t paletteBase = engineB_ ? 0x400u : 0u;
+    const std::size_t paletteOffset =
+        paletteBase + (color256 ? paletteIndex * 2u
+                                : (((entry >> 12u) & 0xFu) * 32u +
+                                   paletteIndex * 2u));
+    color = paletteColor(bus, paletteOffset);
+  }
   return true;
 }
 
