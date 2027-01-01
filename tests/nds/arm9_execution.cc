@@ -111,20 +111,20 @@ int main() {
   cpu.state().setReg(1, 0x100u);
   cpu.state().setReg(0, 0xBEEFu);
   cpu.executeArmInstruction(extraTransfer(false, 1u, 0u, 1u, 4u)); // STRH
-  assert(memory[1] == 0xBEEF0000u);
+  assert(memory[1] == 0x0000BEEFu);
   cpu.executeArmInstruction(extraTransfer(true, 1u, 2u, 1u, 4u)); // LDRH
   assert(cpu.state().reg(2) == 0xBEEFu);
 
   // LDRSB and LDRSH sign-extend their source values to 32 bits.
   memory[1] = (memory[1] & 0xFFFF0000u) | 0x000080FFu;
-  cpu.executeArmInstruction(extraTransfer(true, 2u, 3u, 1u, 3u));
+  cpu.executeArmInstruction(extraTransfer(true, 2u, 3u, 1u, 4u));
   assert(cpu.state().reg(3) == 0xFFFFFFFFu);
-  cpu.executeArmInstruction(extraTransfer(true, 3u, 4u, 1u, 2u));
+  cpu.executeArmInstruction(extraTransfer(true, 3u, 4u, 1u, 4u));
   assert(cpu.state().reg(4) == 0xFFFF80FFu);
 
   // Odd-address LDRSH follows the ARM9 signed-byte behaviour.
-  cpu.executeArmInstruction(extraTransfer(true, 3u, 5u, 1u, 3u));
-  assert(cpu.state().reg(5) == 0xFFFFFFFFu);
+  cpu.executeArmInstruction(extraTransfer(true, 3u, 5u, 1u, 5u));
+  assert(cpu.state().reg(5) == 0xFFFFFF80u);
 
   // CP15 transfers are dispatched to the ARM946E-S system-control model.
   NDSCP15 cp15;
