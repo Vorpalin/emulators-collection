@@ -196,11 +196,13 @@ bool NDS2DEngine::sampleAffineBackground(const NDSBus& bus, unsigned bg,
 
 bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
                               unsigned x, unsigned& priority,
-                              uint32_t& color, bool& objectWindow) const {
+                              uint32_t& color, bool& objectWindow,
+                              bool& bitmapObject) const {
   const uint32_t ioBase = engineB_ ? 0x04001000u : 0x04000000u;
   const uint16_t displayControl =
       bus.read16(NDSBus::Cpu::Arm9, ioBase);
   objectWindow = false;
+  bitmapObject = false;
   if ((displayControl & (1u << 12u)) == 0u) return false;
 
   constexpr std::array<std::array<std::array<unsigned, 2>, 4>, 3> sizes{{
@@ -283,7 +285,7 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
           sourceY >= static_cast<int>(height)) continue;
     }
 
-    const bool bitmapObject = objectMode == 3u;
+    const bool isBitmapObject = objectMode == 3u;
     const bool color256 = (attr0 & (1u << 13u)) != 0u;
     const unsigned tileIndex = attr2 & 0x03FFu;
     const unsigned tileSize = color256 ? 64u : 32u;
@@ -296,7 +298,7 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
     uint32_t bitmapColor = 0u;
     unsigned paletteIndex = 0u;
     unsigned bitmapAlpha = 16u;
-    if (bitmapObject) {
+    if (isBitmapObject) {
       // Bitmap OBJ pixels are RGB555 words. ATTR2 supplies the bitmap's
       // 32-byte-unit base and its 4-bit alpha coefficient.
       const uint32_t boundary = (displayControl & (1u << 5u)) != 0u
@@ -341,7 +343,7 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
 
     const unsigned objectPriority = (attr2 >> 10u) & 0x3u;
     if (objectPriority >= bestPriority) continue;
-    if (bitmapObject) {
+    if (isBitmapObject) {
       bestColor = (bitmapColor & 0x00FFFFFFu) |
                   ((bitmapAlpha * 255u / 16u) << 24u);
     } else if (color256 && (displayControl & (1u << 31u)) != 0u) {
@@ -363,6 +365,7 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
     }
     if (objectMode == 1u) bestColor = (bestColor & 0x00FFFFFFu) | 0x80000000u;
     bestPriority = objectPriority;
+    bitmapObject = isBitmapObject;
     found = true;
   }
   if (found) {
@@ -465,8 +468,9 @@ void NDS2DEngine::renderScanline(
     unsigned objectPriority = 4u;
     uint32_t objectColor = 0u;
     bool objectWindow = false;
+    bool objectBitmap = false;
     const bool objectVisible = sampleObject(
-        bus, line, x, objectPriority, objectColor, objectWindow);
+        bus, line, x, objectPriority, objectColor, objectWindow, objectBitmap);
     // With both hardware windows disabled, WINOUT must not suppress
     // layers: the window mask is inactive and every layer is visible.
     unsigned windowMask = (win0Enabled || win1Enabled)
@@ -533,7 +537,12 @@ void NDS2DEngine::renderScanline(
     if (objectWins) {
       firstTarget = 4u;
       if (semiTransparent && secondTarget && effect == 1u) {
-        composed = alphaBlend(objectColor, backgroundColor, eva, evb);
+        const unsigned objectEva = objectBitmap
+            ? std::min(16u, (((objectColor >> 24u) & 0xFFu) * 16u + 127u) / 255u)
+            : eva;
+        const unsigned objectEvb = objectBitmap ? 16u - objectEva : evb;
+        composed = alphaBlend(objectColor, backgroundColor,
+                               objectEva, objectEvb);
         firstTarget = 6u; // Alpha result is already composed; do not reapply.
       } else {
         composed = (objectColor & 0x00FFFFFFu) | 0xFF000000u;
