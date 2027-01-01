@@ -66,10 +66,10 @@ int main() {
   // slices; the ARM7 half-cycle remainder must survive each boundary.
   NDSInterruptController wholeInterrupts;
   NDSInterruptController splitInterrupts;
-  NDSTimer whole9(wholeInterrupts, Cpu::Arm9);
-  NDSTimer whole7(wholeInterrupts, Cpu::Arm7);
-  NDSTimer split9(splitInterrupts, Cpu::Arm9);
-  NDSTimer split7(splitInterrupts, Cpu::Arm7);
+  NDSTimer whole9(wholeInterrupts, NDSInterruptController::Cpu::Arm9);
+  NDSTimer whole7(wholeInterrupts, NDSInterruptController::Cpu::Arm7);
+  NDSTimer split9(splitInterrupts, NDSInterruptController::Cpu::Arm9);
+  NDSTimer split7(splitInterrupts, NDSInterruptController::Cpu::Arm7);
   NDSScheduler whole(whole9, whole7);
   NDSScheduler split(split9, split7);
   whole9.writeReload(0u, 0xFFF0u);
