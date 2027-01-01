@@ -257,5 +257,19 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF0000FFu);
 
+  // 8bpp OBJ can read its extended palette from VRAM F when DISPCNT bit 31
+  // is enabled. Seed F through LCDC mapping, then expose it as OBJ palette.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000245u, 0x80u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06800006u, 0x7C00u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000245u, 0x95u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x06400000u, 3u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 1u << 13u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x07000002u, 4u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x07000004u, 0u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000000u,
+              (1u << 31u) | (1u << 12u) | (1u << 4u));
+  video.renderFrame(bus, frame);
+  assert(frame[4] == 0xFF0000FFu);
+
   return 0;
 }
