@@ -72,7 +72,8 @@ int main() {
 
   // The final decoded ADPCM sample remains observable for one complete
   // timer interval before the channel stops and clears its state.
-  for (unsigned sample = 2; sample < 8; ++sample) {
+  for (unsigned sample = 0;
+       sample < 16u && !apu.channels()[2].stopPending; ++sample) {
     audio.clear();
     apu.process(bus, 700u, 48000, audio);
   }
