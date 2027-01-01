@@ -25,7 +25,7 @@ int main() {
   assert(cp15.executeTransfer(0xEE10FF10u, registers, cpsr, true));
   assert((cpsr & 0xF0000000u) == 0x40000000u);
   assert((cpsr & 0x0FFFFFFFu) ==
-         (kSupervisorMode | kIrqDisable | kCarry));
+         (kSupervisorMode | kIrqDisable));
   assert(!cp15.executeTransfer(0xEE01FF10u, registers, cpsr, true));
 
   // MCR p15, 0, r3, c1, c0, 0 writes the control register.
