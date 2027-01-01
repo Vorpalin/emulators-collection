@@ -148,6 +148,11 @@ add_library(nds_ipc STATIC
 )
 target_link_libraries(nds_ipc PUBLIC emulator_options nds_interrupt_controller)
 
+add_library(nds_scheduler STATIC
+    src/emulators/scheduler/nds_scheduler/NDSScheduler.cc
+)
+target_link_libraries(nds_scheduler PUBLIC emulator_options nds_timer)
+
 # ============================================================
 # Atari 2600
 # ============================================================
