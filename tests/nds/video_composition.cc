@@ -37,6 +37,9 @@ int main() {
   assert(bus.read16(NDSBus::Cpu::Arm9, 0x04001008u) == 0x0100u);
   assert(bus.read16(NDSBus::Cpu::Arm9, 0x06200800u) == 1u);
   assert(bus.readPaletteByte(0x402u) == 0xE0u);
+  // Engine B has an independent 4 KiB register window; writes must stick.
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400100Cu, 0x0123u);
+  assert(bus.read16(NDSBus::Cpu::Arm9, 0x0400100Cu) == 0x0123u);
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   assert(frame[1] == 0xFF0000FFu);
