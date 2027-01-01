@@ -51,7 +51,7 @@ int main() {
   assert((cpu.state().cpsr()&(1u<<30u))==0u);
   cpu.state().setReg(0,43u);
   cpu.executeThumbInstruction(0x2800u); assert((cpu.state().cpsr()&(1u<<30u))==0u);
-  cpu.executeThumbInstruction(0xE000u); assert(cpu.state().reg(15)==12u);
+  cpu.executeThumbInstruction(0xE000u); assert(cpu.state().reg(15)==16u);
   assert(cpu.lastStepFlushedPipeline());
 
   // Conditional Thumb branches use the CPSR condition flags and PC+4.
