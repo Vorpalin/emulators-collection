@@ -23,6 +23,9 @@ class NDSAPU {
     uint16_t timer = 0;
     uint32_t timerCounter = 0;
     uint8_t format = 0;
+    uint8_t psgDuty = 0;
+    uint8_t psgPhase = 0;
+    uint16_t noiseLfsr = 0x7FFFu;
     uint8_t volume = 0;
     uint8_t volumeShift = 0;
     uint8_t pan = 64;
