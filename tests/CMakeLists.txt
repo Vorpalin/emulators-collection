@@ -33,6 +33,11 @@ add_executable(nds_scheduler_core nds/scheduler.cc)
 target_link_libraries(nds_scheduler_core PRIVATE nds_scheduler)
 add_test(NAME nds.scheduler COMMAND nds_scheduler_core)
 
+# ARM946E-S CP15 control registers and ITCM/DTCM overlays.
+add_executable(nds_cp15_core nds/cp15.cc)
+target_link_libraries(nds_cp15_core PRIVATE nds_cp15)
+add_test(NAME nds.cp15 COMMAND nds_cp15_core)
+
 # Native test runners. ROMs are not stored in the repository: point
 # TEST_ROMS_DIR at a directory created by tests/fetch_roms.sh (default:
 # <build dir>/test-roms). Tests whose ROM is missing are simply not registered.
