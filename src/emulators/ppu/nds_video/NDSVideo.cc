@@ -43,7 +43,7 @@ NDSVideo::NDSVideo() : engineA_(false), engineB_(true) { engine3D_.reset(); }
 
 void NDSVideo::reset() { engine3D_.reset(); }
 
-void NDSVideo::renderFrame(const NDSBus& bus, Frame& output) {
+void NDSVideo::renderFrame(NDSBus& bus, Frame& output) {
   engine3D_.render();
   NDS2DEngine::Scanline lineA{};
   NDS2DEngine::Scanline lineB{};
