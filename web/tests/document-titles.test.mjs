@@ -12,10 +12,10 @@ async function source(path) {
 
 test('library and controls titles handle trailing slashes and language changes', async () => {
   const layout = await source('src/components/Layout.tsx');
-  assert.match(layout, /normalizedPath = pathname\\.replace/);
-  assert.match(layout, /normalizedPath = pathname\\.replace/);
-  assert.match(layout, /normalizedPath = pathname\\.replace/);
-  assert.match(layout, /normalizedPath = pathname\\.replace/);
+  assert.match(layout, /normalizedPath = pathname\.replace/);
+  assert.match(layout, /normalizedPath = pathname\.replace/);
+  assert.match(layout, /normalizedPath = pathname\.replace/);
+  assert.match(layout, /normalizedPath = pathname\.replace/);
 });
 
 test('player title changes from loading to the game title or a localized unavailable state', async () => {
