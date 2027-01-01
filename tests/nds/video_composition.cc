@@ -310,6 +310,15 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF0000FFu);
 
+  // BG0CNT bit 13 selects slot 2; VRAM E stores that slot at +0x8000.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x80u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06808006u, 0x03E0u); // slot 2 green
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x84u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000008u,
+              (1u << 13u) | (1u << 7u) | (1u << 8u));
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF00FF00u);
+
   // 8bpp OBJ can read its extended palette from VRAM F when DISPCNT bit 31
   // is enabled. Map A for OBJ tile data and F for the extended palette.
   bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x82u);
