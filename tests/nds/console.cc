@@ -1,4 +1,4 @@
-#include <cassert>
+#include <array>\n#include <cassert>
 #include <memory>
 #include <vector>
 
@@ -164,5 +164,21 @@ int main() {
 
   putWord(rom, 0x28, 0x08000000);
   assert(!console->loadProgram(rom.data(), rom.size()));
+
+  // Supplying both BIOS images selects the BIOS reset-vector boot path.
+  std::array<uint8_t, 32u * 1024u> arm9Bios{};
+  std::array<uint8_t, 16u * 1024u> arm7Bios{};
+  arm9Bios[0] = 0xA9u;
+  arm7Bios[0] = 0xA7u;
+  assert(console->loadBios(NDSBus::Cpu::Arm9, arm9Bios.data(),
+                           arm9Bios.size()));
+  assert(console->loadBios(NDSBus::Cpu::Arm7, arm7Bios.data(),
+                           arm7Bios.size()));
+  auto biosRom = makeRom();
+  assert(console->loadProgram(biosRom.data(), biosRom.size()));
+  assert(console->bus().read8(NDSBus::Cpu::Arm9, 0xFFFF0000u) == 0xA9u);
+  assert(console->bus().read8(NDSBus::Cpu::Arm7, 0x00000000u) == 0xA7u);
+  assert(console->bus().read32(NDSBus::Cpu::Arm9, 0x02000100u) == 0u);
+  assert(console->bus().read32(NDSBus::Cpu::Arm7, 0x02000104u) == 0u);
   return 0;
 }
