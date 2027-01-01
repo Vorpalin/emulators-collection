@@ -388,6 +388,19 @@ uint32_t alphaBlend(uint32_t source, uint32_t target, unsigned eva,
   }
   return result;
 }
+uint32_t adjustBrightness(uint32_t color, unsigned factor,
+                          bool brighten) {
+  uint32_t result = 0xFF000000u;
+  factor = std::min(factor, 16u);
+  for (unsigned shift : {0u, 8u, 16u}) {
+    const unsigned component = (color >> shift) & 0xFFu;
+    const unsigned adjusted = brighten
+        ? component + ((255u - component) * factor) / 16u
+        : component - (component * factor) / 16u;
+    result |= adjusted << shift;
+  }
+  return result;
+}
 }  // namespace
 
 void NDS2DEngine::renderScanline(
@@ -471,6 +484,7 @@ void NDS2DEngine::renderScanline(
     }
     uint32_t backgroundColor = backdrop;
     unsigned backgroundPriority = 4u;
+    unsigned backgroundLayer = 5u; // Backdrop is BLDCNT target bit 5.
     for (unsigned layer = 0; layer < layerCount; ++layer) {
       uint32_t color = backdrop;
       const unsigned bg = layers[layer].index;
@@ -502,21 +516,38 @@ void NDS2DEngine::renderScanline(
       if (visible) {
         backgroundColor = color;
         backgroundPriority = layers[layer].priority;
+        backgroundLayer = bg;
         break;
       }
     }
-    if ((windowMask & (1u << 4u)) != 0u && objectVisible &&
-        objectPriority < backgroundPriority) {
-      const bool semiTransparent = (objectColor >> 24u) < 0xFFu;
-      const bool secondTarget = (blendControl & (1u << 13u)) != 0u ||
-                                (blendControl & (1u << 8u)) != 0u;
-      if (semiTransparent && secondTarget &&
-          ((blendControl >> 6u) & 3u) == 1u)
-        output[x] = alphaBlend(objectColor, backgroundColor, eva, evb);
-      else
-        output[x] = (objectColor & 0x00FFFFFFu) | 0xFF000000u;
-    } else {
-      output[x] = backgroundColor;
+    const bool objectWins = (windowMask & (1u << 4u)) != 0u &&
+                            objectVisible &&
+                            objectPriority < backgroundPriority;
+    const bool semiTransparent = objectWins && (objectColor >> 24u) < 0xFFu;
+    const unsigned effect = (blendControl >> 6u) & 3u;
+    const bool secondTarget = objectWins
+        ? (blendControl & (1u << 13u)) != 0u
+        : (blendControl & (1u << backgroundLayer)) != 0u;
+    uint32_t composed = backgroundColor;
+    unsigned firstTarget = backgroundLayer;
+    if (objectWins) {
+      firstTarget = 4u;
+      if (semiTransparent && secondTarget && effect == 1u) {
+        composed = alphaBlend(objectColor, backgroundColor, eva, evb);
+        firstTarget = 6u; // Alpha result is already composed; do not reapply.
+      } else {
+        composed = (objectColor & 0x00FFFFFFu) | 0xFF000000u;
+      }
     }
+    // Brightness effects operate only on the selected first target. The
+    // backdrop is target 5; OBJ is target 4; BG layers use their BG index.
+    const bool firstTargetEnabled =
+        firstTarget < 6u && (blendControl & (1u << firstTarget)) != 0u;
+    if (firstTargetEnabled && (effect == 2u || effect == 3u)) {
+      const unsigned factor =
+          std::min(16u, bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x54u) & 31u);
+      composed = adjustBrightness(composed, factor, effect == 2u);
+    }
+    output[x] = composed;
   }
 }
