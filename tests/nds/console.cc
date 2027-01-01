@@ -62,6 +62,41 @@ int main() {
   assert(bus.read32(NDSBus::Cpu::Arm9, NDSBus::kMainRamBase + 0x204u) ==
          0xDEADBEEFu);
 
+  // Game-card DMA uses different timing codes on ARM9 and ARM7.
+  bus.write32(NDSBus::Cpu::Arm9, NDSBus::kMainRamBase + 0x220u, 0x1234ABCDu);
+  bus.write16(NDSBus::Cpu::Arm7, NDSBus::kMainRamBase + 0x230u, 0xBEEFu);
+  const uint32_t arm9Dma1 = dmaBase + 12u;
+  bus.write32(NDSBus::Cpu::Arm9, arm9Dma1, NDSBus::kMainRamBase + 0x220u);
+  bus.write32(NDSBus::Cpu::Arm9, arm9Dma1 + 4u,
+              NDSBus::kMainRamBase + 0x224u);
+  bus.write32(NDSBus::Cpu::Arm9, arm9Dma1 + 8u, (0xAC00u << 16u) | 1u);
+  bus.write32(NDSBus::Cpu::Arm7, dmaBase, NDSBus::kMainRamBase + 0x230u);
+  bus.write32(NDSBus::Cpu::Arm7, dmaBase + 4u, NDSBus::kMainRamBase + 0x232u);
+  bus.write16(NDSBus::Cpu::Arm7, dmaBase + 8u, 1u);
+  bus.write16(NDSBus::Cpu::Arm7, dmaBase + 10u, 0xA000u);
+  console->requestDmaEvent(NDSConsole::DmaEvent::GameCard);
+  assert(bus.read32(NDSBus::Cpu::Arm9, NDSBus::kMainRamBase + 0x224u) ==
+         0x1234ABCDu);
+  assert(bus.read16(NDSBus::Cpu::Arm7, NDSBus::kMainRamBase + 0x232u) ==
+         0xBEEFu);
+
+  // The ARM7 sound-FIFO and ARM9 geometry-FIFO request codes stay CPU-local.
+  bus.write32(NDSBus::Cpu::Arm7, dmaBase + 12u, NDSBus::kMainRamBase + 0x230u);
+  bus.write32(NDSBus::Cpu::Arm7, dmaBase + 16u, NDSBus::kMainRamBase + 0x234u);
+  bus.write16(NDSBus::Cpu::Arm7, dmaBase + 20u, 1u);
+  bus.write16(NDSBus::Cpu::Arm7, dmaBase + 22u, 0xB000u);
+  bus.write32(NDSBus::Cpu::Arm9, dmaBase + 24u,
+              NDSBus::kMainRamBase + 0x220u);
+  bus.write32(NDSBus::Cpu::Arm9, dmaBase + 28u,
+              NDSBus::kMainRamBase + 0x228u);
+  bus.write32(NDSBus::Cpu::Arm9, dmaBase + 32u, (0xBC00u << 16u) | 1u);
+  console->requestDmaEvent(NDSConsole::DmaEvent::SoundFifo);
+  console->requestDmaEvent(NDSConsole::DmaEvent::GeometryFifo);
+  assert(bus.read16(NDSBus::Cpu::Arm7, NDSBus::kMainRamBase + 0x234u) ==
+         0xBEEFu);
+  assert(bus.read32(NDSBus::Cpu::Arm9, NDSBus::kMainRamBase + 0x228u) ==
+         0x1234ABCDu);
+
   // The byte lane of IE is preserved, and DISPSTAT VBlank enable reaches IF.
   bus.write8(NDSBus::Cpu::Arm9, NDSInterruptController::kIeAddress + 1u, 0x01u);
   assert(bus.read16(NDSBus::Cpu::Arm9, NDSInterruptController::kIeAddress) ==
