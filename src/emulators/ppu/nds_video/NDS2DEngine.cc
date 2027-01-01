@@ -277,6 +277,55 @@ bool NDS2DEngine::sampleExtendedAffineBackground(
   return true;
 }
 
+bool NDS2DEngine::sampleLargeBitmapBackground(
+    const NDSBus& bus, unsigned line, unsigned x, uint32_t& color) const {
+  if (engineB_) return false;
+  const uint16_t control =
+      bus.read16(NDSBus::Cpu::Arm9, 0x0400000Cu);
+  const unsigned sizeCode = (control >> 14u) & 3u;
+  if (sizeCode > 1u) return false;
+  const unsigned width = sizeCode == 0u ? 512u : 1024u;
+  const unsigned height = sizeCode == 0u ? 1024u : 512u;
+  const uint32_t matrixBase = 0x20u;
+  const auto readSigned16 = [&bus](uint32_t offset) {
+    return static_cast<int32_t>(static_cast<int16_t>(
+        bus.read16(NDSBus::Cpu::Arm9, 0x04000000u + offset)));
+  };
+  const auto readReference = [&bus](uint32_t offset) {
+    uint32_t value =
+        bus.read32(NDSBus::Cpu::Arm9, 0x04000000u + offset) & 0x0FFFFFFFu;
+    if ((value & 0x08000000u) != 0u) value |= 0xF0000000u;
+    return static_cast<int64_t>(static_cast<int32_t>(value));
+  };
+  const int64_t pa = readSigned16(matrixBase);
+  const int64_t pb = readSigned16(matrixBase + 2u);
+  const int64_t pc = readSigned16(matrixBase + 4u);
+  const int64_t pd = readSigned16(matrixBase + 6u);
+  const int64_t referenceX = readReference(matrixBase + 8u);
+  const int64_t referenceY = readReference(matrixBase + 12u);
+  const int64_t fixedX = referenceX + pb * line + pa * x;
+  const int64_t fixedY = referenceY + pd * line + pc * x;
+  const auto floorPixel = [](int64_t fixed) {
+    return fixed >= 0 ? fixed / 256 : -((-fixed + 255) / 256);
+  };
+  int64_t sourceX = floorPixel(fixedX);
+  int64_t sourceY = floorPixel(fixedY);
+  if ((control & (1u << 13u)) != 0u) {
+    sourceX = (sourceX % width + width) % width;
+    sourceY = (sourceY % height + height) % height;
+  } else if (sourceX < 0 || sourceY < 0 ||
+             sourceX >= width || sourceY >= height) {
+    return false;
+  }
+  const unsigned paletteIndex = bus.read8(
+      NDSBus::Cpu::Arm9,
+      NDSBus::kBgVramBase +
+          static_cast<uint32_t>(sourceY * width + sourceX));
+  if (paletteIndex == 0u) return false;
+  color = paletteColor(bus, paletteIndex * 2u);
+  return true;
+}
+
 bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
                               unsigned x, unsigned& priority,
                               uint32_t& color, bool& objectWindow,
