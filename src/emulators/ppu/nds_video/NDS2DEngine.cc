@@ -384,11 +384,18 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
     if (isBitmapObject) {
       // Bitmap OBJ pixels are RGB555 words. ATTR2 supplies the bitmap's
       // 32-byte-unit base and its 4-bit alpha coefficient.
-      const uint32_t boundary = (displayControl & (1u << 5u)) != 0u
-                                    ? 0x40000u : 0x20000u;
-      const uint32_t bitmapOffset =
-          (tileIndex * 32u) % boundary +
-          (pixelY * width + pixelX) * 2u;
+      const unsigned bitmapMapping = (displayControl >> 5u) & 3u;
+      if (bitmapMapping == 3u) continue; // Reserved OBJ bitmap mapping.
+      uint32_t bitmapOffset = tileIndex * 32u;
+      if (bitmapMapping == 2u) {
+        const uint32_t boundary =
+            (displayControl & (1u << 22u)) != 0u ? 0x40000u : 0x20000u;
+        bitmapOffset = bitmapOffset % boundary +
+                       (pixelY * width + pixelX) * 2u;
+      } else {
+        const unsigned rowStride = bitmapMapping == 0u ? 128u : 256u;
+        bitmapOffset += (pixelY * rowStride + pixelX) * 2u;
+      }
       const uint16_t pixel = bus.read16(
           NDSBus::Cpu::Arm9, objBase + bitmapOffset);
       if ((pixel & 0x8000u) == 0u) continue;
