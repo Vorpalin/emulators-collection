@@ -34,7 +34,7 @@ int main() {
   assert((cpu.state().cpsr() & (1u << 30u)) != 0u);
   assert((cpu.state().cpsr() & (1u << 29u)) != 0u);
 
-  // A failed EQ condition skips the instruction and advances PC.
+  // A failed NE condition skips the instruction and advances PC.
   cpu.state().setReg(15, 0x20u);
   cpu.executeArmInstruction(0x13A040FFu); // MOVNE r4, #255
   assert(cpu.state().reg(4) == 0u);
