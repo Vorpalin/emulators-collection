@@ -571,6 +571,19 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // CLZ is part of the ARMv5TE instruction set implemented by ARM946E-S.
+  if ((instruction & 0x0FFF0FF0u) == 0x016F0F10u) {
+    const unsigned rd = (instruction >> 12u) & 0xFu;
+    const unsigned rm = instruction & 0xFu;
+    if (rd == kPc || rm == kPc) {
+      undefinedInstruction();
+      return;
+    }
+    state_.setReg(rd, static_cast<uint32_t>(std::countl_zero(state_.reg(rm))));
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
   // SWP/SWPB perform an indivisible read-then-write exchange on the data bus.
   // Word transfers use the aligned word lane; byte transfers preserve the
   // selected byte lane and do not alter neighbouring bytes.
