@@ -48,6 +48,18 @@ int main() {
   assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
          0xFF00FF00u);
 
+  // Capture the composed main-engine output into LCDC-mapped VRAM C.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000242u, 0x80u); // bank C -> LCDC
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000064u,
+              (1u << 31u) | (3u << 20u) | (2u << 16u));
+  video.renderFrame(bus, frame);
+  const uint16_t captured =
+      static_cast<uint16_t>(bus.readVramBankByte(2u, 0u) |
+                            (uint16_t{bus.readVramBankByte(2u, 1u)} << 8u));
+  assert(captured == 0xFC00u); // opaque RGB555 red
+  assert((bus.read32(NDSBus::Cpu::Arm9, 0x04000064u) &
+          (1u << 31u)) == 0u); // one-shot capture clears its busy flag
+
   // OBJ mosaic repeats the first source pixel across each horizontal block.
   bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 1u << 12u);
   bus.write16(NDSBus::Cpu::Arm9, 0x0400004Cu, 1u << 8u); // OBJ 2x1
