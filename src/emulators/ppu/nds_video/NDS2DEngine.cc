@@ -146,8 +146,8 @@ bool NDS2DEngine::sampleAffineBackground(const NDSBus& bus, unsigned bg,
 }
 
 bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
-                                  unsigned x, unsigned& priority,
-                                  uint32_t& color) const {
+                              unsigned x, unsigned& priority,
+                              uint32_t& color, bool& objectWindow) const {
   const uint32_t ioBase = engineB_ ? 0x04001000u : 0x04000000u;
   const uint16_t displayControl =
       bus.read16(NDSBus::Cpu::Arm9, ioBase);
