@@ -33,7 +33,10 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Little-endian byte/halfword/word access and native unit tests.
 - [x] Initial WRAMCNT ownership modes and CPU-specific shared-WRAM access (needs hardware-test validation).
 - [ ] BIOS/boot ROM interfaces and user-provided firmware handling.
-- [x] Physical VRAM A-I bank storage and initial ARM9 LCDC, engine-A BG/OBJ, engine-B BG/OBJ and ARM7 C/D VRAM windows, including bank enable/mode/offset selection and VRAMSTAT ownership reporting (synthetic bus tests; overlap and hardware timing validation outstanding).\n- [x] Graphics-side VRAM accessors for 3D texture and texture-palette banks plus A/B extended BG/OBJ palette mappings.\n- [x] ARM9 palette RAM and OAM backing stores, with halfword OAM writes and ignored OAM byte writes (synthetic bus tests).\n- [ ] Hardware-accurate VRAM overlap/priority, ARM7 VRAMSTAT semantics, palette/OAM restrictions and bus timing; renderer integration for all mapped BG/OBJ/texture/extended-palette regions.
+- [x] Physical VRAM A-I bank storage and initial ARM9 LCDC, engine-A BG/OBJ, engine-B BG/OBJ and ARM7 C/D VRAM windows, including bank enable/mode/offset selection and VRAMSTAT ownership reporting (synthetic bus tests; overlap and hardware timing validation outstanding).
+- [x] Graphics-side VRAM accessors for 3D texture and texture-palette banks plus A/B extended BG/OBJ palette mappings.
+- [x] ARM9 palette RAM and OAM backing stores, with halfword OAM writes and ignored OAM byte writes (synthetic bus tests).
+- [ ] Hardware-accurate VRAM overlap/priority, ARM7 VRAMSTAT semantics, palette/OAM restrictions and bus timing; renderer integration for all mapped BG/OBJ/texture/extended-palette regions.
 - [ ] Cartridge ROM and save-memory regions.
 - [x] Initial ARM946E-S CP15 ID/cache-type/TCM-size registers, control and ITCM/DTCM region model with physical TCM storage and aliasing (unit-tested; partial CP15 coverage).
 - [x] Initial ARM9 memory-access path routing data accesses through ITCM/DTCM overlays and instruction fetches through ITCM before falling back to the DS bus (integration-tested and now attached to the initial execution core).
@@ -53,7 +56,9 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Initial four-channel DMA controller per CPU with register model, immediate/event-triggered transfers, address stepping and completion IRQs (unit-tested).
 - [x] Initial IPCSYNC synchronization register and bidirectional 16-word IPC FIFO with status/error flags (unit-tested).
 - [ ] Edge-accurate FIFO IRQ transitions, IPC timing and deterministic dual-CPU scheduler.
-- [x] Initial software renderer for tiled text backgrounds on both 2D engines (4bpp/8bpp, scrolling, 256/512 map sizes, flips, palette banks and BG priority), plus vertical dual-screen composition and POWCNT1 screen swap (synthetic tests; partial renderer only).\n- [ ] Both 2D engines: affine/extended BG modes, sprites, windows, blending, display capture, scanline timing and full hardware priorities.\n- [ ] 3D geometry command FIFO, matrix/vector pipeline, polygon setup/rasterization, texture sampling, depth/translucency and integration with engine-A BG0.
+- [x] Initial software renderer for tiled text backgrounds on both 2D engines (4bpp/8bpp, scrolling, 256/512 map sizes, flips, palette banks and BG priority), plus vertical dual-screen composition and POWCNT1 screen swap (synthetic tests; partial renderer only).
+- [ ] Both 2D engines: affine/extended BG modes, sprites, windows, blending, display capture, scanline timing and full hardware priorities.
+- [ ] 3D geometry command FIFO, matrix/vector pipeline, polygon setup/rasterization, texture sampling, depth/translucency and integration with engine-A BG0.
 - [ ] Audio, input, touchscreen, lid and microphone abstraction.
 - [ ] Save states, WASM bindings, frontend controls and compatibility tests.
 
