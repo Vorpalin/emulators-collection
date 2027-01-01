@@ -1,4 +1,4 @@
-import { loadEmulatorModule, type EmulatorInstance, type EmulatorModule } from './wasm';
+import { loadEmulatorModule, type DisplayInfo, type EmulatorInstance, type EmulatorModule } from './wasm';
 import type { SystemDef } from './systems';
 import type { KeyBinding } from '../types';
 import { GAMEPAD_MAPPINGS, readGamepadActions } from './gamepad';
@@ -59,6 +59,8 @@ export interface SessionOptions {
    * The HTML canvas element where the emulator will render its output.
    */
   canvas: HTMLCanvasElement;
+  /** Optional canvases indexed by native display ID; display 0 falls back to canvas. */
+  canvases?: HTMLCanvasElement[];
   /**
    * The system definition for the emulator (e.g., Game Boy, Atari 2600).
    */
@@ -93,8 +95,9 @@ export class EmulatorSession {
   private node!: AudioWorkletNode;
   /** The gain node for controlling audio volume. */
   private gain!: GainNode;
-  /** The 2D rendering context for the canvas. */
-  private ctx2d: CanvasRenderingContext2D;
+  /** Rendering contexts indexed by native display ID. */
+  private displayContexts = new Map<number, { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; info: DisplayInfo }>();
+  private pointerHandlers: Array<{ canvas: HTMLCanvasElement; down: (event: PointerEvent) => void; move: (event: PointerEvent) => void; up: (event: PointerEvent) => void; cancel: (event: PointerEvent) => void }> = [];
 
   /** The requestAnimationFrame ID for the main loop. */
   private raf = 0;
@@ -146,15 +149,11 @@ export class EmulatorSession {
    * @throws {LocalizedError} If the canvas cannot provide a 2D rendering context.
    */
   constructor(private opts: SessionOptions) {
-    const ctx = opts.canvas.getContext('2d');
-    if (!ctx) {
-      throw new LocalizedError(
-        'canvasUnavailable',
-        'The 2D canvas is not available in this browser.',
-      );
+    const firstCanvas = opts.canvases?.[0] ?? opts.canvas;
+    if (!firstCanvas.getContext('2d')) {
+      throw new LocalizedError('canvasUnavailable', 'The 2D canvas is not available in this browser.');
     }
 
-    this.ctx2d = ctx;
     this.volume = opts.volume;
     this.rebuildKeyMap(opts.system, opts.bindings);
   }
@@ -244,6 +243,9 @@ export class EmulatorSession {
     }
 
     this.batteryBaseline = this.hasBattery ? this.emu.saveRam() : null;
+
+    this.configureDisplays();
+    this.attachPointerListeners();
 
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
@@ -476,6 +478,7 @@ export class EmulatorSession {
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
 
     this.releaseAll();
+    this.detachPointerListeners();
     this.releaseResources();
   }
 
@@ -710,28 +713,87 @@ export class EmulatorSession {
    * This method retrieves the pixel data from the emulator's framebuffer and updates the canvas with the new image.
    * It checks if the emulator module and framebuffer are available, and if the canvas size matches the emulator's output dimensions.
    */
+  private configureDisplays(): void {
+    this.displayContexts.clear();
+    const count = Math.max(1, this.emu.displayCount());
+    const canvases = this.opts.canvases?.length ? this.opts.canvases : [this.opts.canvas];
+
+    for (let id = 0; id < count; id++) {
+      const canvas = canvases[id];
+      if (!canvas) continue;
+      const info = this.emu.displayInfo(id);
+      const context = canvas.getContext('2d');
+      if (!context) {
+        throw new LocalizedError('canvasUnavailable', `The 2D canvas for display ${id} is not available.`);
+      }
+      this.displayContexts.set(id, { canvas, context, info });
+    }
+  }
+
+  private attachPointerListeners(): void {
+    this.detachPointerListeners();
+    for (const [displayId, display] of this.displayContexts) {
+      if (!display.info.touchEnabled) continue;
+      const { canvas, info } = display;
+      const update = (event: PointerEvent, pressed: boolean): void => {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const x = Math.max(0, Math.min(info.width - 1, Math.floor((event.clientX - rect.left) * info.width / rect.width)));
+        const y = Math.max(0, Math.min(info.height - 1, Math.floor((event.clientY - rect.top) * info.height / rect.height)));
+        this.emu.setPointer(displayId, x, y, pressed);
+      };
+      const down = (event: PointerEvent): void => {
+        if (this.paused || this.destroyed) return;
+        event.preventDefault();
+        canvas.setPointerCapture?.(event.pointerId);
+        update(event, true);
+      };
+      const move = (event: PointerEvent): void => {
+        if (event.buttons & 1) update(event, true);
+      };
+      const up = (event: PointerEvent): void => update(event, false);
+      const cancel = (event: PointerEvent): void => update(event, false);
+      canvas.addEventListener('pointerdown', down);
+      canvas.addEventListener('pointermove', move);
+      canvas.addEventListener('pointerup', up);
+      canvas.addEventListener('pointercancel', cancel);
+      this.pointerHandlers.push({ canvas, down, move, up, cancel });
+    }
+  }
+
+  private detachPointerListeners(): void {
+    for (const entry of this.pointerHandlers) {
+      entry.canvas.removeEventListener('pointerdown', entry.down);
+      entry.canvas.removeEventListener('pointermove', entry.move);
+      entry.canvas.removeEventListener('pointerup', entry.up);
+      entry.canvas.removeEventListener('pointercancel', entry.cancel);
+    }
+    this.pointerHandlers = [];
+  }
+
+  /** Draws every available display into its matching canvas. */
   private draw(): void {
     if (!this.module || !this.module.HEAPU8) return;
 
-    const w = this.emu.width();
-    const h = this.emu.height();
-    const canvas = this.opts.canvas;
+    for (const [id, display] of this.displayContexts) {
+      const { canvas, context, info } = display;
+      const width = info.width;
+      const height = info.height;
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
 
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
+      const pointer = this.emu.displayFramebufferPtr(id);
+      if (!pointer || width <= 0 || height <= 0) continue;
+      const stride = info.strideBytes || width * 4;
+      const source = new Uint8Array(this.module.HEAPU8.buffer, pointer, stride * height);
+      const image = new ImageData(width, height);
+      for (let y = 0; y < height; y++) {
+        image.data.set(source.subarray(y * stride, y * stride + width * 4), y * width * 4);
+      }
+      context.putImageData(image, 0, 0);
     }
-
-    // View the framebuffer in place: ImageData wraps the array it is given instead of copying
-    // it, so putImageData() performs the only copy of the frame. (The view is created and
-    // consumed synchronously, so a growth of the WebAssembly memory cannot detach it.)
-    const pixels = new Uint8ClampedArray(
-      this.module.HEAPU8.buffer as ArrayBuffer,
-      this.emu.framebufferPtr(),
-      w * h * 4,
-    );
-
-    this.ctx2d.putImageData(new ImageData(pixels, w, h), 0, 0);
   }
 
   // ───────────── Keyboard ─────────────
