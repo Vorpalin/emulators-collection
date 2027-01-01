@@ -65,7 +65,7 @@ export interface SessionOptions {
    */
   canvas: HTMLCanvasElement;
   /** Optional canvases indexed by native display ID; display 0 falls back to canvas. */
-  canvases?: HTMLCanvasElement[];
+  canvases?: (HTMLCanvasElement | undefined)[];
   /**
    * The system definition for the emulator (e.g., Game Boy, Atari 2600).
    */
