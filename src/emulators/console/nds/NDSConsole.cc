@@ -182,7 +182,8 @@ bool NDSConsole::readIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
                        ? NDSInterruptController::Cpu::Arm9
                        : NDSInterruptController::Cpu::Arm7;
   const auto lane = [address](uint32_t aligned, unsigned bytes) {
-    return static_cast<unsigned>((address - aligned) * 8u) % (bytes * 8u);
+    (void)bytes;
+    return static_cast<unsigned>((address - aligned) * 8u);
   };
   const auto extract = [&](uint32_t raw, uint32_t aligned) {
     const unsigned shift = lane(aligned, width);
