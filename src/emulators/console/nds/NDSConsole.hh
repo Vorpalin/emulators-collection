@@ -24,7 +24,13 @@
  */
 class NDSConsole : public Console {
  public:
+  enum class DmaEvent : uint8_t {
+    VBlank, HBlank, DisplayStart, MainMemoryDisplay, GameCard, GbaSlot,
+    SoundFifo, GeometryFifo
+  };
+
   NDSConsole();
+  void requestDmaEvent(DmaEvent event);
 
   bool loadProgram(const uint8_t* data, std::size_t size) override;
   void reset() override;
@@ -73,7 +79,8 @@ class NDSConsole : public Console {
   std::array<uint16_t, 2> displayVCount_{};
 
   void convertFrame();
-  bool readIo(NDSBus::Cpu cpu, uint32_t address, unsigned width, uint32_t& value);
+  bool readIo(NDSBus::Cpu cpu, uint32_t address, unsigned width,
+              uint32_t& value);
   bool writeIo(NDSBus::Cpu cpu, uint32_t address, unsigned width, uint32_t value);
   void triggerDma(uint8_t arm9Timing, uint8_t arm7Timing = 0xFFu);
 };
