@@ -107,17 +107,19 @@ void NDSVideo::renderFrame(NDSBus& bus, Frame& output) {
               source3D ? engine3D_.framebuffer()[sourcePixel]
                        : captureA[sourcePixel];
           uint16_t sourceB = 0u;
-          if (sourceFifo) {
-            if (!bus.popDisplayFifoPixel(sourceB)) sourceB = 0u;
-            else sourceB |= 0x8000u;  // FIFO pixels are opaque RGB555.
-          } else {
-            const std::size_t sourceAddress =
-                (sourceOffset + sourcePixel * 2u) & 0x1FFFFu;
-            sourceB = static_cast<uint16_t>(
-                bus.readVramBankByte(sourceBank, sourceAddress) |
-                (uint16_t{bus.readVramBankByte(
-                    sourceBank, (sourceAddress + 1u) & 0x1FFFFu)}
-                 << 8u));
+          if (sourceMode != 0u) {
+            if (sourceFifo) {
+              if (!bus.popDisplayFifoPixel(sourceB)) sourceB = 0u;
+              else sourceB |= 0x8000u;  // FIFO pixels are opaque RGB555.
+            } else {
+              const std::size_t sourceAddress =
+                  (sourceOffset + sourcePixel * 2u) & 0x1FFFFu;
+              sourceB = static_cast<uint16_t>(
+                  bus.readVramBankByte(sourceBank, sourceAddress) |
+                  (uint16_t{bus.readVramBankByte(
+                      sourceBank, (sourceAddress + 1u) & 0x1FFFFu)}
+                   << 8u));
+            }
           }
 
           uint16_t result = 0u;
