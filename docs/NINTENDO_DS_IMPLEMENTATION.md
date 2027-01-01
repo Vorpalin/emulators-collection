@@ -35,7 +35,8 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [ ] Cartridge ROM and save-memory regions.
 - [ ] ARM9 core (ARM946E-S) including CP15/TCM/cache and ARMv5TE behaviour.
 - [ ] ARM7 core integration and DS-specific boot sequence.
-- [ ] Interrupts, timers, DMA, IPC and scheduler.
+- [x] CPU-local IME/IE/IF interrupt controller with pending requests, masking, master enable and write-one-to-clear acknowledgement (unit-tested).
+- [ ] Timers, DMA, IPC and deterministic dual-CPU scheduler.
 - [ ] 2D engines, 3D engine and display composition.
 - [ ] Audio, input, touchscreen, lid and microphone abstraction.
 - [ ] Save states, WASM bindings, frontend controls and compatibility tests.
