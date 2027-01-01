@@ -37,7 +37,9 @@ export function keyLabelFor(
   language: 'en' | 'fr' = 'en',
 ): string {
   if (SPECIAL_NAMES[code]) {
-    return language === 'fr' ? (FRENCH_SPECIAL_NAMES[code] ?? SPECIAL_NAMES[code]) : SPECIAL_NAMES[code];
+    return language === 'fr'
+      ? (FRENCH_SPECIAL_NAMES[code] ?? SPECIAL_NAMES[code])
+      : SPECIAL_NAMES[code];
   }
   const printed = layout?.get(code);
   if (printed) return printed.length === 1 ? printed.toUpperCase() : printed;
