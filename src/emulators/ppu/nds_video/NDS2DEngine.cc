@@ -564,7 +564,7 @@ void NDS2DEngine::renderScanline(
   const uint32_t backdrop = paletteColor(bus, paletteBase);
   output.fill(backdrop);
   const unsigned bgMode = displayControl & 0x7u;
-  if (bgMode > 5u) return;
+  if (bgMode > 6u || (engineB_ && bgMode == 6u)) return;
 
   struct Layer {
     unsigned index;
