@@ -7,7 +7,6 @@ constexpr uint32_t kLinesPerFrame = 263;
 constexpr uint32_t kVisibleLines = 192;
 // 355 dots per line, 6 ARM7 cycles per dot, 2 ARM9 cycles per ARM7 cycle.
 constexpr uint32_t kArm7CyclesPerLine = 355 * 6;
-constexpr uint32_t kArm9CyclesPerLine = kArm7CyclesPerLine * 2;
 constexpr uint32_t kVisibleDots = 287;
 constexpr uint32_t kHBlankDots = 355 - kVisibleDots;
 constexpr uint32_t kArm9CyclesPerDot = 12;
