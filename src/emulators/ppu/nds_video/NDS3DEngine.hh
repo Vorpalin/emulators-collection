@@ -41,6 +41,7 @@ class NDS3DEngine {
   MatrixMode matrixMode_=MatrixMode::Position;
   uint32_t currentColor_=0xFFFFFFFFu;
   uint32_t polygonAttribute_=31u<<16u;
+  uint32_t viewport_=0xBFFF0000u;
   unsigned primitiveMode_=0;
   bool primitiveOpen_=false;
   std::vector<Vertex> vertices_;
