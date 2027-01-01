@@ -75,7 +75,7 @@ int main() {
   cpu.state().setReg(1,1u);
   cpu.state().setReg(2,0x80u);
   cpu.executeThumbInstruction(thumbTransfer(2u,2u,0u,1u)); // STRB
-  assert((memory[8]&0xFF00u)==0x8000u);
+  assert((memory[9]&0xFF00u)==0x8000u);
   cpu.executeThumbInstruction(thumbTransfer(3u,3u,0u,1u)); // LDSB
   assert(cpu.state().reg(3)==0xFFFFFF80u);
   cpu.executeThumbInstruction(thumbTransfer(6u,3u,0u,1u)); // LDRB
