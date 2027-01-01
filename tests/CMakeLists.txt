@@ -7,6 +7,11 @@ add_executable(console_display_api console_display_api.cc)
 target_link_libraries(console_display_api PRIVATE emulator_options)
 add_test(NAME console.display_api COMMAND console_display_api)
 
+# Nintendo DS separate user-supplied ARM9/ARM7 BIOS images and read-only boot maps.
+add_executable(nds_bios_mapping nds/bios_mapping.cc)
+target_link_libraries(nds_bios_mapping PRIVATE nds_bus)
+add_test(NAME nds.bios_mapping COMMAND nds_bios_mapping)
+
 # Nintendo DS initial memory bus: shared/main/private RAM and access widths.
 add_executable(nds_bus_core nds/nds_bus.cc)
 target_link_libraries(nds_bus_core PRIVATE nds_bus)
