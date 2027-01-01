@@ -366,7 +366,7 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF0000FFu);
 
-  // BG0CNT bit 13 selects BG0's second palette slot in VRAM E (+0x4000).
+  // BG0CNT bit 13 selects extended palette slot 2 in VRAM E (+0x4000).
   bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x80u);
   bus.write16(NDSBus::Cpu::Arm9, 0x06804006u, 0x03E0u); // BG0 slot 1 green
   bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x84u);
