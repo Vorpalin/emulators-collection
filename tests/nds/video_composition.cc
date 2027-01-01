@@ -46,6 +46,21 @@ int main() {
   assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
          0xFF00FF00u);
 
+  // Affine BG2 on engine A: identity matrix, 8bpp tile map and palette.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              (1u << 16u) | (1u << 10u)); // mode 1, BG2 enabled
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 2u << 8u); // map at +0x1000
+  bus.write8(NDSBus::Cpu::Arm9, 0x06001000u, 1u); // tile index 1
+  bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 2u); // first 8bpp pixel
+  bus.write16(NDSBus::Cpu::Arm9, 0x05000004u, 0x001Fu); // red palette entry 2
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000020u, 0x0100u); // PA = 1.0
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000026u, 0x0100u); // PD = 1.0
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000028u, 0u); // reference X
+  bus.write32(NDSBus::Cpu::Arm9, 0x0400002Cu, 0u); // reference Y
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0u);
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFFFF0000u);
+
   // POWCNT1 bit 15 swaps the two physical screens.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0x8000u);
   video.renderFrame(bus, frame);
