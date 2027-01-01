@@ -206,5 +206,18 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
 
+  // Bitmap modes keep BG0/BG1 as text layers alongside bitmap BG2.
+  // BG0 has priority 0 and must cover the red bitmap only at its tile pixel.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              3u | (1u << 8u) | (1u << 10u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000008u, 1u << 8u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000000u, 0x801Fu);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000800u, 1u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x06000020u, 0x01u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x05000002u, 0x03E0u);
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF00FF00u);
+  assert(frame[8] == 0xFFFF0000u);
+
   return 0;
 }
