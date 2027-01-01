@@ -28,6 +28,8 @@ NDSARM9::NDSARM9() { reset(); }
 void NDSARM9::reset() {
   state_.reset();
   pipelineFlushed_ = false;
+  irqLine_ = false;
+  fiqLine_ = false;
 }
 
 void NDSARM9::setMemoryCallbacks(Read8 read8, Read32 read32,
@@ -177,17 +179,31 @@ void NDSARM9::undefinedInstruction() {
   pipelineFlushed_ = true;
 }
 
-void NDSARM9::step() {
-  if (!read32_) throw std::logic_error("NDSARM9 instruction bus is not attached");
+unsigned NDSARM9::step() {
+  if (!read32_)
+    throw std::logic_error("NDSARM9 instruction bus is not attached");
   pipelineFlushed_ = false;
   const uint32_t pc = state_.reg(kPc);
-  if ((state_.cpsr() & kT) != 0u) {
+  const uint32_t cpsr = state_.cpsr();
+  if (fiqLine_ && (cpsr & (1u << 6u)) == 0u) {
+    state_.enterFiq(pc + 4u);
+    pipelineFlushed_ = true;
+    return 3u;
+  }
+  if (irqLine_ && (cpsr & (1u << 7u)) == 0u) {
+    state_.enterIrq(pc + 4u);
+    pipelineFlushed_ = true;
+    return 3u;
+  }
+  if ((cpsr & kT) != 0u) {
     const uint32_t word = fetch32_(pc & ~3u);
-    const uint16_t instruction = static_cast<uint16_t>(word >> ((pc & 2u) * 8u));
+    const uint16_t instruction =
+        static_cast<uint16_t>(word >> ((pc & 2u) * 8u));
     executeThumbInstruction(instruction);
-    return;
+    return 1u;
   }
   executeArmInstruction(fetch32_(pc & ~3u));
+  return 1u;
 }
 
 
