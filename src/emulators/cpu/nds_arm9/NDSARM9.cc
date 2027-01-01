@@ -220,7 +220,7 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     const unsigned rd = (instruction >> 12u) & 0xFu;
 
     if ((!preIndexed && (instruction & (1u << 21u)) != 0u) ||
-        (writeback && rn == kPc) || (load && writeback && rn == rd) ||
+        (writeback && rn == kPc) || (writeback && rn == rd) ||
         (byteTransfer && rd == kPc)) {
       undefinedInstruction();
       return;
