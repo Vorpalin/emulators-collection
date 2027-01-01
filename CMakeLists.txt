@@ -168,6 +168,12 @@ add_library(nds_arm9_memory STATIC
 )
 target_link_libraries(nds_arm9_memory PUBLIC emulator_options nds_bus nds_cp15)
 
+# ARM946E-S architectural register banking and exception-entry state.
+add_library(nds_arm9_state STATIC
+    src/emulators/cpu/nds_arm9_state/NDSARM9State.cc
+)
+target_link_libraries(nds_arm9_state PUBLIC emulator_options)
+
 # ============================================================
 # Atari 2600
 # ============================================================
