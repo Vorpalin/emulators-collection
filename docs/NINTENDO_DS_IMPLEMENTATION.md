@@ -35,7 +35,8 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [ ] BIOS/boot ROM interfaces and user-provided firmware handling.
 - [ ] VRAM banks, LCDC/engine mappings, palettes and OAM.
 - [ ] Cartridge ROM and save-memory regions.
-- [ ] ARM9 core (ARM946E-S) including CP15/TCM/cache and ARMv5TE behaviour.
+- [x] Initial ARM946E-S CP15 identity/control and ITCM/DTCM region register model with physical TCM storage and aliasing (unit-tested).
+- [ ] ARM9 execution core, ARMv5TE instructions, CP15 protection unit/cache behaviour and bus integration.
 - [ ] ARM7 core integration and DS-specific boot sequence.
 - [x] CPU-local IME/IE/IF interrupt controller with pending requests, masking, master enable and write-one-to-clear acknowledgement (unit-tested).
 - [x] Four timer channels per CPU with prescalers, reload/counter registers, overflow IRQs and cascade chaining (unit-tested).
