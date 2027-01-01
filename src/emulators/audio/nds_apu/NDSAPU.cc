@@ -15,6 +15,8 @@ uint32_t channelRegister(const NDSBus& bus, unsigned channel,
                         offset);
 }
 
+constexpr std::array<int, 89> kAdpcmStepTable = {7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767};
+constexpr std::array<int, 8> kAdpcmIndexTable = {-1,-1,-1,-1,2,4,6,8};
 }  // namespace
 
 void NDSAPU::reset() {
@@ -42,9 +44,32 @@ void NDSAPU::startChannel(NDSBus& bus, unsigned channel) {
   state.format = static_cast<uint8_t>((control >> 29u) & 3u);
   state.position = 0;
   state.currentSample = 0;
-  state.active = state.length != 0u && state.format <= 1u;
+  state.adpcmPredictor = 0;
+  state.adpcmStepIndex = 0;
+  state.adpcmHighNibble = false;
+  if (state.format == 2u && state.length > 1u) {
+    const uint32_t header = bus.read32(NDSBus::Cpu::Arm7, state.address);
+    state.adpcmPredictor = static_cast<int16_t>(header & 0xFFFFu);
+    state.adpcmStepIndex = static_cast<uint8_t>(std::min<uint32_t>((header >> 16u) & 0x7Fu, 88u));
+    state.position = 4u;
+  }
+  state.active = state.length != 0u && state.format <= 2u &&
+                 (state.format != 2u || state.length > 1u);
   // START is a write-one trigger and clears after the channel starts.
   bus.write32(NDSBus::Cpu::Arm7, base + 0xCu, control & ~(1u << 31u));
+}
+
+int16_t NDSAPU::decodeAdpcmNibble(ChannelState& channel, uint8_t nibble) const {
+  const int step = kAdpcmStepTable[channel.adpcmStepIndex];
+  int delta = step >> 3;
+  if ((nibble & 1u) != 0u) delta += step >> 2;
+  if ((nibble & 2u) != 0u) delta += step >> 1;
+  if ((nibble & 4u) != 0u) delta += step;
+  channel.adpcmPredictor += (nibble & 8u) != 0u ? -delta : delta;
+  channel.adpcmPredictor = std::clamp(channel.adpcmPredictor, -32768, 32767);
+  const int next = static_cast<int>(channel.adpcmStepIndex) + kAdpcmIndexTable[nibble & 7u];
+  channel.adpcmStepIndex = static_cast<uint8_t>(std::clamp(next, 0, 88));
+  return static_cast<int16_t>(channel.adpcmPredictor);
 }
 
 int16_t NDSAPU::readSample(const NDSBus& bus,
@@ -77,14 +102,23 @@ void NDSAPU::advanceChannel(NDSBus& bus, unsigned channel,
     state.timerCounter -= cycles;
   }
   while (ticks-- != 0u && state.active) {
-    state.currentSample = readSample(bus, state);
-    state.position += state.format == 0u ? 1u : 2u;
+    if (state.format == 2u) {
+      const uint32_t packed = bus.read32(NDSBus::Cpu::Arm7, state.address + (state.position & ~3u));
+      const uint8_t byte = static_cast<uint8_t>(packed >> ((state.position & 3u) * 8u));
+      const uint8_t nibble = state.adpcmHighNibble ? static_cast<uint8_t>(byte >> 4u) : static_cast<uint8_t>(byte & 0x0Fu);
+      state.currentSample = decodeAdpcmNibble(state, nibble);
+      if (state.adpcmHighNibble) ++state.position;
+      state.adpcmHighNibble = !state.adpcmHighNibble;
+    } else {
+      state.currentSample = readSample(bus, state);
+      state.position += state.format == 0u ? 1u : 2u;
+    }
     const uint32_t byteLength = state.length * 4u;
     const uint32_t loopOffset = state.loopPoint * 4u;
     if (state.position >= byteLength) {
       const uint32_t control = channelRegister(bus, channel, 0xCu);
       const unsigned repeat = (control >> 27u) & 3u;
-      if (repeat == 1u && loopOffset < byteLength) {
+      if (repeat == 1u && loopOffset < byteLength && state.format != 2u) {
         state.position = loopOffset;
       } else {
         state.active = false;
