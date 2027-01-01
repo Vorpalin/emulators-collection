@@ -362,7 +362,8 @@ void NDS2DEngine::renderScanline(
   std::array<Layer, 4> layers{};
   unsigned layerCount = 0u;
   for (unsigned bg = 0; bg < 4u; ++bg) {
-    if ((displayControl & (1u << (8u + bg))) == 0u) continue;\n    if (bgMode >= 3u && bg != 2u) continue;
+    if ((displayControl & (1u << (8u + bg))) == 0u) continue;
+    if (bgMode >= 3u && bg != 2u) continue;
     const uint16_t control = bus.read16(
         NDSBus::Cpu::Arm9, ioBase + 0x08u + bg * 2u);
     layers[layerCount++] = {bg, control & 0x3u};
