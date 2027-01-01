@@ -49,7 +49,7 @@ export default function Layout() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const normalizedPath = pathname.replace(/\\/+$/, '') || '/';
+    const normalizedPath = pathname.replace(/\/+$/, '') || '/';
     const page =
       normalizedPath === '/controls'
         ? t('controls')
