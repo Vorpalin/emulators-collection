@@ -25,7 +25,7 @@ int main() {
   dma.writeRegister(NDSDMA::kDmaBase + 0u, 4u);
   dma.writeRegister(NDSDMA::kDmaBase + 4u, 40u);
   dma.writeRegister(NDSDMA::kDmaBase + 8u, 2u);
-  dma.writeRegister(NDSDMA::kDmaBase + 10u, 0x8400u); // enable + IRQ, immediate
+  dma.writeRegister(NDSDMA::kDmaBase + 10u, 0xC400u); // enable + IRQ + 32-bit, immediate
   dma.trigger(0u, read, write);
   assert(memory[10] == 0x12345678u);
   assert(memory[11] == 0xAABBCCDDu);
