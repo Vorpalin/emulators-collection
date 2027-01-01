@@ -57,6 +57,17 @@ int main() {
   cpu.executeThumbInstruction(0xF800u);
   assert(cpu.state().reg(15)==0xFFFFF204u);
   assert(cpu.state().reg(14)==0x205u);
+
+  // Thumb BLX suffix switches to ARM state and aligns the destination.
+  assert(cpu.state().setCpsr(cpu.state().cpsr() | (1u<<5u)));
+  cpu.state().setReg(15,0x300u);
+  cpu.executeThumbInstruction(0xF000u);
+  cpu.executeThumbInstruction(0xE800u);
+  assert((cpu.state().cpsr()&(1u<<5u))==0u);
+  assert(cpu.state().reg(15)==0x304u);
+  assert(cpu.state().reg(14)==0x305u);
+  assert(cpu.lastStepFlushedPipeline());
+
   assert(cpu.state().setCpsr(cpu.state().cpsr() & ~(1u<<5u)));
 
   // MOV r0, #0x12; MOV r1, #0x34; ADD r2, r0, r1.
