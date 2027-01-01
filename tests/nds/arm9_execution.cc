@@ -64,8 +64,34 @@ int main() {
   assert(cpu.lastStepFlushedPipeline());
   assert(cpu.state().setCpsr(cpu.state().cpsr() & ~(1u << 5u)));
 
+  // CP15 transfers are dispatched to the ARM946E-S system-control model.
+  NDSCP15 cp15;
+  cpu.attachCP15(cp15);
   cpu.state().setReg(15, 0x40u);
-  cpu.executeArmInstruction(0xEE000010u); // Unimplemented CP15 operation.
+  cpu.executeArmInstruction(0xEE100F10u); // MRC p15, 0, r0, c0, c0, 0.
+  assert(cpu.state().reg(0) == 0x41059461u);
+  assert(cpu.state().reg(15) == 0x44u);
+
+  // MRC to r15 transfers only NZCV and preserves interrupt masks and mode.
+  const uint32_t preserved = cpu.state().cpsr() &
+      (NDSARM9State::kFlagI | NDSARM9State::kFlagF |
+       NDSARM9State::kModeMask);
+  cpu.executeArmInstruction(0xEE10FF10u);
+  assert((cpu.state().cpsr() &
+          (NDSARM9State::kFlagI | NDSARM9State::kFlagF |
+           NDSARM9State::kModeMask)) == preserved);
+  assert((cpu.state().cpsr() & NDSARM9State::kFlagZ) != 0u);
+
+  // MCR p15, 0, r1, c1, c0, 0 enables both modeled TCM regions.
+  cpu.state().setReg(1, NDSCP15::kControlITCMEnable |
+                        NDSCP15::kControlDTCMEnable);
+  cpu.executeArmInstruction(0xEE011F10u);
+  assert(cp15.itcmEnabled());
+  assert(cp15.dtcmEnabled());
+
+  // A non-CP15 coprocessor instruction remains an Undefined Instruction.
+  cpu.state().setReg(15, 0x80u);
+  cpu.executeArmInstruction(0xEE000010u);
   assert(cpu.state().mode() == NDSARM9State::Mode::Undefined);
   assert(cpu.state().reg(15) == 0x04u);
 }
