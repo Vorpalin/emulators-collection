@@ -16,6 +16,8 @@ NDSIPC::Cpu NDSIPC::other(Cpu cpu) {
 void NDSIPC::reset() {
   state_ = {};
   for (auto& queue : queues_) queue.clear();
+  sendEmptyCondition_.fill(false);
+  receiveNotEmptyCondition_.fill(false);
 }
 
 uint16_t NDSIPC::readSync(Cpu cpu) const {
@@ -75,7 +77,8 @@ void NDSIPC::send(Cpu cpu, uint32_t value) {
   }
   const bool wasEmpty = queue.empty();
   queue.push_back(value);
-  if (wasEmpty) updateFifoIrqs();
+  (void)wasEmpty;
+  updateFifoIrqs();
 }
 
 uint32_t NDSIPC::receive(Cpu cpu) {
@@ -86,11 +89,9 @@ uint32_t NDSIPC::receive(Cpu cpu) {
     local.error = true;
     return local.lastReceived;
   }
-  const bool wasFull = queue.size() == kFifoCapacity;
   local.lastReceived = queue.front();
   queue.pop_front();
   updateFifoIrqs();
-  (void)wasFull;
   return local.lastReceived;
 }
 
@@ -98,10 +99,16 @@ void NDSIPC::updateFifoIrqs() {
   for (Cpu cpu : {Cpu::Arm9, Cpu::Arm7}) {
     const auto i = index(cpu);
     const auto& local = state_[i];
-    if (local.sendEmptyIrqEnable && queues_[i].empty())
+    const bool sendEmpty = local.fifoEnabled && local.sendEmptyIrqEnable &&
+                           queues_[i].empty();
+    const bool receiveNotEmpty = local.fifoEnabled &&
+                                 local.receiveNotEmptyIrqEnable &&
+                                 !queues_[index(other(cpu))].empty();
+    if (sendEmpty && !sendEmptyCondition_[i])
       interrupts_.request(cpu, 1u << 17u);
-    if (local.receiveNotEmptyIrqEnable &&
-        !queues_[index(other(cpu))].empty())
+    if (receiveNotEmpty && !receiveNotEmptyCondition_[i])
       interrupts_.request(cpu, 1u << 18u);
+    sendEmptyCondition_[i] = sendEmpty;
+    receiveNotEmptyCondition_[i] = receiveNotEmpty;
   }
 }
