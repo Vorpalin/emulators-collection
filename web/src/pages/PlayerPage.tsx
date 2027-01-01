@@ -69,7 +69,10 @@ export default function PlayerPage() {
   const [stateLoading, setStateLoading] = useState(false);
   const [stateMessage, setStateMessage] = useState<string | null>(null);
 
+  const systemDefinition = game ? SYSTEMS[game.system] : null;
+  const displayCount = systemDefinition?.displayCount ?? 1;
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const secondaryCanvasRef = useRef<HTMLCanvasElement>(null);
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const setCanvasRef = useCallback((node: HTMLCanvasElement | null) => {
     canvasRef.current = node;
@@ -81,6 +84,7 @@ export default function PlayerPage() {
     ...loader,
     gameId,
     canvasRef,
+    canvases: [canvasRef, secondaryCanvasRef],
     bindingsFor,
     defaultVolume: settings.volume,
   });
@@ -117,6 +121,7 @@ export default function PlayerPage() {
   const glowColor = useScreenGlow(canvas, display.glow, playing);
 
   useIntegerScaleCanvas(canvas, display.integerScale);
+  useIntegerScaleCanvas(secondaryCanvasRef.current, display.integerScale);
 
   const slots = useSaveSlots({
     gameId: game?.id,
@@ -177,7 +182,7 @@ export default function PlayerPage() {
     );
   }
 
-  const system = game ? SYSTEMS[game.system] : null;
+  const system = systemDefinition;
   const nativeAspect = system?.displayAspect ?? 1;
   const aspect =
     system?.aspectRatios?.find((option) => option.value === display.ratio)?.aspect ?? nativeAspect;
@@ -185,9 +190,10 @@ export default function PlayerPage() {
   // Width of the game screen. It is bounded by the available *height* so the
   // whole screen stays visible: in the immersive (landscape phone) layout the
   // title bar and the control bar are subtracted from the dynamic viewport.
+  const widthMultiplier = displayCount > 1 && isLandscape ? 2 : 1;
   const screenWidth = immersive
-    ? `min(100%, calc((100dvh - 6rem) * ${aspect}))`
-    : `min(100%, calc(${isLandscape && isTouch ? 52 : 65}dvh * ${aspect}))`;
+    ? `min(100%, calc((100dvh - 6rem) * ${aspect} * ${widthMultiplier}))`
+    : `min(100%, calc(${isLandscape && isTouch ? 52 : 65}dvh * ${aspect} * ${widthMultiplier}))`;
 
   const displayPanel = (
     <DisplayPanel
@@ -278,7 +284,11 @@ export default function PlayerPage() {
                 immersive={immersive}
                 isTouch={isTouch}
                 isLandscape={isLandscape}
+                displayCount={displayCount}
                 setCanvasRef={setCanvasRef}
+                setSecondaryCanvasRef={(node) => {
+                  secondaryCanvasRef.current = node;
+                }}
                 onStart={() => void playback.start()}
               />
             </TouchControls>
