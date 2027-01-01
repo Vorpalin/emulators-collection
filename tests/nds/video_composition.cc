@@ -78,7 +78,8 @@ int main() {
   assert(fifoBlue == 0xFC00u);
 
   // A+B capture blends opaque red from engine A with opaque blue from FIFO.
-  bus.write32(NDSBus::Cpu::Arm9, 0x04000068u, 0x7C007C00u);
+  // DS RGB555 stores red in bits 0-4 and blue in bits 10-14.
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000068u, 0x001F001Fu);
   bus.write32(NDSBus::Cpu::Arm9, 0x04000064u,
               (1u << 31u) | (2u << 29u) | (1u << 25u) |
                   (2u << 16u) | (2u << 18u) | (8u << 8u) | 8u);
