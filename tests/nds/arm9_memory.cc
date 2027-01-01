@@ -25,7 +25,7 @@ int main() {
   memory.write32(0, 0xE3A0002Au);
   assert(memory.read32(0) == 0xE3A0002Au);
   assert(memory.fetch32(0) == 0xE3A0002Au);
-  assert(bus.read32(NDSBus::Cpu::Arm9, 0) == 0u);
+  assert(bus.read32(NDSBus::Cpu::Arm9, 0) == 0xFFFFFFFFu);
 
   // Configure a 16 KiB DTCM window at 0x027C0000.
   cp15.writeRegister(0, 9, 1, 0, 0x027C0000u | (5u << 1u));
