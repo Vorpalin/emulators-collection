@@ -12,6 +12,8 @@ type Settings = ReturnType<typeof useSettings>;
 type Options = ReturnType<typeof useGameLoader> & {
   gameId: string | undefined;
   canvasRef: RefObject<HTMLCanvasElement | null>;
+  /** Optional native-display canvases, indexed by display ID. */
+  canvases?: HTMLCanvasElement[];
   bindingsFor: Settings['bindingsFor'];
   defaultVolume: number;
 };
@@ -25,6 +27,7 @@ export function useEmulatorSession({
   setStatus,
   setError,
   canvasRef,
+  canvases,
   bindingsFor,
   defaultVolume,
 }: Options) {
@@ -72,6 +75,7 @@ export function useEmulatorSession({
 
     const session = new EmulatorSession({
       canvas: canvasRef.current,
+      canvases,
       system,
       bindings: bindingsFor(game.system),
       volume: effectiveVolume,
