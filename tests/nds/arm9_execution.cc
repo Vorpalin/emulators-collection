@@ -99,6 +99,33 @@ int main() {
   assert(cpu.state().reg(2) == 0x12345678u);
   assert(cpu.state().reg(1) == 0x108u);
 
+  // LDM/STM increment-after and decrement-before transfer registers in
+  // ascending register order and apply writeback after the transfer.
+  cpu.state().setReg(1, 0x100u);
+  cpu.state().setReg(0, 0x11223344u);
+  cpu.state().setReg(2, 0x55667788u);
+  cpu.executeArmInstruction(0xE8A10005u); // STMIA r1!, {r0, r2}
+  assert(memory[0] == 0x11223344u);
+  assert(memory[1] == 0x55667788u);
+  assert(cpu.state().reg(1) == 0x108u);
+  cpu.state().setReg(0, 0u);
+  cpu.state().setReg(2, 0u);
+  cpu.executeArmInstruction(0xE8B10005u); // LDMIA r1!, {r0, r2}
+  assert(cpu.state().reg(0) == 0x11223344u);
+  assert(cpu.state().reg(2) == 0x55667788u);
+  assert(cpu.state().reg(1) == 0x110u);
+
+  // STMDB/LDMDB implement the full-descending stack convention.
+  cpu.state().setReg(1, 0x120u);
+  cpu.state().setReg(3, 0xAABBCCDDu);
+  cpu.executeArmInstruction(0xE9210008u); // STMDB r1!, {r3}
+  assert(memory[7] == 0xAABBCCDDu);
+  assert(cpu.state().reg(1) == 0x11Cu);
+  cpu.state().setReg(3, 0u);
+  cpu.executeArmInstruction(0xE9310008u); // LDMDB r1!, {r3}
+  assert(cpu.state().reg(3) == 0xAABBCCDDu);
+  assert(cpu.state().reg(1) == 0x118u);
+
   // Halfword and signed transfers use the ARM extra-load/store encoding.
   const auto extraTransfer = [](bool load, unsigned operation,
                                 unsigned rd, unsigned rn, unsigned offset) {
