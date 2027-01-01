@@ -389,6 +389,9 @@ void NDS2DEngine::renderScanline(
   const uint16_t blendAlpha = bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x52u);
   const unsigned eva = std::min(16u, blendAlpha & 31u);
   const unsigned evb = std::min(16u, (blendAlpha >> 8u) & 31u);
+  const uint16_t mosaic = bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x4Cu);
+  const unsigned bgMosaicWidth = (mosaic & 0xFu) + 1u;
+  const unsigned bgMosaicHeight = ((mosaic >> 4u) & 0xFu) + 1u;
   for (unsigned x = 0; x < kScreenWidth; ++x) {
     unsigned objectPriority = 4u;
     uint32_t objectColor = 0u;
@@ -416,19 +419,29 @@ void NDS2DEngine::renderScanline(
       uint32_t color = backdrop;
       const unsigned bg = layers[layer].index;
       if ((windowMask & (1u << bg)) == 0u) continue;
+      // MOSAIC applies per BG layer. Sample the upper-left pixel of each
+      // configured block in screen space before applying BG scroll/affine
+      // transforms, matching the hardware's screen-space mosaic grouping.
+      const uint16_t bgControl = bus.read16(
+          NDSBus::Cpu::Arm9, ioBase + 0x08u + bg * 2u);
+      const bool mosaicEnabled = (bgControl & (1u << 6u)) != 0u;
+      const unsigned sampleX =
+          mosaicEnabled ? x - (x % bgMosaicWidth) : x;
+      const unsigned sampleLine =
+          mosaicEnabled ? line - (line % bgMosaicHeight) : line;
       bool visible = false;
       if (bg == 0u && !engineB_ && threeDLine != nullptr &&
           (displayControl & (1u << 3u)) != 0u) {
-        color = (*threeDLine)[x];
+        color = (*threeDLine)[sampleX];
         visible = (color >> 24u) != 0u;
       } else if (bgMode >= 3u && bgMode <= 5u && bg == 2u) {
-        visible = sampleBitmapBackground(bus, bgMode, line, x, color);
+        visible = sampleBitmapBackground(bus, bgMode, sampleLine, sampleX, color);
       } else {
         const bool affine =
             (bgMode == 1u && bg == 3u) || (bgMode == 2u && bg >= 2u);
         visible = affine
-            ? sampleAffineBackground(bus, bg, line, x, color)
-            : sampleTextBackground(bus, bg, line, x, color);
+            ? sampleAffineBackground(bus, bg, sampleLine, sampleX, color)
+            : sampleTextBackground(bus, bg, sampleLine, sampleX, color);
       }
       if (visible) {
         backgroundColor = color;
