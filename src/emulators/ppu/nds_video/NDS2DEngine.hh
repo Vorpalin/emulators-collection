@@ -30,5 +30,5 @@ class NDS2DEngine {
                               unsigned x, uint32_t& color) const;
   bool sampleObject(const NDSBus& bus, unsigned line, unsigned x,
                     unsigned& priority, uint32_t& color,
-                    bool& objectWindow) const;
+                    bool& objectWindow, bool& bitmapObject) const;
 };
