@@ -170,12 +170,125 @@ void NDSARM9::undefinedInstruction() {
 
 void NDSARM9::step() {
   if (!read32_) throw std::logic_error("NDSARM9 instruction bus is not attached");
-  if ((state_.cpsr() & kT) != 0u)
-    throw std::logic_error("NDSARM9 Thumb execution is not implemented yet");
   pipelineFlushed_ = false;
   const uint32_t pc = state_.reg(kPc);
-  const uint32_t instruction = fetch32_(pc & ~3u);
-  executeArmInstruction(instruction);
+  if ((state_.cpsr() & kT) != 0u) {
+    const uint32_t word = fetch32_(pc & ~3u);
+    const uint16_t instruction = static_cast<uint16_t>(word >> ((pc & 2u) * 8u));
+    executeThumbInstruction(instruction);
+    return;
+  }
+  executeArmInstruction(fetch32_(pc & ~3u));
+}
+
+
+void NDSARM9::executeThumbInstruction(uint16_t instruction) {
+  if ((state_.cpsr() & kT) == 0u)
+    throw std::logic_error("cannot execute Thumb opcode while CPSR.T is clear");
+  pipelineFlushed_ = false;
+  const uint32_t pc = state_.reg(kPc), nextPc = pc + 2u;
+  const auto setNZ = [this](uint32_t value) {
+    uint32_t f=state_.cpsr()&~(kN|kZ);
+    if(value&kN)f|=kN; if(value==0u)f|=kZ; state_.setCpsr(f);
+  };
+  const auto addFlags = [this](uint32_t a,uint32_t b,uint32_t r) {
+    uint32_t f=state_.cpsr()&~(kN|kZ|kC|kV);
+    if(r&kN)f|=kN; if(r==0u)f|=kZ;
+    if(uint64_t{a}+b>0xFFFFFFFFull)f|=kC;
+    if((~(a^b)&(a^r)&kN)!=0u)f|=kV; state_.setCpsr(f);
+  };
+  const auto subFlags = [this](uint32_t a,uint32_t b,uint32_t r) {
+    uint32_t f=state_.cpsr()&~(kN|kZ|kC|kV);
+    if(r&kN)f|=kN; if(r==0u)f|=kZ; if(a>=b)f|=kC;
+    if(((a^b)&(a^r)&kN)!=0u)f|=kV; state_.setCpsr(f);
+  };
+  const auto branch=[this](uint32_t target){state_.setReg(kPc,target&~1u);pipelineFlushed_=true;};
+  const auto read16=[this](uint32_t a){return uint32_t{read8_(a)}|(uint32_t{read8_(a+1u)}<<8u);};
+
+  if((instruction&0xE000u)==0x0000u) {
+    const unsigned op=(instruction>>11u)&3u, rd=instruction&7u, rs=(instruction>>3u)&7u;
+    const uint32_t lhs=state_.reg(rs);
+    if(op<3u) {
+      unsigned amount=(instruction>>6u)&31u; uint32_t result=lhs;
+      bool carry=(state_.cpsr()&kC)!=0u;
+      if(op==0u) { if(amount){carry=((lhs>>(32u-amount))&1u)!=0u;result=lhs<<amount;} }
+      else if(op==1u) { amount=amount?amount:32u;carry=((lhs>>(amount-1u))&1u)!=0u;result=amount==32u?0u:lhs>>amount; }
+      else { amount=amount?amount:32u;carry=(lhs&kN)!=0u;result=static_cast<uint32_t>(static_cast<int32_t>(lhs)>>std::min(amount,31u)); }
+      uint32_t f=state_.cpsr()&~(kN|kZ|kC);if(result&kN)f|=kN;if(!result)f|=kZ;if(carry)f|=kC;state_.setCpsr(f);state_.setReg(rd,result);
+    } else {
+      const bool imm=(instruction&(1u<<10u))!=0u, sub=(instruction&(1u<<9u))!=0u;
+      const uint32_t rhs=imm?((instruction>>6u)&7u):state_.reg((instruction>>6u)&7u);
+      const uint32_t result=sub?lhs-rhs:lhs+rhs;
+      if(sub)subFlags(lhs,rhs,result);else addFlags(lhs,rhs,result);state_.setReg(rd,result);
+    }
+    state_.setReg(kPc,nextPc);return;
+  }
+  if((instruction&0xE000u)==0x2000u) {
+    const unsigned op=(instruction>>11u)&3u,rd=(instruction>>8u)&7u;const uint32_t imm=instruction&255u,lhs=state_.reg(rd);
+    if(op==0u){state_.setReg(rd,imm);setNZ(imm);}
+    else if(op==1u)subFlags(lhs,imm,lhs-imm);
+    else if(op==2u){const uint32_t r=lhs+imm;addFlags(lhs,imm,r);state_.setReg(rd,r);}
+    else {const uint32_t r=lhs-imm;subFlags(lhs,imm,r);state_.setReg(rd,r);}
+    state_.setReg(kPc,nextPc);return;
+  }
+  if((instruction&0xFC00u)==0x4000u) {
+    const unsigned op=(instruction>>6u)&15u,rd=instruction&7u,rs=(instruction>>3u)&7u;
+    const uint32_t a=state_.reg(rd),b=state_.reg(rs);uint32_t r=a;bool write=true;
+    switch(op){
+      case 0:r=a&b;break;case 1:r=a^b;break;
+      case 2:r=a<<(b&255u);break;case 3:r=(b&255u)>=32u?0u:a>>(b&255u);break;
+      case 4:r=static_cast<uint32_t>(static_cast<int32_t>(a)>>std::min(b&255u,31u));break;
+      case 5:{const uint32_t c=(state_.cpsr()&kC)!=0u;const uint64_t sum=uint64_t{a}+b+c;r=static_cast<uint32_t>(sum);uint32_t f=state_.cpsr()&~(kN|kZ|kC|kV);if(r&kN)f|=kN;if(!r)f|=kZ;if(sum>>32u)f|=kC;if((~(a^b)&(a^r)&kN)!=0u)f|=kV;state_.setCpsr(f);break;}
+      case 6:{const uint32_t borrow=(state_.cpsr()&kC)?0u:1u,sub=b+borrow;r=a-sub;uint32_t f=state_.cpsr()&~(kN|kZ|kC|kV);if(r&kN)f|=kN;if(!r)f|=kZ;if(a>=sub)f|=kC;if(((a^sub)&(a^r)&kN)!=0u)f|=kV;state_.setCpsr(f);break;}
+      case 7:r=std::rotr(a,static_cast<int>(b&31u));break;
+      case 8:r=a&b;write=false;break;case 9:r=0u-b;break;
+      case 10:r=a-b;write=false;break;case 11:r=a+b;write=false;break;
+      case 12:r=a|b;break;case 13:r=a*b;break;case 14:r=a&~b;break;default:r=~b;break;
+    }
+    if(op!=5u&&op!=6u){if(op==10u)subFlags(a,b,r);else if(op==11u)addFlags(a,b,r);else setNZ(r);}
+    if(write)state_.setReg(rd,r);state_.setReg(kPc,nextPc);return;
+  }
+  if((instruction&0xFC00u)==0x4400u) {
+    const unsigned op=(instruction>>8u)&3u,rd=(instruction&7u)|((instruction>>4u)&8u),rs=((instruction>>3u)&15u);
+    const uint32_t a=rd==kPc?pc+4u:state_.reg(rd),b=rs==kPc?pc+4u:state_.reg(rs);
+    if(op==3u){uint32_t f=state_.cpsr()&~kT;if(b&1u)f|=kT;state_.setCpsr(f);state_.setReg(kPc,b&((f&kT)?~1u:~3u));pipelineFlushed_=true;return;}
+    const uint32_t r=op==0u?a+b:op==1u?a-b:b;
+    if(op==1u)subFlags(a,b,r);else if(rd==kPc)branch(r);else state_.setReg(rd,r);
+    if(rd!=kPc)state_.setReg(kPc,nextPc);return;
+  }
+  if((instruction&0xF800u)==0x4800u){const unsigned rd=(instruction>>8u)&7u;const uint32_t a=((pc+4u)&~3u)+((instruction&255u)<<2u);state_.setReg(rd,read32_(a));state_.setReg(kPc,nextPc);return;}
+  if((instruction&0xF000u)==0x5000u){
+    const unsigned op=(instruction>>9u)&7u,ro=(instruction>>6u)&7u,rb=(instruction>>3u)&7u,rd=instruction&7u;const uint32_t a=state_.reg(rb)+state_.reg(ro);
+    if(op==0u)write32_(a&~3u,state_.reg(rd));else if(op==1u)state_.setReg(rd,std::rotr(read32_(a&~3u),static_cast<int>((a&3u)*8u)));
+    else if(op==2u)write8_(a,static_cast<uint8_t>(state_.reg(rd)));else if(op==3u)state_.setReg(rd,read8_(a));
+    else if(op==4u){const uint32_t v=state_.reg(rd);write8_(a,static_cast<uint8_t>(v));write8_(a+1u,static_cast<uint8_t>(v>>8u));}
+    else if(op==5u)state_.setReg(rd,read16(a&~1u));else if(op==6u)state_.setReg(rd,(read8_(a)^0x80u)-0x80u);else state_.setReg(rd,(read16(a&~1u)^0x8000u)-0x8000u);
+    state_.setReg(kPc,nextPc);return;
+  }
+  if((instruction&0xE000u)==0x6000u){
+    const bool byte=(instruction&(1u<<12u))!=0u,load=(instruction&(1u<<11u))!=0u;const unsigned imm=(instruction>>6u)&31u,rb=(instruction>>3u)&7u,rd=instruction&7u;
+    const uint32_t a=state_.reg(rb)+(byte?imm:imm<<2u);
+    if(load){if(byte)state_.setReg(rd,read8_(a));else state_.setReg(rd,std::rotr(read32_(a&~3u),static_cast<int>((a&3u)*8u)));}
+    else if(byte)write8_(a,static_cast<uint8_t>(state_.reg(rd)));else write32_(a&~3u,state_.reg(rd));
+    state_.setReg(kPc,nextPc);return;
+  }
+  if((instruction&0xF000u)==0x8000u){const bool load=(instruction&(1u<<11u))!=0u;const unsigned rb=(instruction>>3u)&7u,rd=instruction&7u;const uint32_t a=state_.reg(rb)+(((instruction>>6u)&31u)<<1u);if(load)state_.setReg(rd,read16(a&~1u));else{const uint32_t v=state_.reg(rd);write8_(a,static_cast<uint8_t>(v));write8_(a+1u,static_cast<uint8_t>(v>>8u));}state_.setReg(kPc,nextPc);return;}
+  if((instruction&0xF000u)==0x9000u){const bool load=(instruction&(1u<<11u))!=0u;const unsigned rd=(instruction>>8u)&7u;const uint32_t a=state_.reg(13)+((instruction&255u)<<2u);if(load)state_.setReg(rd,read32_(a));else write32_(a,state_.reg(rd));state_.setReg(kPc,nextPc);return;}
+  if((instruction&0xF000u)==0xA000u){const unsigned rd=(instruction>>8u)&7u;const uint32_t base=(instruction&(1u<<11u))?state_.reg(13):((pc+4u)&~3u);state_.setReg(rd,base+((instruction&255u)<<2u));state_.setReg(kPc,nextPc);return;}
+  if((instruction&0xFF00u)==0xB000u){const uint32_t off=(instruction&127u)<<2u;state_.setReg(13,(instruction&(1u<<7u))?state_.reg(13)-off:state_.reg(13)+off);state_.setReg(kPc,nextPc);return;}
+  if((instruction&0xF600u)==0xB400u){
+    const bool pop=(instruction&(1u<<11u))!=0u,extra=(instruction&(1u<<8u))!=0u;const uint32_t list=instruction&255u;const unsigned count=std::popcount(list)+unsigned(extra);uint32_t a=pop?state_.reg(13):state_.reg(13)-count*4u;
+    for(unsigned r=0;r<8u;++r)if(list&(1u<<r)){if(pop)state_.setReg(r,read32_(a));else write32_(a,state_.reg(r));a+=4u;}
+    if(extra){if(pop)branch(read32_(a));else write32_(a,state_.reg(14));a+=4u;}
+    state_.setReg(13,pop?state_.reg(13)+count*4u:state_.reg(13)-count*4u);if(!pipelineFlushed_)state_.setReg(kPc,nextPc);return;
+  }
+  if((instruction&0xF000u)==0xC000u){const bool load=(instruction&(1u<<11u))!=0u;const unsigned rb=(instruction>>8u)&7u;const uint32_t list=instruction&255u;uint32_t a=state_.reg(rb);for(unsigned r=0;r<8u;++r)if(list&(1u<<r)){if(load)state_.setReg(r,read32_(a));else write32_(a,state_.reg(r));a+=4u;}state_.setReg(rb,a);state_.setReg(kPc,nextPc);return;}
+  if((instruction&0xF000u)==0xD000u){
+    const unsigned cond=(instruction>>8u)&15u;if(cond==15u){state_.enterSoftwareInterrupt(nextPc);pipelineFlushed_=true;return;}if(cond==14u){state_.enterUndefined(nextPc);pipelineFlushed_=true;return;}
+    if(conditionPassed(cond)){const int32_t off=static_cast<int8_t>(instruction&255u);branch(pc+4u+static_cast<uint32_t>(off*2));}else state_.setReg(kPc,nextPc);return;
+  }
+  if((instruction&0xF800u)==0xE000u){int32_t off=instruction&0x7FFu;if(off&0x400)off-=0x800;branch(pc+4u+static_cast<uint32_t>(off*2));return;}
+  state_.enterUndefined(nextPc);pipelineFlushed_=true;
 }
 
 void NDSARM9::executeArmInstruction(uint32_t instruction) {
