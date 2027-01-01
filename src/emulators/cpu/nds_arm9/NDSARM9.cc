@@ -1,5 +1,6 @@
 #include "emulators/cpu/nds_arm9/NDSARM9.hh"
 
+#include <array>
 #include <bit>
 #include <stdexcept>
 #include <utility>
@@ -188,6 +189,27 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // Privileged CP15 MRC/MCR transfers. Unsupported or unprivileged
+  // coprocessor transfers are taken as Undefined Instruction.
+  if ((instruction & 0x0F000010u) == 0x0E000010u &&
+      ((instruction >> 8u) & 0xFu) == 0xFu) {
+    if (cp15_ == nullptr) { undefinedInstruction(); return; }
+    std::array<uint32_t, 16> registers{};
+    for (unsigned i = 0; i < registers.size(); ++i)
+      registers[i] = state_.reg(i);
+    uint32_t cpsr = state_.cpsr();
+    const bool privileged = state_.mode() != NDSARM9State::Mode::User;
+    if (!cp15_->executeTransfer(instruction, registers, cpsr, privileged)) {
+      undefinedInstruction();
+      return;
+    }
+    for (unsigned i = 0; i < 15u; ++i) state_.setReg(i, registers[i]);
+    if (!state_.setCpsr(cpsr))
+      throw std::logic_error("CP15 transfer produced an invalid ARM9 CPSR");
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
   // ARM data-processing instructions (logical, arithmetic, compare and test).
   if ((instruction & 0x0C000000u) == 0u &&
       (instruction & 0x00000090u) != 0x00000090u) {
@@ -291,7 +313,6 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
-  // Unconditional branch encoding is outside this initial ARMv4-compatible
-  // conditional ARM instruction subset; add ordinary B/BL separately.
+  // Any instruction class not implemented by this execution slice traps.
   undefinedInstruction();
 }
