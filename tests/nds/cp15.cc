@@ -12,8 +12,8 @@ int main() {
 
   // Firmware commonly configures ITCM at 0x00000000 / 32 KiB and DTCM at
   // 0x027C0000 / 16 KiB before enabling both through CR1.
-  cp15.writeRegister(0, 9, 1, 1, (7u << 1u) | 1u);
-  cp15.writeRegister(0, 9, 1, 0, 0x027C0000u | (6u << 1u) | 1u);
+  cp15.writeRegister(0, 9, 1, 1, (6u << 1u));
+  cp15.writeRegister(0, 9, 1, 0, 0x027C0000u | (5u << 1u));
   cp15.writeRegister(0, 1, 0, 0,
                      NDSCP15::kControlITCMEnable |
                          NDSCP15::kControlDTCMEnable);
@@ -34,7 +34,7 @@ int main() {
 
   // ITCM region descriptors may advertise a larger mirror than physical
   // storage; the physical 32 KiB RAM is mirrored in the configured overlay.
-  cp15.writeRegister(0, 9, 1, 1, (0x0Fu << 1u) | 1u);
+  cp15.writeRegister(0, 9, 1, 1, (0x10u << 1u));
   assert(cp15.writeData8(0x00010000u, 0x77u));
   assert(cp15.readInstruction8(0x00010000u, value) && value == 0x77u);
 
