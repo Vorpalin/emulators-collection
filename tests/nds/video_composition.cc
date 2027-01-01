@@ -83,5 +83,30 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF0000FFu);
 
+  // GX command FIFO: matrix mode/identity, color, polygon attributes,
+  // BEGIN/END and packed VTX_16 parameters generate a visible triangle.
+  video.threeD().beginFrame();
+  assert(video.threeD().writeGxCommand(0x10u, 0u)); // projection matrix
+  assert(video.threeD().writeGxCommand(0x15u, 0u)); // identity
+  assert(video.threeD().writeGxCommand(0x10u, 1u)); // position matrix
+  assert(video.threeD().writeGxCommand(0x15u, 0u));
+  assert(video.threeD().writeGxCommand(0x20u, 0x03E0u)); // green
+  assert(video.threeD().writeGxCommand(0x29u, 31u << 16u)); // opaque
+  assert(video.threeD().writeGxCommand(0x40u, 0u)); // triangles
+  const auto gxVertex = [&video](int16_t x, int16_t y, int16_t z) {
+    const uint32_t xy = static_cast<uint16_t>(x) |
+                        (uint32_t{static_cast<uint16_t>(y)} << 16u);
+    assert(video.threeD().writeGxCommand(0x23u, xy));
+    assert(video.threeD().writeGxCommand(0x23u,
+                                         static_cast<uint16_t>(z)));
+  };
+  gxVertex(-13, -13, 13);
+  gxVertex(13, -13, 13);
+  gxVertex(0, 13, 13);
+  assert(video.threeD().writeGxCommand(0x41u, 0u));
+  assert(video.threeD().gxFifoSize() == 14u);
+  video.renderFrame(bus, frame);
+  assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF00FF00u);
+
   return 0;
 }
