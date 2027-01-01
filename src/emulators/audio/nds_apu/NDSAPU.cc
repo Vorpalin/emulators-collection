@@ -42,6 +42,9 @@ void NDSAPU::startChannel(NDSBus& bus, unsigned channel) {
   state.volumeShift = static_cast<uint8_t>((control >> 8u) & 3u);
   state.pan = static_cast<uint8_t>((control >> 16u) & 0x7Fu);
   state.format = static_cast<uint8_t>((control >> 29u) & 3u);
+  state.psgDuty = static_cast<uint8_t>((control >> 24u) & 7u);
+  state.psgPhase = 0u;
+  state.noiseLfsr = 0x7FFFu;
   state.position = 0;
   state.currentSample = 0;
   state.adpcmPredictor = 0;
@@ -54,8 +57,9 @@ void NDSAPU::startChannel(NDSBus& bus, unsigned channel) {
     state.adpcmStepIndex = static_cast<uint8_t>(std::min<uint32_t>((header >> 16u) & 0x7Fu, 88u));
     state.position = 4u;
   }
-  state.active = state.length != 0u && state.format <= 2u &&
-                 (state.format != 2u || state.length > 1u);
+  state.active = state.format == 3u ||
+                 (state.length != 0u && state.format <= 2u &&
+                  (state.format != 2u || state.length > 1u));
   // START is a write-one trigger and clears after the channel starts.
   bus.write32(NDSBus::Cpu::Arm7, base + 0xCu, control & ~(1u << 31u));
 }
@@ -115,7 +119,22 @@ void NDSAPU::advanceChannel(NDSBus& bus, unsigned channel,
                   control & ~(1u << 31u));
       break;
     }
-    if (state.format == 2u) {
+    if (state.format == 3u) {
+      // Channels 8-13 generate programmable square waves; channels 14-15
+      // use the DS 15-bit feedback noise generator instead of sample RAM.
+      if (channel >= 14u) {
+        const uint16_t feedback = static_cast<uint16_t>(
+            (state.noiseLfsr ^ (state.noiseLfsr >> 1u)) & 1u);
+        state.noiseLfsr = static_cast<uint16_t>(
+            (state.noiseLfsr >> 1u) | (feedback << 14u));
+        state.currentSample = (state.noiseLfsr & 1u) != 0u
+                                  ? 32767 : -32768;
+      } else {
+        state.psgPhase = static_cast<uint8_t>((state.psgPhase + 1u) & 7u);
+        state.currentSample = state.psgPhase <= state.psgDuty
+                                  ? 32767 : -32768;
+      }
+    } else if (state.format == 2u) {
       const uint32_t packed = bus.read32(NDSBus::Cpu::Arm7, state.address + (state.position & ~3u));
       const uint8_t byte = static_cast<uint8_t>(packed >> ((state.position & 3u) * 8u));
       const uint8_t nibble = state.adpcmHighNibble ? static_cast<uint8_t>(byte >> 4u) : static_cast<uint8_t>(byte & 0x0Fu);
@@ -126,6 +145,7 @@ void NDSAPU::advanceChannel(NDSBus& bus, unsigned channel,
       state.currentSample = readSample(bus, state);
       state.position += state.format == 0u ? 1u : 2u;
     }
+    if (state.format == 3u) continue;
     const uint32_t byteLength = state.length * 4u;
     const uint32_t loopOffset = state.loopPoint * 4u;
     if (state.position >= byteLength) {
