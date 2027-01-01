@@ -21,7 +21,7 @@ class NDSAPU {
     uint32_t loopPoint = 0;
     uint32_t length = 0;
     uint16_t timer = 0;
-    uint16_t timerCounter = 0;
+    uint32_t timerCounter = 0;
     uint8_t format = 0;
     uint8_t volume = 0;
     uint8_t volumeShift = 0;
