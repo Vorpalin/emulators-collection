@@ -243,12 +243,12 @@ int main() {
   // UMULL/SMULL and their accumulating variants write a 64-bit result.
   cpu.state().setReg(0, 0xFFFFFFFFu);
   cpu.state().setReg(1, 2u);
-  cpu.executeArmInstruction(0xE0810390u); // UMULL r0, r1, r0, r1
+  cpu.executeArmInstruction(0xE0810190u); // UMULL r0, r1, r0, r1
   assert(cpu.state().reg(0) == 0xFFFFFFFEu);
   assert(cpu.state().reg(1) == 1u);
   cpu.state().setReg(0, 0xFFFFFFFFu);
   cpu.state().setReg(1, 2u);
-  cpu.executeArmInstruction(0xE0C10390u); // SMULL r0, r1, r0, r1
+  cpu.executeArmInstruction(0xE0C10190u); // SMULL r0, r1, r0, r1
   assert(cpu.state().reg(0) == 0xFFFFFFFEu);
   assert(cpu.state().reg(1) == 0xFFFFFFFFu);
   cpu.state().setReg(0, 3u);
