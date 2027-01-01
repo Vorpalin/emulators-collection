@@ -83,6 +83,68 @@ bool NDS2DEngine::sampleTextBackground(const NDSBus& bus, unsigned bg,
   return true;
 }
 
+bool NDS2DEngine::sampleAffineBackground(const NDSBus& bus, unsigned bg,
+                                          unsigned line, unsigned x,
+                                          uint32_t& color) const {
+  if (bg < 2u || bg > 3u) return false;
+  const uint32_t ioBase = engineB_ ? 0x04001000u : 0x04000000u;
+  const uint16_t control = bus.read16(
+      NDSBus::Cpu::Arm9, ioBase + 0x08u + bg * 2u);
+  const unsigned sizeCode = (control >> 14u) & 3u;
+  const unsigned dimension = 128u << sizeCode;
+  const uint32_t mapBase = ((control >> 8u) & 0x1Fu) * 0x800u;
+  const uint32_t characterBase = ((control >> 2u) & 0xFu) * 0x4000u;
+  const uint32_t matrixBase = 0x20u + (bg - 2u) * 0x10u;
+  const auto readSigned16 = [&bus, ioBase](uint32_t offset) {
+    return static_cast<int32_t>(static_cast<int16_t>(
+        bus.read16(NDSBus::Cpu::Arm9, ioBase + offset)));
+  };
+  const auto readReference = [&bus, ioBase](uint32_t offset) {
+    uint32_t value = bus.read32(NDSBus::Cpu::Arm9, ioBase + offset) & 0x0FFFFFFFu;
+    if ((value & 0x08000000u) != 0u) value |= 0xF0000000u;
+    return static_cast<int64_t>(static_cast<int32_t>(value));
+  };
+  const int64_t pa = readSigned16(matrixBase);
+  const int64_t pb = readSigned16(matrixBase + 2u);
+  const int64_t pc = readSigned16(matrixBase + 4u);
+  const int64_t pd = readSigned16(matrixBase + 6u);
+  const int64_t referenceX = readReference(matrixBase + 8u);
+  const int64_t referenceY = readReference(matrixBase + 12u);
+  const int64_t fixedX = referenceX + pb * line + pa * x;
+  const int64_t fixedY = referenceY + pd * line + pc * x;
+  const auto floorPixel = [](int64_t fixed) {
+    return fixed >= 0 ? fixed / 256 : -((-fixed + 255) / 256);
+  };
+  int64_t sourceX = floorPixel(fixedX);
+  int64_t sourceY = floorPixel(fixedY);
+  const bool wrap = (control & (1u << 13u)) != 0u;
+  if (wrap) {
+    sourceX = (sourceX % dimension + dimension) % dimension;
+    sourceY = (sourceY % dimension + dimension) % dimension;
+  } else if (sourceX < 0 || sourceY < 0 ||
+             sourceX >= dimension || sourceY >= dimension) {
+    return false;
+  }
+
+  const unsigned tileX = static_cast<unsigned>(sourceX) >> 3u;
+  const unsigned tileY = static_cast<unsigned>(sourceY) >> 3u;
+  const uint32_t mapAddress =
+      (engineB_ ? NDSBus::kBgVramBBase : NDSBus::kBgVramBase) +
+      mapBase + tileY * (dimension / 8u) + tileX;
+  const unsigned tile = bus.read8(NDSBus::Cpu::Arm9, mapAddress);
+  const uint32_t pixelAddress =
+      (engineB_ ? NDSBus::kBgVramBBase : NDSBus::kBgVramBase) +
+      characterBase + tile * 64u +
+      (static_cast<unsigned>(sourceY) & 7u) * 8u +
+      (static_cast<unsigned>(sourceX) & 7u);
+  const unsigned paletteIndex =
+      bus.read8(NDSBus::Cpu::Arm9, pixelAddress);
+  if (paletteIndex == 0u) return false;
+  const std::size_t paletteBase = engineB_ ? 0x400u : 0u;
+  color = paletteColor(bus, paletteBase + paletteIndex * 2u);
+  return true;
+}
+
 bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
                                   unsigned x, unsigned& priority,
                                   uint32_t& color) const {
@@ -197,7 +259,8 @@ void NDS2DEngine::renderScanline(const NDSBus& bus, unsigned line,
   const std::size_t paletteBase = engineB_ ? 0x400u : 0u;
   const uint32_t backdrop = paletteColor(bus, paletteBase);
   output.fill(backdrop);
-  if (((displayControl >> 16u) & 0x3u) != 0u) return;
+  const unsigned bgMode = (displayControl >> 16u) & 0x7u;
+  if (bgMode > 2u) return; // Extended/3D modes are added in later slices.
 
   struct Layer {
     unsigned index;
@@ -206,7 +269,11 @@ void NDS2DEngine::renderScanline(const NDSBus& bus, unsigned line,
   std::array<Layer, 4> layers{};
   unsigned layerCount = 0u;
   for (unsigned bg = 0; bg < 4u; ++bg) {
-    if ((displayControl & (1u << (8u + bg))) == 0u) continue;
+    const bool modeAllowsBg = bgMode == 0u ||
+                              (bgMode == 1u && bg < 3u) ||
+                              (bgMode == 2u && bg >= 2u);
+    if (!modeAllowsBg ||
+        (displayControl & (1u << (8u + bg))) == 0u) continue;
     const uint16_t control = bus.read16(
         NDSBus::Cpu::Arm9, ioBase + 0x08u + bg * 2u);
     layers[layerCount++] = {bg, control & 0x3u};
@@ -223,7 +290,12 @@ void NDS2DEngine::renderScanline(const NDSBus& bus, unsigned line,
     unsigned backgroundPriority = 4u;
     for (unsigned layer = 0; layer < layerCount; ++layer) {
       uint32_t color = backdrop;
-      if (sampleTextBackground(bus, layers[layer].index, line, x, color)) {
+      const unsigned bg = layers[layer].index;
+      const bool affine = bgMode != 0u && bg >= 2u;
+      const bool visible = affine
+          ? sampleAffineBackground(bus, bg, line, x, color)
+          : sampleTextBackground(bus, bg, line, x, color);
+      if (visible) {
         backgroundColor = color;
         backgroundPriority = layers[layer].priority;
         break;
