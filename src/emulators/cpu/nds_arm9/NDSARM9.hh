@@ -1,6 +1,7 @@
 #pragma once
 
 #include "emulators/cpu/nds_arm9_state/NDSARM9State.hh"
+#include "emulators/cpu/nds_cp15/NDSCP15.hh"
 
 #include <cstdint>
 #include <functional>
@@ -17,6 +18,7 @@ class NDSARM9 {
   NDSARM9State& state() { return state_; }
   const NDSARM9State& state() const { return state_; }
   void setMemoryCallbacks(Read32 read32, Write32 write32);
+  void attachCP15(NDSCP15& cp15) { cp15_ = &cp15; }
   void step();
   void executeArmInstruction(uint32_t instruction);
   bool lastStepFlushedPipeline() const { return pipelineFlushed_; }
@@ -30,6 +32,7 @@ class NDSARM9 {
   void undefinedInstruction();
 
   NDSARM9State state_{};
+  NDSCP15* cp15_ = nullptr;
   Read32 read32_{};
   Write32 write32_{};
   bool pipelineFlushed_ = false;
