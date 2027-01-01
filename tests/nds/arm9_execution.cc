@@ -54,6 +54,18 @@ int main() {
   cpu.executeThumbInstruction(0xE000u); assert(cpu.state().reg(15)==12u);
   assert(cpu.lastStepFlushedPipeline());
 
+  // Conditional Thumb branches use the CPSR condition flags and PC+4.
+  cpu.state().setReg(15,0x400u);
+  cpu.state().setCpsr(cpu.state().cpsr() | (1u<<30u));
+  cpu.executeThumbInstruction(0xD000u); // BEQ +0
+  assert(cpu.state().reg(15)==0x404u);
+  assert(cpu.lastStepFlushedPipeline());
+  cpu.state().setReg(15,0x500u);
+  cpu.state().setCpsr(cpu.state().cpsr() & ~(1u<<30u));
+  cpu.executeThumbInstruction(0xD100u); // BNE +0
+  assert(cpu.state().reg(15)==0x504u);
+  assert(cpu.lastStepFlushedPipeline());
+
   // Thumb BL uses a signed high-offset prefix and a low-offset suffix.
   cpu.state().setReg(15,0x100u);
   cpu.executeThumbInstruction(0xF000u); // high offset = 0
