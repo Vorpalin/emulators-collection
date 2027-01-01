@@ -66,7 +66,8 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Initial affine OBJ sampling using OAM affine parameter matrices, double-size bounds and semi-transparent OBJ pixels; window 0/1 region masks and basic alpha blending for semi-transparent OBJ over selected second targets are implemented.
 - [ ] 3D normal/light pipeline, texture coordinate generation, perspective-correct interpolation, texture formats/palettes and texture sampling, translucency ordering, edge marking, fog and accurate polygon ID/depth/priority semantics. Homogeneous clipping is implemented in the initial rasterizer.
 - [x] Initial host-injected ten-button KEYINPUT state, active-low register reads for both CPUs, read-only register semantics and reset state (synthetic bus tests; KEYCNT IRQ conditions, touchscreen ADC, lid and microphone remain outstanding).
-- [ ] Audio, touchscreen ADC, lid and microphone abstraction.
+- [x] Initial 16-channel DS PCM sound engine with timer-driven PCM8/PCM16 playback, per-channel volume and stereo pan, looping/one-shot playback, ARM7 bus sample reads, host-rate sample generation and master output enable/volume (synthetic tests; ADPCM, PSG/noise, sound capture, channel IRQs and precise audio timing remain outstanding).
+- [ ] ADPCM/PSG/noise channels, sound capture, channel IRQs and cycle-accurate audio synchronization; touchscreen ADC, lid and microphone abstraction.
 - [ ] Save states, WASM bindings, frontend controls and compatibility tests.
 
 The current bus is an early development slice, not a claim of accurate or usable
