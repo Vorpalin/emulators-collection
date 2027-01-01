@@ -32,6 +32,7 @@ void NDSBus::reset() {
   oam_.fill(0);
   for (auto& bank : vramBanks_) bank.fill(0);
   keyInput_ = 0x03FFu;
+  keyConditionActive_ = false;
   sharedWramControl_ = 0;
   vramStatus_ = 0;
 }
@@ -43,6 +44,29 @@ void NDSBus::setKeyState(unsigned key, bool pressed) {
     keyInput_ &= static_cast<uint16_t>(~mask);
   else
     keyInput_ |= mask;
+  updateKeyCondition();
+}
+
+void NDSBus::setKeyIrqCallback(std::function<void()> callback) {
+  keyIrqCallback_ = std::move(callback);
+  updateKeyCondition();
+}
+
+void NDSBus::updateKeyCondition() {
+  const uint16_t keyControl = static_cast<uint16_t>(
+      io_[0x132u] | (uint16_t{io_[0x133u]} << 8u));
+  const uint16_t selected = keyControl & 0x03FFu;
+  const uint16_t pressed =
+      static_cast<uint16_t>((~keyInput_) & 0x03FFu);
+  const bool condition =
+      selected != 0u &&
+      ((keyControl & (1u << 14u)) != 0u
+           ? (pressed & selected) == selected
+           : (pressed & selected) != 0u);
+  if (condition && !keyConditionActive_ &&
+      (keyControl & (1u << 15u)) != 0u && keyIrqCallback_)
+    keyIrqCallback_();
+  keyConditionActive_ = condition;
 }
 
 bool NDSBus::mapLcdcVram(uint32_t address, unsigned& bank,
@@ -447,6 +471,12 @@ void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
       }
     } else if (address == 0x04000248u || address == 0x04000249u) {
       io_[address - kIoBase] = value & 0x83u;
+    } else if (address == 0x04000132u) {
+      io_[0x132u] = value & 0xFFu;
+      updateKeyCondition();
+    } else if (address == 0x04000133u) {
+      io_[0x133u] = value & 0xC3u;
+      updateKeyCondition();
     } else {
       io_[address - kIoBase] = value;
     }
