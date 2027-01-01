@@ -121,6 +121,23 @@ void NDSConsole::reset() {
   arm7_.core().setReg(13, 0x0380FD80u);
 }
 
+void NDSConsole::setPointer(std::size_t displayId, int x, int y,
+                              bool pressed) {
+  // The lower screen is the DS touch panel. Ignore pointer events aimed at
+  // the upper display and release contact when the host releases the pointer.
+  if (displayId != 1u) return;
+  if (!pressed) {
+    bus_.setTouchState(0x0200u, 0x0200u, false);
+    return;
+  }
+  if (x < 0 || x >= 256 || y < 0 || y >= 192) {
+    bus_.setTouchState(0x0200u, 0x0200u, false);
+    return;
+  }
+  bus_.setTouchState(static_cast<unsigned>(x) << 4u,
+                     static_cast<unsigned>(y) << 4u, true);
+}
+
 void NDSConsole::stepFrame() {
   audio_.clear();
   if (rom_.empty()) return;
