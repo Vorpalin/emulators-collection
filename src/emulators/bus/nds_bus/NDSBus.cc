@@ -350,11 +350,17 @@ uint8_t NDSBus::readExtendedPaletteByte(bool engineB, bool object,
 }
 
 uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
+  if (cpu == Cpu::Arm9 &&
+      (address == 0x040001A6u || address == 0x040001A7u)) {
+    const std::size_t index = address - kIoBase;
+    return static_cast<uint8_t>((io_[index] & 0x7Fu) |
+                                (cardDataRemaining_ != 0u ? 0x80u : 0u));
+  }
   if (cpu == Cpu::Arm9 && address >= 0x04100010u &&
       address < 0x04100014u) {
-    const std::size_t byteOffset = address - 0x04100010u;
     if (cardDataRemaining_ == 0u) return 0xFFu;
-    const std::size_t position = cardDataPosition_ + byteOffset;
+    const std::size_t position = cardDataPosition_++;
+    --cardDataRemaining_;
     return position < cartridgeRom_.size() ? cartridgeRom_[position] : 0xFFu;
   }
   if (cpu == Cpu::Arm7 && address == 0x040001C2u) return spiData_;
@@ -526,8 +532,7 @@ void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
               uint32_t{io_[0x1ACu]};
           cardDataPosition_ = offset;
           cardDataRemaining_ = std::size_t{0x200u} << (lengthCode - 1u);
-          // The card data-ready flag and transfer-busy flag are read-only.
-          io_[0x1A6u] |= 0x80u;
+          // Data-ready and busy bits are synthesized from the remaining byte count.
         } else {
           io_[0x1A6u] &= 0x7Fu;
           io_[0x1A7u] &= 0x7Fu;
