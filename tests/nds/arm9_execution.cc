@@ -39,6 +39,24 @@ int main() {
   cpu.executeThumbInstruction(0x2800u); assert((cpu.state().cpsr()&(1u<<30u))==0u);
   cpu.executeThumbInstruction(0xE000u); assert(cpu.state().reg(15)==12u);
   assert(cpu.lastStepFlushedPipeline());
+
+  // Thumb BL uses a signed high-offset prefix and a low-offset suffix.
+  cpu.state().setReg(15,0x100u);
+  cpu.executeThumbInstruction(0xF000u); // high offset = 0
+  assert(cpu.state().reg(14)==0x104u);
+  assert(cpu.state().reg(15)==0x102u);
+  cpu.executeThumbInstruction(0xF802u); // target = 0x108, LR = return|1
+  assert(cpu.state().reg(15)==0x108u);
+  assert(cpu.state().reg(14)==0x105u);
+  assert(cpu.lastStepFlushedPipeline());
+
+  // A negative BL high part sign-extends before applying the low part.
+  cpu.state().setReg(15,0x200u);
+  cpu.executeThumbInstruction(0xF7FFu);
+  assert(cpu.state().reg(14)==0xFFFFF204u);
+  cpu.executeThumbInstruction(0xF800u);
+  assert(cpu.state().reg(15)==0xFFFFF204u);
+  assert(cpu.state().reg(14)==0x205u);
   assert(cpu.state().setCpsr(cpu.state().cpsr() & ~(1u<<5u)));
 
   // MOV r0, #0x12; MOV r1, #0x34; ADD r2, r0, r1.
