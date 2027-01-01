@@ -28,6 +28,16 @@ uint32_t NDS2DEngine::paletteColor(const NDSBus& bus,
   return expandColor(color);
 }
 
+uint32_t NDS2DEngine::screenBaseOffset(const NDSBus& bus) const {
+  if (engineB_) return 0u;
+  return ((bus.read32(NDSBus::Cpu::Arm9, 0x04000000u) >> 27u) & 7u) * 0x10000u;
+}
+
+uint32_t NDS2DEngine::characterBaseOffset(const NDSBus& bus) const {
+  if (engineB_) return 0u;
+  return ((bus.read32(NDSBus::Cpu::Arm9, 0x04000000u) >> 24u) & 7u) * 0x10000u;
+}
+
 bool NDS2DEngine::sampleTextBackground(const NDSBus& bus, unsigned bg,
                                        unsigned line, unsigned x,
                                        uint32_t& color) const {
@@ -47,8 +57,10 @@ bool NDS2DEngine::sampleTextBackground(const NDSBus& bus, unsigned bg,
   const unsigned tileX = sourceX >> 3u;
   const unsigned tileY = sourceY >> 3u;
 
-  const uint32_t screenBase = ((control >> 8u) & 0x1Fu) * 0x800u;
-  const uint32_t charBase = ((control >> 2u) & 0xFu) * 0x4000u;
+  const uint32_t screenBase = ((control >> 8u) & 0x1Fu) * 0x800u +
+      screenBaseOffset(bus);
+  const uint32_t charBase = ((control >> 2u) & 0xFu) * 0x4000u +
+      characterBaseOffset(bus);
   const unsigned screenBlocksWide = width / 256u;
   const unsigned screenBlock = (tileX / 32u) +
                                (tileY / 32u) * screenBlocksWide;
@@ -74,16 +86,13 @@ bool NDS2DEngine::sampleTextBackground(const NDSBus& bus, unsigned bg,
       color256 ? packed : ((pixelX & 1u) != 0u ? packed >> 4u : packed & 0xFu);
   if (paletteIndex == 0u) return false;
 
-  const uint16_t displayControl =
-      bus.read16(NDSBus::Cpu::Arm9, ioBase);
+  const uint32_t displayControl =
+      bus.read32(NDSBus::Cpu::Arm9, ioBase);
   if (color256 && (displayControl & (1u << 30u)) != 0u) {
-    // DISPCNT bit 30 enables extended BG palettes globally. BG0/BG1 can
-    // select alternate slots with BGxCNT bit 13; BG2/BG3 use slots 2/3.
-    // BG0 uses slots 0/1 and BG1 uses slots 2/3. BGxCNT bit 13
-    // selects the second 8 KiB slot for BG0/BG1.
+    // DISPCNT bit 30 enables extended BG palettes. BG0 uses slot 0 or 2 and
+    // BG1 uses slot 1 or 3 (BGxCNT bit 13); BG2/BG3 use slots 2/3.
     const unsigned paletteSlot =
-        (bg == 0u ? 0u : bg == 1u ? 2u : bg) +
-        ((control & (1u << 13u)) != 0u && bg < 2u ? 1u : 0u);
+        bg + ((control & (1u << 13u)) != 0u && bg < 2u ? 2u : 0u);
     const std::size_t offset = paletteIndex * 2u;
     const uint16_t extended = static_cast<uint16_t>(
         bus.readExtendedPaletteByte(engineB_, false, paletteSlot, offset) |
@@ -110,8 +119,10 @@ bool NDS2DEngine::sampleAffineBackground(const NDSBus& bus, unsigned bg,
       NDSBus::Cpu::Arm9, ioBase + 0x08u + bg * 2u);
   const unsigned sizeCode = (control >> 14u) & 3u;
   const unsigned dimension = 128u << sizeCode;
-  const uint32_t mapBase = ((control >> 8u) & 0x1Fu) * 0x800u;
-  const uint32_t characterBase = ((control >> 2u) & 0xFu) * 0x4000u;
+  const uint32_t mapBase = ((control >> 8u) & 0x1Fu) * 0x800u +
+      screenBaseOffset(bus);
+  const uint32_t characterBase = ((control >> 2u) & 0xFu) * 0x4000u +
+      characterBaseOffset(bus);
   const uint32_t matrixBase = 0x20u + (bg - 2u) * 0x10u;
   const auto readSigned16 = [&bus, ioBase](uint32_t offset) {
     return static_cast<int32_t>(static_cast<int16_t>(
@@ -168,8 +179,8 @@ bool NDS2DEngine::sampleExtendedAffineBackground(
     uint32_t& color) const {
   if (bg < 2u || bg > 3u) return false;
   const uint32_t ioBase = engineB_ ? 0x04001000u : 0x04000000u;
-  const uint16_t displayControl =
-      bus.read16(NDSBus::Cpu::Arm9, ioBase);
+  const uint32_t displayControl =
+      bus.read32(NDSBus::Cpu::Arm9, ioBase);
   const uint16_t control = bus.read16(
       NDSBus::Cpu::Arm9, ioBase + 0x08u + bg * 2u);
   const unsigned sizeCode = (control >> 14u) & 3u;
@@ -331,8 +342,8 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
                               uint32_t& color, bool& objectWindow,
                               bool& bitmapObject) const {
   const uint32_t ioBase = engineB_ ? 0x04001000u : 0x04000000u;
-  const uint16_t displayControl =
-      bus.read16(NDSBus::Cpu::Arm9, ioBase);
+  const uint32_t displayControl =
+      bus.read32(NDSBus::Cpu::Arm9, ioBase);
   objectWindow = false;
   bitmapObject = false;
   if ((displayControl & (1u << 12u)) == 0u) return false;
@@ -549,8 +560,8 @@ void NDS2DEngine::renderScanline(
     const NDSBus& bus, unsigned line, Scanline& output,
     const NDS3DEngine::Scanline* threeDLine) const {
   const uint32_t ioBase = engineB_ ? 0x04001000u : 0x04000000u;
-  const uint16_t displayControl =
-      bus.read16(NDSBus::Cpu::Arm9, ioBase);
+  const uint32_t displayControl =
+      bus.read32(NDSBus::Cpu::Arm9, ioBase);
   if (line >= kScreenHeight) {
     output.fill(0xFF000000u);
     return;

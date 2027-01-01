@@ -106,18 +106,18 @@ bool NDSBus::mapLcdcVram(uint32_t address, unsigned& bank,
   constexpr std::array<std::size_t, 9> sizes{
       0x20000u, 0x20000u, 0x20000u, 0x20000u, 0x10000u,
       0x04000u, 0x04000u, 0x08000u, 0x04000u};
+  // In LCDC mode every bank has a fixed address; VRAMCNT offset is ignored.
+  constexpr std::array<std::size_t, 9> bases{
+      0x00000u, 0x20000u, 0x40000u, 0x60000u, 0x80000u,
+      0x90000u, 0x94000u, 0x98000u, 0xA0000u};
   for (unsigned candidate = 0; candidate < sizes.size(); ++candidate) {
     const unsigned reg = candidate <= 6u ? candidate : candidate + 1u;
     const uint8_t control = io_[0x240u + reg];
     if ((control & 0x80u) == 0u || (control & 0x7u) != 0u) continue;
-    const unsigned slot = (control >> 3u) & (candidate <= 1u ? 3u : 7u);
-    std::size_t base = 0u;
-    if (candidate <= 3u) base = slot * 0x20000u;
-    if (candidate == 5u || candidate == 6u) base = slot * 0x4000u;
-    if (address >= kLcdcVramBase + base &&
-        address < kLcdcVramBase + base + sizes[candidate]) {
+    const uint32_t start = kLcdcVramBase + static_cast<uint32_t>(bases[candidate]);
+    if (address >= start && address < start + sizes[candidate]) {
       bank = candidate;
-      offset = address - (kLcdcVramBase + base);
+      offset = address - start;
       return true;
     }
   }

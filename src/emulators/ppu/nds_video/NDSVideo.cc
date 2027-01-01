@@ -43,6 +43,29 @@ NDSVideo::NDSVideo() : engineA_(false), engineB_(true) { engine3D_.reset(); }
 
 void NDSVideo::reset() { engine3D_.reset(); }
 
+namespace {
+
+void applyMasterBrightness(const NDSBus& bus, uint32_t address,
+                           NDS2DEngine::Scanline& line) {
+  const uint16_t control = bus.read16(NDSBus::Cpu::Arm9, address);
+  const unsigned mode = control >> 14u;
+  const unsigned factor = std::min(16u, control & 31u);
+  if ((mode != 1u && mode != 2u) || factor == 0u) return;
+  for (uint32_t& pixel : line) {
+    uint32_t result = pixel & 0xFF000000u;
+    for (unsigned shift = 0; shift < 24u; shift += 8u) {
+      const uint32_t channel = (pixel >> shift) & 0xFFu;
+      const uint32_t adjusted =
+          mode == 1u ? channel + (255u - channel) * factor / 16u
+                     : channel - channel * factor / 16u;
+      result |= adjusted << shift;
+    }
+    pixel = result;
+  }
+}
+
+}  // namespace
+
 void NDSVideo::renderFrame(NDSBus& bus, Frame& output) {
   engine3D_.render();
   NDS2DEngine::Scanline lineA{};
@@ -61,6 +84,9 @@ void NDSVideo::renderFrame(NDSBus& bus, Frame& output) {
     std::copy(lineA.begin(), lineA.end(), captureA.begin() + y * kWidth);
     const auto& top = swapScreens ? lineB : lineA;
     const auto& bottom = swapScreens ? lineA : lineB;
+    // Master brightness applies after capture has taken the engine output.
+    applyMasterBrightness(bus, 0x0400006Cu, lineA);
+    applyMasterBrightness(bus, 0x0400106Cu, lineB);
     std::copy(top.begin(), top.end(), output.begin() + y * kWidth);
     std::copy(bottom.begin(), bottom.end(),
               output.begin() + (y + kScreenHeight) * kWidth);

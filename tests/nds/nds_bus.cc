@@ -45,19 +45,17 @@ int main() {
   assert(bus.read32(Cpu::Arm7, NDSBus::kLcdcVramBase + 0x10u) ==
          0xFFFFFFFFu);
 
-  // Disabling A removes its mapping; bank B can then occupy the same LCDC
-  // window without exposing A's physical contents.
+  // Disabling A removes its mapping. Every bank keeps its own fixed LCDC
+  // address, so enabling B does not expose anything at A's address.
   bus.write8(Cpu::Arm9, 0x04000240u, 0u);
   bus.write8(Cpu::Arm9, 0x04000241u, 0x80u);
-  assert(bus.read32(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x10u) == 0u);
-  bus.write8(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x10u, 0x5Au);
-  assert(bus.read8(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x10u) == 0x5Au);
+  assert(bus.read32(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x10u) == 0xFFFFFFFFu);
+  assert(bus.read32(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x20010u) == 0u);
 
-  // A-D offset selection moves a 128 KiB bank to the selected LCDC slot.
+  // The VRAMCNT offset field has no effect in LCDC mode.
   bus.write8(Cpu::Arm9, 0x04000241u, 0x88u);
   bus.write8(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x20010u, 0xC3u);
   assert(bus.read8(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x20010u) == 0xC3u);
-  assert(bus.read8(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x10u) == 0xFFu);
 
   // ARM9 BG and OBJ windows are independently selected by VRAMCNT.
   bus.write8(Cpu::Arm9, 0x04000240u, 0x81u); // A -> main-engine BG slot 0

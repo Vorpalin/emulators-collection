@@ -22,6 +22,8 @@ class NDS2DEngine {
  private:
   bool engineB_;
   uint32_t paletteColor(const NDSBus& bus, std::size_t paletteOffset) const;
+  uint32_t screenBaseOffset(const NDSBus& bus) const;
+  uint32_t characterBaseOffset(const NDSBus& bus) const;
   bool sampleTextBackground(const NDSBus& bus, unsigned bg, unsigned line,
                             unsigned x, uint32_t& color) const;
   bool sampleAffineBackground(const NDSBus& bus, unsigned bg, unsigned line,

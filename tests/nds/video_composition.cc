@@ -348,38 +348,39 @@ int main() {
   assert(frame[0] == 0xFF0000FFu);
 
   // Engine-A BG0 8bpp tiles can select the extended palette in VRAM E.
-  // Disable bank A while E is temporarily mapped to the overlapping LCDC
-  // window; otherwise A wins the current LCDC-window mapping priority and
-  // the palette seed would be written into A instead of E.
-  bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0u);
-  bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x80u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x06800006u, 0x7C00u); // extended blue
-  bus.write16(NDSBus::Cpu::Arm9, 0x06802006u, 0x03E0u); // BG0 slot 1 green
-  bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x81u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x80u);   // E -> LCDC
+  bus.write16(NDSBus::Cpu::Arm9, 0x06880006u, 0x7C1Fu);  // slot 0: magenta
+  bus.write16(NDSBus::Cpu::Arm9, 0x06884006u, 0x03E0u);  // slot 2: green
   bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x84u);
   bus.write32(NDSBus::Cpu::Arm9, 0x04000000u,
-              (1u << 30u) | (1u << 8u)); // extended BG palettes enabled
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000008u,
-              (1u << 7u) | (1u << 8u)); // BG0 uses extended palette slot 0
+              (1u << 30u) | (1u << 8u));  // extended BG palettes enabled
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000008u, (1u << 7u) | (1u << 8u));
   bus.write16(NDSBus::Cpu::Arm9, 0x06000800u, 1u);
   bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 3u);
   video.renderFrame(bus, frame);
-  assert(frame[0] == 0xFF0000FFu);
+  assert(frame[0] == 0xFFFF00FFu);
 
-  // BG0CNT bit 13 selects extended palette slot 1 in VRAM E (+0x2000).
-  bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x80u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x06804006u, 0x03E0u); // BG0 slot 1 green
-  bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x84u);
+  // BG0CNT bit 13 selects extended palette slot 2 for BG0.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000008u,
               (1u << 13u) | (1u << 7u) | (1u << 8u));
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF00FF00u);
 
+  // DISPCNT bits 24-26 move the engine-A character base in 64 KiB steps.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000243u, 0x89u);  // D -> BG at +0x20000
+  bus.write8(NDSBus::Cpu::Arm9, 0x06020040u, 3u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 0u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000000u,
+              (2u << 24u) | (1u << 30u) | (1u << 8u));
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF00FF00u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000243u, 0u);
+
   // 8bpp OBJ can read its extended palette from VRAM F when DISPCNT bit 31
   // is enabled. Map A for OBJ tile data and F for the extended palette.
   bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x82u);
   bus.write8(NDSBus::Cpu::Arm9, 0x04000245u, 0x80u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x06800006u, 0x7C00u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06890006u, 0x7C00u);
   bus.write8(NDSBus::Cpu::Arm9, 0x04000245u, 0x95u);
   bus.write8(NDSBus::Cpu::Arm9, 0x06400000u, 3u); // OBJ tile 0
   bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 1u << 13u);
@@ -389,6 +390,10 @@ int main() {
               (1u << 31u) | (1u << 12u) | (1u << 4u));
   video.renderFrame(bus, frame);
   assert(frame[4] == 0xFF0000FFu);
+
+  // Zeroed OAM entries are visible 8x8 sprites; disable all but OBJ 0.
+  for (uint32_t i = 1u; i < 128u; ++i)
+    bus.write16(NDSBus::Cpu::Arm9, 0x07000000u + i * 8u, 0x0200u);
 
   // Bitmap OBJ mode reads direct-color RGB555 pixels from OBJ VRAM.
   // Bank A is mapped to engine-A OBJ memory; ATTR2 carries bitmap alpha.
@@ -432,7 +437,16 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u,
               (3u << 6u) | (1u << 3u)); // darken BG3
   video.renderFrame(bus, frame);
-  assert(frame[0] == 0xFF7F0000u);
+  assert(frame[0] == 0xFF800000u);
+
+  // MASTER_BRIGHT fades each engine's final output.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000050u, 0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400006Cu, (1u << 14u) | 16u);
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFFFFFFFFu);
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400006Cu, (2u << 14u) | 16u);
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF000000u);
 
   return 0;
 }
