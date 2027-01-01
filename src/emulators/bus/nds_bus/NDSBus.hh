@@ -30,6 +30,8 @@ class NDSBus {
 
   void reset();
   bool loadCartridgeRom(const uint8_t* data, std::size_t size);
+  bool loadBios(Cpu cpu, const uint8_t* data, std::size_t size);
+  std::size_t biosSize(Cpu cpu) const;
   std::size_t cartridgeRomSize() const { return cartridgeRom_.size(); }
   uint8_t sharedWramControl() const { return sharedWramControl_; }
   uint8_t vramStatus() const { return vramStatus_; }
@@ -53,6 +55,8 @@ class NDSBus {
  private:
   std::array<uint8_t, kMainRamSize> mainRam_{};
   std::vector<uint8_t> cartridgeRom_;
+  std::vector<uint8_t> arm9Bios_;
+  std::vector<uint8_t> arm7Bios_;
   std::array<uint8_t, kSharedWramSize> sharedWram_{};
   std::array<uint8_t, kArm7WramSize> arm7Wram_{};
   std::array<uint8_t, kIoSize> io_{};
