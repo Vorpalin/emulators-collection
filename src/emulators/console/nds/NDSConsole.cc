@@ -152,7 +152,7 @@ void NDSConsole::stepFrame() {
         interrupts_.request(NDSInterruptController::Cpu::Arm9, kVBlankIrq);
       if ((arm7Status & (1u << 3u)) != 0u)
         interrupts_.request(NDSInterruptController::Cpu::Arm7, kVBlankIrq);
-      triggerDma(1u, 1u);
+      requestDmaEvent(DmaEvent::VBlank);
     }
 
     if (arm9VCountMatch && (status & (1u << 5u)) != 0u)
@@ -172,7 +172,7 @@ void NDSConsole::stepFrame() {
       interrupts_.request(NDSInterruptController::Cpu::Arm9, kHBlankIrq);
     if ((arm7Status & (1u << 4u)) != 0u)
       interrupts_.request(NDSInterruptController::Cpu::Arm7, kHBlankIrq);
-    triggerDma(2u, 0xFFu);
+    requestDmaEvent(DmaEvent::HBlank);
 
     scheduler_.runFor(
         kHBlankDots * kArm9CyclesPerDot, [this] { return arm9_.step(); },
@@ -376,6 +376,35 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
     return true;
   }
   return false;
+}
+
+void NDSConsole::requestDmaEvent(DmaEvent event) {
+  switch (event) {
+    case DmaEvent::VBlank:
+      triggerDma(1u, 1u);
+      break;
+    case DmaEvent::HBlank:
+      triggerDma(2u, 0xFFu);
+      break;
+    case DmaEvent::DisplayStart:
+      triggerDma(3u, 0xFFu);
+      break;
+    case DmaEvent::MainMemoryDisplay:
+      triggerDma(4u, 0xFFu);
+      break;
+    case DmaEvent::GameCard:
+      triggerDma(5u, 2u);
+      break;
+    case DmaEvent::GbaSlot:
+      triggerDma(6u, 0xFFu);
+      break;
+    case DmaEvent::SoundFifo:
+      triggerDma(0xFFu, 3u);
+      break;
+    case DmaEvent::GeometryFifo:
+      triggerDma(7u, 0xFFu);
+      break;
+  }
 }
 
 void NDSConsole::triggerDma(uint8_t arm9Timing, uint8_t arm7Timing) {
