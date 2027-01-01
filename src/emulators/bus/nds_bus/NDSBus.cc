@@ -73,6 +73,10 @@ void NDSBus::setKeyIrqCallback(std::function<void()> callback) {
   updateKeyCondition();
 }
 
+void NDSBus::setGameCardReadCallback(std::function<void()> callback) {
+  gameCardReadCallback_ = std::move(callback);
+}
+
 void NDSBus::updateKeyCondition() {
   const uint16_t keyControl = static_cast<uint16_t>(
       io_[0x132u] | (uint16_t{io_[0x133u]} << 8u));
@@ -533,6 +537,7 @@ void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
           cardDataPosition_ = offset;
           cardDataRemaining_ = std::size_t{0x200u} << (lengthCode - 1u);
           // Data-ready and busy bits are synthesized from the remaining byte count.
+          if (gameCardReadCallback_) gameCardReadCallback_();
         } else {
           io_[0x1A6u] &= 0x7Fu;
           io_[0x1A7u] &= 0x7Fu;
