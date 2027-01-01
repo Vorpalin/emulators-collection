@@ -343,7 +343,7 @@ uint8_t NDSBus::readExtendedPaletteByte(bool engineB, bool object,
     const uint8_t e = io_[0x244u];
     if ((e & 0x87u) == 0x84u) {
       bank = 4u;
-      base = slot * 0x4000u;
+      base = slot * 0x2000u;
     } else {
       bool found = false;
       for (unsigned candidate = 5u; candidate <= 6u; ++candidate) {
