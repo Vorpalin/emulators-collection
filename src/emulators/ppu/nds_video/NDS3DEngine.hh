@@ -50,4 +50,5 @@ class NDS3DEngine {
   Vertex transform(const Vertex& vertex) const;
   void execute(const GxEntry& entry);
   void rasterize(const Primitive& primitive);
+  void rasterizeClipped(const Primitive& primitive);
 };
