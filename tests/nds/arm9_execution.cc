@@ -286,7 +286,7 @@ int main() {
   cpu.state().setReg(1, 0x120u);
   cpu.executeArmInstruction(0xE9310008u); // LDMDB r1!, {r3}
   assert(cpu.state().reg(3) == 0xAABBCCDDu);
-  assert(cpu.state().reg(1) == 0x118u);
+  assert(cpu.state().reg(1) == 0x11Cu);
 
   // Halfword and signed transfers use the ARM extra-load/store encoding.
   const auto extraTransfer = [](bool load, unsigned operation,
