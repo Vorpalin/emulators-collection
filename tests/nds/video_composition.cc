@@ -9,6 +9,8 @@ int main() {
   NDSVideo video;
   NDSVideo::Frame frame{};
 
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0x8000u); // engine A on top
+
   // Engine A: BG0 text map at 06000800, tile 1 at character base 0.
   bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x81u); // VRAM A -> A BG
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u, 1u << 8u); // enable BG0
@@ -70,7 +72,7 @@ int main() {
 
   // Affine BG2 on engine A: identity matrix, 8bpp tile map and palette.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
-              (1u << 16u) | (1u << 10u)); // mode 1, BG2 enabled
+              2u | (1u << 10u)); // mode 2, BG2 enabled
   bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 2u << 8u); // map at +0x1000
   bus.write8(NDSBus::Cpu::Arm9, 0x06001000u, 1u); // tile index 1
   bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 2u); // first 8bpp pixel
@@ -79,18 +81,17 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x04000026u, 0x0100u); // PD = 1.0
   bus.write32(NDSBus::Cpu::Arm9, 0x04000028u, 0u); // reference X
   bus.write32(NDSBus::Cpu::Arm9, 0x0400002Cu, 0u); // reference Y
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0u);
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
 
-  // POWCNT1 bit 15 swaps the two physical screens.
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0x8000u);
+  // Clearing POWCNT1 bit 15 swaps the two physical screens.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0u);
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF00FF00u);
   assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
          0xFFFF0000u);
 
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0x8000u);
   // The initial 3D rasterizer feeds engine A's BG0 when DISPCNT bit 3 is set.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               (1u << 3u) | (1u << 8u)); // BG0 3D + BG0 enabled

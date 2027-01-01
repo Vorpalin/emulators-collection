@@ -86,6 +86,8 @@ void NDSConsole::reset() {
   audio_.clear();
   frame_.fill(0xFF000000u);
   convertFrame();
+  // Direct boot powers both 2D engines, with engine A on the top screen.
+  bus_.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0x8003u);
   if (rom_.empty()) return;
 
   const Image arm9 = readImage(rom_.data() + 0x20);

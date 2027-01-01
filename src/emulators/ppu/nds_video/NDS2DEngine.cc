@@ -314,7 +314,7 @@ void NDS2DEngine::renderScanline(
   const std::size_t paletteBase = engineB_ ? 0x400u : 0u;
   const uint32_t backdrop = paletteColor(bus, paletteBase);
   output.fill(backdrop);
-  const unsigned bgMode = (displayControl >> 16u) & 0x7u;
+  const unsigned bgMode = displayControl & 0x7u;
   if (bgMode > 2u) return; // Extended/3D modes are added in later slices.
 
   struct Layer {
@@ -324,11 +324,7 @@ void NDS2DEngine::renderScanline(
   std::array<Layer, 4> layers{};
   unsigned layerCount = 0u;
   for (unsigned bg = 0; bg < 4u; ++bg) {
-    const bool modeAllowsBg = bgMode == 0u ||
-                              (bgMode == 1u && bg < 3u) ||
-                              (bgMode == 2u && bg >= 2u);
-    if (!modeAllowsBg ||
-        (displayControl & (1u << (8u + bg))) == 0u) continue;
+    if ((displayControl & (1u << (8u + bg))) == 0u) continue;
     const uint16_t control = bus.read16(
         NDSBus::Cpu::Arm9, ioBase + 0x08u + bg * 2u);
     layers[layerCount++] = {bg, control & 0x3u};
@@ -385,7 +381,8 @@ void NDS2DEngine::renderScanline(
         color = (*threeDLine)[x];
         visible = (color >> 24u) != 0u;
       } else {
-        const bool affine = bgMode != 0u && bg >= 2u;
+        const bool affine =
+            (bgMode == 1u && bg == 3u) || (bgMode == 2u && bg >= 2u);
         visible = affine
             ? sampleAffineBackground(bus, bg, line, x, color)
             : sampleTextBackground(bus, bg, line, x, color);

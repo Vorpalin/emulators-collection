@@ -14,8 +14,9 @@ void NDSVideo::renderFrame(const NDSBus& bus, Frame& output) {
   NDS2DEngine::Scanline lineA{};
   NDS2DEngine::Scanline lineB{};
   NDS3DEngine::Scanline line3D{};
+  // POWCNT1 bit 15 sends engine A to the top screen; clear sends it below.
   const bool swapScreens =
-      (bus.read16(NDSBus::Cpu::Arm9, 0x04000304u) & 0x8000u) != 0u;
+      (bus.read16(NDSBus::Cpu::Arm9, 0x04000304u) & 0x8000u) == 0u;
 
   for (unsigned y = 0; y < kScreenHeight; ++y) {
     std::copy_n(engine3D_.framebuffer().begin() + y * kWidth, kWidth,
