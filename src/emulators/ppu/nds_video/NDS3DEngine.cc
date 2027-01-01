@@ -32,6 +32,7 @@ void NDS3DEngine::reset() {
   for(auto& s:matrixStacks_) s.clear();
   gxFifo_.clear(); primitives_.clear(); vertices_.clear();
   primitiveOpen_=false; currentColor_=0xFFFFFFFFu; polygonAttribute_=31u<<16u;
+  lastObjectVertex_={};
   matrixMode_=MatrixMode::Position; beginFrame();
 }
 void NDS3DEngine::beginFrame(uint32_t clear) {
@@ -61,7 +62,29 @@ bool NDS3DEngine::writeGxCommand(uint8_t command,uint32_t parameter) {
   gxFifo_.push_back({command,parameter}); return true;
 }
 void NDS3DEngine::executeGxFifo() {
-  while(!gxFifo_.empty()) { const auto e=gxFifo_.front(); gxFifo_.pop_front(); execute(e); }
+  const auto parameterCount = [](uint8_t command) -> std::size_t {
+    switch (command) {
+      case 0x16u: case 0x18u: return 16u;
+      case 0x17u: case 0x19u: return 12u;
+      case 0x1Au: return 9u;
+      case 0x1Bu: case 0x1Cu: return 3u;
+      case 0x23u: return 2u;
+      default: return 1u;
+    }
+  };
+  while (!gxFifo_.empty()) {
+    const uint8_t command = gxFifo_.front().command;
+    const std::size_t count = parameterCount(command);
+    if (gxFifo_.size() < count) break;
+    bool complete = true;
+    for (std::size_t i = 1u; i < count; ++i) {
+      if (gxFifo_[i].command != command) { complete = false; break; }
+    }
+    if (!complete) break;
+    const auto entry = gxFifo_.front();
+    gxFifo_.pop_front();
+    execute(entry);
+  }
 }
 void NDS3DEngine::execute(const GxEntry& e) {
   const uint32_t p=e.parameter;
@@ -72,6 +95,38 @@ void NDS3DEngine::execute(const GxEntry& e) {
     case 0x12: { auto& s=matrixStacks_[static_cast<unsigned>(matrixMode_)];
       if(!s.empty()) { activeMatrix()=s.back(); s.pop_back(); } break; }
     case 0x15: activeMatrix()=identity(); break;
+    case 0x16: case 0x17: case 0x18: case 0x19: case 0x1A: {
+      const std::size_t count = e.command == 0x16u || e.command == 0x18u
+                                    ? 16u
+                                    : e.command == 0x17u || e.command == 0x19u
+                                          ? 12u : 9u;
+      std::array<float, 16> values{};
+      const auto fixed = [](uint32_t raw) {
+        return static_cast<float>(static_cast<int32_t>(raw)) / 4096.0F;
+      };
+      values[0] = fixed(p);
+      for (std::size_t i = 1u; i < count; ++i) {
+        values[i] = fixed(gxFifo_.front().parameter);
+        gxFifo_.pop_front();
+      }
+      Matrix matrix = identity();
+      if (count == 16u) {
+        for (std::size_t i = 0u; i < 16u; ++i) matrix[i] = values[i];
+      } else if (count == 12u) {
+        for (std::size_t row = 0u; row < 3u; ++row)
+          for (std::size_t column = 0u; column < 4u; ++column)
+            matrix[row * 4u + column] = values[row * 4u + column];
+      } else {
+        for (std::size_t row = 0u; row < 3u; ++row)
+          for (std::size_t column = 0u; column < 3u; ++column)
+            matrix[row * 4u + column] = values[row * 3u + column];
+      }
+      if (e.command == 0x16u || e.command == 0x17u)
+        activeMatrix() = matrix;
+      else
+        multiply(matrix);
+      break;
+    }
     case 0x1B: { Matrix m=identity(); m[0]=static_cast<int32_t>(p)/4096.0F;
       // SCALE consumes its remaining components as subsequent FIFO words.
       if(!gxFifo_.empty() && gxFifo_.front().command==0x1B) {
@@ -95,23 +150,43 @@ void NDS3DEngine::execute(const GxEntry& e) {
       const int32_t y=signExtend(p>>16u,16u);
       int32_t z=0;
       if(!gxFifo_.empty()&&gxFifo_.front().command==0x23){z=signExtend(gxFifo_.front().parameter&0xFFFFu,16u);gxFifo_.pop_front();}
-      Vertex v=transform({x/16.0F,y/16.0F,z/16.0F,1.0F});
-      if(primitiveOpen_) {
-        vertices_.push_back(v);
-        if(primitiveMode_==0u && vertices_.size()>=3u) {
-          submitTriangle(vertices_[vertices_.size()-3],vertices_[vertices_.size()-2],vertices_.back(),currentColor_);
-        } else if(primitiveMode_==1u && vertices_.size()>=4u) {
-          const auto n=vertices_.size();
-          submitTriangle(vertices_[n-4],vertices_[n-3],vertices_[n-2],currentColor_);
-          submitTriangle(vertices_[n-4],vertices_[n-2],vertices_[n-1],currentColor_);
-          vertices_.clear();
-        } else if(primitiveMode_==2u && vertices_.size()>=3u) {
-          const auto n=vertices_.size();
-          if((n&1u)!=0u) submitTriangle(vertices_[n-3],vertices_[n-2],vertices_[n-1],currentColor_);
-          else submitTriangle(vertices_[n-2],vertices_[n-3],vertices_[n-1],currentColor_);
-        }
-      } break; }
+      appendVertex({x/16.0F,y/16.0F,z/16.0F,1.0F});
+      break; }
+    case 0x24: {
+      const int32_t x = signExtend(p & 0x3FFu, 10u);
+      const int32_t y = signExtend((p >> 10u) & 0x3FFu, 10u);
+      const int32_t z = signExtend((p >> 20u) & 0x3FFu, 10u);
+      appendVertex({x / 8.0F, y / 8.0F, z / 8.0F, 1.0F});
+      break;
+    }
+    case 0x28: {
+      lastObjectVertex_.x += signExtend(p & 0x1FFu, 9u) / 8.0F;
+      lastObjectVertex_.y += signExtend((p >> 9u) & 0x1FFu, 9u) / 8.0F;
+      lastObjectVertex_.z += signExtend((p >> 18u) & 0x1FFu, 9u) / 8.0F;
+      appendVertex(lastObjectVertex_);
+      break;
+    }
     default: break;
+  }
+}
+void NDS3DEngine::appendVertex(const Vertex& objectVertex) {
+  lastObjectVertex_ = objectVertex;
+  if (!primitiveOpen_) return;
+  vertices_.push_back(transform(objectVertex));
+  if (primitiveMode_ == 0u && vertices_.size() >= 3u) {
+    const std::size_t n = vertices_.size();
+    submitTriangle(vertices_[n - 3u], vertices_[n - 2u], vertices_[n - 1u], currentColor_);
+  } else if (primitiveMode_ == 1u && vertices_.size() >= 4u) {
+    const std::size_t n = vertices_.size();
+    submitTriangle(vertices_[n - 4u], vertices_[n - 3u], vertices_[n - 2u], currentColor_);
+    submitTriangle(vertices_[n - 4u], vertices_[n - 2u], vertices_[n - 1u], currentColor_);
+    vertices_.clear();
+  } else if (primitiveMode_ == 2u && vertices_.size() >= 3u) {
+    const std::size_t n = vertices_.size();
+    if ((n & 1u) != 0u)
+      submitTriangle(vertices_[n - 3u], vertices_[n - 2u], vertices_[n - 1u], currentColor_);
+    else
+      submitTriangle(vertices_[n - 2u], vertices_[n - 3u], vertices_[n - 1u], currentColor_);
   }
 }
 void NDS3DEngine::submitTriangle(const Vertex&a,const Vertex&b,const Vertex&c,uint32_t color) {
