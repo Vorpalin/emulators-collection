@@ -378,7 +378,7 @@ void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
     return;
   }
 
-  if (address >= kIoBase && address < 0x04001000u) {
+  if (address >= kIoBase && address < 0x04002000u) {
     if (address == 0x04000247u) {
       sharedWramControl_ = value & 0x3u;
       io_[address - kIoBase] = sharedWramControl_;
