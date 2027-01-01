@@ -37,7 +37,8 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Graphics-side VRAM accessors for 3D texture and texture-palette banks plus A/B extended BG/OBJ palette mappings.
 - [x] ARM9 palette RAM and OAM backing stores, with halfword OAM writes and ignored OAM byte writes (synthetic bus tests).
 - [ ] Hardware-accurate VRAM overlap/priority, ARM7 VRAMSTAT semantics, palette/OAM restrictions and bus timing; renderer integration for all mapped BG/OBJ/texture/extended-palette regions.
-- [ ] Cartridge ROM and save-memory regions.
+- [x] User-supplied slot-1 ROM image storage and initial read-only 32 MiB ROM window visible to ARM9/ARM7, with little-endian reads and out-of-image open-bus value (synthetic bus tests; card command/KEY1 protocol, transfer timing and backup-save devices remain outstanding).
+- [ ] Hardware-accurate game-card command/FIFO protocol, KEY1/KEY2 secure-area handling, ROMCTRL timing, and save-memory devices.
 - [x] Initial ARM946E-S CP15 ID/cache-type/TCM-size registers, control and ITCM/DTCM region model with physical TCM storage and aliasing (unit-tested; partial CP15 coverage).
 - [x] Initial ARM9 memory-access path routing data accesses through ITCM/DTCM overlays and instruction fetches through ITCM before falling back to the DS bus (integration-tested and now attached to the initial execution core).
 - [x] Privileged ARM MRC/MCR p15 transfer decoding for modeled CP15 registers, including MRC-to-R15 NZCV flag transfer (unit-tested and dispatched by the initial ARM9 execution core).
