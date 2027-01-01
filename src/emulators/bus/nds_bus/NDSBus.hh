@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 /// First-pass Nintendo DS physical memory bus shared by the ARM9 and ARM7.
 class NDSBus {
@@ -28,6 +29,8 @@ class NDSBus {
   NDSBus();
 
   void reset();
+  bool loadCartridgeRom(const uint8_t* data, std::size_t size);
+  std::size_t cartridgeRomSize() const { return cartridgeRom_.size(); }
   uint8_t sharedWramControl() const { return sharedWramControl_; }
   uint8_t vramStatus() const { return vramStatus_; }
   uint8_t readVramBankByte(unsigned bank, std::size_t offset) const;
@@ -49,6 +52,7 @@ class NDSBus {
 
  private:
   std::array<uint8_t, kMainRamSize> mainRam_{};
+  std::vector<uint8_t> cartridgeRom_;
   std::array<uint8_t, kSharedWramSize> sharedWram_{};
   std::array<uint8_t, kArm7WramSize> arm7Wram_{};
   std::array<uint8_t, kIoSize> io_{};
