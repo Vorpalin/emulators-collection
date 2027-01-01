@@ -128,6 +128,13 @@ add_library(nds_bus STATIC
 
 target_link_libraries(nds_bus PUBLIC emulator_options)
 
+# Nintendo DS dual 2D-engine tiled-background renderer and dual-screen compositor.
+add_library(nds_video STATIC
+    src/emulators/ppu/nds_video/NDS2DEngine.cc
+    src/emulators/ppu/nds_video/NDSVideo.cc
+)
+target_link_libraries(nds_video PUBLIC emulator_options nds_bus)
+
 add_library(nds_interrupt_controller STATIC
     src/emulators/interrupt_controller/nds_interrupt_controller/NDSInterruptController.cc
 )
