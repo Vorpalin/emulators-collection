@@ -58,6 +58,16 @@ int main() {
   assert(frame[0] == 0xFFFF0000u);
   assert(frame[1] == 0xFF0000FFu);
 
+  // OBJ-window sprites select WINOUT's high-byte mask without drawing color.
+  bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 0x0800u); // OBJ 0 window mode
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              (1u << 15u) | (1u << 12u) | (1u << 8u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400004Au, 0x0001u);
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFFFF0000u);
+  assert(frame[1] == 0xFF000000u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 0u);
+
   // Affine BG2 on engine A: identity matrix, 8bpp tile map and palette.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               (1u << 16u) | (1u << 10u)); // mode 1, BG2 enabled
