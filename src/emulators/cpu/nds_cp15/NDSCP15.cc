@@ -30,8 +30,11 @@ uint32_t NDSCP15::readRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
                                uint8_t opcode2) const {
   if (opcode1 != 0) return 0;
   if (crn == 0 && crm == 0) {
-    if (opcode2 == 0) return 0x41059461u;  // ARM946E-S ID.
-    if (opcode2 == 2) return 0x00010001u;  // One ITCM and one DTCM.
+    if (opcode2 == 0 || (opcode2 >= 3 && opcode2 <= 7))
+      return 0x41059461u;  // ARM946E-S, ARMv5TE, revision 1.
+    if (opcode2 == 1) return 0x0F0D2112u;  // 4 KiB D / 8 KiB I cache.
+    if (opcode2 == 2)
+      return (5u << 18u) | (6u << 6u);  // 16 KiB DTCM, 32 KiB ITCM.
   }
   if (crn == 1 && crm == 0 && opcode2 == 0) return control_;
   if (crn == 9 && crm == 1) {
@@ -48,10 +51,12 @@ void NDSCP15::writeRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
     // Preserve only modeled ARM946 control bits. The DS runs little-endian;
     // MMU/cache/protection controls are retained as state but not implemented.
     constexpr uint32_t modeledMask =
-        (1u << 0u) | (1u << 2u) | (1u << 7u) | (1u << 12u) |
-        (1u << 13u) | kControlDTCMEnable | kControlITCMEnable |
-        (1u << 22u);
-    control_ = value & modeledMask & ~(1u << 7u);
+        (1u << 0u) | (1u << 2u) | (0xFu << 3u) | (1u << 12u) |
+        (1u << 13u) | (1u << 14u) | (1u << 15u) |
+        kControlDTCMEnable | (1u << 17u) | kControlITCMEnable |
+        (1u << 19u) | (1u << 22u);
+    // Reserved SBO bits 6:3 read as one; the DS is always little-endian.
+    control_ = (value & modeledMask & ~(1u << 7u)) | (0xFu << 3u);
     return;
   }
   if (crn == 9 && crm == 1) {
