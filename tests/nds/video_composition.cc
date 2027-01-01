@@ -204,6 +204,24 @@ int main() {
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF00FF00u);
   assert(frame[96u * NDSVideo::kWidth + 180u] == 0xFF00FF00u);
 
+  // GX VIEWPORT maps normalized coordinates into the programmed rectangle.
+  video.threeD().beginFrame();
+  assert(video.threeD().writeGxCommand(0x60u, 0x8FBF3040u));
+  assert(video.threeD().writeGxCommand(0x10u, 0u));
+  assert(video.threeD().writeGxCommand(0x15u, 0u));
+  assert(video.threeD().writeGxCommand(0x10u, 1u));
+  assert(video.threeD().writeGxCommand(0x15u, 0u));
+  assert(video.threeD().writeGxCommand(0x20u, 0x001Fu)); // red
+  assert(video.threeD().writeGxCommand(0x29u, 31u << 16u));
+  assert(video.threeD().writeGxCommand(0x40u, 0u));
+  gxVertex(-13, -13, 13);
+  gxVertex(13, -13, 13);
+  gxVertex(0, 13, 13);
+  assert(video.threeD().writeGxCommand(0x41u, 0u));
+  video.renderFrame(bus, frame);
+  assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFFFF0000u);
+  assert(frame[96u * NDSVideo::kWidth + 32u] == 0xFF000000u);
+
   // Bitmap BG mode 3: 256x256 direct-color pixels, transparent bit clear.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               3u | (1u << 10u));
