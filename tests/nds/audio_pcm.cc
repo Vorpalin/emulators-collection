@@ -13,7 +13,7 @@ int main() {
   // Four positive signed PCM8 samples in main RAM.
   bus.write32(NDSBus::Cpu::Arm7, 0x02000000u, 0x40404040u);
   bus.write32(NDSBus::Cpu::Arm7, 0x04000400u, 0x02000000u); // SAD
-  bus.write32(NDSBus::Cpu::Arm7, 0x04000404u, 0x0000FFFFu); // timer, loop point
+  bus.write32(NDSBus::Cpu::Arm7, 0x04000404u, 0x0000FE0Cu); // timer, loop point
   bus.write32(NDSBus::Cpu::Arm7, 0x04000408u, 1u);           // one word
   bus.write32(NDSBus::Cpu::Arm7, 0x0400040Cu,
               (1u << 31u) | (1u << 27u) | 127u);           // start, hard left
