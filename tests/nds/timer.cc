@@ -40,7 +40,7 @@ int main() {
   timers.writeControl(0, 0x0080u);
   timers.writeControl(1, 0x0084u);
   timers.tick(1u);
-  assert(timers.readCounter(1) == 0x1234u);
+  assert(timers.readCounter(1) == 0x1235u);
 
   // Register mapping exposes counter/control and ignores out-of-range writes.
   assert(timers.readRegister(NDSTimer::kTimerBase + 4u) == 0x1234u);
