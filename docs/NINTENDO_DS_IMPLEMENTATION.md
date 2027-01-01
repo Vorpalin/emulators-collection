@@ -135,3 +135,8 @@ keys, or commercial ROMs. Required system files must be supplied by the user.
 - [melonDS](https://github.com/melonDS-emu/melonDS)
 - [DeSmuME](https://github.com/TASEmulators/desmume)
 - [GBATEK](https://problemkaputt.de/gbatek.htm)
+
+
+### Phase 2 audio follow-up
+- Added IMA ADPCM channel decoding: the 32-bit predictor/index header is loaded on START, packed sample data is consumed low-nibble first, and the 89-entry step table/index adjustment clamps predictor and index to their legal ranges. Added a synthetic regression that checks positive and negative nibble deltas.
+- ADPCM looping is intentionally not claimed: correct loop predictor restoration and loop-point semantics still need hardware/reference validation. PSG duty channels, noise LFSR, capture, channel IRQs and exact timer/audio timing remain open. The APU is now connected to the machine's frame scheduler, but that does not make the audio timing cycle-accurate.
