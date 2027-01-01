@@ -142,6 +142,20 @@ int main() {
 
   assert(cpu.state().setCpsr(cpu.state().cpsr() & ~(1u<<5u)));
 
+  // ARMv5TE CLZ counts leading zero bits without changing condition flags.
+  cpu.state().setReg(0,0u);
+  cpu.executeArmInstruction(0xE16F1F10u); // CLZ r1, r0
+  assert(cpu.state().reg(1)==32u);
+  cpu.state().setReg(0,1u);
+  cpu.executeArmInstruction(0xE16F1F10u);
+  assert(cpu.state().reg(1)==31u);
+  cpu.state().setReg(0,0x80000000u);
+  cpu.executeArmInstruction(0xE16F1F10u);
+  assert(cpu.state().reg(1)==0u);
+  cpu.state().setReg(0,0x00010000u);
+  cpu.executeArmInstruction(0xE16F1F10u);
+  assert(cpu.state().reg(1)==15u);
+
   // MOV r0, #0x12; MOV r1, #0x34; ADD r2, r0, r1.
   cpu.state().setReg(15, 0u);
   cpu.executeArmInstruction(0xE3A00012u);
