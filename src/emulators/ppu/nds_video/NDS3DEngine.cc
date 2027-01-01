@@ -18,7 +18,6 @@ bool project(const NDS3DEngine::Vertex& v,ScreenVertex& out) {
   if(!std::isfinite(v.x)||!std::isfinite(v.y)||!std::isfinite(v.z)||
      !std::isfinite(v.w)||std::abs(v.w)<1.0e-8F) return false;
   const float iw=1.0F/v.w, x=v.x*iw,y=v.y*iw,z=v.z*iw;
-  if(x < -1 || x > 1 || y < -1 || y > 1 || z < 0 || z > 1) return false;
   out={(x*.5F+.5F)*NDS3DEngine::kWidth,
        (.5F-y*.5F)*NDS3DEngine::kHeight,z};
   return true;
@@ -121,20 +120,84 @@ void NDS3DEngine::submitTriangle(const Vertex&a,const Vertex&b,const Vertex&c,ui
   primitives_.push_back({a,b,c,color});
 }
 void NDS3DEngine::render() { executeGxFifo(); for(const auto&p:primitives_) rasterize(p); primitives_.clear(); }
-void NDS3DEngine::rasterize(const Primitive&p) {
-  ScreenVertex a{},b{},c{}; if(!project(p.a,a)||!project(p.b,b)||!project(p.c,c)) return;
-  const float area=edge(a,b,c.x,c.y); if(std::abs(area)<1e-6F) return;
-  const int minX=std::max(0,static_cast<int>(std::floor(std::min({a.x,b.x,c.x}))));
-  const int maxX=std::min(static_cast<int>(kWidth)-1,static_cast<int>(std::ceil(std::max({a.x,b.x,c.x}))));
-  const int minY=std::max(0,static_cast<int>(std::floor(std::min({a.y,b.y,c.y}))));
-  const int maxY=std::min(static_cast<int>(kHeight)-1,static_cast<int>(std::ceil(std::max({a.y,b.y,c.y}))));
-  for(int y=minY;y<=maxY;++y) for(int x=minX;x<=maxX;++x) {
-    const float sx=x+.5F,sy=y+.5F;
-    const float wa=edge(b,c,sx,sy)/area,wb=edge(c,a,sx,sy)/area,wc=edge(a,b,sx,sy)/area;
-    if(wa<0||wb<0||wc<0) continue;
-    const float z=wa*a.z+wb*b.z+wc*c.z;
-    const std::size_t i=static_cast<std::size_t>(y)*kWidth+static_cast<unsigned>(x);
-    if(z>=depth_[i]) continue;
-    depth_[i]=z; framebuffer_[i]=p.color;
+void NDS3DEngine::rasterize(const Primitive& primitive) {
+  // Clip in homogeneous coordinates before perspective division. Rejecting a
+  // whole triangle because one vertex is outside the view volume loses valid
+  // visible portions of polygons crossing the near/far or side planes.
+  std::vector<Vertex> polygon{primitive.a, primitive.b, primitive.c};
+  const auto distance = [](const Vertex& v, unsigned plane) {
+    switch (plane) {
+      case 0u: return v.x + v.w; // left
+      case 1u: return v.w - v.x; // right
+      case 2u: return v.y + v.w; // bottom
+      case 3u: return v.w - v.y; // top
+      case 4u: return v.z;       // near
+      default: return v.w - v.z; // far
+    }
+  };
+  for (unsigned plane = 0u; plane < 6u && !polygon.empty(); ++plane) {
+    std::vector<Vertex> clipped;
+    clipped.reserve(polygon.size() + 1u);
+    Vertex previous = polygon.back();
+    float previousDistance = distance(previous, plane);
+    bool previousInside = previousDistance >= 0.0F;
+    for (const Vertex& current : polygon) {
+      const float currentDistance = distance(current, plane);
+      const bool currentInside = currentDistance >= 0.0F;
+      if (currentInside != previousInside) {
+        const float denominator = previousDistance - currentDistance;
+        if (std::abs(denominator) > 1.0e-8F) {
+          const float t = previousDistance / denominator;
+          clipped.push_back({
+              previous.x + (current.x - previous.x) * t,
+              previous.y + (current.y - previous.y) * t,
+              previous.z + (current.z - previous.z) * t,
+              previous.w + (current.w - previous.w) * t});
+        }
+      }
+      if (currentInside) clipped.push_back(current);
+      previous = current;
+      previousDistance = currentDistance;
+      previousInside = currentInside;
+    }
+    polygon = std::move(clipped);
+  }
+  if (polygon.size() < 3u) return;
+  for (std::size_t i = 1u; i + 1u < polygon.size(); ++i) {
+    rasterizeClipped({polygon[0], polygon[i], polygon[i + 1u],
+                      primitive.color});
+  }
+}
+
+void NDS3DEngine::rasterizeClipped(const Primitive& p) {
+  ScreenVertex a{}, b{}, c{};
+  if (!project(p.a, a) || !project(p.b, b) || !project(p.c, c)) return;
+  const float area = edge(a, b, c.x, c.y);
+  if (std::abs(area) < 1e-6F) return;
+  const int minX = std::max(
+      0, static_cast<int>(std::floor(std::min({a.x, b.x, c.x}))));
+  const int maxX = std::min(
+      static_cast<int>(kWidth) - 1,
+      static_cast<int>(std::ceil(std::max({a.x, b.x, c.x}))));
+  const int minY = std::max(
+      0, static_cast<int>(std::floor(std::min({a.y, b.y, c.y}))));
+  const int maxY = std::min(
+      static_cast<int>(kHeight) - 1,
+      static_cast<int>(std::ceil(std::max({a.y, b.y, c.y}))));
+  for (int y = minY; y <= maxY; ++y) {
+    for (int x = minX; x <= maxX; ++x) {
+      const float sx = static_cast<float>(x) + 0.5F;
+      const float sy = static_cast<float>(y) + 0.5F;
+      const float wa = edge(b, c, sx, sy) / area;
+      const float wb = edge(c, a, sx, sy) / area;
+      const float wc = edge(a, b, sx, sy) / area;
+      if (wa < 0.0F || wb < 0.0F || wc < 0.0F) continue;
+      const float z = wa * a.z + wb * b.z + wc * c.z;
+      const std::size_t index =
+          static_cast<std::size_t>(y) * kWidth + static_cast<unsigned>(x);
+      if (z >= depth_[index]) continue;
+      depth_[index] = z;
+      framebuffer_[index] = p.color;
+    }
   }
 }
