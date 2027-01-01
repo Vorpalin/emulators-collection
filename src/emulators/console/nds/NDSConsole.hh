@@ -69,6 +69,8 @@ class NDSConsole : public Console {
   std::vector<uint8_t> rom_;
   std::vector<float> audio_;
   int sampleRate_ = 48000;
+  std::array<uint16_t, 2> displayStatus_{};
+  std::array<uint16_t, 2> displayVCount_{};
 
   void convertFrame();
   bool readIo(NDSBus::Cpu cpu, uint32_t address, unsigned width, uint32_t& value);
