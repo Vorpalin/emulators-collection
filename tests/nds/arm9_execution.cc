@@ -81,7 +81,7 @@ int main() {
   cpu.state().setReg(1,2u);
   cpu.executeThumbInstruction(thumbTransfer(7u,3u,0u,1u)); // LDSH, even
   assert(cpu.state().reg(3)==0xFFFFFF80u);
-  cpu.state().setReg(1,3u);
+  cpu.state().setReg(1,1u);
   cpu.executeThumbInstruction(thumbTransfer(7u,3u,0u,1u)); // LDSH, odd -> LDSB
   assert(cpu.state().reg(3)==0xFFFFFF80u);
   cpu.state().setReg(0,43u);
