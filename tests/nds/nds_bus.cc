@@ -104,7 +104,7 @@ int main() {
   assert(bus.readTexturePaletteByte(4u, 0x345u) == 0x4Au);
   // Extended palettes have independent engine BG/OBJ mappings.
   bus.write8(Cpu::Arm9, 0x04000244u, 0x84u); // E -> A BG extended palette
-  bus.writeVramBankByte(4u, 0x8001u, 0x5Bu);
+  bus.writeVramBankByte(4u, 0x4001u, 0x5Bu); // slot 2 starts at 8 KiB * 2
   assert(bus.readExtendedPaletteByte(false, false, 2u, 1u) == 0x5Bu);
   bus.write8(Cpu::Arm9, 0x04000244u, 0u); // release E's A BG ext-palette mapping
   bus.write8(Cpu::Arm9, 0x04000245u, 0x8Cu); // F -> A BG ext-palette slot 2
