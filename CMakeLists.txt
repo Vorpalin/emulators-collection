@@ -143,6 +143,11 @@ add_library(nds_dma STATIC
 )
 target_link_libraries(nds_dma PUBLIC emulator_options nds_interrupt_controller)
 
+add_library(nds_ipc STATIC
+    src/emulators/ipc/nds_ipc/NDSIPC.cc
+)
+target_link_libraries(nds_ipc PUBLIC emulator_options nds_interrupt_controller)
+
 # ============================================================
 # Atari 2600
 # ============================================================
