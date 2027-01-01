@@ -32,7 +32,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Basic I/O register backing storage.
 - [x] Little-endian byte/halfword/word access and native unit tests.
 - [x] Initial WRAMCNT ownership modes and CPU-specific shared-WRAM access (needs hardware-test validation).
-- [x] Separate user-provided ARM9 (32 KiB) and ARM7 (16 KiB) BIOS images, exact-size validation, CPU-specific read-only boot mappings, reset persistence, and synthetic ARM9/ARM7 instruction-fetch/execute tests from the BIOS vectors (secure boot flow, BIOS service execution and HLE fallback remain outstanding).
+- [x] Separate user-provided ARM9 (32 KiB) and ARM7 (16 KiB) BIOS images, exact-size validation, CPU-specific read-only mappings, reset persistence, console-level BIOS loading, and a BIOS-vector startup path when both images are present (secure boot flow, BIOS service execution, firmware hand-off and HLE fallback remain outstanding).
 - [x] Physical VRAM A-I bank storage and initial ARM9 LCDC, engine-A BG/OBJ, engine-B BG/OBJ and ARM7 C/D VRAM windows, including bank enable/mode/offset selection and VRAMSTAT ownership reporting (synthetic bus tests; overlap and hardware timing validation outstanding).
 - [x] Graphics-side VRAM accessors for 3D texture and texture-palette banks plus A/B extended BG/OBJ palette mappings; the 2D renderer consumes extended BG palettes for 8bpp tiled backgrounds when DISPCNT bit 30 is enabled, with BG0/BG1 alternate slot selection through BGxCNT bit 13; extended OBJ palettes are consumed for 8bpp sprites when DISPCNT bit 31 is enabled. Engine-A BG and OBJ framebuffer regressions cover the paths.
 - [x] ARM9 palette RAM and OAM backing stores, with halfword OAM writes and ignored OAM byte writes (synthetic bus tests).
@@ -52,7 +52,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Initial ARM9 Thumb execution path with 16-bit fetch, ALU, register/immediate memory transfers (including correctly decoded STRH/LDSB/LDRH/LDSH forms, odd-address LDSH byte behaviour and LDMIA base-in-list writeback suppression), stack operations, conditional/unconditional branches, two-part BL and ARMv5T BLX interworking, SWI and BX state exchange (synthetic tests; timing and compatibility validation remain outstanding).
 - [x] ARM9 IRQ/FIQ line sampling at instruction boundaries, banked exception entry and connection to the CPU-local interrupt controller (synthetic tests; exception-return corner cases and priority/timing accuracy remain outstanding).
 - [ ] Complete ARM946E-S execution: user-bank/exception-return block transfers, remaining ARMv5TE instructions (including DSP multiply variants), cache/protection behavior, precise exception return semantics and cycle timing.
-- [x] ARM7TDMI core connected to the DS bus with optional ARM7 interrupt-controller IRQ line and execution from both main RAM and the user-supplied ARM7 BIOS mapping (synthetic tests; complete DS boot sequencing and wait-state timing remain outstanding).
+- [x] ARM7TDMI core connected to the DS bus with ARM7 interrupt-controller IRQ line and execution from main RAM and user-supplied ARM7 BIOS mapping; console startup can enter the BIOS reset vector when both BIOS images are loaded (synthetic tests; full secure boot and wait-state timing remain outstanding).
 - [x] CPU-local IME/IE/IF interrupt controller with pending requests, masking, master enable and write-one-to-clear acknowledgement (unit-tested).
 - [x] Four timer channels per CPU with prescalers, reload/counter registers, overflow IRQs and cascade chaining (unit-tested).
 - [x] Initial four-channel DMA controller per CPU with register model, immediate/event-triggered transfers, address stepping and completion IRQs (unit-tested).
@@ -147,3 +147,9 @@ keys, or commercial ROMs. Required system files must be supplied by the user.
 ### Audio robustness follow-up
 - Corrected one-shot channel termination so the final PCM/ADPCM sample remains active for its full timer interval; the channel clears on the next sample tick rather than dropping the terminal sample before the mixer can emit it.
 - Added a regression for ADPCM terminal-sample lifetime and a partition-invariance test comparing one 2,130-cycle APU update with three 710-cycle updates. This validates host-frame/counter continuity across scheduler slices, not dot-accurate hardware timing.
+
+
+### BIOS startup integration follow-up
+- Exposed exact-size, user-supplied ARM9/ARM7 BIOS loading through NDSConsole.
+- When both BIOS images are available, loading a cartridge now starts ARM9 at its high BIOS reset mapping (0xFFFF0000) and ARM7 at 0x00000000. Without both images, the existing direct-boot path remains available for development/homebrew tests.
+- Added a console-level regression checking BIOS mapping and that the cartridge's direct-boot payload has not been copied into RAM in BIOS mode. This is reset-vector entry only: secure-area decryption, firmware settings hand-off, BIOS services and commercial-game boot compatibility are not claimed.
