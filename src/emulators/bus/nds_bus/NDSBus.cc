@@ -4,6 +4,11 @@
 
 NDSBus::NDSBus() { reset(); }
 
+void NDSBus::setIoCallbacks(IoRead read, IoWrite write) {
+  ioRead_ = std::move(read);
+  ioWrite_ = std::move(write);
+}
+
 bool NDSBus::loadCartridgeRom(const uint8_t* data, std::size_t size) {
   constexpr std::size_t kMaxCartridgeRomSize = 32u * 1024u * 1024u;
   if (data == nullptr || size == 0u || size > kMaxCartridgeRomSize)
@@ -486,17 +491,23 @@ void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
 }
 
 uint8_t NDSBus::read8(Cpu cpu, uint32_t address) const {
+  uint32_t value = 0;
+  if (ioRead_ && ioRead_(cpu, address, 1u, value)) return static_cast<uint8_t>(value);
   return readMapped8(cpu, address);
 }
 
 uint16_t NDSBus::read16(Cpu cpu, uint32_t address) const {
   const uint32_t aligned = address & ~1u;
+  uint32_t value = 0;
+  if (ioRead_ && ioRead_(cpu, aligned, 2u, value)) return static_cast<uint16_t>(value);
   return static_cast<uint16_t>(readMapped8(cpu, aligned) |
                                (uint16_t{readMapped8(cpu, aligned + 1u)} << 8u));
 }
 
 uint32_t NDSBus::read32(Cpu cpu, uint32_t address) const {
   const uint32_t aligned = address & ~3u;
+  uint32_t value = 0;
+  if (ioRead_ && ioRead_(cpu, aligned, 4u, value)) return value;
   return static_cast<uint32_t>(readMapped8(cpu, aligned)) |
          (uint32_t{readMapped8(cpu, aligned + 1u)} << 8u) |
          (uint32_t{readMapped8(cpu, aligned + 2u)} << 16u) |
@@ -504,11 +515,13 @@ uint32_t NDSBus::read32(Cpu cpu, uint32_t address) const {
 }
 
 void NDSBus::write8(Cpu cpu, uint32_t address, uint8_t value) {
+  if (ioWrite_ && ioWrite_(cpu, address, 1u, value)) return;
   writeMapped8(cpu, address, value);
 }
 
 void NDSBus::write16(Cpu cpu, uint32_t address, uint16_t value) {
   const uint32_t aligned = address & ~1u;
+  if (ioWrite_ && ioWrite_(cpu, aligned, 2u, value)) return;
   if (cpu == Cpu::Arm9 && aligned >= 0x05000000u &&
       aligned + 1u < 0x05000800u) {
     const std::size_t index = aligned - 0x05000000u;
@@ -529,6 +542,7 @@ void NDSBus::write16(Cpu cpu, uint32_t address, uint16_t value) {
 
 void NDSBus::write32(Cpu cpu, uint32_t address, uint32_t value) {
   const uint32_t aligned = address & ~3u;
+  if (ioWrite_ && ioWrite_(cpu, aligned, 4u, value)) return;
   if (cpu == Cpu::Arm9 && aligned >= 0x05000000u &&
       aligned + 3u < 0x05000800u) {
     write16(cpu, aligned, static_cast<uint16_t>(value));
