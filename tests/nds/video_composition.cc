@@ -48,6 +48,15 @@ int main() {
   assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
          0xFF00FF00u);
 
+  // OBJ mosaic repeats the first source pixel across each horizontal block.
+  bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 1u << 12u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400004Cu, 1u << 8u); // OBJ 2x1
+  video.renderFrame(bus, frame);
+  assert(frame[1] == 0xFF0000FFu);
+  assert(frame[2] == 0xFF0000FFu);
+  bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400004Cu, 0u);
+
   // WIN0 allows BG0 but excludes OBJ inside its one-pixel region; outside
   // WIN0, WINOUT allows OBJ and suppresses BG0.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
