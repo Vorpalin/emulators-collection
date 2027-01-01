@@ -15,13 +15,15 @@ void NDSCP15::reset() {
   dtcm_.fill(0);
 }
 
-uint32_t NDSCP15::configuredSize(uint32_t region) {
+uint64_t NDSCP15::configuredSize(uint32_t region) {
   const uint32_t encoding = (region >> 1u) & 0x1Fu;
   if (encoding < 3u) return 0;
-  return 4096u << (encoding - 3u);
+  // Use 64-bit arithmetic: large, guest-programmed region encodings can
+  // otherwise overflow a 32-bit left shift before the range check.
+  return uint64_t{4096} << (encoding - 3u);
 }
 
-bool NDSCP15::contains(uint32_t address, uint32_t base, uint32_t size) {
+bool NDSCP15::contains(uint32_t address, uint32_t base, uint64_t size) {
   return size != 0 && address >= base &&
          static_cast<uint64_t>(address) <
              static_cast<uint64_t>(base) + size;
