@@ -1,5 +1,5 @@
 export type SystemId =
-  'chip8' | 'atari2600' | 'gameboy' | 'nes' | 'mastersystem' | 'gamegear' | 'megadrive';
+  'chip8' | 'atari2600' | 'gameboy' | 'gba' | 'nes' | 'mastersystem' | 'gamegear' | 'megadrive';
 
 /**
  * Defines the structure of an action within a system, including its unique identifier, display label, and associated key code.
@@ -69,6 +69,12 @@ export interface SystemDef {
 }
 
 const HEX = '0123456789ABCDEF'.split('');
+const CHIP8_DIRECTION_BINDINGS: Record<string, string[]> = {
+  '2': ['Digit2', 'ArrowUp', 'KeyW'],
+  '8': ['Digit8', 'ArrowDown', 'KeyS'],
+  '4': ['Digit4', 'ArrowLeft', 'KeyA'],
+  '6': ['Digit6', 'ArrowRight', 'KeyD'],
+};
 
 export const SYSTEMS: Record<SystemId, SystemDef> = {
   chip8: {
@@ -79,17 +85,7 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
     frameRate: 60,
     actions: HEX.map((h) => ({ id: h, label: h, key: parseInt(h, 16) })),
     defaultBindings: Object.fromEntries(
-      HEX.map((h) => [
-        h,
-        (
-          {
-            '2': ['Digit2', 'ArrowUp', 'KeyW'],
-            '8': ['Digit8', 'ArrowDown', 'KeyS'],
-            '4': ['Digit4', 'ArrowLeft', 'KeyA'],
-            '6': ['Digit6', 'ArrowRight', 'KeyD'],
-          } as Record<string, string[]>
-        )[h] ?? (/\d/.test(h) ? `Digit${h}` : `Key${h}`),
-      ]),
+      HEX.map((h) => [h, CHIP8_DIRECTION_BINDINGS[h] ?? (/\d/.test(h) ? `Digit${h}` : `Key${h}`)]),
     ),
   },
   atari2600: {
@@ -147,6 +143,37 @@ export const SYSTEMS: Record<SystemId, SystemDef> = {
       B: 'KeyL',
       SELECT: 'ShiftRight',
       START: 'Enter',
+    },
+  },
+  gba: {
+    id: 'gba',
+    label: 'Game Boy Advance',
+    extensions: ['.gba', '.agb'],
+    displayAspect: 3 / 2,
+    frameRate: 59.7275,
+    actions: [
+      { id: 'A', label: 'A', key: 0 },
+      { id: 'B', label: 'B', key: 1 },
+      { id: 'SELECT', label: 'Select', key: 2 },
+      { id: 'START', label: 'Start', key: 3 },
+      { id: 'RIGHT', label: 'Right', key: 4 },
+      { id: 'LEFT', label: 'Left', key: 5 },
+      { id: 'UP', label: 'Up', key: 6 },
+      { id: 'DOWN', label: 'Down', key: 7 },
+      { id: 'R', label: 'R', key: 8 },
+      { id: 'L', label: 'L', key: 9 },
+    ],
+    defaultBindings: {
+      A: 'KeyK',
+      B: 'KeyL',
+      SELECT: 'ShiftRight',
+      START: 'Enter',
+      RIGHT: ['ArrowRight', 'KeyD'],
+      LEFT: ['ArrowLeft', 'KeyA'],
+      UP: ['ArrowUp', 'KeyW'],
+      DOWN: ['ArrowDown', 'KeyS'],
+      R: 'KeyI',
+      L: 'KeyU',
     },
   },
   nes: {

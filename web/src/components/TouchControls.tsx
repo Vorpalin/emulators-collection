@@ -294,6 +294,20 @@ function GameBoyButtons({
   );
 }
 
+/** Game Boy Advance pad: the Game Boy layout plus the two shoulder buttons. */
+function GameBoyAdvanceButtons(props: { held: Held; setAction: SetAction; compact?: boolean }) {
+  const size = props.compact ? 'w-12 h-8 text-sm' : 'w-14 h-10 text-base';
+  return (
+    <div className={props.compact ? 'space-y-2' : 'space-y-3'}>
+      <div className="flex justify-center gap-4">
+        <PadButton id="L" label="L" {...props} className={`rounded-full ${size}`} />
+        <PadButton id="R" label="R" {...props} className={`rounded-full ${size}`} />
+      </div>
+      <GameBoyButtons {...props} />
+    </div>
+  );
+}
+
 /**
  * SegaButtons component renders the buttons for a Master System / Game Gear
  * controller: two face buttons (1 and 2) and a Pause (Master System) or
@@ -520,6 +534,8 @@ export default function TouchControls({
           <MegaDriveButtons {...props} />
         ) : system.id === 'gameboy' || system.id === 'nes' ? (
           <GameBoyButtons {...props} />
+        ) : system.id === 'gba' ? (
+          <GameBoyAdvanceButtons {...props} />
         ) : system.id === 'mastersystem' || system.id === 'gamegear' ? (
           <SegaButtons {...props} startLabel={system.id === 'gamegear' ? 'Start' : 'Pause'} />
         ) : (

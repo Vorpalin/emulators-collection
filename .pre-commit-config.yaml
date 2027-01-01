@@ -16,6 +16,8 @@ repos:
     rev: v20.1.8
     hooks:
       - id: clang-format
+        args: [--output-replacements-xml]
+        verbose: true
         types_or: [c, c++]
 
   - repo: https://github.com/pocc/pre-commit-hooks

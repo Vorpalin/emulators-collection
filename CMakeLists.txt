@@ -94,6 +94,31 @@ target_link_libraries(cpu65
 )
 
 # ============================================================
+# ARM7TDMI core (Game Boy Advance)
+# ============================================================
+
+add_library(arm7tdmi STATIC
+    src/emulators/cpu/ARM7TDMI/ARM7TDMI.cc
+)
+
+target_link_libraries(arm7tdmi PUBLIC emulator_options)
+
+# GBA system bus and memory map (built on top of the ARM7TDMI core).
+add_library(gba_bus STATIC
+    src/emulators/bus/gba_bus/GBABus.cc
+    src/emulators/bus/gba_bus/GBABios.cc
+)
+target_link_libraries(gba_bus PUBLIC emulator_options arm7tdmi)
+
+add_library(gba STATIC
+    src/emulators/console/game_boy_advance/GBAConsole.cc
+    src/emulators/ppu/gba_ppu/GBAPPU.cc
+    src/emulators/controller/gba_controller/GBAController.cc
+    src/emulators/audio/gba_apu/GBAAPU.cc
+)
+target_link_libraries(gba PUBLIC emulator_options gba_bus nlohmann_json::nlohmann_json)
+
+# ============================================================
 # Atari 2600
 # ============================================================
 
@@ -305,6 +330,7 @@ if(EMSCRIPTEN)
             chip8
             atari2600
             gameboy
+            gba
             mastersystem
             megadrive
             nes

@@ -5,6 +5,36 @@
 set(TEST_ROMS_DIR "${CMAKE_BINARY_DIR}/test-roms" CACHE PATH
     "Directory containing the downloaded test ROMs")
 
+# GBA console, video/audio output, save-state and battery-memory integration.
+add_executable(gba_console_core gba/console_core.cc)
+target_link_libraries(gba_console_core PRIVATE gba)
+add_test(NAME gba.console COMMAND gba_console_core)
+
+# GBA OBJ rendering: visibility, window masking, transparency and segmented scanlines.
+add_executable(gba_ppu_obj gba/ppu_obj.cc)
+target_link_libraries(gba_ppu_obj PRIVATE gba)
+add_test(NAME gba.ppu_obj COMMAND gba_ppu_obj)
+
+# GBA ARM7TDMI architectural state and instruction execution tests.
+add_executable(arm7tdmi_core gba/arm7tdmi_core.cc)
+target_link_libraries(arm7tdmi_core PRIVATE arm7tdmi)
+add_test(NAME gba.arm7tdmi_core COMMAND arm7tdmi_core)
+
+# GBA bus: memory regions, mirrors, BIOS, cartridge ROM and save memory.
+add_executable(gba_bus_core gba/gba_bus.cc)
+target_link_libraries(gba_bus_core PRIVATE gba_bus)
+add_test(NAME gba.bus_core COMMAND gba_bus_core)
+
+# GBA PSG: square envelopes/length, wave RAM, noise LFSR and save-state snapshot.
+add_executable(gba_apu_core gba/apu_core.cc)
+target_link_libraries(gba_apu_core PRIVATE gba)
+add_test(NAME gba.apu_core COMMAND gba_apu_core)
+
+# ARM/Thumb, HLE BIOS and interrupt regressions on the whole bus.
+add_executable(gba_regressions gba/regressions.cc)
+target_link_libraries(gba_regressions PRIVATE gba)
+add_test(NAME gba.regressions COMMAND gba_regressions)
+
 # NES MMC3 IRQ counter reload, enable and acknowledgement.
 add_executable(nes_mmc3_irq nes/mmc3_irq.cc)
 target_link_libraries(nes_mmc3_irq PRIVATE nes)
@@ -65,7 +95,12 @@ add_executable(gb_timer_accuracy gameboy/timer_accuracy.cc)
 target_link_libraries(gb_timer_accuracy PRIVATE gameboy)
 add_test(NAME gb.timer_accuracy COMMAND gb_timer_accuracy)
 
-# LR35902 instruction timing: representative register, memory and branch cycles.\nadd_executable(gb_instruction_cycles gameboy/instruction_cycles.cc)\ntarget_link_libraries(gb_instruction_cycles PRIVATE gameboy)\nadd_test(NAME gb.instruction_cycles COMMAND gb_instruction_cycles)\n\n# Z80 core: hand-assembled programs (results, flags, T-states, interrupts), no
+# LR35902 instruction timing: representative register, memory and branch cycles.
+add_executable(gb_instruction_cycles gameboy/instruction_cycles.cc)
+target_link_libraries(gb_instruction_cycles PRIVATE gameboy)
+add_test(NAME gb.instruction_cycles COMMAND gb_instruction_cycles)
+
+# Z80 core: hand-assembled programs (results, flags, T-states, interrupts), no
 # downloaded files needed. The CP/M runner executes prelim/zexdoc/zexall.
 add_executable(z80_core z80/z80_core.cc)
 target_link_libraries(z80_core PRIVATE z80)
@@ -156,6 +191,6 @@ include(${CMAKE_CURRENT_LIST_DIR}/M68000Tests.cmake)
 
 # WebAssembly system registration factory (native construction contract).
 add_executable(wasm_console_factory wasm/console_factory.cc ../src/wasm/console_factory.cc)
-target_link_libraries(wasm_console_factory PRIVATE chip8 atari2600 gameboy mastersystem megadrive nes)
+target_link_libraries(wasm_console_factory PRIVATE chip8 atari2600 gameboy gba mastersystem megadrive nes)
 target_include_directories(wasm_console_factory PRIVATE ../src/wasm)
 add_test(NAME wasm.console_factory COMMAND wasm_console_factory)

@@ -17,6 +17,10 @@ const GB_LIKE_DIRECTIONS: Record<Direction, string> = {
 };
 
 export const GAMEPAD_MAPPINGS: Record<SystemId, PadMapping> = {
+  gba: {
+    directions: GB_LIKE_DIRECTIONS,
+    buttons: { A: [1, 3], B: [0, 2], SELECT: [8], START: [9], L: [4], R: [5] },
+  },
   gameboy: {
     directions: GB_LIKE_DIRECTIONS,
     buttons: { A: [1, 3], B: [0, 2], SELECT: [8], START: [9] },
