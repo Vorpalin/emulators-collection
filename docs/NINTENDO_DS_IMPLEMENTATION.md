@@ -32,12 +32,12 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Basic I/O register backing storage.
 - [x] Little-endian byte/halfword/word access and native unit tests.
 - [x] Initial WRAMCNT ownership modes and CPU-specific shared-WRAM access (needs hardware-test validation).
-- [ ] BIOS/boot ROM interfaces and user-provided firmware handling.
+- [x] Separate user-provided ARM9 (32 KiB) and ARM7 (16 KiB) BIOS images, exact-size validation, CPU-specific read-only boot mappings and persistence across machine reset (synthetic bus tests; BIOS execution policy, secure boot flow and HLE fallback remain outstanding).
 - [x] Physical VRAM A-I bank storage and initial ARM9 LCDC, engine-A BG/OBJ, engine-B BG/OBJ and ARM7 C/D VRAM windows, including bank enable/mode/offset selection and VRAMSTAT ownership reporting (synthetic bus tests; overlap and hardware timing validation outstanding).
 - [x] Graphics-side VRAM accessors for 3D texture and texture-palette banks plus A/B extended BG/OBJ palette mappings.
 - [x] ARM9 palette RAM and OAM backing stores, with halfword OAM writes and ignored OAM byte writes (synthetic bus tests).
 - [ ] Hardware-accurate VRAM overlap/priority, ARM7 VRAMSTAT semantics, palette/OAM restrictions and bus timing; renderer integration for all mapped BG/OBJ/texture/extended-palette regions.
-- [x] User-supplied slot-1 ROM image storage and initial read-only 32 MiB ROM window visible to ARM9/ARM7, with little-endian reads and out-of-image open-bus value (synthetic bus tests; card command/KEY1 protocol, transfer timing and backup-save devices remain outstanding).
+- [x] User-supplied slot-1 ROM image storage and initial read-only 32 MiB ROM window visible to ARM9/ARM7, with little-endian reads and out-of-image open-bus value (synthetic bus tests; this is only a direct ROM-window slice, not the DS game-card command/KEY1 protocol).
 - [ ] Hardware-accurate game-card command/FIFO protocol, KEY1/KEY2 secure-area handling, ROMCTRL timing, and save-memory devices.
 - [x] Initial ARM946E-S CP15 ID/cache-type/TCM-size registers, control and ITCM/DTCM region model with physical TCM storage and aliasing (unit-tested; partial CP15 coverage).
 - [x] Initial ARM9 memory-access path routing data accesses through ITCM/DTCM overlays and instruction fetches through ITCM before falling back to the DS bus (integration-tested and now attached to the initial execution core).
