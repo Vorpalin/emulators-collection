@@ -22,6 +22,13 @@ int main() {
         memory[(address >> 2u) & 15u] = value;
       });
 
+  // step() fetches an ARM opcode from the attached instruction path.
+  memory[0] = 0xE3A0007Fu; // MOV r0, #127
+  cpu.state().setReg(15, 0u);
+  cpu.step();
+  assert(cpu.state().reg(0) == 127u);
+  assert(cpu.state().reg(15) == 4u);
+
   // MOV r0, #0x12; MOV r1, #0x34; ADD r2, r0, r1.
   cpu.state().setReg(15, 0u);
   cpu.executeArmInstruction(0xE3A00012u);
