@@ -41,7 +41,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Initial ARM9 architectural state with User/System, FIQ, IRQ, Supervisor, Abort and Undefined register banks, SPSRs, CPSR mode validation and exception-entry vectors (unit-tested; no instruction execution yet).
 - [x] Initial ARM9 ARM-state execution slice: condition evaluation, data-processing operations, immediate/register operand shifts, B/BL, BX, privileged CP15 MRC/MCR, and single word/unsigned-byte LDR/STR with pre/post indexing, writeback and unaligned word rotation (native tests; not a complete ARM946E-S core).
 - [x] ARM9 core fetch/load-store callback integration with `NDSARM9Memory`, including ITCM instruction fetch and CP15 TCM overlays (integration-tested).
-- [ ] Complete ARM946E-S execution: load/store and block transfers, multiply families, PSR transfers, CP15 integration, Thumb/ARMv5TE instructions, precise exceptions, timing and full bus integration.
+- [ ] Complete ARM946E-S execution: halfword/signed transfers, block transfers, multiply families, PSR transfers, Thumb/remaining ARMv5TE instructions, cache/protection behavior, precise exception return semantics and cycle timing.
 - [ ] ARM7 core integration and DS-specific boot sequence.
 - [x] CPU-local IME/IE/IF interrupt controller with pending requests, masking, master enable and write-one-to-clear acknowledgement (unit-tested).
 - [x] Four timer channels per CPU with prescalers, reload/counter registers, overflow IRQs and cascade chaining (unit-tested).
