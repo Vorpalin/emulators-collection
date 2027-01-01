@@ -56,8 +56,10 @@ export default function PlayerPage() {
   const playing = status === 'playing';
 
   useEffect(() => {
-    document.title = `${game?.title ?? t('loading')} · PortalByte`;
-  }, [game?.title, t]);
+    const pageTitle =
+      game?.title ?? (status === 'error' ? t('gameUnavailable') : t('loading'));
+    document.title = `${pageTitle} · PortalByte`;
+  }, [game?.title, status, t]);
 
   // Game Boy Color games (cartridge header flag 0x80/0xC0 at 0x143) render in
   // real colours, so the monochrome Game Boy palettes do not apply to them.

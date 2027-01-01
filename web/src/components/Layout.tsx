@@ -49,7 +49,13 @@ export default function Layout() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const page = pathname === '/controls' ? t('controls') : pathname === '/' ? t('library') : null;
+    const normalizedPath = pathname.replace(/\\/+$/, '') || '/';
+    const page =
+      normalizedPath === '/controls'
+        ? t('controls')
+        : normalizedPath === '/'
+          ? t('library')
+          : null;
     if (page) document.title = `${page} · PortalByte`;
   }, [pathname, t]);
 
