@@ -33,7 +33,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Little-endian byte/halfword/word access and native unit tests.
 - [x] Initial WRAMCNT ownership modes and CPU-specific shared-WRAM access (needs hardware-test validation).
 - [ ] BIOS/boot ROM interfaces and user-provided firmware handling.
-- [ ] VRAM banks, LCDC/engine mappings, palettes and OAM.
+- [x] Initial physical VRAM A-I bank storage and ARM9 LCDC-window mapping for enabled MST=0 banks, with A-D slot offsets and native bus tests (partial; overlap priority and hardware conformance need ROM validation).\n- [ ] Engine BG/OBJ mappings, ARM7 VRAM access, texture/texture-palette mappings, extended palettes, palettes/OAM side effects and display composition.
 - [ ] Cartridge ROM and save-memory regions.
 - [x] Initial ARM946E-S CP15 ID/cache-type/TCM-size registers, control and ITCM/DTCM region model with physical TCM storage and aliasing (unit-tested; partial CP15 coverage).
 - [x] Initial ARM9 memory-access path routing data accesses through ITCM/DTCM overlays and instruction fetches through ITCM before falling back to the DS bus (integration-tested and now attached to the initial execution core).
