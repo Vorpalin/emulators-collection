@@ -8,6 +8,11 @@ add_executable(nds_bus_core nds/nds_bus.cc)
 target_link_libraries(nds_bus_core PRIVATE nds_bus)
 add_test(NAME nds.bus COMMAND nds_bus_core)
 
+# Nintendo DS CPU-local IME/IE/IF interrupt controller.
+add_executable(nds_interrupt_controller_core nds/interrupt_controller.cc)
+target_link_libraries(nds_interrupt_controller_core PRIVATE nds_interrupt_controller)
+add_test(NAME nds.interrupt_controller COMMAND nds_interrupt_controller_core)
+
 # Native test runners. ROMs are not stored in the repository: point
 # TEST_ROMS_DIR at a directory created by tests/fetch_roms.sh (default:
 # <build dir>/test-roms). Tests whose ROM is missing are simply not registered.
