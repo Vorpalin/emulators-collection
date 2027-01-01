@@ -76,8 +76,8 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [ ] 3D normal/light pipeline, texture coordinate generation, perspective-correct interpolation, texture formats/palettes and texture sampling, translucency ordering, edge marking, fog and accurate polygon ID/depth/priority semantics. Homogeneous clipping is implemented in the initial rasterizer.
 - [x] Host-injected ten-button KEYINPUT state, active-low register reads for both CPUs, read-only semantics, and KEYCNT OR/AND match logic with rising-condition IRQ callback wired to the machine's ARM7 interrupt controller (synthetic tests).
 - [x] Lower-screen pointer events are routed through the console API into a first-pass ARM7 SPI touchscreen ADC, with X/Y and contact-pressure channels and synthetic SPI tests. ADC calibration, transfer timing/edge cases, lid and microphone remain outstanding.
-- [x] Initial 16-channel DS sound engine with timer-driven PCM8/PCM16 and IMA ADPCM playback, per-channel volume and stereo pan, PCM looping/one-shot playback, ARM7 bus sample reads, host-rate sample generation and master output enable/volume. Synthetic tests cover ADPCM predictor/index decoding, low-nibble-first ordering, terminal-sample lifetime and scheduler-slice partition invariance. PSG/noise, sound capture and hardware-accurate audio timing remain outstanding.
-- [ ] PSG/noise channels, sound capture and cycle-accurate audio synchronization; touchscreen ADC calibration and exact SPI timing, lid and microphone abstraction.
+- [x] Initial 16-channel DS sound engine with timer-driven PCM8/PCM16 and IMA ADPCM playback, per-channel volume and stereo pan, PCM looping/one-shot playback, ARM7 bus sample reads, host-rate sample generation and master output enable/volume. Synthetic tests cover ADPCM predictor/index decoding, low-nibble-first ordering, terminal-sample lifetime and scheduler-slice partition invariance. Initial timer-driven square-wave channels 8-13 and 15-bit noise channels 14-15 are implemented with synthetic phase/LFSR tests; sound capture, channel IRQs, exact waveform tables and hardware-accurate audio timing remain outstanding.
+- [ ] Sound capture and cycle-accurate audio synchronization; touchscreen ADC calibration and exact SPI timing, lid and microphone abstraction. Initial PSG/noise generation is implemented but awaits hardware/reference validation.
 - [ ] Save states, WASM bindings, frontend controls and compatibility tests.
 
 The current bus is an early development slice, not a claim of accurate or usable
@@ -140,7 +140,7 @@ keys, or commercial ROMs. Required system files must be supplied by the user.
 
 ### Phase 2 audio follow-up
 - Added IMA ADPCM channel decoding: the 32-bit predictor/index header is loaded on START, packed sample data is consumed low-nibble first, and the 89-entry step table/index adjustment clamps predictor and index to their legal ranges. Added a synthetic regression that checks positive and negative nibble deltas.
-- ADPCM looping is intentionally not claimed: correct loop predictor restoration and loop-point semantics still need hardware/reference validation. PSG duty channels, noise LFSR, capture, channel IRQs and exact timer/audio timing remain open. The APU is now connected to the machine's frame scheduler, but that does not make the audio timing cycle-accurate.
+- ADPCM looping is intentionally not claimed: correct loop predictor restoration and loop-point semantics still need hardware/reference validation. Initial PSG duty channels and noise LFSR generation are implemented with synthetic tests; capture, channel IRQs and exact timer/audio timing remain open. The APU is now connected to the machine's frame scheduler, but that does not make the audio timing cycle-accurate.
 
 
 ### Audio robustness follow-up
