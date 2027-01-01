@@ -18,6 +18,30 @@
  */
 
 /**
+ * @brief Semantic role of a video display exposed by a console.
+ */
+enum class DisplayRole {
+  Primary,    ///< Main display used by single-screen systems.
+  Secondary,  ///< Secondary display, e.g. the Nintendo DS touch screen.
+  Auxiliary   ///< Additional display with no predefined semantic role.
+};
+
+/**
+ * @brief Describes one independently addressable video display.
+ *
+ * Pixel data is tightly packed RGBA8888. strideBytes is explicit so a future
+ * backend can expose padded rows without changing the display API.
+ */
+struct DisplayInfo {
+  std::size_t id = 0;
+  int width = 0;
+  int height = 0;
+  std::size_t strideBytes = 0;
+  DisplayRole role = DisplayRole::Primary;
+  bool touchEnabled = false;
+};
+
+/**
  * @class Console
  * @brief Abstract base class defining the interface a concrete emulator must
  *        implement so it can be driven by any frontend.
@@ -68,6 +92,54 @@ class Console {
    *        next call to stepFrame() / reset() / loadProgram().
    */
   virtual const uint8_t* framebuffer() const = 0;
+
+  /**
+   * @brief Number of independently addressable video displays.
+   *
+   * The default preserves the legacy single-framebuffer contract. A
+   * multi-display console overrides this and the display accessors below.
+   */
+  virtual std::size_t displayCount() const { return 1; }
+
+  /**
+   * @brief Metadata for a display. Invalid indices return an empty descriptor.
+   *
+   * The default maps display zero to width()/height() and tightly packed RGBA.
+   */
+  virtual DisplayInfo displayInfo(std::size_t displayId) const {
+    if (displayId != 0) return {};
+    const int displayWidth = width();
+    const int displayHeight = height();
+    if (displayWidth <= 0 || displayHeight <= 0) return {};
+    return {0, displayWidth, displayHeight,
+            static_cast<std::size_t>(displayWidth) * 4,
+            DisplayRole::Primary, false};
+  }
+
+  /**
+   * @brief RGBA8888 pixels for a display, or nullptr for an invalid index.
+   *
+   * The default maps display zero to the legacy framebuffer(). The pointer
+   * remains valid for the same period as framebuffer().
+   */
+  virtual const uint8_t* displayFramebuffer(std::size_t displayId) const {
+    return displayId == 0 ? framebuffer() : nullptr;
+  }
+
+  /**
+   * @brief Update pointer/touch contact in native display pixel coordinates.
+   *
+   * Coordinates are not transformed or clamped by this interface. The host
+   * must map its presentation coordinates into the selected display's native
+   * pixel space. The default is a no-op for systems without pointer input.
+   * A release event should use pressed=false; coordinates may then be ignored.
+   */
+  virtual void setPointer(std::size_t displayId, int x, int y, bool pressed) {
+    (void)displayId;
+    (void)x;
+    (void)y;
+    (void)pressed;
+  }
 
   /**
    * @brief Set the output sample rate. Call before the first stepFrame().
