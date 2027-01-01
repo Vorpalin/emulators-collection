@@ -311,7 +311,8 @@ int main() {
   assert(frame[0] == 0xFF0000FFu);
 
   // 8bpp OBJ can read its extended palette from VRAM F when DISPCNT bit 31
-  // is enabled. Seed F through LCDC mapping, then expose it as OBJ palette.
+  // is enabled. Map A for OBJ tile data and F for the extended palette.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x82u);
   bus.write8(NDSBus::Cpu::Arm9, 0x04000245u, 0x80u);
   bus.write16(NDSBus::Cpu::Arm9, 0x06800006u, 0x7C00u);
   bus.write8(NDSBus::Cpu::Arm9, 0x04000245u, 0x95u);
