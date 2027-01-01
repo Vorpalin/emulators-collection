@@ -44,11 +44,13 @@ class NDS3DEngine {
   unsigned primitiveMode_=0;
   bool primitiveOpen_=false;
   std::vector<Vertex> vertices_;
+  Vertex lastObjectVertex_{};
 
   Matrix& activeMatrix();
   void multiply(const Matrix& rhs);
   Vertex transform(const Vertex& vertex) const;
   void execute(const GxEntry& entry);
+  void appendVertex(const Vertex& vertex);
   void rasterize(const Primitive& primitive);
   void rasterizeClipped(const Primitive& primitive);
 };
