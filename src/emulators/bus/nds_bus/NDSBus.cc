@@ -492,14 +492,16 @@ void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
 
 uint8_t NDSBus::read8(Cpu cpu, uint32_t address) const {
   uint32_t value = 0;
-  if (ioRead_ && ioRead_(cpu, address, 1u, value)) return static_cast<uint8_t>(value);
+  if (ioRead_ && ioRead_(cpu, address, 1u, value))
+    return static_cast<uint8_t>(value);
   return readMapped8(cpu, address);
 }
 
 uint16_t NDSBus::read16(Cpu cpu, uint32_t address) const {
   const uint32_t aligned = address & ~1u;
   uint32_t value = 0;
-  if (ioRead_ && ioRead_(cpu, aligned, 2u, value)) return static_cast<uint16_t>(value);
+  if (ioRead_ && ioRead_(cpu, aligned, 2u, value))
+    return static_cast<uint16_t>(value);
   return static_cast<uint16_t>(readMapped8(cpu, aligned) |
                                (uint16_t{readMapped8(cpu, aligned + 1u)} << 8u));
 }
