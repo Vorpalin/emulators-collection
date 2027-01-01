@@ -532,4 +532,21 @@ int main() {
   assert(cpu.step() == 3u);
   assert(cpu.state().mode() == NDSARM9State::Mode::Irq);
   assert(cpu.state().reg(15) == 0x18u);
+
+  // The ARM9 can fetch and execute its boot vector from the supplied BIOS.
+  NDSBus biosBus;
+  NDSCP15 biosCp15;
+  NDSARM9Memory biosMemory(biosBus, biosCp15);
+  NDSARM9 biosCpu;
+  std::array<uint8_t, 32u * 1024u> arm9Bios{};
+  constexpr uint32_t biosOpcode = 0xE3A0002Au; // MOV r0, #42
+  for (unsigned byte = 0; byte < 4u; ++byte)
+    arm9Bios[byte] = static_cast<uint8_t>(biosOpcode >> (byte * 8u));
+  assert(biosBus.loadBios(NDSBus::Cpu::Arm9, arm9Bios.data(),
+                          arm9Bios.size()));
+  biosCpu.attachMemory(biosMemory);
+  biosCpu.state().setReg(15, 0xFFFF0000u);
+  assert(biosCpu.step() == 1u);
+  assert(biosCpu.state().reg(0) == 42u);
+  assert(biosCpu.state().reg(15) == 0xFFFF0004u);
 }
