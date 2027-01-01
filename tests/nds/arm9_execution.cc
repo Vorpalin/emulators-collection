@@ -494,4 +494,28 @@ int main() {
   cpu.executeArmInstruction(0xE1B0F000u);
   assert(cpu.state().mode() == NDSARM9State::Mode::Undefined);
   assert(cpu.state().reg(15) == 0x04u);
+
+  // IRQ and FIQ lines are sampled before instruction fetch and enter the
+  // corresponding banked exception vectors with ARM9 return addresses.
+  const uint32_t supervisorCpsr =
+      (cpu.state().cpsr() &
+       ~(NDSARM9State::kFlagI | NDSARM9State::kFlagF |
+         NDSARM9State::kModeMask)) |
+      static_cast<uint32_t>(NDSARM9State::Mode::Supervisor);
+  assert(cpu.state().setCpsr(supervisorCpsr));
+  cpu.state().setReg(15, 0x100u);
+  cpu.setIrqLine(true);
+  assert(cpu.step() == 3u);
+  assert(cpu.state().mode() == NDSARM9State::Mode::Irq);
+  assert(cpu.state().reg(15) == 0x18u);
+  assert(cpu.state().reg(14) == 0x104u);
+
+  const uint32_t unmaskedFiq =
+      cpu.state().cpsr() & ~NDSARM9State::kFlagF;
+  assert(cpu.state().setCpsr(unmaskedFiq));
+  cpu.setFiqLine(true);
+  assert(cpu.step() == 3u);
+  assert(cpu.state().mode() == NDSARM9State::Mode::Fiq);
+  assert(cpu.state().reg(15) == 0x1Cu);
+  assert(cpu.state().reg(14) == 0x1Cu);
 }
