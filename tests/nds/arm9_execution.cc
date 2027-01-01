@@ -268,6 +268,7 @@ int main() {
   assert(memory[0] == 0x11223344u);
   assert(memory[1] == 0x55667788u);
   assert(cpu.state().reg(1) == 0x108u);
+  cpu.state().setReg(1, 0x100u); // Reload from the original transfer base.
   cpu.state().setReg(0, 0u);
   cpu.state().setReg(2, 0u);
   cpu.executeArmInstruction(0xE8B10005u); // LDMIA r1!, {r0, r2}
