@@ -741,7 +741,7 @@ export class EmulatorSession {
     const canvases = this.opts.canvases?.length ? this.opts.canvases : [this.opts.canvas];
 
     for (let id = 0; id < count; id++) {
-      const canvas = canvases[id];
+      const canvas = canvases[id] ?? (id === 0 ? this.opts.canvas : undefined);
       if (!canvas) continue;
       const info = this.emu.displayInfo(id);
       const context = canvas.getContext('2d');
@@ -765,11 +765,17 @@ export class EmulatorSession {
         if (rect.width <= 0 || rect.height <= 0) return;
         const x = Math.max(
           0,
-          Math.min(info.width - 1, Math.floor(((event.clientX - rect.left) * info.width) / rect.width)),
+          Math.min(
+            info.width - 1,
+            Math.floor(((event.clientX - rect.left) * info.width) / rect.width),
+          ),
         );
         const y = Math.max(
           0,
-          Math.min(info.height - 1, Math.floor(((event.clientY - rect.top) * info.height) / rect.height)),
+          Math.min(
+            info.height - 1,
+            Math.floor(((event.clientY - rect.top) * info.height) / rect.height),
+          ),
         );
         this.emu.setPointer(displayId, x, y, pressed);
       };
