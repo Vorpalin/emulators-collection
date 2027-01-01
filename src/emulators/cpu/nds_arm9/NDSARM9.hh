@@ -2,6 +2,7 @@
 
 #include "emulators/cpu/nds_arm9_state/NDSARM9State.hh"
 #include "emulators/cpu/nds_cp15/NDSCP15.hh"
+#include "emulators/bus/nds_arm9_memory/NDSARM9Memory.hh"
 
 #include <cstdint>
 #include <functional>
@@ -14,13 +15,16 @@ class NDSARM9 {
   using Read32 = std::function<uint32_t(uint32_t)>;
   using Write8 = std::function<void(uint32_t, uint8_t)>;
   using Write32 = std::function<void(uint32_t, uint32_t)>;
+  using Fetch32 = std::function<uint32_t(uint32_t)>;
 
   NDSARM9();
   void reset();
   NDSARM9State& state() { return state_; }
   const NDSARM9State& state() const { return state_; }
   void setMemoryCallbacks(Read8 read8, Read32 read32,
-                          Write8 write8, Write32 write32);
+                          Write8 write8, Write32 write32,
+                          Fetch32 fetch32 = {});
+  void attachMemory(NDSARM9Memory& memory);
   void attachCP15(NDSCP15& cp15) { cp15_ = &cp15; }
   void step();
   void executeArmInstruction(uint32_t instruction);
@@ -40,5 +44,6 @@ class NDSARM9 {
   Read32 read32_{};
   Write8 write8_{};
   Write32 write32_{};
+  Fetch32 fetch32_{};
   bool pipelineFlushed_ = false;
 };
