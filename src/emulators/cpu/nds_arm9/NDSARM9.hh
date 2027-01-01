@@ -26,7 +26,9 @@ class NDSARM9 {
                           Fetch32 fetch32 = {});
   void attachMemory(NDSARM9Memory& memory);
   void attachCP15(NDSCP15& cp15) { cp15_ = &cp15; }
-  void step();
+  unsigned step();
+  void setIrqLine(bool asserted) { irqLine_ = asserted; }
+  void setFiqLine(bool asserted) { fiqLine_ = asserted; }
   void executeArmInstruction(uint32_t instruction);
   void executeThumbInstruction(uint16_t instruction);
   bool lastStepFlushedPipeline() const { return pipelineFlushed_; }
@@ -47,4 +49,6 @@ class NDSARM9 {
   Write32 write32_{};
   Fetch32 fetch32_{};
   bool pipelineFlushed_ = false;
+  bool irqLine_ = false;
+  bool fiqLine_ = false;
 };
