@@ -25,6 +25,11 @@ const ACCENTS: Record<SystemId, { gradient: string; glow: string; label: string 
     glow: 'group-hover:border-indigo-400/40',
     label: 'text-indigo-300',
   },
+  nds: {
+    gradient: 'from-violet-500/20 via-violet-950/50 to-slate-950',
+    glow: 'group-hover:border-violet-400/40',
+    label: 'text-violet-300',
+  },
   nes: {
     gradient: 'from-rose-500/20 via-rose-950/50 to-slate-950',
     glow: 'group-hover:border-rose-400/40',
