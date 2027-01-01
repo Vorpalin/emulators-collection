@@ -7,8 +7,8 @@
 #include <cstdint>
 #include <functional>
 
-/// First ARM-state execution slice for the ARM946E-S.
-/// Bus timing, Thumb execution and ARMv5TE extensions are separate milestones.
+/// Initial ARM/Thumb execution slice for the ARM946E-S.
+/// Hardware timing, full Thumb/ARMv5TE coverage and cache behavior remain incomplete.
 class NDSARM9 {
  public:
   using Read8 = std::function<uint8_t(uint32_t)>;
