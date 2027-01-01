@@ -128,6 +128,11 @@ add_library(nds_bus STATIC
 
 target_link_libraries(nds_bus PUBLIC emulator_options)
 
+add_library(nds_interrupt_controller STATIC
+    src/emulators/interrupt_controller/nds_interrupt_controller/NDSInterruptController.cc
+)
+target_link_libraries(nds_interrupt_controller PUBLIC emulator_options)
+
 # ============================================================
 # Atari 2600
 # ============================================================
