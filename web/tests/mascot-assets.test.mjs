@@ -73,3 +73,15 @@ test('all four mascot poses are exposed and have dedicated artwork treatments', 
   }
   assert.match(component, /pose = 'neutral'/, 'neutral is the default pose');
 });
+
+test('Digital Spirit keeps its approved artwork and uses restrained decorative motion', async () => {
+  const css = await readFile(resolve(root, 'src/components/RetroGhostMascot.css'), 'utf8');
+  assert.match(css, /\.arcade-mascot-aura/);
+  assert.match(css, /\.arcade-mascot-stage::before/);
+  assert.match(css, /\.arcade-mascot-stage::after/);
+  assert.match(css, /arcade-spirit-aura/);
+  assert.match(css, /arcade-spirit-pixel-left/);
+  assert.match(css, /arcade-spirit-pixel-right/);
+  assert.match(css, /\.arcade-mascot--logo \.arcade-mascot-stage::before/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+});
