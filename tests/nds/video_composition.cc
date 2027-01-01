@@ -348,10 +348,14 @@ int main() {
   assert(frame[0] == 0xFF0000FFu);
 
   // Engine-A BG0 8bpp tiles can select the extended palette in VRAM E.
-  // Temporarily map E to LCDC to seed its palette RAM, then switch to
-  // extended BG palette mode and render palette index 3.
+  // Disable bank A while E is temporarily mapped to the overlapping LCDC
+  // window; otherwise A wins the current LCDC-window mapping priority and
+  // the palette seed would be written into A instead of E.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0u);
   bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x80u);
   bus.write16(NDSBus::Cpu::Arm9, 0x06800006u, 0x7C00u); // extended blue
+  bus.write16(NDSBus::Cpu::Arm9, 0x06804006u, 0x03E0u); // BG0 slot 1 green
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x81u);
   bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x84u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               (1u << 30u) | (1u << 8u)); // extended BG palettes enabled
