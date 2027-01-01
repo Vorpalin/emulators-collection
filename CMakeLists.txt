@@ -178,7 +178,7 @@ target_link_libraries(nds_arm9_state PUBLIC emulator_options)
 add_library(nds_arm9 STATIC
     src/emulators/cpu/nds_arm9/NDSARM9.cc
 )
-target_link_libraries(nds_arm9 PUBLIC emulator_options nds_arm9_state nds_cp15)
+target_link_libraries(nds_arm9 PUBLIC emulator_options nds_arm9_state nds_cp15 nds_arm9_memory)
 
 # ============================================================
 # Atari 2600
