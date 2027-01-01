@@ -151,6 +151,7 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
   const uint32_t ioBase = engineB_ ? 0x04001000u : 0x04000000u;
   const uint16_t displayControl =
       bus.read16(NDSBus::Cpu::Arm9, ioBase);
+  objectWindow = false;
   if ((displayControl & (1u << 12u)) == 0u) return false;
 
   constexpr std::array<std::array<std::array<unsigned, 2>, 4>, 3> sizes{{
@@ -178,7 +179,9 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
     const bool affine = (attr0 & (1u << 8u)) != 0u;
     if (!affine && (attr0 & (1u << 9u)) != 0u) continue;
     const unsigned objectMode = (attr0 >> 10u) & 0x3u;
-    if (objectMode == 2u || objectMode == 3u) continue; // OBJ window/invalid.
+    if (objectMode == 3u ||
+        (objectMode == 2u && (displayControl & (1u << 15u)) == 0u))
+      continue; // Invalid mode, or OBJ window disabled.
 
     const unsigned shape = (attr0 >> 14u) & 0x3u;
     if (shape >= 3u) continue;
@@ -252,6 +255,10 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
         color256 ? packed
                  : ((inTileX & 1u) != 0u ? packed >> 4u : packed & 0xFu);
     if (paletteIndex == 0u) continue;
+    if (objectMode == 2u) {
+      objectWindow = true;
+      continue;
+    }
 
     const unsigned objectPriority = (attr2 >> 10u) & 0x3u;
     if (objectPriority >= bestPriority) continue;
@@ -346,6 +353,11 @@ void NDS2DEngine::renderScanline(
   const unsigned eva = std::min(16u, blendAlpha & 31u);
   const unsigned evb = std::min(16u, (blendAlpha >> 8u) & 31u);
   for (unsigned x = 0; x < kScreenWidth; ++x) {
+    unsigned objectPriority = 4u;
+    uint32_t objectColor = 0u;
+    bool objectWindow = false;
+    const bool objectVisible = sampleObject(
+        bus, line, x, objectPriority, objectColor, objectWindow);
     // With both hardware windows disabled, WINOUT must not suppress
     // layers: the window mask is inactive and every layer is visible.
     unsigned windowMask = (win0Enabled || win1Enabled)
@@ -358,6 +370,8 @@ void NDS2DEngine::renderScanline(
                inWindow(x, win1h >> 8u, win1h & 0xFFu) &&
                inWindow(line, win1v >> 8u, win1v & 0xFFu)) {
       windowMask = (winin >> 8u) & 0x3Fu;
+    } else if (objectWindow) {
+      windowMask = (winout >> 8u) & 0x3Fu;
     }
     uint32_t backgroundColor = backdrop;
     unsigned backgroundPriority = 4u;
@@ -382,10 +396,7 @@ void NDS2DEngine::renderScanline(
         break;
       }
     }
-    unsigned objectPriority = 4u;
-    uint32_t objectColor = 0u;
-    if ((windowMask & (1u << 4u)) != 0u &&
-        sampleObject(bus, line, x, objectPriority, objectColor) &&
+    if ((windowMask & (1u << 4u)) != 0u && objectVisible &&
         objectPriority < backgroundPriority) {
       const bool semiTransparent = (objectColor >> 24u) < 0xFFu;
       const bool secondTarget = (blendControl & (1u << 13u)) != 0u ||
