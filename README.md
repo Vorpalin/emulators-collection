@@ -60,6 +60,7 @@ No native emulator installation is required. Emulation runs locally in the brows
 | **Super-CHIP 48** | ✅ | Extended CHIP-8 instructions, 128×64 display |
 | **Atari 2600** | ✅ | MOS 6507, MOS 6532 RIOT, TIA, cartridges |
 | **Game Boy / Game Boy Color** | ✅ | Sharp LR35902, PPU, timer, interrupts, joypad, APU, cartridges with battery-backed RAM. Game Boy Color (`.gbc`, detected from the cartridge header): colour palettes, VRAM/WRAM banking, double-speed mode, HDMA |
+| **Game Boy Advance** | ✅ | ARM7TDMI with ARM and Thumb instruction sets, cycle-synchronized bus and peripherals, 240×160 display, scanline/segment-aware PPU, DMA, timers, interrupts, keypad, four-channel PSG plus Direct Sound, BIOS/HLE support, save states and SRAM/Flash/EEPROM cartridge saves (`.gba`, `.agb`) |
 | **NES** | ✅ | Ricoh 2A03 (6502), 2C02 PPU, 5-channel APU, mappers 0, 1, 2, 3, 4 (MMC3), 7, 66 (`.nes`), battery-backed RAM |
 | **Sega Mega Drive / Genesis** | ✅ | Motorola 68000, Z80 sound coprocessor, Mega Drive VDP (Mode 5), YM2612 FM synthesizer and SN76489 PSG, 3-/6-button controller (`.md`, `.gen`, `.bin`, `.smd`) |
 | **Sega Master System / Game Gear** | ✅ | Zilog Z80 (passes the `zexdoc` and `zexall` exercisers), Mode 4 VDP (scrolling, sprites, 192/224/240 lines), SN76489 PSG, Sega and Codemasters mappers, cartridge RAM (`.sms`, `.gg`). Game Gear: 160×144 viewport, 12-bit palette, stereo PSG. No BIOS (the machine starts in the state the BIOS leaves it in) and no SG-1000 / TMS9918 modes |
@@ -211,7 +212,7 @@ For example, the Game Boy architecture is roughly:
 
 The Mega Drive combines a Motorola 68000 main CPU, a Z80 sound CPU, the Mode 5 VDP, YM2612 FM synthesizer and SN76489 PSG. Its controller supports both three- and six-button input, including the Mode switch.
 
-The same approach is used for the Atari 2600:
+The Game Boy Advance is composed around an ARM7TDMI CPU and a cycle-aware bus. Its PPU renders the 240×160 display with scanline segmentation so mid-line register changes are respected; DMA, timers and interrupt delivery are synchronized with machine progress. The APU combines the four legacy PSG channels (square, wave and noise) with Direct Sound FIFO output, timer-driven sampling and BIOS sound-driver support. Cartridge save memory supports SRAM, Flash and EEPROM variants.\n\n```text\n                 ┌──────────────────┐\n                 │  Game Boy Advance│\n                 │      Console     │\n                 └────────┬─────────┘\n                          │\n                          ▼\n                 ┌──────────────────┐\n                 │     GBABus       │\n                 └────────┬─────────┘\n                          │\n       ┌──────────────────┼───────────────────┐\n       ▼                  ▼                   ▼\n  ┌──────────┐       ┌──────────┐        ┌──────────┐\n  │ ARM7TDMI │       │   PPU    │        │   APU    │\n  │ ARM/Thumb│       │240×160   │        │ PSG + DMA│\n  └──────────┘       └──────────┘        └──────────┘\n                          │\n             ┌────────────┼────────────┐\n             ▼            ▼            ▼\n          ┌───────┐   ┌────────┐   ┌──────────┐\n          │ Timers│   │  DMA   │   │ Cartridge│\n          │       │   │        │   │ SRAM/EEP.│\n          └───────┘   └────────┘   └──────────┘\n```\n\nThe same approach is used for the Atari 2600:
 
 ```text
              ┌──────────────────┐
@@ -560,7 +561,7 @@ The project also uses `clang-format` and `cppcheck` to enforce consistent code q
 
 # 🧪 Tests
 
-The emulator cores are checked with community test ROMs (blargg's suites, nestest, MMC3 tests, CHIP-8 test ROMs, cgb-acid2 for the Game Boy Color, the `zexdoc` and `zexall` exercisers for the Z80) and by synthetic feature ROMs (Game Boy Color, Master System / Game Gear) driven by small native runners. The ROMs are downloaded, not committed:
+The emulator cores are checked with community test ROMs (blargg's suites, nestest, MMC3 tests, CHIP-8 test ROMs, cgb-acid2 for the Game Boy Color, the `zexdoc` and `zexall` exercisers for the Z80) and by dedicated native component and integration tests. The Game Boy Advance has focused ARM7TDMI, bus, PPU/OBJ, APU, console and regression suites covering instruction execution, memory mapping, rendering, sound, save-state/battery integration and timing-sensitive behaviour. The ROMs are downloaded, not committed:
 
 ```bash
 sh tests/fetch_roms.sh build/test-roms
