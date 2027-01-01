@@ -101,44 +101,6 @@ bool NDS2DEngine::sampleTextBackground(const NDSBus& bus, unsigned bg,
   return true;
 }
 
-bool NDS2DEngine::sampleBitmapBackground(const NDSBus& bus,
-                                         unsigned mode, unsigned line,
-                                         unsigned x, uint32_t& color) const {
-  // Bitmap BG modes 3-5 exist only on engine A and use BG2.
-  if (engineB_ || mode < 3u || mode > 5u) return false;
-  const uint16_t control =
-      bus.read16(NDSBus::Cpu::Arm9, 0x0400000Cu);
-  const unsigned sizeCode = (control >> 14u) & 3u;
-  const unsigned width = (mode == 3u || mode == 4u)
-                             ? 256u : ((sizeCode & 1u) != 0u ? 512u : 256u);
-  const unsigned height = (mode == 3u || mode == 4u)
-                              ? 256u : ((sizeCode & 2u) != 0u ? 512u : 256u);
-  const unsigned scrollX =
-      bus.read16(NDSBus::Cpu::Arm9, 0x04000010u) & 0x01FFu;
-  const unsigned scrollY =
-      bus.read16(NDSBus::Cpu::Arm9, 0x04000012u) & 0x01FFu;
-  const unsigned sourceX = (x + scrollX) & (width - 1u);
-  const unsigned sourceY = (line + scrollY) & (height - 1u);
-  const uint32_t bitmapBase = ((control >> 8u) & 0x1Fu) * 0x4000u;
-  const uint32_t pageBase =
-      (mode == 3u || (bus.read16(NDSBus::Cpu::Arm9, 0x04000000u) &
-                      (1u << 4u)) == 0u)
-          ? 0u : 0xA000u;
-  const uint32_t address = NDSBus::kBgVramBase + bitmapBase + pageBase +
-                           sourceY * width * (mode == 4u ? 1u : 2u) +
-                           sourceX * (mode == 4u ? 1u : 2u);
-  if (mode == 4u) {
-    const unsigned index = bus.read8(NDSBus::Cpu::Arm9, address);
-    if (index == 0u) return false;
-    color = paletteColor(bus, index * 2u);
-    return true;
-  }
-  const uint16_t pixel = bus.read16(NDSBus::Cpu::Arm9, address);
-  if ((pixel & 0x8000u) == 0u) return false;
-  color = expandColor(pixel);
-  return true;
-}
-
 bool NDS2DEngine::sampleAffineBackground(const NDSBus& bus, unsigned bg,
                                           unsigned line, unsigned x,
                                           uint32_t& color) const {
