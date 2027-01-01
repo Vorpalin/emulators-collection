@@ -347,22 +347,24 @@ int main() {
   assert(frame[0] == 0xFF7F0000u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u, 0u);
 
-  // BLDCNT brightness-up affects only selected first-target BG layers.
+  // BLDCNT brightness-up/down affects only selected first-target BG layers.
   bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x81u); // restore bank A to BG
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
-              3u | (1u << 10u)); // BG2 bitmap
-  bus.write16(NDSBus::Cpu::Arm9, 0x06000000u, 0x801Fu); // opaque red
+              3u | (1u << 11u)); // mode 3: BG3 extended affine
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Eu,
+              (1u << 8u) | (1u << 7u) | (1u << 2u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x06004000u, 0x801Fu); // opaque red
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u,
-              (2u << 6u) | (1u << 2u)); // brighten, BG2 first target
+              (2u << 6u) | (1u << 3u)); // brighten, BG3 first target
   bus.write16(NDSBus::Cpu::Arm9, 0x04000054u, 8u); // half strength
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF7F7Fu);
-  // Disabling BG2 as a first target restores the unmodified RGB555 color.
+  // Disabling BG3 as a first target restores the unmodified RGB555 color.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u, 2u << 6u);
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u,
-              (3u << 6u) | (1u << 2u)); // darken BG2
+              (3u << 6u) | (1u << 3u)); // darken BG3
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF7F0000u);
 
