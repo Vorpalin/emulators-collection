@@ -2,7 +2,7 @@
 
 **Scope:** Phase A of [issue #226](https://github.com/Vorpalin/emulators-collection/issues/226), audited on `refactor/multi-display-architecture`.
 
-**Status:** Audit only. This document records the current contracts and the changes required before implementing Nintendo DS hardware. It does not introduce a new runtime API.
+**Status:** The "Current state" section records the contracts as audited, before any change. The multi-display and pointer API that follows from it is now implemented (`Console.hh`, `bindings.cc` and the web player). No system declares a second display yet, and no Nintendo DS hardware is implemented.
 
 ## Executive summary
 
@@ -67,7 +67,7 @@ Game Boy and NES both implement the same single-screen methods with fixed-size R
 6. **Keep audio and persistence orthogonal.** DS should use the existing audio stream and save-state lifecycle, while adding any DS-specific cartridge save-memory behavior through the established persistence boundary.
 7. **Keep the WASM adapter generic.** Do not add a DS-specific rendering branch to `EmulatorWrapper`; expose generic display and pointer operations.
 
-## Proposed API direction (not yet implemented)
+## API direction (implemented)
 
 Introduce a display descriptor/view concept with a stable display identifier and metadata:
 

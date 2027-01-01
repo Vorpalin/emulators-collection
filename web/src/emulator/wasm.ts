@@ -1,20 +1,5 @@
 import { LocalizedError } from '../lib/errors';
 
-/**
- * Interface representing an instance of an emulator, providing methods to load ROMs, control execution, manage input, and access audio and video data.
- * This interface defines the core functionality required to interact with an emulator instance, allowing for loading games, stepping through frames, handling input, and managing audio and video output.
- * @interface EmulatorInstance
- * @method load - Loads a ROM of the specified type into the emulator instance.
- * @method setSampleRate - Sets the audio sample rate for the emulator's audio output.
- * @method reset - Resets the emulator instance to its initial state.
- * @method stepFrame - Advances the emulator by one frame, processing input and updating the state.
- * @method setKey - Sets the pressed state of a specific key in the emulator's input system.
- * @method isHalted - Checks if the emulator is currently halted (paused or stopped).
- * @method width - Returns the width of the emulator's display in pixels.
- * @method height - Returns the height of the emulator's display in pixels.
- * @method framebufferPtr - Returns a pointer to the framebuffer containing pixel data for
- * the current frame.
- */
 /** Semantic role of a display exposed by an emulator. */
 export type DisplayRole = 0 | 1 | 2;
 
@@ -32,6 +17,21 @@ export interface DisplayInfo {
   touchEnabled: boolean;
 }
 
+/**
+ * Interface representing an instance of an emulator, providing methods to load ROMs, control execution, manage input, and access audio and video data.
+ * This interface defines the core functionality required to interact with an emulator instance, allowing for loading games, stepping through frames, handling input, and managing audio and video output.
+ * @interface EmulatorInstance
+ * @method load - Loads a ROM of the specified type into the emulator instance.
+ * @method setSampleRate - Sets the audio sample rate for the emulator's audio output.
+ * @method reset - Resets the emulator instance to its initial state.
+ * @method stepFrame - Advances the emulator by one frame, processing input and updating the state.
+ * @method setKey - Sets the pressed state of a specific key in the emulator's input system.
+ * @method isHalted - Checks if the emulator is currently halted (paused or stopped).
+ * @method width - Returns the width of the emulator's display in pixels.
+ * @method height - Returns the height of the emulator's display in pixels.
+ * @method framebufferPtr - Returns a pointer to the framebuffer containing pixel data for
+ * the current frame.
+ */
 export interface EmulatorInstance {
   /**
    * Loads a ROM of the specified type into the emulator instance, initializing it for execution.
@@ -105,6 +105,8 @@ export interface EmulatorInstance {
   setPointer(displayId: number, x: number, y: number, pressed: boolean): void;
   /**
    * Returns the number of audio frames available in the emulator's audio output buffer.
+   * This method provides information about the amount of audio data that can be processed or played back, allowing for synchronization of audio output with the emulator's execution.
+   * @returns A number representing the count of audio frames available in the output buffer.
    */
   audioFrameCount(): number;
   /**

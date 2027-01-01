@@ -288,8 +288,7 @@ export class EmulatorSession {
     this.wallDebt = 0;
     this.flushBattery();
     void this.audioCtx?.suspend();
-    this.releaseAll();
-    this.releasePad();
+    this.releaseInputs();
   }
 
   /**
@@ -731,11 +730,7 @@ export class EmulatorSession {
     this.queuedFrames += frames;
   }
 
-  /**
-   * Draws the current framebuffer of the emulator onto the canvas.
-   * This method retrieves the pixel data from the emulator's framebuffer and updates the canvas with the new image.
-   * It checks if the emulator module and framebuffer are available, and if the canvas size matches the emulator's output dimensions.
-   */
+  /** Binds each native display to its canvas and 2D context. */
   private configureDisplays(): void {
     this.displayContexts.clear();
     const count = Math.max(1, this.emu.displayCount());
@@ -743,7 +738,10 @@ export class EmulatorSession {
 
     for (let id = 0; id < count; id++) {
       const canvas = canvases[id] ?? (id === 0 ? this.opts.canvas : undefined);
-      if (!canvas) continue;
+      if (!canvas) {
+        console.warn(`No canvas for display ${id}; check displayCount in the system definition.`);
+        continue;
+      }
       const info = this.emu.displayInfo(id);
       const context = canvas.getContext('2d');
       if (!context) {
@@ -761,6 +759,8 @@ export class EmulatorSession {
     for (const [displayId, display] of this.displayContexts) {
       if (!display.info.touchEnabled) continue;
       const { canvas, info } = display;
+      // Keep touch drags on the screen instead of scrolling or zooming the page.
+      canvas.style.touchAction = 'none';
       const update = (event: PointerEvent, pressed: boolean): void => {
         const coordinates = mapPointerCoordinates(
           event.clientX,
@@ -778,6 +778,7 @@ export class EmulatorSession {
         update(event, true);
       };
       const move = (event: PointerEvent): void => {
+        if (this.paused || this.destroyed) return;
         if (event.buttons & 1) update(event, true);
       };
       const up = (event: PointerEvent): void => update(event, false);
@@ -792,6 +793,7 @@ export class EmulatorSession {
 
   private detachPointerListeners(): void {
     for (const entry of this.pointerHandlers) {
+      entry.canvas.style.touchAction = '';
       entry.canvas.removeEventListener('pointerdown', entry.down);
       entry.canvas.removeEventListener('pointermove', entry.move);
       entry.canvas.removeEventListener('pointerup', entry.up);
@@ -825,11 +827,24 @@ export class EmulatorSession {
       const pointer = this.emu.displayFramebufferPtr(id);
       if (!pointer) continue;
       const stride = info.strideBytes || width * 4;
-      const source = new Uint8Array(this.module.HEAPU8.buffer, pointer, stride * height);
-      const image = new ImageData(width, height);
-      if (copyRgbaFramebuffer(source, image.data, { width, height, strideBytes: stride })) {
-        context.putImageData(image, 0, 0);
+      const buffer = this.module.HEAPU8.buffer as ArrayBuffer;
+      let image: ImageData;
+      if (stride === width * 4) {
+        // Tightly packed rows: ImageData wraps WASM memory in place, so putImageData()
+        // performs the only copy. The view is consumed synchronously, so memory growth
+        // cannot detach it.
+        image = new ImageData(
+          new Uint8ClampedArray(buffer, pointer, stride * height),
+          width,
+          height,
+        );
+      } else {
+        const source = new Uint8Array(buffer, pointer, stride * height);
+        image = new ImageData(width, height);
+        const layout = { width, height, strideBytes: stride };
+        if (!copyRgbaFramebuffer(source, image.data, layout)) continue;
       }
+      context.putImageData(image, 0, 0);
     }
   }
 

@@ -195,7 +195,8 @@ export default function PlayerPage() {
   // Width of the game screen. It is bounded by the available *height* so the
   // whole screen stays visible: in the immersive (landscape phone) layout the
   // title bar and the control bar are subtracted from the dynamic viewport.
-  const widthMultiplier = displayCount > 1 && isLandscape ? 2 : 1;
+  // Side by side screens are twice as wide; stacked screens must share the height.
+  const widthMultiplier = displayCount > 1 ? (isLandscape ? 2 : 0.5) : 1;
   const screenWidth = immersive
     ? `min(100%, calc((100dvh - 6rem) * ${aspect} * ${widthMultiplier}))`
     : `min(100%, calc(${isLandscape && isTouch ? 52 : 65}dvh * ${aspect} * ${widthMultiplier}))`;
