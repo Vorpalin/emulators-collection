@@ -44,6 +44,27 @@ int main() {
   cpu.state().setReg(15, 0x40u);
   cpu.executeArmInstruction(0xE1A00000u); // This is a valid MOV register alias.
   assert(cpu.state().reg(15) == 0x44u);
+
+  // B and BL apply the signed PC+8 displacement and flush the pipeline.
+  cpu.state().setReg(15, 0x80u);
+  cpu.executeArmInstruction(0xEA000000u);
+  assert(cpu.state().reg(15) == 0x88u);
+  assert(cpu.lastStepFlushedPipeline());
+  cpu.state().setReg(15, 0xA0u);
+  cpu.executeArmInstruction(0xEB000000u);
+  assert(cpu.state().reg(14) == 0xA4u);
+  assert(cpu.state().reg(15) == 0xA8u);
+
+  // BX selects Thumb state from target bit zero.
+  cpu.state().setReg(0, 0x101u);
+  cpu.state().setReg(15, 0xB0u);
+  cpu.executeArmInstruction(0xE12FFF10u);
+  assert((cpu.state().cpsr() & (1u << 5u)) != 0u);
+  assert(cpu.state().reg(15) == 0x100u);
+  assert(cpu.lastStepFlushedPipeline());
+  assert(cpu.state().setCpsr(cpu.state().cpsr() & ~(1u << 5u)));
+
+  cpu.state().setReg(15, 0x40u);
   cpu.executeArmInstruction(0xEE000010u); // Unimplemented CP15 operation.
   assert(cpu.state().mode() == NDSARM9State::Mode::Undefined);
   assert(cpu.state().reg(15) == 0x04u);
