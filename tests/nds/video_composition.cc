@@ -16,6 +16,14 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x06000800u, 1u); // tile 1
   bus.write8(NDSBus::Cpu::Arm9, 0x06000020u, 0x01u); // pixel 0 = palette 1
   bus.write16(NDSBus::Cpu::Arm9, 0x05000002u, 0x001Fu); // red
+  bus.write16(NDSBus::Cpu::Arm9, 0x05000202u, 0x7C00u); // OBJ blue
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000241u, 0x82u); // VRAM B -> A OBJ
+  bus.write8(NDSBus::Cpu::Arm9, 0x06400000u, 0x01u); // OBJ tile 0 pixel 0
+  bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 0u); // OBJ 0: y=0, square
+  bus.write16(NDSBus::Cpu::Arm9, 0x07000002u, 1u); // x=1, 8x8
+  bus.write16(NDSBus::Cpu::Arm9, 0x07000004u, 0u); // tile 0, priority 0
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              (1u << 12u) | (1u << 8u) | (1u << 4u)); // BG0 + OBJ, 1D
 
   // Engine B: its own BG0 map, VRAM and palette.
   bus.write8(NDSBus::Cpu::Arm9, 0x04000248u, 0x81u); // VRAM H -> B BG
@@ -26,7 +34,7 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x05000402u, 0x03E0u); // green
 
   video.renderFrame(bus, frame);
-  assert(frame[0] == 0xFFFF0000u);
+  assert(frame[0] == 0xFFFF0000u);\n  assert(frame[1] == 0xFF0000FFu);
   assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
          0xFF00FF00u);
 
