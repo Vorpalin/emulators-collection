@@ -128,19 +128,22 @@ void NDSConsole::stepFrame() {
     const uint16_t status = bus_.read16(NDSBus::Cpu::Arm9, kDisplayStatus);
     const bool vblank = line >= kVisibleLines && line < kLinesPerFrame - 1;
     const bool enteringVBlank = line == kVisibleLines;
-    const bool enteringHBlank = true;
     const uint16_t activeStatus = static_cast<uint16_t>((status & ~3u) | (vblank ? 1u : 0u));
     bus_.write16(NDSBus::Cpu::Arm9, kDisplayStatus, activeStatus);
     bus_.write16(NDSBus::Cpu::Arm9, kLineCounter, static_cast<uint16_t>(line));
     if (enteringVBlank) {
       if ((status & (1u << 3u)) != 0u) interrupts_.request(NDSInterruptController::Cpu::Arm9, kVBlankIrq);
-      if ((status & (1u << 3u)) != 0u) interrupts_.request(NDSInterruptController::Cpu::Arm7, kVBlankIrq);
+      if ((arm7Status & (1u << 3u)) != 0u) interrupts_.request(NDSInterruptController::Cpu::Arm7, kVBlankIrq);
       triggerDma(1u);
     }
+    const uint16_t compare = static_cast<uint16_t>((status >> 8u) & 0xFFu);
+    const uint16_t arm7Status = bus_.read16(NDSBus::Cpu::Arm7, 0x04000004u);
+    const uint16_t arm7Compare = static_cast<uint16_t>((arm7Status >> 8u) & 0xFFu);
     if (line == compare && (status & (1u << 5u)) != 0u) {
       interrupts_.request(NDSInterruptController::Cpu::Arm9, kVCountIrq);
-      interrupts_.request(NDSInterruptController::Cpu::Arm7, kVCountIrq);
     }
+    if (line == arm7Compare && (arm7Status & (1u << 5u)) != 0u)
+      interrupts_.request(NDSInterruptController::Cpu::Arm7, kVCountIrq);
     if (line == kVisibleLines) video_.renderFrame(bus_, frame_);
 
     scheduler_.runFor(
@@ -148,13 +151,11 @@ void NDSConsole::stepFrame() {
         [this] { return arm7_.step(); });
     bus_.write16(NDSBus::Cpu::Arm9, kDisplayStatus,
                  static_cast<uint16_t>(activeStatus | (1u << 1u)));
-    if (line < kVisibleLines) {
-      if ((status & (1u << 4u)) != 0u) {
-        interrupts_.request(NDSInterruptController::Cpu::Arm9, kHBlankIrq);
-        interrupts_.request(NDSInterruptController::Cpu::Arm7, kHBlankIrq);
-      }
-      triggerDma(2u);
-    }
+    if ((status & (1u << 4u)) != 0u)
+      interrupts_.request(NDSInterruptController::Cpu::Arm9, kHBlankIrq);
+    if ((arm7Status & (1u << 4u)) != 0u)
+      interrupts_.request(NDSInterruptController::Cpu::Arm7, kHBlankIrq);
+    triggerDma(2u);
     scheduler_.runFor(
         kHBlankDots * kArm9CyclesPerDot, [this] { return arm9_.step(); },
         [this] { return arm7_.step(); });
