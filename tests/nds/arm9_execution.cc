@@ -161,6 +161,21 @@ int main() {
   cpu.state().setReg(4, 0xAAu);
   cpu.executeArmInstruction(0xE5C14006u); // STRB r4, [r1, #6]
   assert(static_cast<uint8_t>(memory[1] >> 16u) == 0xAAu);
+
+  // SWP exchanges a complete aligned word and returns the previous value.
+  memory[1] = 0x11223344u;
+  cpu.state().setReg(0, 0xAABBCCDDu);
+  cpu.state().setReg(1, 0x104u);
+  cpu.executeArmInstruction(0xE1012090u); // SWP r2, r0, [r1]
+  assert(cpu.state().reg(2) == 0x11223344u);
+  assert(memory[1] == 0xAABBCCDDu);
+
+  // SWPB exchanges only the addressed byte and preserves adjacent lanes.
+  cpu.state().setReg(0, 0xEEu);
+  cpu.state().setReg(1, 0x105u);
+  cpu.executeArmInstruction(0xE1412090u); // SWPB r2, r0, [r1]
+  assert(cpu.state().reg(2) == 0xCCu);
+  assert(memory[1] == 0xAABBEEDD);
   cpu.state().setReg(1, 0x104u);
   cpu.executeArmInstruction(0xE4912004u); // LDR r2, [r1], #4
   assert(cpu.state().reg(2) == 0x12345678u);
