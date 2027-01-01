@@ -29,6 +29,7 @@ class NDSBus {
   NDSBus();
 
   void reset();
+  void setKeyState(unsigned key, bool pressed);
   bool loadCartridgeRom(const uint8_t* data, std::size_t size);
   bool loadBios(Cpu cpu, const uint8_t* data, std::size_t size);
   std::size_t biosSize(Cpu cpu) const;
@@ -65,6 +66,7 @@ class NDSBus {
   // Physical banks A-I; each slot uses the largest bank size (128 KiB).
   // Smaller banks use only the prefix matching their hardware capacity.
   std::array<std::array<uint8_t, 0x20000u>, 9> vramBanks_{};
+  uint16_t keyInput_ = 0x03FFu;
   uint8_t sharedWramControl_ = 0;
   uint8_t vramStatus_ = 0;
 
