@@ -128,5 +128,34 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF00FF00u);
 
+  // MTX_LOAD_4x4 waits for all 16 words; VTX_10 and VTX_DIFF then
+  // assemble a triangle using 9.3 fixed-point coordinates.
+  video.threeD().beginFrame();
+  assert(video.threeD().writeGxCommand(0x10u, 0u));
+  assert(video.threeD().writeGxCommand(0x16u, 4096u));
+  video.threeD().render();
+  assert(video.threeD().gxFifoSize() == 1u);
+  const uint32_t identityTail[] = {
+      0u, 0u, 0u, 0u, 4096u, 0u, 0u, 0u,
+      0u, 4096u, 0u, 0u, 0u, 0u, 4096u};
+  for (const uint32_t value : identityTail)
+    assert(video.threeD().writeGxCommand(0x16u, value));
+  assert(video.threeD().writeGxCommand(0x10u, 1u));
+  assert(video.threeD().writeGxCommand(0x15u, 0u));
+  assert(video.threeD().writeGxCommand(0x20u, 0x7C00u)); // blue
+  assert(video.threeD().writeGxCommand(0x29u, 31u << 16u));
+  assert(video.threeD().writeGxCommand(0x40u, 0u));
+  const auto packVtx10 = [](int x, int y, int z) {
+    return (static_cast<uint32_t>(x) & 0x3FFu) |
+           ((static_cast<uint32_t>(y) & 0x3FFu) << 10u) |
+           ((static_cast<uint32_t>(z) & 0x3FFu) << 20u);
+  };
+  assert(video.threeD().writeGxCommand(0x24u, packVtx10(-6, -6, 4)));
+  assert(video.threeD().writeGxCommand(0x28u, 12u)); // +X
+  assert(video.threeD().writeGxCommand(0x28u, (12u << 9u) | (uint32_t{0x1FAu} << 18u)));
+  assert(video.threeD().writeGxCommand(0x41u, 0u));
+  video.renderFrame(bus, frame);
+  assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF0000FFu);
+
   return 0;
 }
