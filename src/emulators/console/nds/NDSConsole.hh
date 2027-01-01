@@ -33,6 +33,8 @@ class NDSConsole : public Console {
   void requestDmaEvent(DmaEvent event);
 
   bool loadProgram(const uint8_t* data, std::size_t size) override;
+  /// Load a user-provided, exact-size BIOS image for one processor.
+  bool loadBios(NDSBus::Cpu cpu, const uint8_t* data, std::size_t size);
   void reset() override;
   void stepFrame() override;
   bool isHalted() const override { return rom_.empty(); }
