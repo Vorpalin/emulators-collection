@@ -295,6 +295,16 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
 
+  // Main-engine mode 6 exposes BG2 as a large 256-color bitmap; screen base
+  // is ignored and the first pixel is read directly from the 2D VRAM space.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x81u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x06000000u, 3u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              6u | (1u << 3u) | (1u << 8u) | (1u << 10u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 0u);
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF0000FFu);
+
   // Engine-A BG0 8bpp tiles can select the extended palette in VRAM E.
   // Temporarily map E to LCDC to seed its palette RAM, then switch to
   // extended BG palette mode and render palette index 3.
