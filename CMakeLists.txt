@@ -163,10 +163,10 @@ add_library(nds_arm7 STATIC
 )
 target_link_libraries(nds_arm7 PUBLIC emulator_options nds_bus arm7tdmi nds_interrupt_controller)
 
-add_library(nds_arm9_memory_lib STATIC
-    src/emulators/bus/nds_arm9_memory_lib/NDSARM9Memory.cc
+add_library(nds_arm9_memory STATIC
+    src/emulators/bus/nds_arm9_memory/NDSARM9Memory.cc
 )
-target_link_libraries(nds_arm9_memory_lib PUBLIC emulator_options nds_bus nds_cp15)
+target_link_libraries(nds_arm9_memory PUBLIC emulator_options nds_bus nds_cp15)
 
 # ARM946E-S architectural register banking and exception-entry state.
 add_library(nds_arm9_state STATIC
@@ -178,7 +178,7 @@ target_link_libraries(nds_arm9_state PUBLIC emulator_options)
 add_library(nds_arm9 STATIC
     src/emulators/cpu/nds_arm9/NDSARM9.cc
 )
-target_link_libraries(nds_arm9 PUBLIC emulator_options nds_arm9_state nds_cp15 nds_arm9_memory_lib)
+target_link_libraries(nds_arm9 PUBLIC emulator_options nds_arm9_state nds_cp15 nds_arm9_memory)
 
 # ============================================================
 # Atari 2600
