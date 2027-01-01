@@ -1,0 +1,36 @@
+#pragma once
+
+#include "emulators/cpu/nds_arm9_state/NDSARM9State.hh"
+
+#include <cstdint>
+#include <functional>
+
+/// First ARM-state execution slice for the ARM946E-S.
+/// Bus timing, Thumb execution and ARMv5TE extensions are separate milestones.
+class NDSARM9 {
+ public:
+  using Read32 = std::function<uint32_t(uint32_t)>;
+  using Write32 = std::function<void(uint32_t, uint32_t)>;
+
+  NDSARM9();
+  void reset();
+  NDSARM9State& state() { return state_; }
+  const NDSARM9State& state() const { return state_; }
+  void setMemoryCallbacks(Read32 read32, Write32 write32);
+  void step();
+  void executeArmInstruction(uint32_t instruction);
+  bool lastStepFlushedPipeline() const { return pipelineFlushed_; }
+
+ private:
+  struct ShifterResult { uint32_t value; bool carry; };
+  bool conditionPassed(uint32_t condition) const;
+  ShifterResult operand2(uint32_t instruction) const;
+  void writeResult(uint32_t rd, uint32_t value, bool setFlags,
+                   bool carry, bool overflow, bool arithmetic);
+  void undefinedInstruction();
+
+  NDSARM9State state_{};
+  Read32 read32_{};
+  Write32 write32_{};
+  bool pipelineFlushed_ = false;
+};
