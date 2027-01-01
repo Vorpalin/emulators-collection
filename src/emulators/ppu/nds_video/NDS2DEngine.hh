@@ -22,4 +22,6 @@ class NDS2DEngine {
   uint32_t paletteColor(const NDSBus& bus, std::size_t paletteOffset) const;
   bool sampleTextBackground(const NDSBus& bus, unsigned bg, unsigned line,
                             unsigned x, uint32_t& color) const;
+  bool sampleObject(const NDSBus& bus, unsigned line, unsigned x,
+                    unsigned& priority, uint32_t& color) const;
 };
