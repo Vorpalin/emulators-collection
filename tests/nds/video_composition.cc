@@ -355,6 +355,10 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u, 2u << 6u);
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000050u,
+              (3u << 6u) | (1u << 2u)); // darken BG2
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF7F0000u);
 
   return 0;
 }
