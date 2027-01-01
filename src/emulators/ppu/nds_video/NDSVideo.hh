@@ -19,7 +19,7 @@ class NDSVideo {
   NDSVideo();
   void reset();
   NDS3DEngine& threeD() { return engine3D_; }
-  void renderFrame(const NDSBus& bus, Frame& output);
+  void renderFrame(NDSBus& bus, Frame& output);
 
  private:
   NDS2DEngine engineA_;
