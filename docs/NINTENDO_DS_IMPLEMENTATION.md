@@ -57,6 +57,10 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Four timer channels per CPU with prescalers, reload/counter registers, overflow IRQs and cascade chaining (unit-tested).
 - [x] Initial four-channel DMA controller per CPU with register model, immediate/event-triggered transfers, address stepping and completion IRQs (unit-tested).
 - [x] Initial IPCSYNC synchronization register and bidirectional 16-word IPC FIFO with status/error flags (unit-tested).
+- [x] Initial machine-level I/O dispatch for CPU-local IME/IE/IF, timer reload/control/counter registers, DMA channel registers, IPCSYNC/FIFOCNT/FIFOSEND/FIFORECV, and per-CPU device ownership in `NDSConsole`.
+- [x] ARM9 and ARM7 IRQ lines connected to their CPU cores; KEYCNT rising-condition events request the ARM7 keypad IRQ.
+- [x] Initial VBlank, HBlank and VCOUNT IRQ generation from DISPSTAT enables, plus VBlank/HBlank DMA triggers. Scanline execution is split into visible and HBlank intervals and advances the dual-core scheduler across both intervals.
+- [ ] Replace the provisional scanline/2:1 timing model with dot-accurate bus arbitration; implement DMA timing for all peripheral sources, correct per-CPU DISPSTAT/VCOUNT register semantics, width/byte-lane handling for all I/O registers, and hardware-verified IPC FIFO IRQ edge semantics.
 - [ ] Edge-accurate FIFO IRQ transitions, IPC timing and deterministic dual-CPU scheduler.
 - [x] Initial software renderer for tiled text backgrounds and regular non-affine tiled OBJ sprites on both 2D engines (4bpp/8bpp BGs, scrolling, 256/512 map sizes, tile flips, palette banks, BG priority, regular OBJ shapes/sizes/flips and OBJ priority), plus vertical dual-screen composition and POWCNT1 screen swap (synthetic tests; partial renderer only).
 - [x] Affine BG2/BG3 rendering for 2D modes 1 and 2 on both engines, including signed 8.8 transformation coefficients, signed 28-bit reference points, wraparound, 8bpp tile maps and palette lookup (synthetic identity-transform coverage).
