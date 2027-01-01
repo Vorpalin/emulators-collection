@@ -59,7 +59,7 @@ int main() {
   arm7Dma.writeRegister(NDSDMA::kDmaBase, 4u);
   arm7Dma.writeRegister(NDSDMA::kDmaBase + 4u, 44u);
   arm7Dma.writeRegister(NDSDMA::kDmaBase + 8u, 1u);
-  arm7Dma.writeRegister(NDSDMA::kDmaBase + 10u, 0xA000u);
+  arm7Dma.writeRegister(NDSDMA::kDmaBase + 10u, 0xA400u);
   arm7Dma.trigger(1u, read, write);
   assert(memory[11] != 0x12345678u);
   memory[1] = 0x87654321u;
