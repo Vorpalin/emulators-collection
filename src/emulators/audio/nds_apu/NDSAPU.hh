@@ -27,6 +27,9 @@ class NDSAPU {
     uint8_t volumeShift = 0;
     uint8_t pan = 64;
     int16_t currentSample = 0;
+    int32_t adpcmPredictor = 0;
+    uint8_t adpcmStepIndex = 0;
+    bool adpcmHighNibble = false;
     bool active = false;
   };
 
@@ -45,5 +48,6 @@ class NDSAPU {
   void startChannel(NDSBus& bus, unsigned channel);
   void advanceChannel(NDSBus& bus, unsigned channel, uint32_t cycles);
   int16_t readSample(const NDSBus& bus, const ChannelState& channel) const;
+  int16_t decodeAdpcmNibble(ChannelState& channel, uint8_t nibble) const;
   void mixFrame(NDSBus& bus, std::vector<float>& output) const;
 };
