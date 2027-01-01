@@ -15,7 +15,9 @@ int main() {
   assert(bus.loadCartridgeRom(rom.data(), rom.size()));
   assert(bus.cartridgeRomSize() == rom.size());
 
-  for (const auto cpu : {NDSBus::Cpu::Arm9, NDSBus::Cpu::Arm7}) {
+  constexpr std::array<NDSBus::Cpu, 2> cpus{
+      NDSBus::Cpu::Arm9, NDSBus::Cpu::Arm7};
+  for (const auto cpu : cpus) {
     assert(bus.read8(cpu, 0x08000000u) == 0x10u);
     assert(bus.read16(cpu, 0x08000000u) == 0x3210u);
     assert(bus.read32(cpu, 0x08000000u) == 0x76543210u);
