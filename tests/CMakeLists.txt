@@ -28,6 +28,11 @@ add_executable(nds_ipc_core nds/ipc.cc)
 target_link_libraries(nds_ipc_core PRIVATE nds_ipc)
 add_test(NAME nds.ipc COMMAND nds_ipc_core)
 
+# Nintendo DS deterministic ARM9/ARM7 instruction-boundary scheduling.
+add_executable(nds_scheduler_core nds/scheduler.cc)
+target_link_libraries(nds_scheduler_core PRIVATE nds_scheduler)
+add_test(NAME nds.scheduler COMMAND nds_scheduler_core)
+
 # Native test runners. ROMs are not stored in the repository: point
 # TEST_ROMS_DIR at a directory created by tests/fetch_roms.sh (default:
 # <build dir>/test-roms). Tests whose ROM is missing are simply not registered.
