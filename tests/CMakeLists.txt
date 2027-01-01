@@ -12,6 +12,11 @@ add_executable(nds_bus_core nds/nds_bus.cc)
 target_link_libraries(nds_bus_core PRIVATE nds_bus)
 add_test(NAME nds.bus COMMAND nds_bus_core)
 
+# Nintendo DS user-supplied slot-1 ROM storage and read-only bus window.
+add_executable(nds_cartridge_rom nds/cartridge_rom.cc)
+target_link_libraries(nds_cartridge_rom PRIVATE nds_bus)
+add_test(NAME nds.cartridge_rom COMMAND nds_cartridge_rom)
+
 # Nintendo DS engine-A/engine-B text BG rendering and screen composition.
 add_executable(nds_video_composition nds/video_composition.cc)
 target_link_libraries(nds_video_composition PRIVATE nds_video)
