@@ -502,6 +502,52 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // ARMv5TE saturating arithmetic: QADD, QSUB, QDADD and QDSUB.
+  // The Q flag is sticky and is set if either stage of a saturating
+  // double-add/subtract operation clamps its intermediate or final result.
+  if ((instruction & 0x0F900FF0u) == 0x01000050u) {
+    const unsigned operation = (instruction >> 21u) & 3u;
+    const unsigned rn = (instruction >> 16u) & 0xFu;
+    const unsigned rd = (instruction >> 12u) & 0xFu;
+    const unsigned rm = instruction & 0xFu;
+    if (rn == kPc || rd == kPc || rm == kPc) {
+      undefinedInstruction();
+      return;
+    }
+
+    constexpr int64_t kSignedMin = -0x80000000LL;
+    constexpr int64_t kSignedMax = 0x7FFFFFFFLL;
+    bool saturated = false;
+    const auto saturate = [&saturated](int64_t value) -> int32_t {
+      if (value > kSignedMax) {
+        saturated = true;
+        return static_cast<int32_t>(kSignedMax);
+      }
+      if (value < kSignedMin) {
+        saturated = true;
+        return static_cast<int32_t>(kSignedMin);
+      }
+      return static_cast<int32_t>(value);
+    };
+
+    const int64_t lhs = static_cast<int32_t>(state_.reg(rn));
+    const int64_t rhs = static_cast<int32_t>(state_.reg(rm));
+    if (operation >= 2u) {
+      const int32_t doubled = saturate(rhs * 2);
+      const int64_t adjusted = doubled;
+      const int32_t result = saturate(
+          operation == 2u ? lhs + adjusted : lhs - adjusted);
+      state_.setReg(rd, static_cast<uint32_t>(result));
+    } else {
+      const int32_t result = saturate(
+          operation == 0u ? lhs + rhs : lhs - rhs);
+      state_.setReg(rd, static_cast<uint32_t>(result));
+    }
+    if (saturated) state_.setCpsr(state_.cpsr() | (1u << 27u));
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
   // Long multiply: UMULL/UMLAL/SMULL/SMLAL.
   if ((instruction & 0x0F8000F0u) == 0x00800090u) {
     const bool signedMultiply = (instruction & (1u << 22u)) != 0u;
