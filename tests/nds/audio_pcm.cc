@@ -16,7 +16,7 @@ int main() {
   bus.write32(NDSBus::Cpu::Arm7, 0x04000404u, 0x0000FFFFu); // timer, loop point
   bus.write32(NDSBus::Cpu::Arm7, 0x04000408u, 1u);           // one word
   bus.write32(NDSBus::Cpu::Arm7, 0x0400040Cu,
-              (1u << 31u) | (127u << 16u) | 127u);           // start, hard left
+              (1u << 31u) | (1u << 27u) | (127u << 16u) | 127u);           // start, hard left
   bus.write16(NDSBus::Cpu::Arm7, 0x04000500u, 0x807Fu);      // master on
   apu.process(bus, 700u, 48000, audio);
 
@@ -25,17 +25,18 @@ int main() {
   assert(audio[1] == 0.0f);
   assert(apu.channels()[0].active);
   assert(apu.channels()[0].format == 0u);
-  assert(bus.read32(NDSBus::Cpu::Arm7, 0x0400040Cu) & (1u << 31u) ?
-             false : true);  // start bit self-clears
+  assert((bus.read32(NDSBus::Cpu::Arm7, 0x0400040Cu) &
+          (1u << 31u)) == 0u);  // start bit self-clears
 
   // PCM16 on channel 1, hard right. The sample is positive and looped.
   audio.clear();
+  bus.write32(NDSBus::Cpu::Arm7, 0x0400040Cu, 0u); // mute channel 0
   bus.write32(NDSBus::Cpu::Arm7, 0x02000004u, 0x20002000u);
   bus.write32(NDSBus::Cpu::Arm7, 0x04000410u, 0x02000004u);
   bus.write32(NDSBus::Cpu::Arm7, 0x04000414u, 0x0000FFFFu);
   bus.write32(NDSBus::Cpu::Arm7, 0x04000418u, 1u);
   bus.write32(NDSBus::Cpu::Arm7, 0x0400041Cu,
-              (1u << 31u) | (127u << 16u) | (1u << 29u) | 127u);
+              (1u << 31u) | (1u << 27u) | (127u << 16u) | (1u << 29u) | 127u);
   apu.process(bus, 700u, 48000, audio);
   assert(audio.size() == 2u);
   assert(audio[0] > 0.0f);
