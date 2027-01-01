@@ -321,11 +321,23 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
 
     const unsigned objectPriority = (attr2 >> 10u) & 0x3u;
     if (objectPriority >= bestPriority) continue;
-    const std::size_t paletteOffset =
-        (engineB_ ? 0x600u : 0x200u) +
-        (color256 ? paletteIndex * 2u
-                  : (((attr2 >> 12u) & 0xFu) * 32u + paletteIndex * 2u));
-    bestColor = paletteColor(bus, paletteOffset);
+    if (color256 && (displayControl & (1u << 31u)) != 0u) {
+      // OBJ extended palettes are addressed as 16 consecutive 512-byte
+      // banks selected by ATTR2.Palette; only nonzero indices are opaque.
+      const std::size_t offset =
+          (((attr2 >> 12u) & 0xFu) * 512u) + paletteIndex * 2u;
+      const uint16_t extended = static_cast<uint16_t>(
+          bus.readExtendedPaletteByte(engineB_, true, 0u, offset) |
+          (uint16_t{bus.readExtendedPaletteByte(engineB_, true, 0u,
+                                                 offset + 1u)} << 8u));
+      bestColor = expandColor(extended);
+    } else {
+      const std::size_t paletteOffset =
+          (engineB_ ? 0x600u : 0x200u) +
+          (color256 ? paletteIndex * 2u
+                    : (((attr2 >> 12u) & 0xFu) * 32u + paletteIndex * 2u));
+      bestColor = paletteColor(bus, paletteOffset);
+    }
     if (objectMode == 1u) bestColor = (bestColor & 0x00FFFFFFu) | 0x80000000u;
     bestPriority = objectPriority;
     found = true;
