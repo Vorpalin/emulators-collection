@@ -140,7 +140,15 @@ void NDSAPU::process(NDSBus& bus, uint64_t arm7Cycles, int sampleRate,
   if (sampleRate < 8000 || sampleRate > 192000 || arm7Cycles == 0u) return;
   for (unsigned channel = 0; channel < kChannelCount; ++channel) {
     const uint32_t control = channelRegister(bus, channel, 0xCu);
-    if ((control & (1u << 31u)) != 0u) startChannel(bus, channel);
+    if ((control & (1u << 31u)) != 0u) {
+      startChannel(bus, channel);
+    } else if (channels_[channel].active) {
+      channels_[channel].volume = static_cast<uint8_t>(control & 0x7Fu);
+      channels_[channel].volumeShift =
+          static_cast<uint8_t>((control >> 8u) & 3u);
+      channels_[channel].pan =
+          static_cast<uint8_t>((control >> 16u) & 0x7Fu);
+    }
   }
 
   // Convert ARM7 clock cycles to host-rate stereo frames without long-term
