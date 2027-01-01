@@ -12,20 +12,35 @@ int main() {
   assert(bus.read32(Cpu::Arm7, NDSBus::kMainRamBase + 0x10u) == 0x12345678u);
   assert(bus.read8(Cpu::Arm7, NDSBus::kMainRamBase + 0x10u) == 0x78u);
 
-  // The initial shared-WRAM window is visible to both processors.
-  bus.write16(Cpu::Arm7, NDSBus::kSharedWramBase + 0x20u, 0xABCDu);
+  // WRAMCNT=0 assigns all shared WRAM to ARM9.
+  bus.write16(Cpu::Arm9, NDSBus::kSharedWramBase + 0x20u, 0xABCDu);
   assert(bus.read16(Cpu::Arm9, NDSBus::kSharedWramBase + 0x20u) == 0xABCDu);
+  assert(bus.read16(Cpu::Arm7, NDSBus::kSharedWramBase + 0x20u) == 0xFFFFu);
+
+  // WRAMCNT=1 splits the banks: lower 16 KiB ARM9, upper 16 KiB ARM7.
+  bus.write8(Cpu::Arm9, 0x04000247u, 1u);
+  bus.write8(Cpu::Arm9, NDSBus::kSharedWramBase, 0x11u);
+  bus.write8(Cpu::Arm7, NDSBus::kSharedWramBase, 0x22u);
+  assert(bus.read8(Cpu::Arm9, NDSBus::kSharedWramBase) == 0x11u);
+  assert(bus.read8(Cpu::Arm7, NDSBus::kSharedWramBase) == 0x22u);
+  assert(bus.read8(Cpu::Arm9, 0x04000247u) == 1u);
+
+  // WRAMCNT=2 assigns all shared WRAM to ARM7.
+  bus.setSharedWramControl(2u);
+  bus.write8(Cpu::Arm7, NDSBus::kSharedWramBase + 0x30u, 0x5Au);
+  assert(bus.read8(Cpu::Arm7, NDSBus::kSharedWramBase + 0x30u) == 0x5Au);
+  assert(bus.read8(Cpu::Arm9, NDSBus::kSharedWramBase + 0x30u) == 0xFFu);
 
   // ARM7 private WRAM is not visible through the ARM9 bus.
-  bus.write8(Cpu::Arm7, NDSBus::kArm7WramBase, 0x5Au);
-  assert(bus.read8(Cpu::Arm7, NDSBus::kArm7WramBase) == 0x5Au);
+  bus.write8(Cpu::Arm7, NDSBus::kArm7WramBase, 0xA5u);
+  assert(bus.read8(Cpu::Arm7, NDSBus::kArm7WramBase) == 0xA5u);
   assert(bus.read8(Cpu::Arm9, NDSBus::kArm7WramBase) == 0xFFu);
 
-  // Unmapped regions return the current open-bus placeholder.
   assert(bus.read8(Cpu::Arm9, 0x01000000u) == 0xFFu);
 
   bus.reset();
+  assert(bus.sharedWramControl() == 0u);
   assert(bus.read32(Cpu::Arm9, NDSBus::kMainRamBase + 0x10u) == 0u);
-  assert(bus.read16(Cpu::Arm7, NDSBus::kSharedWramBase + 0x20u) == 0u);
+  assert(bus.read16(Cpu::Arm9, NDSBus::kSharedWramBase + 0x20u) == 0u);
   return 0;
 }
