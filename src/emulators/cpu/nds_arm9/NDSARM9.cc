@@ -214,6 +214,79 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // Halfword and signed data transfers (LDRH/STRH/LDRSB/LDRSH).
+  // ARMv5 uses the split imm4 high/low fields for immediate offsets.
+  if ((instruction & 0x0E000090u) == 0x00000090u) {
+    const preIndexed = (instruction & (1u << 24u)) != 0u;
+    const addOffset = (instruction & (1u << 23u)) != 0u;
+    const immediateOffset = (instruction & (1u << 22u)) != 0u;
+    const writeback = (instruction & (1u << 21u)) != 0u || !preIndexed;
+    const load = (instruction & (1u << 20u)) != 0u;
+    const rn = (instruction >> 16u) & 0xFu;
+    const rd = (instruction >> 12u) & 0xFu;
+    const operation = (instruction >> 5u) & 3u;
+
+    // Operation 00 is the multiply/extra-load encoding space, not a
+    // halfword transfer. Signed stores and PC destinations are undefined.
+    if (operation == 0u || (writeback && rn == kPc) ||
+        (writeback && rn == rd) || rd == kPc ||
+        (!load && operation != 1u)) {
+      undefinedInstruction();
+      return;
+    }
+    uint32_t offset = 0u;
+    if (immediateOffset) {
+      if ((instruction & (1u << 4u)) == 0u) {
+        undefinedInstruction();
+        return;
+      }
+      offset = ((instruction >> 4u) & 0xF0u) | (instruction & 0xFu);
+    } else {
+      if ((instruction & 0x00000F00u) != 0u) {
+        undefinedInstruction();
+        return;
+      }
+      const unsigned rm = instruction & 0xFu;
+      offset = rm == kPc ? pc + 8u : state_.reg(rm);
+    }
+
+    const uint32_t base = rn == kPc ? pc + 8u : state_.reg(rn);
+    const uint32_t adjusted = addOffset ? base + offset : base - offset;
+    const uint32_t address = preIndexed ? adjusted : base;
+
+    if (!load) {
+      const uint32_t value = state_.reg(rd);
+      write8_(address, static_cast<uint8_t>(value));
+      write8_(address + 1u, static_cast<uint8_t>(value >> 8u));
+    } else {
+      uint32_t value = 0u;
+      if (operation == 1u) { // unsigned halfword
+        const uint32_t aligned = address & ~1u;
+        value = uint32_t{read8_(aligned)} |
+                (uint32_t{read8_(aligned + 1u)} << 8u);
+        if ((address & 1u) != 0u) value = std::rotr(value, 8);
+      } else if (operation == 2u) { // signed byte
+        value = static_cast<uint32_t>(
+            static_cast<int32_t>(static_cast<int8_t>(read8_(address))));
+      } else { // signed halfword; odd addresses follow the ARM9 signed-byte rule
+        if ((address & 1u) != 0u) {
+          value = static_cast<uint32_t>(
+              static_cast<int32_t>(static_cast<int8_t>(read8_(address))));
+        } else {
+          const uint32_t half = uint32_t{read8_(address)} |
+              (uint32_t{read8_(address + 1u)} << 8u);
+          value = static_cast<uint32_t>(
+              static_cast<int32_t>(static_cast<int16_t>(half)));
+        }
+      }
+      state_.setReg(rd, value);
+    }
+
+    if (writeback) state_.setReg(rn, adjusted);
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
   // Single data transfers: immediate or shifted-register offsets,
   // pre/post indexing, optional writeback, and word/unsigned-byte accesses.
   if ((instruction & 0x0C000000u) == 0x04000000u) {
