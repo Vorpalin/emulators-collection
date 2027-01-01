@@ -37,9 +37,9 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [ ] Cartridge ROM and save-memory regions.
 - [x] Initial ARM946E-S CP15 ID/cache-type/TCM-size registers, control and ITCM/DTCM region model with physical TCM storage and aliasing (unit-tested; partial CP15 coverage).
 - [x] Initial ARM9 memory-access path routing data accesses through ITCM/DTCM overlays and instruction fetches through ITCM before falling back to the DS bus (integration-tested; not yet connected to an ARM946E-S execution core).
-- [x] Privileged ARM MRC/MCR p15 transfer decoding for modeled CP15 registers, including MRC-to-R15 NZCV flag transfer (unit-tested; must still be wired into the ARM946E-S execution core).
+- [x] Privileged ARM MRC/MCR p15 transfer decoding for modeled CP15 registers, including MRC-to-R15 NZCV flag transfer (unit-tested and dispatched by the initial ARM9 execution core).
 - [x] Initial ARM9 architectural state with User/System, FIQ, IRQ, Supervisor, Abort and Undefined register banks, SPSRs, CPSR mode validation and exception-entry vectors (unit-tested; no instruction execution yet).
-- [x] Initial ARM9 ARM-state execution slice: condition evaluation, data-processing operations (AND/EOR/SUB/RSB/ADD/ADC/SBC/RSC/TST/TEQ/CMP/CMN/ORR/MOV/BIC/MVN), immediate/register operand shifts, B/BL and BX (native tests; not a complete ARM946E-S core).
+- [x] Initial ARM9 ARM-state execution slice: condition evaluation, data-processing operations (AND/EOR/SUB/RSB/ADD/ADC/SBC/RSC/TST/TEQ/CMP/CMN/ORR/MOV/BIC/MVN), immediate/register operand shifts, B/BL, BX and privileged CP15 MRC/MCR transfers (native tests; not a complete ARM946E-S core).
 - [ ] Complete ARM946E-S execution: load/store and block transfers, multiply families, PSR transfers, CP15 integration, Thumb/ARMv5TE instructions, precise exceptions, timing and full bus integration.
 - [ ] ARM7 core integration and DS-specific boot sequence.
 - [x] CPU-local IME/IE/IF interrupt controller with pending requests, masking, master enable and write-one-to-clear acknowledgement (unit-tested).
