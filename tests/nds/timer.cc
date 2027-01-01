@@ -43,7 +43,7 @@ int main() {
   assert(timers.readCounter(1) == 0x1235u);
 
   // Register mapping exposes counter/control and ignores out-of-range writes.
-  assert(timers.readRegister(NDSTimer::kTimerBase + 4u) == 0x1234u);
+  assert(timers.readRegister(NDSTimer::kTimerBase + 4u) == 0x1235u);
   assert(timers.readRegister(NDSTimer::kTimerBase + 6u) == 0x0084u);
   timers.writeRegister(NDSTimer::kTimerBase + 0x20u, 0xFFFFu);
   assert(timers.readRegister(NDSTimer::kTimerBase + 0x20u) == 0xFFFFu);
