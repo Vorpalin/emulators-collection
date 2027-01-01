@@ -16,7 +16,7 @@ int main() {
   bus.write32(NDSBus::Cpu::Arm7, 0x04000404u, 0x0000FFFFu); // timer, loop point
   bus.write32(NDSBus::Cpu::Arm7, 0x04000408u, 1u);           // one word
   bus.write32(NDSBus::Cpu::Arm7, 0x0400040Cu,
-              (1u << 31u) | (1u << 27u) | (127u << 16u) | 127u);           // start, hard left
+              (1u << 31u) | (1u << 27u) | 127u);           // start, hard left
   bus.write16(NDSBus::Cpu::Arm7, 0x04000500u, 0x807Fu);      // master on
   apu.process(bus, 700u, 48000, audio);
 
@@ -39,8 +39,8 @@ int main() {
               (1u << 31u) | (1u << 27u) | (127u << 16u) | (1u << 29u) | 127u);
   apu.process(bus, 700u, 48000, audio);
   assert(audio.size() == 2u);
-  assert(audio[0] > 0.0f);
-  assert(audio[1] > audio[0]);
+  assert(audio[0] == 0.0f);
+  assert(audio[1] > 0.0f);
 
   // Master disable silences the output without stopping channel state.
   audio.clear();
