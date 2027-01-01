@@ -34,6 +34,10 @@ class NDSBus {
   void writeVramBankByte(unsigned bank, std::size_t offset, uint8_t value);
   uint8_t readTextureVramByte(unsigned slot, std::size_t offset) const;
   uint8_t readTexturePaletteByte(unsigned slot, std::size_t offset) const;
+  uint8_t readExtendedPaletteByte(bool engineB, bool object,
+                                  unsigned slot, std::size_t offset) const;
+  uint8_t readPaletteByte(std::size_t offset) const;
+  uint8_t readOamByte(std::size_t offset) const;
   void setSharedWramControl(uint8_t value) { sharedWramControl_ = value & 0x3u; }
 
   uint8_t read8(Cpu cpu, uint32_t address) const;
@@ -48,6 +52,8 @@ class NDSBus {
   std::array<uint8_t, kSharedWramSize> sharedWram_{};
   std::array<uint8_t, kArm7WramSize> arm7Wram_{};
   std::array<uint8_t, kIoSize> io_{};
+  std::array<uint8_t, 0x800u> palette_{};
+  std::array<uint8_t, 0x800u> oam_{};
   // Physical banks A-I; each slot uses the largest bank size (128 KiB).
   // Smaller banks use only the prefix matching their hardware capacity.
   std::array<std::array<uint8_t, 0x20000u>, 9> vramBanks_{};
