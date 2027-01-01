@@ -122,6 +122,7 @@ int main() {
   assert(memory[7] == 0xAABBCCDDu);
   assert(cpu.state().reg(1) == 0x11Cu);
   cpu.state().setReg(3, 0u);
+  cpu.state().setReg(1, 0x120u);
   cpu.executeArmInstruction(0xE9310008u); // LDMDB r1!, {r3}
   assert(cpu.state().reg(3) == 0xAABBCCDDu);
   assert(cpu.state().reg(1) == 0x118u);
