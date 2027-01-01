@@ -179,6 +179,21 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF000000u);
 
+  // BG mosaic groups adjacent screen pixels before BG2 bitmap sampling.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              3u | (1u << 10u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 1u << 6u); // BG2 mosaic
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400004Cu, 1u); // 2x1 BG mosaic
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000000u, 0x801Fu); // red
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000002u, 0x83E0u); // green
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000004u, 0xFC00u); // blue
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFFFF0000u);
+  assert(frame[1] == 0xFFFF0000u);
+  assert(frame[2] == 0xFF0000FFu);
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400004Cu, 0u);
+
   // Bitmap BG mode 4: indexed pixels use BG palette RAM and page select.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               4u | (1u << 10u));
