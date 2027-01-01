@@ -168,5 +168,43 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF0000FFu);
 
+  // Bitmap BG mode 3: 256x256 direct-color pixels, transparent bit clear.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              3u | (1u << 10u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000000u, 0xFC00u); // opaque blue
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF0000FFu);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000000u, 0x001Fu); // transparent red
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF000000u);
+
+  // Bitmap BG mode 4: indexed pixels use BG palette RAM and page select.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              4u | (1u << 10u));
+  bus.write8(NDSBus::Cpu::Arm9, 0x06000000u, 1u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x05000002u, 0x03E0u); // green
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF00FF00u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              4u | (1u << 4u) | (1u << 10u));
+  bus.write8(NDSBus::Cpu::Arm9, 0x0600A000u, 2u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x05000004u, 0x7C00u); // blue
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF0000FFu);
+
+  // Bitmap BG mode 5 supports the 512x256 size and BG2 scroll registers.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              5u | (1u << 10u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 1u << 14u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000000u, 0x801Fu);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000002u, 0x83E0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000010u, 1u);
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF00FF00u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000010u, 0u);
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFFFF0000u);
+
   return 0;
 }
