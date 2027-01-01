@@ -3,7 +3,6 @@
 #include "emulators/bus/nds_bus/NDSBus.hh"
 
 #include <algorithm>
-#include <limits>
 
 namespace {
 constexpr uint32_t kSoundChannelBase = 0x04000400u;
@@ -16,13 +15,6 @@ uint32_t channelRegister(const NDSBus& bus, unsigned channel,
                         offset);
 }
 
-int16_t clampSample(int32_t value) {
-  return static_cast<int16_t>(
-      std::clamp(value, static_cast<int32_t>(
-                            std::numeric_limits<int16_t>::min()),
-                 static_cast<int32_t>(
-                     std::numeric_limits<int16_t>::max())));
-}
 }  // namespace
 
 void NDSAPU::reset() {
@@ -87,8 +79,7 @@ void NDSAPU::advanceChannel(NDSBus& bus, unsigned channel,
   while (ticks-- != 0u && state.active) {
     state.currentSample = readSample(bus, state);
     state.position += state.format == 0u ? 1u : 2u;
-    const uint32_t byteLength =
-        state.length * (state.format == 0u ? 4u : 4u);
+    const uint32_t byteLength = state.length * 4u;
     const uint32_t loopOffset = state.loopPoint * 4u;
     if (state.position >= byteLength) {
       const uint32_t control = channelRegister(bus, channel, 0xCu);
