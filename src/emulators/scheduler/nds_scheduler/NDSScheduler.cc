@@ -67,11 +67,12 @@ void NDSScheduler::runFor(uint64_t masterCycles, const CpuStep& arm9Step,
     throw std::overflow_error("NDSScheduler master clock overflow");
 
   const uint64_t target = masterTime_ + masterCycles;
-  while (std::min(arm9Time_, arm7Time_ * 2u) < target) {
+  while (true) {
     const uint64_t arm7MasterTime =
         arm7Time_ > std::numeric_limits<uint64_t>::max() / 2u
             ? std::numeric_limits<uint64_t>::max()
             : arm7Time_ * 2u;
+    if (std::min(arm9Time_, arm7MasterTime) >= target) break;
     if (arm9Time_ <= arm7MasterTime) {
       advancePeripheralsTo(arm9Time_);
       const unsigned cycles = arm9Step();
