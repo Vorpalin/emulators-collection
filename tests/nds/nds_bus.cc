@@ -36,11 +36,35 @@ int main() {
   assert(bus.read8(Cpu::Arm7, NDSBus::kArm7WramBase) == 0xA5u);
   assert(bus.read8(Cpu::Arm9, NDSBus::kArm7WramBase) == 0xFFu);
 
+  // VRAM A is independently backed and exposed in the ARM9 LCDC window
+  // only when enabled with MST=0. ARM7 does not see this mapping.
+  bus.write8(Cpu::Arm9, 0x04000240u, 0x80u);
+  bus.write32(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x10u, 0x1234ABCDu);
+  assert(bus.read32(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x10u) ==
+         0x1234ABCDu);
+  assert(bus.read32(Cpu::Arm7, NDSBus::kLcdcVramBase + 0x10u) ==
+         0xFFFFFFFFu);
+
+  // Disabling A removes its mapping; bank B can then occupy the same LCDC
+  // window without exposing A's physical contents.
+  bus.write8(Cpu::Arm9, 0x04000240u, 0u);
+  bus.write8(Cpu::Arm9, 0x04000241u, 0x80u);
+  assert(bus.read32(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x10u) == 0u);
+  bus.write8(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x10u, 0x5Au);
+  assert(bus.read8(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x10u) == 0x5Au);
+
+  // A-D offset selection moves a 128 KiB bank to the selected LCDC slot.
+  bus.write8(Cpu::Arm9, 0x04000241u, 0x88u);
+  bus.write8(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x20010u, 0xC3u);
+  assert(bus.read8(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x20010u) == 0xC3u);
+  assert(bus.read8(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x10u) == 0xFFu);
+
   assert(bus.read8(Cpu::Arm9, 0x01000000u) == 0xFFu);
 
   bus.reset();
   assert(bus.sharedWramControl() == 0u);
   assert(bus.read32(Cpu::Arm9, NDSBus::kMainRamBase + 0x10u) == 0u);
   assert(bus.read16(Cpu::Arm9, NDSBus::kSharedWramBase + 0x20u) == 0u);
+  assert(bus.read8(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x20010u) == 0xFFu);
   return 0;
 }
