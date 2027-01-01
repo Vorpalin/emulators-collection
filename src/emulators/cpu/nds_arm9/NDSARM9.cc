@@ -266,17 +266,16 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
                 (uint32_t{read8_(aligned + 1u)} << 8u);
         if ((address & 1u) != 0u) value = std::rotr(value, 8);
       } else if (operation == 2u) { // signed byte
-        value = static_cast<uint32_t>(
-            static_cast<int32_t>(static_cast<int8_t>(read8_(address))));
+        const uint32_t byte = read8_(address);
+        value = (byte ^ 0x80u) - 0x80u;
       } else { // signed halfword; odd addresses follow the ARM9 signed-byte rule
         if ((address & 1u) != 0u) {
-          value = static_cast<uint32_t>(
-              static_cast<int32_t>(static_cast<int8_t>(read8_(address))));
+          const uint32_t byte = read8_(address);
+          value = (byte ^ 0x80u) - 0x80u;
         } else {
           const uint32_t half = uint32_t{read8_(address)} |
               (uint32_t{read8_(address + 1u)} << 8u);
-          value = static_cast<uint32_t>(
-              static_cast<int32_t>(static_cast<int16_t>(half)));
+          value = (half ^ 0x8000u) - 0x8000u;
         }
       }
       state_.setReg(rd, value);
