@@ -643,10 +643,12 @@ void NDS2DEngine::renderScanline(
       const unsigned sampleLine =
           mosaicEnabled ? line - (line % bgMosaicHeight) : line;
       bool visible = false;
-      if (bg == 0u && !engineB_ && threeDLine != nullptr &&
+      if (bg == 0u && !engineB_ &&
           ((displayControl & (1u << 3u)) != 0u || bgMode == 6u)) {
-        color = (*threeDLine)[sampleX];
-        visible = (color >> 24u) != 0u;
+        if (threeDLine != nullptr) {
+          color = (*threeDLine)[sampleX];
+          visible = (color >> 24u) != 0u;
+        }
       } else if (bgMode == 6u && bg == 2u) {
         visible = sampleLargeBitmapBackground(
             bus, sampleLine, sampleX, color);
