@@ -46,6 +46,18 @@ int main() {
   assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
          0xFF00FF00u);
 
+  // WIN0 allows BG0 but excludes OBJ inside its one-pixel region; outside
+  // WIN0, WINOUT allows OBJ and suppresses BG0.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              (1u << 13u) | (1u << 12u) | (1u << 8u) | (1u << 4u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000040u, 0x0001u); // x=[0,1)
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000044u, 0x0001u); // y=[0,1)
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000048u, 0x0001u); // WIN0: BG0 only
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400004Au, 0x0010u); // Outside: OBJ only
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFFFF0000u);
+  assert(frame[1] == 0xFF0000FFu);
+
   // Affine BG2 on engine A: identity matrix, 8bpp tile map and palette.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               (1u << 16u) | (1u << 10u)); // mode 1, BG2 enabled
