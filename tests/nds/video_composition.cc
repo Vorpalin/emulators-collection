@@ -316,7 +316,7 @@ int main() {
   bus.write8(NDSBus::Cpu::Arm9, 0x04000245u, 0x80u);
   bus.write16(NDSBus::Cpu::Arm9, 0x06800006u, 0x7C00u);
   bus.write8(NDSBus::Cpu::Arm9, 0x04000245u, 0x95u);
-  bus.write8(NDSBus::Cpu::Arm9, 0x06400080u, 3u); // OBJ tile index 4
+  bus.write8(NDSBus::Cpu::Arm9, 0x06400000u, 3u); // OBJ tile 0
   bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 1u << 13u);
   bus.write16(NDSBus::Cpu::Arm9, 0x07000002u, 4u);
   bus.write16(NDSBus::Cpu::Arm9, 0x07000004u, 0u);
