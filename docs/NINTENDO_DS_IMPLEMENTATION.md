@@ -61,7 +61,9 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Engine-B I/O register writes across its full 4 KiB register window; the previous write decoder stopped at 0x04001000 and silently discarded every engine-B register write. Added independent engine-B register readback and composition coverage.
 - [x] First software 3D rasterization stage: homogeneous clip-space triangle submission, viewport projection, barycentric color interpolation inputs, per-pixel depth testing and framebuffer output composited through engine-A BG0 when DISPCNT bit 3 is enabled (synthetic overlapping-triangle/depth test). This is not yet the DS geometry FIFO or full GPU.
 - [ ] Both 2D engines: extended/bitmap BG modes, affine OBJ transforms, OBJ bitmap/semitransparent/window modes, windows, blending, display capture, scanline timing and full hardware priorities.
-- [ ] 3D geometry command FIFO and command decoding, matrix/vector stacks, clipping, polygon attributes, perspective-correct interpolation, texture sampling, translucency/edge marking/fog, and accurate engine-A BG0 priority integration.
+- [x] Initial GX command FIFO and decoder for matrix mode, push/pop, identity, scale/translation, color, polygon alpha attributes, BEGIN/END, VTX_16 triangle/quad/strip assembly; initial projection and position matrix stacks are in place (synthetic FIFO triangle test). This is a limited command subset; full DS FIFO packing/overflow/status and matrix command families remain.
+- [x] Initial affine OBJ sampling using OAM affine parameter matrices, double-size bounds and semi-transparent OBJ pixels; window 0/1 region masks and basic alpha blending for semi-transparent OBJ over selected second targets are implemented.
+- [ ] 3D full homogeneous clipping, normal/light pipeline, texture coordinate generation, perspective-correct interpolation, texture formats/palettes, translucency ordering, edge marking, fog and accurate polygon ID/depth/priority semantics.
 - [ ] Audio, input, touchscreen, lid and microphone abstraction.
 - [ ] Save states, WASM bindings, frontend controls and compatibility tests.
 
