@@ -271,6 +271,24 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
   return found;
 }
 
+namespace {
+bool inWindow(unsigned coordinate, unsigned start, unsigned end) {
+  return start <= end ? coordinate >= start && coordinate < end
+                      : coordinate >= start || coordinate < end;
+}
+uint32_t alphaBlend(uint32_t source, uint32_t target, unsigned eva,
+                    unsigned evb) {
+  uint32_t result = 0xFF000000u;
+  for (unsigned shift : {0u, 8u, 16u}) {
+    const unsigned a = (source >> shift) & 0xFFu;
+    const unsigned b = (target >> shift) & 0xFFu;
+    const unsigned value = std::min(255u, (a * eva + b * evb) / 16u);
+    result |= value << shift;
+  }
+  return result;
+}
+}  // namespace
+
 void NDS2DEngine::renderScanline(
     const NDSBus& bus, unsigned line, Scanline& output,
     const NDS3DEngine::Scanline* threeDLine) const {
@@ -315,12 +333,35 @@ void NDS2DEngine::renderScanline(
                              lhs.index < rhs.index);
                    });
 
+  const uint16_t win0h = bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x40u);
+  const uint16_t win1h = bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x42u);
+  const uint16_t win0v = bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x44u);
+  const uint16_t win1v = bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x46u);
+  const uint16_t winin = bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x48u);
+  const uint16_t winout = bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x4Au);
+  const bool win0Enabled = (displayControl & (1u << 13u)) != 0u;
+  const bool win1Enabled = (displayControl & (1u << 14u)) != 0u;
+  const uint16_t blendControl = bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x50u);
+  const uint16_t blendAlpha = bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x52u);
+  const unsigned eva = std::min(16u, blendAlpha & 31u);
+  const unsigned evb = std::min(16u, (blendAlpha >> 8u) & 31u);
   for (unsigned x = 0; x < kScreenWidth; ++x) {
+    unsigned windowMask = winout & 0x3Fu;
+    if (win0Enabled &&
+        inWindow(x, win0h >> 8u, win0h & 0xFFu) &&
+        inWindow(line, win0v >> 8u, win0v & 0xFFu)) {
+      windowMask = winin & 0x3Fu;
+    } else if (win1Enabled &&
+               inWindow(x, win1h >> 8u, win1h & 0xFFu) &&
+               inWindow(line, win1v >> 8u, win1v & 0xFFu)) {
+      windowMask = (winin >> 8u) & 0x3Fu;
+    }
     uint32_t backgroundColor = backdrop;
     unsigned backgroundPriority = 4u;
     for (unsigned layer = 0; layer < layerCount; ++layer) {
       uint32_t color = backdrop;
       const unsigned bg = layers[layer].index;
+      if ((windowMask & (1u << bg)) == 0u) continue;
       bool visible = false;
       if (bg == 0u && !engineB_ && threeDLine != nullptr &&
           (displayControl & (1u << 3u)) != 0u) {
@@ -340,10 +381,19 @@ void NDS2DEngine::renderScanline(
     }
     unsigned objectPriority = 4u;
     uint32_t objectColor = 0u;
-    if (sampleObject(bus, line, x, objectPriority, objectColor) &&
-        objectPriority < backgroundPriority)
-      output[x] = objectColor;
-    else
+    if ((windowMask & (1u << 4u)) != 0u &&
+        sampleObject(bus, line, x, objectPriority, objectColor) &&
+        objectPriority < backgroundPriority) {
+      const bool semiTransparent = (objectColor >> 24u) < 0xFFu;
+      const bool secondTarget = (blendControl & (1u << 13u)) != 0u ||
+                                (blendControl & (1u << 8u)) != 0u;
+      if (semiTransparent && secondTarget &&
+          ((blendControl >> 6u) & 3u) == 1u)
+        output[x] = alphaBlend(objectColor, backgroundColor, eva, evb);
+      else
+        output[x] = (objectColor & 0x00FFFFFFu) | 0xFF000000u;
+    } else {
       output[x] = backgroundColor;
+    }
   }
 }
