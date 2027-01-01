@@ -1,4 +1,5 @@
-#include <array>\n#include <cassert>
+#include <array>
+#include <cassert>
 #include <memory>
 #include <vector>
 
