@@ -6,10 +6,10 @@
 
 class NDSBus;
 
-/// First-stage Nintendo DS 16-channel PCM sound engine.
-/// Supports PCM8/PCM16 playback, timer-driven sample stepping, looping,
-/// per-channel volume/pan and stereo mixing. ADPCM, PSG and capture remain
-/// separate follow-up hardware features.
+/// Initial Nintendo DS 16-channel sound engine.
+/// Supports PCM8/PCM16 and IMA ADPCM playback, timer-driven sample stepping,
+/// looping for PCM, per-channel volume/pan and stereo mixing. PSG/noise,
+/// capture and hardware-accurate channel timing remain separate work.
 class NDSAPU {
  public:
   static constexpr unsigned kChannelCount = 16u;
@@ -30,6 +30,7 @@ class NDSAPU {
     int32_t adpcmPredictor = 0;
     uint8_t adpcmStepIndex = 0;
     bool adpcmHighNibble = false;
+    bool stopPending = false;
     bool active = false;
   };
 
