@@ -573,9 +573,10 @@ void NDS2DEngine::renderScanline(
   std::array<Layer, 4> layers{};
   unsigned layerCount = 0u;
   for (unsigned bg = 0; bg < 4u; ++bg) {
+    if (bgMode == 6u && (engineB_ || bg == 1u || bg == 3u)) continue;
     if ((displayControl & (1u << (8u + bg))) == 0u) continue;
     // Modes 3-5 retain BG0/BG1 text layers and expose BG3 as an
-    // extended rotoscale layer. BG2 varies by mode (text, affine, extended).
+    // extended rotoscale layer. Mode 6 is BG0 3D plus BG2 large bitmap.
     const uint16_t control = bus.read16(
         NDSBus::Cpu::Arm9, ioBase + 0x08u + bg * 2u);
     layers[layerCount++] = {bg, control & 0x3u};
@@ -643,9 +644,12 @@ void NDS2DEngine::renderScanline(
           mosaicEnabled ? line - (line % bgMosaicHeight) : line;
       bool visible = false;
       if (bg == 0u && !engineB_ && threeDLine != nullptr &&
-          (displayControl & (1u << 3u)) != 0u) {
+          ((displayControl & (1u << 3u)) != 0u || bgMode == 6u)) {
         color = (*threeDLine)[sampleX];
         visible = (color >> 24u) != 0u;
+      } else if (bgMode == 6u && bg == 2u) {
+        visible = sampleLargeBitmapBackground(
+            bus, sampleLine, sampleX, color);
       } else {
         const bool extendedAffine =
             (bgMode >= 3u && bgMode <= 5u && bg == 3u) ||
