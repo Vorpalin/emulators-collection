@@ -518,4 +518,18 @@ int main() {
   assert(cpu.state().mode() == NDSARM9State::Mode::Fiq);
   assert(cpu.state().reg(15) == 0x1Cu);
   assert(cpu.state().reg(14) == 0x1Cu);
+
+  // The core can consume the ARM9-local interrupt controller's IRQ line.
+  NDSInterruptController interrupts;
+  cpu.reset();
+  cpu.attachInterruptController(interrupts);
+  assert(cpu.state().setCpsr(cpu.state().cpsr() &
+                             ~NDSARM9State::kFlagI));
+  cpu.state().setReg(15, 0x200u);
+  interrupts.setIme(NDSInterruptController::Cpu::Arm9, 1u);
+  interrupts.setIe(NDSInterruptController::Cpu::Arm9, 1u << 12u);
+  interrupts.request(NDSInterruptController::Cpu::Arm9, 1u << 12u);
+  assert(cpu.step() == 3u);
+  assert(cpu.state().mode() == NDSARM9State::Mode::Irq);
+  assert(cpu.state().reg(15) == 0x18u);
 }
