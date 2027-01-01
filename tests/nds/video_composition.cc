@@ -298,9 +298,10 @@ int main() {
   bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x80u);
   bus.write16(NDSBus::Cpu::Arm9, 0x06800006u, 0x7C00u); // extended blue
   bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x84u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u, 1u << 8u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              (1u << 30u) | (1u << 8u)); // extended BG palettes enabled
   bus.write16(NDSBus::Cpu::Arm9, 0x04000008u,
-              (1u << 13u) | (1u << 7u) | (1u << 8u));
+              (1u << 7u) | (1u << 8u)); // BG0 uses extended palette slot 0
   bus.write16(NDSBus::Cpu::Arm9, 0x06000800u, 1u);
   bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 3u);
   video.renderFrame(bus, frame);
