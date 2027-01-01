@@ -284,5 +284,19 @@ int main() {
   assert(frame[0] == 0xFFFF0000u);
   assert(frame[1] == 0xFF000000u);
 
+  // BLDCNT brightness-up affects only selected first-target BG layers.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              3u | (1u << 10u)); // BG2 bitmap
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000000u, 0x801Fu); // opaque red
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000050u,
+              (2u << 6u) | (1u << 2u)); // brighten, BG2 first target
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000054u, 8u); // half strength
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFFFF7F7Fu);
+  // Disabling BG2 as a first target restores the unmodified RGB555 color.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000050u, 2u << 6u);
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFFFF0000u);
+
   return 0;
 }
