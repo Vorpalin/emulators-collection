@@ -29,7 +29,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Initial shared-WRAM and ARM7-private-WRAM windows.
 - [x] Basic I/O register backing storage.
 - [x] Little-endian byte/halfword/word access and native unit tests.
-- [ ] Correct WRAMCNT banking and CPU-specific access restrictions.
+- [x] Initial WRAMCNT ownership modes and CPU-specific shared-WRAM access (needs hardware-test validation).
 - [ ] BIOS/boot ROM interfaces and user-provided firmware handling.
 - [ ] VRAM banks, LCDC/engine mappings, palettes and OAM.
 - [ ] Cartridge ROM and save-memory regions.
