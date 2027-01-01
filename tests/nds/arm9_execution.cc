@@ -36,6 +36,13 @@ int main() {
   cpu.step(); assert(cpu.state().reg(0)==42u); assert(cpu.state().reg(15)==2u);
   cpu.step(); assert(cpu.state().reg(1)==7u); assert(cpu.state().reg(15)==4u);
   cpu.executeThumbInstruction(0x3001u); assert(cpu.state().reg(0)==43u);
+  // Register LSL by zero preserves the old carry flag.
+  cpu.state().setReg(0,1u); cpu.state().setReg(1,0u);
+  cpu.state().setCpsr(cpu.state().cpsr() | (1u<<29u));
+  cpu.executeThumbInstruction(0x4088u);
+  assert(cpu.state().reg(0)==1u);
+  assert((cpu.state().cpsr()&(1u<<29u))!=0u);
+  cpu.state().setReg(0,43u);
   cpu.executeThumbInstruction(0x2800u); assert((cpu.state().cpsr()&(1u<<30u))==0u);
   cpu.executeThumbInstruction(0xE000u); assert(cpu.state().reg(15)==12u);
   assert(cpu.lastStepFlushedPipeline());
