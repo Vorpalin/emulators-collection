@@ -177,6 +177,33 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF0000FFu);
 
+  // The partial GX vertex commands preserve the omitted coordinate from the
+  // previous object-space vertex (VTX_XY, VTX_XZ and VTX_YZ).
+  video.threeD().beginFrame();
+  assert(video.threeD().writeGxCommand(0x10u, 0u));
+  assert(video.threeD().writeGxCommand(0x15u, 0u));
+  assert(video.threeD().writeGxCommand(0x10u, 1u));
+  assert(video.threeD().writeGxCommand(0x15u, 0u));
+  assert(video.threeD().writeGxCommand(0x20u, 0x03E0u));
+  assert(video.threeD().writeGxCommand(0x29u, 31u << 16u));
+  assert(video.threeD().writeGxCommand(0x40u, 0u));
+  const auto packXY = [](int16_t x, int16_t y) {
+    return static_cast<uint16_t>(x) |
+           (uint32_t{static_cast<uint16_t>(y)} << 16u);
+  };
+  assert(video.threeD().writeGxCommand(0x23u, packXY(-13, -13)));
+  assert(video.threeD().writeGxCommand(0x23u, 13u));
+  assert(video.threeD().writeGxCommand(0x25u, packXY(13, -13)));
+  assert(video.threeD().writeGxCommand(0x25u, packXY(0, 13)));
+  assert(video.threeD().writeGxCommand(0x23u, packXY(-13, -13)));
+  assert(video.threeD().writeGxCommand(0x23u, 13u));
+  assert(video.threeD().writeGxCommand(0x26u, packXY(13, 13)));
+  assert(video.threeD().writeGxCommand(0x27u, packXY(13, 13)));
+  assert(video.threeD().writeGxCommand(0x41u, 0u));
+  video.renderFrame(bus, frame);
+  assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF00FF00u);
+  assert(frame[96u * NDSVideo::kWidth + 180u] == 0xFF00FF00u);
+
   // Bitmap BG mode 3: 256x256 direct-color pixels, transparent bit clear.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               3u | (1u << 10u));
