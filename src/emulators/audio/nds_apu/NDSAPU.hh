@@ -1,0 +1,49 @@
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <vector>
+
+class NDSBus;
+
+/// First-stage Nintendo DS 16-channel PCM sound engine.
+/// Supports PCM8/PCM16 playback, timer-driven sample stepping, looping,
+/// per-channel volume/pan and stereo mixing. ADPCM, PSG and capture remain
+/// separate follow-up hardware features.
+class NDSAPU {
+ public:
+  static constexpr unsigned kChannelCount = 16u;
+  static constexpr uint32_t kArm7ClockHz = 33513982u;
+
+  struct ChannelState {
+    uint32_t address = 0;
+    uint32_t position = 0;
+    uint32_t loopPoint = 0;
+    uint32_t length = 0;
+    uint16_t timer = 0;
+    uint16_t timerCounter = 0;
+    uint8_t format = 0;
+    uint8_t volume = 0;
+    uint8_t volumeShift = 0;
+    uint8_t pan = 64;
+    int16_t currentSample = 0;
+    bool active = false;
+  };
+
+  void reset();
+  void process(NDSBus& bus, uint64_t arm7Cycles, int sampleRate,
+               std::vector<float>& interleavedStereo);
+  const std::array<ChannelState, kChannelCount>& channels() const {
+    return channels_;
+  }
+
+ private:
+  std::array<ChannelState, kChannelCount> channels_{};
+  uint64_t sampleClockRemainder_ = 0;
+  uint64_t cycleRemainder_ = 0;
+
+  void startChannel(NDSBus& bus, unsigned channel);
+  void advanceChannel(NDSBus& bus, unsigned channel, uint32_t cycles);
+  int16_t readSample(const NDSBus& bus, const ChannelState& channel) const;
+  void mixFrame(std::vector<float>& output) const;
+};
