@@ -176,6 +176,7 @@ int main() {
   cpu.executeArmInstruction(0xE1412090u); // SWPB r2, r0, [r1]
   assert(cpu.state().reg(2) == 0xCCu);
   assert(memory[1] == 0xAABBEEDD);
+  memory[1] = 0x12345678u; // Restore the word used by the following post-index test.
   cpu.state().setReg(1, 0x104u);
   cpu.executeArmInstruction(0xE4912004u); // LDR r2, [r1], #4
   assert(cpu.state().reg(2) == 0x12345678u);
