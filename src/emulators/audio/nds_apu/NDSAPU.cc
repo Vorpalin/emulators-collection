@@ -57,7 +57,7 @@ void NDSAPU::startChannel(NDSBus& bus, unsigned channel) {
     state.adpcmStepIndex = static_cast<uint8_t>(std::min<uint32_t>((header >> 16u) & 0x7Fu, 88u));
     state.position = 4u;
   }
-  state.active = state.format == 3u ||
+  state.active = (state.format == 3u && channel >= 8u) ||
                  (state.length != 0u && state.format <= 2u &&
                   (state.format != 2u || state.length > 1u));
   // START is a write-one trigger and clears after the channel starts.
