@@ -28,9 +28,9 @@ uint32_t NDSDMA::countMask(unsigned channel) const {
 }
 
 uint8_t NDSDMA::startTiming(uint16_t control) const {
-  return cpu_ == Cpu::Arm9
-             ? static_cast<uint8_t>((control >> 11u) & 0x7u)
-             : static_cast<uint8_t>((control >> 12u) & 0x3u);
+  const uint16_t timingMask = cpu_ == Cpu::Arm9 ? kArm9TimingMask : kArm7TimingMask;
+  const unsigned shift = cpu_ == Cpu::Arm9 ? 11u : 12u;
+  return static_cast<uint8_t>((control & timingMask) >> shift);
 }
 
 bool NDSDMA::wordTransfer(uint16_t control) const {
@@ -42,11 +42,11 @@ bool NDSDMA::repeat(uint16_t control) const {
 }
 
 uint8_t NDSDMA::sourceMode(uint16_t control) const {
-  return static_cast<uint8_t>((control >> 7u) & 0x3u);
+  return static_cast<uint8_t>((control & kSourceModeMask) >> 7u);
 }
 
 uint8_t NDSDMA::destinationMode(uint16_t control) const {
-  return static_cast<uint8_t>((control >> 5u) & 0x3u);
+  return static_cast<uint8_t>((control & kDestinationModeMask) >> 5u);
 }
 
 uint32_t NDSDMA::readSource(unsigned channel) const {
