@@ -119,6 +119,16 @@ add_library(gba STATIC
 target_link_libraries(gba PUBLIC emulator_options gba_bus nlohmann_json::nlohmann_json)
 
 # ============================================================
+# Nintendo DS memory bus (initial hardware slice)
+# ============================================================
+
+add_library(nds_bus STATIC
+    src/emulators/bus/nds_bus/NDSBus.cc
+)
+
+target_link_libraries(nds_bus PUBLIC emulator_options)
+
+# ============================================================
 # Atari 2600
 # ============================================================
 
