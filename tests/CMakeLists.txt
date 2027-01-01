@@ -12,6 +12,11 @@ add_executable(nds_bus_core nds/nds_bus.cc)
 target_link_libraries(nds_bus_core PRIVATE nds_bus)
 add_test(NAME nds.bus COMMAND nds_bus_core)
 
+# Nintendo DS engine-A/engine-B text BG rendering and screen composition.
+add_executable(nds_video_composition nds/video_composition.cc)
+target_link_libraries(nds_video_composition PRIVATE nds_video)
+add_test(NAME nds.video_composition COMMAND nds_video_composition)
+
 # Nintendo DS CPU-local IME/IE/IF interrupt controller.
 add_executable(nds_interrupt_controller_core nds/interrupt_controller.cc)
 target_link_libraries(nds_interrupt_controller_core PRIVATE nds_interrupt_controller)
