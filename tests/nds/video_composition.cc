@@ -243,5 +243,19 @@ int main() {
   assert(frame[0] == 0xFF00FF00u);
   assert(frame[8] == 0xFFFF0000u);
 
+  // Engine-A BG0 8bpp tiles can select the extended palette in VRAM E.
+  // Temporarily map E to LCDC to seed its palette RAM, then switch to
+  // extended BG palette mode and render palette index 3.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x80u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06800006u, 0x7C00u); // extended blue
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x84u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u, 1u << 8u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000008u,
+              (1u << 13u) | (1u << 7u) | (1u << 8u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000800u, 1u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 3u);
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF0000FFu);
+
   return 0;
 }
