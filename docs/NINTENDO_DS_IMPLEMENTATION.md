@@ -39,7 +39,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Initial ARM9 memory-access path routing data accesses through ITCM/DTCM overlays and instruction fetches through ITCM before falling back to the DS bus (integration-tested and now attached to the initial execution core).
 - [x] Privileged ARM MRC/MCR p15 transfer decoding for modeled CP15 registers, including MRC-to-R15 NZCV flag transfer (unit-tested and dispatched by the initial ARM9 execution core).
 - [x] Initial ARM9 architectural state with User/System, FIQ, IRQ, Supervisor, Abort and Undefined register banks, SPSRs, CPSR mode validation and exception-entry vectors (unit-tested; no instruction execution yet).
-- [x] Initial ARM9 ARM-state execution slice: condition evaluation, data-processing operations, immediate/register operand shifts, B/BL, BX, privileged CP15 MRC/MCR, and single word/unsigned-byte LDR/STR with pre/post indexing, writeback and unaligned word rotation (native tests; not a complete ARM946E-S core).
+- [x] Initial ARM9 ARM-state execution slice: condition evaluation, data-processing operations, immediate/register operand shifts, B/BL, BX, privileged CP15 MRC/MCR, word/byte and halfword/signed LDR/STR transfers with pre/post indexing and writeback (native tests; not a complete ARM946E-S core).
 - [x] ARM9 core fetch/load-store callback integration with `NDSARM9Memory`, including ITCM instruction fetch and CP15 TCM overlays (integration-tested).
 - [ ] Complete ARM946E-S execution: halfword/signed transfers, block transfers, multiply families, PSR transfers, Thumb/remaining ARMv5TE instructions, cache/protection behavior, precise exception return semantics and cycle timing.
 - [ ] ARM7 core integration and DS-specific boot sequence.
