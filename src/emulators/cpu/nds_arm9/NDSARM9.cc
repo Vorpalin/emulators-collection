@@ -532,13 +532,16 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
 
     const int64_t lhs = static_cast<int32_t>(state_.reg(rn));
     const int64_t rhs = static_cast<int32_t>(state_.reg(rm));
-    if (operation >= 2u) {
+    if (operation == 1u || operation == 3u) {
+      // QDADD/QDSUB saturate the doubled Rm operand before the
+      // second saturating operation.
       const int32_t doubled = saturate(rhs * 2);
       const int64_t adjusted = doubled;
       const int32_t result = saturate(
-          operation == 2u ? lhs + adjusted : lhs - adjusted);
+          operation == 1u ? lhs + adjusted : lhs - adjusted);
       state_.setReg(rd, static_cast<uint32_t>(result));
     } else {
+      // Operation 00 is QADD; operation 10 is QSUB.
       const int32_t result = saturate(
           operation == 0u ? lhs + rhs : lhs - rhs);
       state_.setReg(rd, static_cast<uint32_t>(result));
