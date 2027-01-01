@@ -61,6 +61,7 @@ NDSConsole::NDSConsole() {
   arm9_.attachInterruptController(interrupts_);
   arm7_.attachInterruptController(interrupts_);
   bus_.setKeyIrqCallback([this] { interrupts_.request(NDSInterruptController::Cpu::Arm7, 1u << 12u); });
+  bus_.setGameCardReadCallback([this] { requestDmaEvent(DmaEvent::GameCard); });
   bus_.setIoCallbacks(
       [this](NDSBus::Cpu cpu, uint32_t address, unsigned width, uint32_t& value) { return readIo(cpu, address, width, value); },
       [this](NDSBus::Cpu cpu, uint32_t address, unsigned width, uint32_t value) { return writeIo(cpu, address, width, value); });
