@@ -38,7 +38,7 @@ void NDSAPU::startChannel(NDSBus& bus, unsigned channel) {
   const uint32_t timerAndPoint =
       bus.read32(NDSBus::Cpu::Arm7, base + 4u);
   state.timer = static_cast<uint16_t>(timerAndPoint);
-  state.timerCounter = state.timer;
+  state.timerCounter = 0x10000u - state.timer;
   state.loopPoint = (timerAndPoint >> 16u) & 0xFFFFu;
   const uint32_t lengthAndControl =
       bus.read32(NDSBus::Cpu::Arm7, base + 8u);
@@ -76,12 +76,14 @@ void NDSAPU::advanceChannel(NDSBus& bus, unsigned channel,
   if (!state.active) return;
   const uint32_t period = 0x10000u - state.timer;
   if (period == 0u) return;
-  uint64_t elapsed = static_cast<uint64_t>(state.timerCounter) + cycles;
-  uint64_t ticks = elapsed / period;
-  const uint32_t remainder = static_cast<uint32_t>(elapsed % period);
-  state.timerCounter = static_cast<uint16_t>(
-      remainder == 0u ? 0u : period - remainder);
-  if (state.timerCounter == 0u) state.timerCounter = state.timer;
+  uint64_t ticks = 0u;
+  if (cycles >= state.timerCounter) {
+    const uint32_t afterFirst = cycles - state.timerCounter;
+    ticks = 1u + afterFirst / period;
+    state.timerCounter = period - (afterFirst % period);
+  } else {
+    state.timerCounter -= cycles;
+  }
   while (ticks-- != 0u && state.active) {
     state.currentSample = readSample(bus, state);
     state.position += state.format == 0u ? 1u : 2u;
@@ -105,7 +107,13 @@ void NDSAPU::advanceChannel(NDSBus& bus, unsigned channel,
   }
 }
 
-void NDSAPU::mixFrame(std::vector<float>& output) const {
+void NDSAPU::mixFrame(NDSBus& bus, std::vector<float>& output) const {
+  const uint16_t soundControl = bus.read16(NDSBus::Cpu::Arm7, 0x04000500u);
+  if ((soundControl & 0x8000u) == 0u) {
+    output.push_back(0.0f);
+    output.push_back(0.0f);
+    return;
+  }
   int64_t left = 0;
   int64_t right = 0;
   for (const auto& channel : channels_) {
@@ -121,10 +129,18 @@ void NDSAPU::mixFrame(std::vector<float>& output) const {
     left += static_cast<int64_t>(sample) * (127u - channel.pan) / 127;
     right += static_cast<int64_t>(sample) * channel.pan / 127;
   }
-  constexpr float kNormalization = 1.0f / (32768.0f * 4.0f);
-  output.push_back(std::clamp(static_cast<float>(left) * kNormalization,
+  const unsigned masterVolume = soundControl & 0x7Fu;
+  const unsigned ratio = (soundControl >> 8u) & 3u;
+  const float ratioScale = ratio == 0u ? 1.0f
+                          : ratio == 1u ? 0.5f
+                          : ratio == 2u ? 0.25f
+                                        : 0.5f;
+  const float normalization =
+      (1.0f / (32768.0f * 4.0f)) *
+      (static_cast<float>(masterVolume) / 127.0f) * ratioScale;
+  output.push_back(std::clamp(static_cast<float>(left) * normalization,
                               -1.0f, 1.0f));
-  output.push_back(std::clamp(static_cast<float>(right) * kNormalization,
+  output.push_back(std::clamp(static_cast<float>(right) * normalization,
                               -1.0f, 1.0f));
 }
 
@@ -150,6 +166,6 @@ void NDSAPU::process(NDSBus& bus, uint64_t arm7Cycles, int sampleRate,
     cycleRemainder_ %= static_cast<uint64_t>(sampleRate);
     for (unsigned channel = 0; channel < kChannelCount; ++channel)
       advanceChannel(bus, channel, cyclesPerFrame);
-    mixFrame(output);
+    mixFrame(bus, output);
   }
 }
