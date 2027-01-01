@@ -48,6 +48,7 @@ class NDSBus {
 
   void reset();
   void setKeyState(unsigned key, bool pressed);
+  void setTouchState(unsigned x, unsigned y, bool pressed);
   void setKeyIrqCallback(std::function<void()> callback);
   bool loadCartridgeRom(const uint8_t* data, std::size_t size);
   bool loadBios(Cpu cpu, const uint8_t* data, std::size_t size);
@@ -89,6 +90,12 @@ class NDSBus {
   std::vector<std::array<uint8_t, 0x20000u>> vramBanks_ =
       std::vector<std::array<uint8_t, 0x20000u>>(9);
   uint16_t keyInput_ = 0x03FFu;
+  uint16_t touchX_ = 0x0200u;
+  uint16_t touchY_ = 0x0200u;
+  bool touchPressed_ = false;
+  uint8_t spiData_ = 0xFFu;
+  uint8_t touchResponseLow_ = 0u;
+  bool touchLowPending_ = false;
   bool keyConditionActive_ = false;
   std::function<void()> keyIrqCallback_{};
   uint8_t sharedWramControl_ = 0;
