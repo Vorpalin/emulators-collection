@@ -83,6 +83,103 @@ bool NDS2DEngine::sampleTextBackground(const NDSBus& bus, unsigned bg,
   return true;
 }
 
+bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
+                                  unsigned x, unsigned& priority,
+                                  uint32_t& color) const {
+  const uint32_t ioBase = engineB_ ? 0x04001000u : 0x04000000u;
+  const uint16_t displayControl =
+      bus.read16(NDSBus::Cpu::Arm9, ioBase);
+  if ((displayControl & (1u << 12u)) == 0u) return false;
+
+  constexpr std::array<std::array<std::array<unsigned, 2>, 4>, 3> sizes{{
+      {{{8u, 8u}, {16u, 16u}, {32u, 32u}, {64u, 64u}}},
+      {{{16u, 8u}, {32u, 8u}, {32u, 16u}, {64u, 32u}}},
+      {{{8u, 16u}, {8u, 32u}, {16u, 32u}, {32u, 64u}}}}};
+  const std::size_t oamBase = engineB_ ? 0x400u : 0u;
+  const uint32_t objBase = engineB_ ? NDSBus::kObjVramBBase
+                                    : NDSBus::kObjVramBase;
+  const bool oneDimensional = (displayControl & (1u << 4u)) != 0u;
+  bool found = false;
+  unsigned bestPriority = 4u;
+  uint32_t bestColor = 0u;
+
+  for (unsigned object = 0; object < 128u; ++object) {
+    const std::size_t entry = oamBase + object * 8u;
+    const auto readAttr = [&bus, entry](unsigned index) {
+      return static_cast<uint16_t>(
+          bus.readOamByte(entry + index * 2u) |
+          (uint16_t{bus.readOamByte(entry + index * 2u + 1u)} << 8u));
+    };
+    const uint16_t attr0 = readAttr(0u);
+    const uint16_t attr1 = readAttr(1u);
+    const uint16_t attr2 = readAttr(2u);
+    if ((attr0 & (1u << 8u)) != 0u) continue;  // Affine OBJ: not in this slice.
+    if ((attr0 & (1u << 9u)) != 0u) continue;  // Disabled non-affine OBJ.
+    if (((attr0 >> 10u) & 0x3u) != 0u) continue;  // OBJ window/semi-transparent.
+
+    const unsigned shape = (attr0 >> 14u) & 0x3u;
+    if (shape >= 3u) continue;
+    const unsigned sizeIndex = (attr1 >> 14u) & 0x3u;
+    const unsigned width = sizes[shape][sizeIndex][0];
+    const unsigned height = sizes[shape][sizeIndex][1];
+    int objectY = attr0 & 0xFFu;
+    int objectX = attr1 & 0x1FFu;
+    if (objectY >= 192) objectY -= 256;
+    if (objectX >= 256) objectX -= 512;
+    const int localY = static_cast<int>(line) - objectY;
+    const int localX = static_cast<int>(x) - objectX;
+    if (localY < 0 || localY >= static_cast<int>(height) ||
+        localX < 0 || localX >= static_cast<int>(width))
+      continue;
+
+    const bool color256 = (attr0 & (1u << 13u)) != 0u;
+    const unsigned tileIndex = attr2 & 0x03FFu;
+    const unsigned tileSize = color256 ? 64u : 32u;
+    const unsigned pixelX = (attr1 & (1u << 12u)) != 0u
+                                ? width - 1u - static_cast<unsigned>(localX)
+                                : static_cast<unsigned>(localX);
+    const unsigned pixelY = (attr1 & (1u << 13u)) != 0u
+                                ? height - 1u - static_cast<unsigned>(localY)
+                                : static_cast<unsigned>(localY);
+    const unsigned tileX = pixelX / 8u;
+    const unsigned tileY = pixelY / 8u;
+    const unsigned inTileX = pixelX & 7u;
+    const unsigned inTileY = pixelY & 7u;
+    const uint32_t base = tileIndex * 32u;
+    uint32_t tileOffset = 0u;
+    if (oneDimensional) {
+      const unsigned tilesPerRow = width / 8u;
+      tileOffset = (tileY * tilesPerRow + tileX) * tileSize;
+    } else {
+      tileOffset = (tileY * 32u + tileX) * tileSize;
+    }
+    const uint32_t pixelOffset =
+        base + tileOffset + inTileY * (color256 ? 8u : 4u) +
+        (color256 ? inTileX : inTileX / 2u);
+    const uint8_t packed =
+        bus.read8(NDSBus::Cpu::Arm9, objBase + pixelOffset);
+    const unsigned paletteIndex =
+        color256 ? packed
+                 : ((inTileX & 1u) != 0u ? packed >> 4u : packed & 0xFu);
+    if (paletteIndex == 0u) continue;
+
+    const unsigned objectPriority = (attr2 >> 10u) & 0x3u;
+    if (objectPriority >= bestPriority) continue;
+    const std::size_t paletteOffset =
+        (engineB_ ? 0x600u : 0x200u) +
+        (color256 ? paletteIndex * 2u
+                  : (((attr2 >> 12u) & 0xFu) * 32u + paletteIndex * 2u));
+    bestColor = paletteColor(bus, paletteOffset);
+    bestPriority = objectPriority;
+    found = true;
+  }
+  if (found) {
+    priority = bestPriority;
+    color = bestColor;
+  }
+  return found;
+}
+
 void NDS2DEngine::renderScanline(const NDSBus& bus, unsigned line,
                                  Scanline& output) const {
   const uint32_t ioBase = engineB_ ? 0x04001000u : 0x04000000u;
@@ -122,12 +219,22 @@ void NDS2DEngine::renderScanline(const NDSBus& bus, unsigned line,
                    });
 
   for (unsigned x = 0; x < kScreenWidth; ++x) {
+    uint32_t backgroundColor = backdrop;
+    unsigned backgroundPriority = 4u;
     for (unsigned layer = 0; layer < layerCount; ++layer) {
       uint32_t color = backdrop;
       if (sampleTextBackground(bus, layers[layer].index, line, x, color)) {
-        output[x] = color;
+        backgroundColor = color;
+        backgroundPriority = layers[layer].priority;
         break;
       }
     }
+    unsigned objectPriority = 4u;
+    uint32_t objectColor = 0u;
+    if (sampleObject(bus, line, x, objectPriority, objectColor) &&
+        objectPriority < backgroundPriority)
+      output[x] = objectColor;
+    else
+      output[x] = backgroundColor;
   }
-}
+}}
