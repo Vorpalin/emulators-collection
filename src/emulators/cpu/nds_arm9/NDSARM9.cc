@@ -22,13 +22,28 @@ void NDSARM9::reset() {
 }
 
 void NDSARM9::setMemoryCallbacks(Read8 read8, Read32 read32,
-                                 Write8 write8, Write32 write32) {
+                                 Write8 write8, Write32 write32,
+                                 Fetch32 fetch32) {
   if (!read8 || !read32 || !write8 || !write32)
     throw std::invalid_argument("NDSARM9 requires complete memory callbacks");
   read8_ = std::move(read8);
   read32_ = std::move(read32);
   write8_ = std::move(write8);
   write32_ = std::move(write32);
+  fetch32_ = fetch32 ? std::move(fetch32) : read32_;
+}
+
+void NDSARM9::attachMemory(NDSARM9Memory& memory) {
+  setMemoryCallbacks(
+      [&memory](uint32_t address) { return memory.read8(address); },
+      [&memory](uint32_t address) { return memory.read32(address); },
+      [&memory](uint32_t address, uint8_t value) {
+        memory.write8(address, value);
+      },
+      [&memory](uint32_t address, uint32_t value) {
+        memory.write32(address, value);
+      },
+      [&memory](uint32_t address) { return memory.fetch32(address); });
 }
 
 bool NDSARM9::conditionPassed(uint32_t condition) const {
@@ -152,7 +167,7 @@ void NDSARM9::step() {
     throw std::logic_error("NDSARM9 Thumb execution is not implemented yet");
   pipelineFlushed_ = false;
   const uint32_t pc = state_.reg(kPc);
-  const uint32_t instruction = read32_(pc & ~3u);
+  const uint32_t instruction = fetch32_(pc & ~3u);
   executeArmInstruction(instruction);
 }
 
