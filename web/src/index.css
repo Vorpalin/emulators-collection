@@ -316,10 +316,6 @@ article[data-arcade-system] > div:first-child {
   background-color: rgba(var(--arcade-accent-rgb), 0.08);
   background-image: none;
 }
-article[data-arcade-system] a.ec-button-primary {
-  background: var(--arcade-accent) !important;
-  box-shadow: none;
-}
 article[data-arcade-system='chip8'],
 [data-arcade-system='chip8'] {
   --arcade-accent: #4d9b91;
@@ -671,6 +667,9 @@ html[data-theme='dark'] {
   --ec-primary: #f0a44b;
   --ec-primary-hover: #ffc06d;
   --ec-on-primary: #171a2b;
+  --ec-danger: #be123c;
+  --ec-danger-hover: #e11d48;
+  --ec-on-danger: #ffffff;
 }
 html[data-theme='light'] {
   --ec-surface: #ffffff;
@@ -682,6 +681,9 @@ html[data-theme='light'] {
   --ec-primary: #9a5a13;
   --ec-primary-hover: #7d460c;
   --ec-on-primary: #ffffff;
+  --ec-danger: #be123c;
+  --ec-danger-hover: #9f1239;
+  --ec-on-danger: #ffffff;
 }
 .ec-card,
 .ec-panel {
@@ -941,6 +943,13 @@ html[data-theme='light'] {
   border-color: var(--ec-primary);
   background: var(--ec-surface);
 }
+.ec-button-secondary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.ec-button-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
 .ec-button-secondary:focus-visible,
 .ec-button-danger:focus-visible,
 .ec-filter-chip:focus-visible,
@@ -953,13 +962,24 @@ html[data-theme='light'] {
   min-height: 2.65rem;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(244, 63, 94, 0.45);
-  background: #be123c;
-  color: white;
-  transition: background-color 150ms ease;
+  border: 1px solid color-mix(in srgb, var(--ec-danger) 72%, transparent);
+  background: var(--ec-danger);
+  color: var(--ec-on-danger);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
 }
 .ec-button-danger:hover:not(:disabled) {
-  background: #e11d48;
+  background: var(--ec-danger-hover);
+  border-color: var(--ec-danger-hover);
+}
+.ec-button-danger:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.ec-button-danger:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 .ec-notice--error {
   border-color: rgba(244, 63, 94, 0.4);
