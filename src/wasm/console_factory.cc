@@ -8,6 +8,7 @@
 #include "emulators/console/game_gear/GameGear.hh"
 #include "emulators/console/master_system/MasterSystem.hh"
 #include "emulators/console/nes/Nes.hh"
+#include "emulators/console/nds/NDSConsole.hh"
 #include "emulators/console/sega_mega_drive/SegaMegaDrive.hh"
 
 std::unique_ptr<Console> createWasmConsole(const std::string& system) {
@@ -16,6 +17,7 @@ std::unique_ptr<Console> createWasmConsole(const std::string& system) {
   if (system == "gameboy") return std::make_unique<GameBoy>();
   if (system == "gba") return std::make_unique<GBAConsole>();
   if (system == "nes") return std::make_unique<Nes>();
+  if (system == "nds") return std::make_unique<NDSConsole>();
   if (system == "mastersystem") return std::make_unique<MasterSystem>();
   if (system == "gamegear") return std::make_unique<GameGear>();
   if (system == "megadrive") return std::make_unique<SegaMegaDrive>();
