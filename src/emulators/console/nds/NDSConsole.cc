@@ -12,7 +12,6 @@ constexpr uint32_t kHBlankDots = 355 - kVisibleDots;
 constexpr uint32_t kArm9CyclesPerDot = 12;
 
 constexpr uint32_t kDisplayStatus = 0x04000004;
-constexpr uint32_t kLineCounter = 0x04000006;
 constexpr uint32_t kVBlankIrq = 1u << 0u;
 constexpr uint32_t kHBlankIrq = 1u << 1u;
 constexpr uint32_t kVCountIrq = 1u << 2u;
@@ -201,10 +200,10 @@ bool NDSConsole::readIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
 
   if (address >= kDisplayStatus && address < kDisplayStatus + 4u) {
     const std::size_t index = cpu == NDSInterruptController::Cpu::Arm9 ? 0u : 1u;
-    const uint32_t reg = address & ~1u;
-    const uint32_t raw = reg == kDisplayStatus ? displayStatus_[index]
-                                                : displayVCount_[index];
-    const unsigned shift = static_cast<unsigned>((address - reg) * 8u);
+    const uint32_t raw = static_cast<uint32_t>(displayStatus_[index]) |
+                         (static_cast<uint32_t>(displayVCount_[index]) << 16u);
+    const uint32_t aligned = address & ~3u;
+    const unsigned shift = static_cast<unsigned>((address - aligned) * 8u);
     const uint32_t mask = width == 1u ? 0xFFu : width == 2u ? 0xFFFFu : 0xFFFFFFFFu;
     value = (raw >> shift) & mask;
     return true;
