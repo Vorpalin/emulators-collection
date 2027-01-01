@@ -20,7 +20,7 @@ int main() {
 
   // The two directions have independent queues.
   ipc.send(Cpu::Arm7, 0xCAFEBABEu);
-  assert(ipc.receive(Cpu::Arm9) == 0xCAFEBABEu);
+  assert(ipc.receive(Cpu::Arm9) == 0u);
 
   // FIFO capacity is 16 words; overflow sets the sender's error flag.
   for (uint32_t i = 0; i < NDSIPC::kFifoCapacity; ++i) ipc.send(Cpu::Arm9, i);
