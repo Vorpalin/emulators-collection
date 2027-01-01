@@ -86,6 +86,7 @@ int main() {
   bus.write8(Cpu::Arm9, 0x04000248u, 0x81u); // H -> B BG
   bus.write8(Cpu::Arm9, 0x06200040u, 0xF6u);
   assert(bus.read8(Cpu::Arm9, 0x06200040u) == 0xF6u);
+  bus.write8(Cpu::Arm9, 0x04000243u, 0u); // release D's B-OBJ mapping
   bus.write8(Cpu::Arm9, 0x04000249u, 0x82u); // I -> B OBJ
   bus.write8(Cpu::Arm9, 0x06600050u, 0x17u);
   assert(bus.read8(Cpu::Arm9, 0x06600050u) == 0x17u);
@@ -98,7 +99,7 @@ int main() {
   bus.write8(Cpu::Arm9, 0x04000244u, 0x83u); // E -> texture palette
   bus.writeVramBankByte(4u, 0x234u, 0x39u);
   assert(bus.readTexturePaletteByte(0u, 0x234u) == 0x39u);
-  bus.write8(Cpu::Arm9, 0x04000245u, 0x8Bu); // F -> texture palette slot 4
+  bus.write8(Cpu::Arm9, 0x04000245u, 0x93u); // F -> texture palette slot 4
   bus.writeVramBankByte(5u, 0x345u, 0x4Au);
   assert(bus.readTexturePaletteByte(4u, 0x345u) == 0x4Au);
 
