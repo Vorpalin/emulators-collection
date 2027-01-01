@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <deque>
 #include <vector>
 
 /// Fixed-size byte buffer kept on the heap, so that a bus (and the machine that
@@ -59,6 +60,7 @@ class NDSBus {
   uint8_t vramStatus() const { return vramStatus_; }
   uint8_t readVramBankByte(unsigned bank, std::size_t offset) const;
   void writeVramBankByte(unsigned bank, std::size_t offset, uint8_t value);
+  bool popDisplayFifoPixel(uint16_t& pixel);
   uint8_t readTextureVramByte(unsigned slot, std::size_t offset) const;
   uint8_t readTexturePaletteByte(unsigned slot, std::size_t offset) const;
   uint8_t readExtendedPaletteByte(bool engineB, bool object, unsigned slot,
@@ -79,6 +81,7 @@ class NDSBus {
  private:
   NDSHeapBuffer<kMainRamSize> mainRam_;
   std::vector<uint8_t> cartridgeRom_;
+  std::deque<uint16_t> displayFifo_;
   mutable std::size_t cardDataPosition_ = 0;
   mutable std::size_t cardDataRemaining_ = 0;
   std::vector<uint8_t> arm9Bios_;
