@@ -10,14 +10,17 @@
 /// Bus timing, Thumb execution and ARMv5TE extensions are separate milestones.
 class NDSARM9 {
  public:
+  using Read8 = std::function<uint8_t(uint32_t)>;
   using Read32 = std::function<uint32_t(uint32_t)>;
+  using Write8 = std::function<void(uint32_t, uint8_t)>;
   using Write32 = std::function<void(uint32_t, uint32_t)>;
 
   NDSARM9();
   void reset();
   NDSARM9State& state() { return state_; }
   const NDSARM9State& state() const { return state_; }
-  void setMemoryCallbacks(Read32 read32, Write32 write32);
+  void setMemoryCallbacks(Read8 read8, Read32 read32,
+                          Write8 write8, Write32 write32);
   void attachCP15(NDSCP15& cp15) { cp15_ = &cp15; }
   void step();
   void executeArmInstruction(uint32_t instruction);
@@ -33,7 +36,9 @@ class NDSARM9 {
 
   NDSARM9State state_{};
   NDSCP15* cp15_ = nullptr;
+  Read8 read8_{};
   Read32 read32_{};
+  Write8 write8_{};
   Write32 write32_{};
   bool pipelineFlushed_ = false;
 };
