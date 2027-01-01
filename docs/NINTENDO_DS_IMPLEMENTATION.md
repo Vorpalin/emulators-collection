@@ -38,7 +38,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] CPU-local IME/IE/IF interrupt controller with pending requests, masking, master enable and write-one-to-clear acknowledgement (unit-tested).
 - [x] Four timer channels per CPU with prescalers, reload/counter registers, overflow IRQs and cascade chaining (unit-tested).
 - [x] Initial four-channel DMA controller per CPU with register model, immediate/event-triggered transfers, address stepping and completion IRQs (unit-tested).
-- [ ] DMA timing/arbitration accuracy, IPC and deterministic dual-CPU scheduler.
+- [x] Initial IPCSYNC synchronization register and bidirectional 16-word IPC FIFO with status/error flags (unit-tested).\n- [ ] Edge-accurate FIFO IRQ transitions, IPC timing and deterministic dual-CPU scheduler.
 - [ ] 2D engines, 3D engine and display composition.
 - [ ] Audio, input, touchscreen, lid and microphone abstraction.
 - [ ] Save states, WASM bindings, frontend controls and compatibility tests.
