@@ -237,9 +237,9 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
     const uint32_t a=state_.reg(rd),b=state_.reg(rs);uint32_t r=a;bool write=true;
     switch(op){
       case 0:r=a&b;break;case 1:r=a^b;break;
-      case 2:{const unsigned n=b&255u;r=n>=32u?0u:a<<n;uint32_t f=state_.cpsr()&~kC;if(n>0u&&n<=32u&&((a>>(32u-n))&1u))f|=kC;state_.setCpsr(f);break;}
-      case 3:{const unsigned n=b&255u;r=n>=32u?0u:a>>n;uint32_t f=state_.cpsr()&~kC;if(n>0u&&n<=32u&&((a>>(n-1u))&1u))f|=kC;state_.setCpsr(f);break;}
-      case 4:{const unsigned n=b&255u;r=static_cast<uint32_t>(static_cast<int32_t>(a)>>std::min(n,31u));uint32_t f=state_.cpsr()&~kC;if(n>0u&&((a>>31u)&1u))f|=kC;state_.setCpsr(f);break;}
+      case 2:{const unsigned n=b&255u;r=n>=32u?0u:a<<n;if(n!=0u){uint32_t f=state_.cpsr()&~kC;if(n<=32u&&((a>>(32u-n))&1u))f|=kC;state_.setCpsr(f);}break;}
+      case 3:{const unsigned n=b&255u;r=n>=32u?0u:a>>n;if(n!=0u){uint32_t f=state_.cpsr()&~kC;if(n<=32u&&((a>>(n-1u))&1u))f|=kC;state_.setCpsr(f);}break;}
+      case 4:{const unsigned n=b&255u;r=static_cast<uint32_t>(static_cast<int32_t>(a)>>std::min(n,31u));if(n!=0u){uint32_t f=state_.cpsr()&~kC;if((a&kN)!=0u)f|=kC;state_.setCpsr(f);}break;}
       case 5:{const uint32_t c=(state_.cpsr()&kC)!=0u;const uint64_t sum=uint64_t{a}+b+c;r=static_cast<uint32_t>(sum);uint32_t f=state_.cpsr()&~(kN|kZ|kC|kV);if(r&kN)f|=kN;if(!r)f|=kZ;if(sum>>32u)f|=kC;if((~(a^b)&(a^r)&kN)!=0u)f|=kV;state_.setCpsr(f);break;}
       case 6:{const uint32_t borrow=(state_.cpsr()&kC)?0u:1u,sub=b+borrow;r=a-sub;uint32_t f=state_.cpsr()&~(kN|kZ|kC|kV);if(r&kN)f|=kN;if(!r)f|=kZ;if(a>=sub)f|=kC;if(((a^sub)&(a^r)&kN)!=0u)f|=kV;state_.setCpsr(f);break;}
       case 7:{const unsigned n=b&255u;r=std::rotr(a,static_cast<int>(n&31u));uint32_t f=state_.cpsr()&~kC;if(n>0u&&(r&kN))f|=kC;state_.setCpsr(f);break;}
@@ -288,6 +288,21 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
   if((instruction&0xF000u)==0xD000u){
     const unsigned cond=(instruction>>8u)&15u;if(cond==15u){state_.enterSoftwareInterrupt(nextPc);pipelineFlushed_=true;return;}if(cond==14u){state_.enterUndefined(nextPc);pipelineFlushed_=true;return;}
     if(conditionPassed(cond)){const int32_t off=static_cast<int8_t>(instruction&255u);branch(pc+4u+static_cast<uint32_t>(off*2));}else state_.setReg(kPc,nextPc);return;
+  }
+  // Thumb BL is encoded as a signed high-offset prefix followed by a
+  // low-offset suffix. The prefix stages the partial target in LR.
+  if((instruction&0xF800u)==0xF000u){
+    int32_t high=instruction&0x07FFu;
+    if(high&0x0400)high-=0x0800;
+    state_.setReg(14,pc+4u+static_cast<uint32_t>(high*4096));
+    state_.setReg(kPc,nextPc);
+    return;
+  }
+  if((instruction&0xF800u)==0xF800u){
+    const uint32_t target=state_.reg(14)+((instruction&0x07FFu)<<1u);
+    state_.setReg(14,(pc+2u)|1u);
+    branch(target);
+    return;
   }
   if((instruction&0xF800u)==0xE000u){int32_t off=instruction&0x7FFu;if(off&0x400)off-=0x800;branch(pc+4u+static_cast<uint32_t>(off*2));return;}
   state_.enterUndefined(nextPc);pipelineFlushed_=true;
