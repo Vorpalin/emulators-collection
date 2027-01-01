@@ -72,6 +72,42 @@ bool NDSCP15::executeTransfer(uint32_t instruction,
   return true;
 }
 
+
+bool NDSCP15::executeTransfer(uint32_t instruction,
+                              std::array<uint32_t, 16>& registers,
+                              uint32_t& cpsr, bool privileged) {
+  constexpr uint32_t kTransferPatternMask = 0x0F000010u;
+  constexpr uint32_t kTransferPattern = 0x0E000010u;
+  constexpr uint32_t kCoprocessorMask = 0x00000F00u;
+  constexpr uint32_t kCp15 = 0x00000F00u;
+  if ((instruction & kTransferPatternMask) != kTransferPattern ||
+      (instruction & kCoprocessorMask) != kCp15 || !privileged)
+    return false;
+
+  const uint8_t opcode1 = static_cast<uint8_t>((instruction >> 21u) & 0x7u);
+  const bool read = (instruction & (1u << 20u)) != 0;
+  const uint8_t crn = static_cast<uint8_t>((instruction >> 16u) & 0xFu);
+  const uint8_t rd = static_cast<uint8_t>((instruction >> 12u) & 0xFu);
+  const uint8_t opcode2 = static_cast<uint8_t>((instruction >> 5u) & 0x7u);
+  const uint8_t crm = static_cast<uint8_t>(instruction & 0xFu);
+
+  // MCR from r15 is architecturally unpredictable. MRC to r15 transfers
+  // only the top four bits into CPSR.NZCV, leaving control bits untouched.
+  if (!read && rd == 15u) return false;
+  if (read) {
+    const uint32_t value = readRegister(opcode1, crn, crm, opcode2);
+    if (rd == 15u) {
+      constexpr uint32_t kNzcvMask = 0xF0000000u;
+      cpsr = (cpsr & ~kNzcvMask) | (value & kNzcvMask);
+    } else {
+      registers[rd] = value;
+    }
+  } else {
+    writeRegister(opcode1, crn, crm, opcode2, registers[rd]);
+  }
+  return true;
+}
+
 void NDSCP15::writeRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
                             uint8_t opcode2, uint32_t value) {
   if (opcode1 != 0) return;
