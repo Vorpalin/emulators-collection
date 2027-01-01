@@ -40,7 +40,7 @@ class NDS3DEngine {
   std::array<std::vector<Matrix>,4> matrixStacks_{};
   MatrixMode matrixMode_=MatrixMode::Position;
   uint32_t currentColor_=0xFFFFFFFFu;
-  uint32_t polygonAttribute_=0;
+  uint32_t polygonAttribute_=31u<<16u;
   unsigned primitiveMode_=0;
   bool primitiveOpen_=false;
   std::vector<Vertex> vertices_;
