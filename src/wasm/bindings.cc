@@ -201,6 +201,12 @@ class EmulatorWrapper {
    */
   val displayInfo(std::size_t displayId) const {
     val info = val::object();
+    info.set("id", displayId);
+    info.set("width", 0);
+    info.set("height", 0);
+    info.set("strideBytes", 0);
+    info.set("role", 0);
+    info.set("touchEnabled", false);
     if (!console_ || displayId >= console_->displayCount()) return info;
 
     const DisplayInfo descriptor = console_->displayInfo(displayId);
