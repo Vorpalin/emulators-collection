@@ -6,8 +6,9 @@ NDSCP15::NDSCP15() { reset(); }
 
 void NDSCP15::reset() {
   control_ = 0;
-  // ARM946E-S reset configuration: ITCM 32 KiB at zero and DTCM 16 KiB
-  // based at 0x027C0000. The region descriptors are configured but disabled.
+  // ARM946E-S reset descriptors encode 32 KiB ITCM and 16 KiB DTCM.
+  // Both region bases reset to zero; firmware programs the DTCM base.
+  // The descriptors are configured but disabled by the reset control value.
   itcmRegion_ = (6u << 1u);
   dtcmRegion_ = (5u << 1u);
   itcm_.fill(0);
