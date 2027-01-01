@@ -74,6 +74,7 @@ export default function PlayerPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const secondaryCanvasRef = useRef<HTMLCanvasElement>(null);
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+  const [secondaryCanvas, setSecondaryCanvas] = useState<HTMLCanvasElement | null>(null);
   const setCanvasRef = useCallback((node: HTMLCanvasElement | null) => {
     canvasRef.current = node;
     setCanvas(node);
@@ -121,7 +122,7 @@ export default function PlayerPage() {
   const glowColor = useScreenGlow(canvas, display.glow, playing);
 
   useIntegerScaleCanvas(canvas, display.integerScale);
-  useIntegerScaleCanvas(secondaryCanvasRef.current, display.integerScale);
+  useIntegerScaleCanvas(secondaryCanvas, display.integerScale);
 
   const slots = useSaveSlots({
     gameId: game?.id,
@@ -288,6 +289,7 @@ export default function PlayerPage() {
                 setCanvasRef={setCanvasRef}
                 setSecondaryCanvasRef={(node) => {
                   secondaryCanvasRef.current = node;
+                  setSecondaryCanvas(node);
                 }}
                 onStart={() => void playback.start()}
               />
