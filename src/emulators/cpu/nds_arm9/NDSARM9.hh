@@ -3,6 +3,7 @@
 #include "emulators/cpu/nds_arm9_state/NDSARM9State.hh"
 #include "emulators/cpu/nds_cp15/NDSCP15.hh"
 #include "emulators/bus/nds_arm9_memory/NDSARM9Memory.hh"
+#include "emulators/interrupt_controller/nds_interrupt_controller/NDSInterruptController.hh"
 
 #include <cstdint>
 #include <functional>
@@ -26,6 +27,7 @@ class NDSARM9 {
                           Fetch32 fetch32 = {});
   void attachMemory(NDSARM9Memory& memory);
   void attachCP15(NDSCP15& cp15) { cp15_ = &cp15; }
+  void attachInterruptController(NDSInterruptController& interrupts);
   unsigned step();
   void setIrqLine(bool asserted) { irqLine_ = asserted; }
   void setFiqLine(bool asserted) { fiqLine_ = asserted; }
@@ -43,6 +45,7 @@ class NDSARM9 {
 
   NDSARM9State state_{};
   NDSCP15* cp15_ = nullptr;
+  NDSInterruptController* interrupts_ = nullptr;
   Read8 read8_{};
   Read32 read32_{};
   Write8 write8_{};
