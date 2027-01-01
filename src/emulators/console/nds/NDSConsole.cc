@@ -378,8 +378,10 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
     return true;
   }
   if (address >= NDSIPC::kFifoSendAddress &&
-      address < NDSIPC::kFifoSendAddress + 4u && width == 4u) {
-    ipc_.send(cpu, value);
+      address < NDSIPC::kFifoSendAddress + 4u) {
+    if (width == 4u && address == NDSIPC::kFifoSendAddress)
+      ipc_.send(cpu, value);
+    // FIFO data is a 32-bit write-only port; ignore narrower writes.
     return true;
   }
   return false;
