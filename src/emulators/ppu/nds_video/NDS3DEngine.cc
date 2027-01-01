@@ -90,8 +90,13 @@ void NDS3DEngine::execute(const GxEntry& e) {
   const uint32_t p=e.parameter;
   switch(e.command) {
     case 0x10: matrixMode_=static_cast<MatrixMode>(p&3u); break;
-    case 0x11: { auto& s=matrixStacks_[static_cast<unsigned>(matrixMode_)];
-      if(s.size()<((matrixMode_==MatrixMode::Projection)?1u:31u)) s.push_back(activeMatrix()); break; }
+    case 0x11: {
+      auto& stack = matrixStacks_[static_cast<unsigned>(matrixMode_)];
+      const std::size_t limit =
+          matrixMode_ == MatrixMode::Projection ? 1u : 31u;
+      if (stack.size() < limit) stack.push_back(activeMatrix());
+      break;
+    }
     case 0x12: { auto& s=matrixStacks_[static_cast<unsigned>(matrixMode_)];
       if(!s.empty()) { activeMatrix()=s.back(); s.pop_back(); } break; }
     case 0x15: activeMatrix()=identity(); break;
