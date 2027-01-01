@@ -888,6 +888,9 @@ export class EmulatorSession {
   private releaseInputs = (): void => {
     this.releaseAll();
     this.releasePad();
+    for (const [displayId, display] of this.displayContexts) {
+      if (display.info.touchEnabled) this.emu.setPointer(displayId, 0, 0, false);
+    }
   };
 
   private releaseAll = (): void => {
