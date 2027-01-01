@@ -47,6 +47,7 @@ void NDSAPU::startChannel(NDSBus& bus, unsigned channel) {
   state.adpcmPredictor = 0;
   state.adpcmStepIndex = 0;
   state.adpcmHighNibble = false;
+  state.stopPending = false;
   if (state.format == 2u && state.length > 1u) {
     const uint32_t header = bus.read32(NDSBus::Cpu::Arm7, state.address);
     state.adpcmPredictor = static_cast<int16_t>(header & 0xFFFFu);
@@ -102,6 +103,18 @@ void NDSAPU::advanceChannel(NDSBus& bus, unsigned channel,
     state.timerCounter -= cycles;
   }
   while (ticks-- != 0u && state.active) {
+    // Keep the terminal sample for its complete timer interval. The channel
+    // and START bit are cleared on the following sample tick.
+    if (state.stopPending) {
+      state.active = false;
+      state.stopPending = false;
+      state.currentSample = 0;
+      const uint32_t control = channelRegister(bus, channel, 0xCu);
+      bus.write32(NDSBus::Cpu::Arm7,
+                  kSoundChannelBase + channel * kSoundChannelStride + 0xCu,
+                  control & ~(1u << 31u));
+      break;
+    }
     if (state.format == 2u) {
       const uint32_t packed = bus.read32(NDSBus::Cpu::Arm7, state.address + (state.position & ~3u));
       const uint8_t byte = static_cast<uint8_t>(packed >> ((state.position & 3u) * 8u));
@@ -121,12 +134,7 @@ void NDSAPU::advanceChannel(NDSBus& bus, unsigned channel,
       if (repeat == 1u && loopOffset < byteLength && state.format != 2u) {
         state.position = loopOffset;
       } else {
-        state.active = false;
-        state.currentSample = 0;
-        uint32_t stopped = control & ~(1u << 31u);
-        bus.write32(NDSBus::Cpu::Arm7,
-                    kSoundChannelBase + channel * kSoundChannelStride + 0xCu,
-                    stopped);
+        state.stopPending = true;
       }
     }
   }
