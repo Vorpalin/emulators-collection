@@ -59,8 +59,8 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Initial software renderer for tiled text backgrounds and regular non-affine tiled OBJ sprites on both 2D engines (4bpp/8bpp BGs, scrolling, 256/512 map sizes, tile flips, palette banks, BG priority, regular OBJ shapes/sizes/flips and OBJ priority), plus vertical dual-screen composition and POWCNT1 screen swap (synthetic tests; partial renderer only).
 - [x] Affine BG2/BG3 rendering for 2D modes 1 and 2 on both engines, including signed 8.8 transformation coefficients, signed 28-bit reference points, wraparound, 8bpp tile maps and palette lookup (synthetic identity-transform coverage).
 - [x] Engine-B I/O register writes across its full 4 KiB register window; the previous write decoder stopped at 0x04001000 and silently discarded every engine-B register write. Added independent engine-B register readback and composition coverage.
-- [x] First software 3D rasterization stage: homogeneous clip-space triangle submission, viewport projection, barycentric color interpolation inputs, per-pixel depth testing and framebuffer output composited through engine-A BG0 when DISPCNT bit 3 is enabled (synthetic overlapping-triangle/depth test). This is not yet the DS geometry FIFO or full GPU.
-- [ ] Both 2D engines: extended/bitmap BG modes, affine OBJ transforms, OBJ bitmap/semitransparent/window modes, windows, blending, display capture, scanline timing and full hardware priorities.
+- [x] First software 3D rasterization stage: six-plane homogeneous clipping before perspective division, viewport projection, barycentric depth interpolation, per-pixel depth testing and framebuffer output composited through engine-A BG0 when DISPCNT bit 3 is enabled (synthetic overlapping-triangle and side-plane clipping tests). This is not yet the DS geometry FIFO or full GPU.
+- [ ] Both 2D engines: extended/bitmap BG modes, OBJ bitmap and OBJ-window modes, full hardware window priority/mask semantics, complete blending and brightness effects, display capture, scanline timing and exact layer priorities. Initial affine OBJ transforms, WIN0/WIN1 masks and semi-transparent OBJ alpha blending have synthetic coverage.
 - [x] Initial GX command FIFO and decoder for matrix mode, push/pop, identity, scale/translation, color, polygon alpha attributes, BEGIN/END, VTX_16 triangle/quad/strip assembly; initial projection and position matrix stacks are in place (synthetic FIFO triangle test). This is a limited command subset; full DS FIFO packing/overflow/status and matrix command families remain.
 - [x] Initial affine OBJ sampling using OAM affine parameter matrices, double-size bounds and semi-transparent OBJ pixels; window 0/1 region masks and basic alpha blending for semi-transparent OBJ over selected second targets are implemented.
 - [ ] 3D full homogeneous clipping, normal/light pipeline, texture coordinate generation, perspective-correct interpolation, texture formats/palettes, translucency ordering, edge marking, fog and accurate polygon ID/depth/priority semantics.
@@ -68,8 +68,9 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [ ] Save states, WASM bindings, frontend controls and compatibility tests.
 
 The current bus is an early development slice, not a claim of accurate or usable
-Nintendo DS emulation. In particular, open-bus behaviour, shared-WRAM banking,
-VRAM mapping, I/O side effects and bus timing are not yet implemented.
+Nintendo DS emulation. In particular, open-bus behaviour, complete shared-WRAM
+banking, VRAM overlap/priority, I/O side effects and bus timing still need hardware
+validation.
 
 ## Validation strategy
 
