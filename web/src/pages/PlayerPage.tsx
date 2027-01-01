@@ -79,6 +79,10 @@ export default function PlayerPage() {
     canvasRef.current = node;
     setCanvas(node);
   }, []);
+  const setSecondaryCanvasRef = useCallback((node: HTMLCanvasElement | null) => {
+    secondaryCanvasRef.current = node;
+    setSecondaryCanvas(node);
+  }, []);
   const frameRef = useRef<HTMLDivElement>(null);
 
   const playback = useEmulatorSession({
@@ -287,10 +291,7 @@ export default function PlayerPage() {
                 isLandscape={isLandscape}
                 displayCount={displayCount}
                 setCanvasRef={setCanvasRef}
-                setSecondaryCanvasRef={(node) => {
-                  secondaryCanvasRef.current = node;
-                  setSecondaryCanvas(node);
-                }}
+                setSecondaryCanvasRef={setSecondaryCanvasRef}
                 onStart={() => void playback.start()}
               />
             </TouchControls>
