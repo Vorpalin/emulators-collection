@@ -128,6 +128,12 @@ add_library(nds_bus STATIC
 
 target_link_libraries(nds_bus PUBLIC emulator_options)
 
+# Nintendo DS 16-channel timer-driven PCM audio engine.
+add_library(nds_apu STATIC
+    src/emulators/audio/nds_apu/NDSAPU.cc
+)
+target_link_libraries(nds_apu PUBLIC emulator_options nds_bus)
+
 # Nintendo DS dual 2D-engine tiled-background renderer and dual-screen compositor.
 add_library(nds_video STATIC
     src/emulators/ppu/nds_video/NDS2DEngine.cc
