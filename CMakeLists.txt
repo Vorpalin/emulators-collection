@@ -153,6 +153,11 @@ add_library(nds_scheduler STATIC
 )
 target_link_libraries(nds_scheduler PUBLIC emulator_options nds_timer)
 
+add_library(nds_cp15 STATIC
+    src/emulators/cpu/nds_cp15/NDSCP15.cc
+)
+target_link_libraries(nds_cp15 PUBLIC emulator_options)
+
 # ============================================================
 # Atari 2600
 # ============================================================
