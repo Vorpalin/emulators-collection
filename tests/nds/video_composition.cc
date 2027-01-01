@@ -343,6 +343,7 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u, 0u);
 
   // BLDCNT brightness-up affects only selected first-target BG layers.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x81u); // restore bank A to BG
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               3u | (1u << 10u)); // BG2 bitmap
   bus.write16(NDSBus::Cpu::Arm9, 0x06000000u, 0x801Fu); // opaque red
