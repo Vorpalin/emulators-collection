@@ -214,6 +214,75 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // Long multiply: UMULL/UMLAL/SMULL/SMLAL.
+  if ((instruction & 0x0F8000F0u) == 0x00800090u) {
+    const bool signedMultiply = (instruction & (1u << 22u)) != 0u;
+    const bool accumulate = (instruction & (1u << 21u)) != 0u;
+    const bool setFlags = (instruction & (1u << 20u)) != 0u;
+    const unsigned rdHi = (instruction >> 16u) & 0xFu;
+    const unsigned rdLo = (instruction >> 12u) & 0xFu;
+    const unsigned rs = (instruction >> 8u) & 0xFu;
+    const unsigned rm = instruction & 0xFu;
+    if (rdHi == rdLo || rdHi == kPc || rdLo == kPc ||
+        rs == kPc || rm == kPc) {
+      undefinedInstruction();
+      return;
+    }
+
+    uint64_t product = 0u;
+    if (signedMultiply) {
+      const int64_t lhs = static_cast<int64_t>(
+          static_cast<int32_t>(state_.reg(rm)));
+      const int64_t rhs = static_cast<int64_t>(
+          static_cast<int32_t>(state_.reg(rs)));
+      product = static_cast<uint64_t>(lhs * rhs);
+    } else {
+      product = uint64_t{state_.reg(rm)} * state_.reg(rs);
+    }
+    if (accumulate) {
+      const uint64_t accumulator =
+          (uint64_t{state_.reg(rdHi)} << 32u) | state_.reg(rdLo);
+      product += accumulator;
+    }
+    state_.setReg(rdLo, static_cast<uint32_t>(product));
+    state_.setReg(rdHi, static_cast<uint32_t>(product >> 32u));
+    if (setFlags) {
+      uint32_t cpsr = state_.cpsr() & ~(kN | kZ);
+      if ((product >> 63u) != 0u) cpsr |= kN;
+      if (product == 0u) cpsr |= kZ;
+      state_.setCpsr(cpsr);
+    }
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
+  // MUL/MLA: 32-bit product, optionally accumulated into Rd.
+  if ((instruction & 0x0FC000F0u) == 0x00000090u) {
+    const bool accumulate = (instruction & (1u << 21u)) != 0u;
+    const bool setFlags = (instruction & (1u << 20u)) != 0u;
+    const unsigned rd = (instruction >> 16u) & 0xFu;
+    const unsigned rn = (instruction >> 12u) & 0xFu;
+    const unsigned rs = (instruction >> 8u) & 0xFu;
+    const unsigned rm = instruction & 0xFu;
+    if (rd == kPc || rs == kPc || rm == kPc ||
+        (accumulate && rn == kPc) || (!accumulate && rn != 0u) ||
+        rd == rm) {
+      undefinedInstruction();
+      return;
+    }
+    uint32_t result = state_.reg(rm) * state_.reg(rs);
+    if (accumulate) result += state_.reg(rn);
+    state_.setReg(rd, result);
+    if (setFlags) {
+      uint32_t cpsr = state_.cpsr() & ~(kN | kZ);
+      if ((result & kN) != 0u) cpsr |= kN;
+      if (result == 0u) cpsr |= kZ;
+      state_.setCpsr(cpsr);
+    }
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
   // Block data transfers (LDM/STM), with ascending register/address order.
   if ((instruction & 0x0E000000u) == 0x08000000u) {
     const bool preIndexed = (instruction & (1u << 24u)) != 0u;
@@ -280,9 +349,9 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     const bool immediateOffset = (instruction & (1u << 22u)) != 0u;
     const bool writeback = (instruction & (1u << 21u)) != 0u || !preIndexed;
     const bool load = (instruction & (1u << 20u)) != 0u;
-    const rn = (instruction >> 16u) & 0xFu;
-    const rd = (instruction >> 12u) & 0xFu;
-    const operation = (instruction >> 5u) & 3u;
+    const unsigned rn = (instruction >> 16u) & 0xFu;
+    const unsigned rd = (instruction >> 12u) & 0xFu;
+    const unsigned operation = (instruction >> 5u) & 3u;
 
     // Operation 00 is the multiply/extra-load encoding space, not a
     // halfword transfer. Signed stores and PC destinations are undefined.
