@@ -27,7 +27,7 @@ int main() {
   assert((ipc.readFifoControl(Cpu::Arm9) & (1u << 1u)) != 0);
   ipc.send(Cpu::Arm9, 99u);
   assert((ipc.readFifoControl(Cpu::Arm9) & (1u << 14u)) != 0);
-  ipc.writeFifoControl(Cpu::Arm9, 0xC000u);
+  ipc.writeFifoControl(Cpu::Arm9, 0xC008u);
   assert((ipc.readFifoControl(Cpu::Arm9) & (1u << 0u)) != 0);
   assert((ipc.readFifoControl(Cpu::Arm9) & (1u << 14u)) == 0);
 
