@@ -33,7 +33,7 @@ int main() {
   bus.write8(NDSBus::Cpu::Arm9, 0x06200020u, 0x01u);
   bus.write16(NDSBus::Cpu::Arm9, 0x05000402u, 0x03E0u); // green
 
-  video.renderFrame(bus, frame);
+  assert(bus.read16(NDSBus::Cpu::Arm9, 0x04001000u) == 0x0100u);\n  assert(bus.read16(NDSBus::Cpu::Arm9, 0x04001008u) == 0x0100u);\n  assert(bus.read16(NDSBus::Cpu::Arm9, 0x06200800u) == 1u);\n  assert(bus.readPaletteByte(0x402u) == 0xE0u);\n  video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   assert(frame[1] == 0xFF0000FFu);
   assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
