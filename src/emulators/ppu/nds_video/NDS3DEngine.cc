@@ -15,12 +15,16 @@ int32_t signExtend(uint32_t value,unsigned bits) {
   return static_cast<int32_t>((value^sign)-sign);
 }
 struct ScreenVertex { float x,y,z; };
-bool project(const NDS3DEngine::Vertex& v,ScreenVertex& out) {
+bool project(const NDS3DEngine::Vertex& v, uint32_t viewport, ScreenVertex& out) {
   if(!std::isfinite(v.x)||!std::isfinite(v.y)||!std::isfinite(v.z)||
      !std::isfinite(v.w)||std::abs(v.w)<1.0e-8F) return false;
   const float iw=1.0F/v.w, x=v.x*iw,y=v.y*iw,z=v.z*iw;
-  out={(x*.5F+.5F)*NDS3DEngine::kWidth,
-       (.5F-y*.5F)*NDS3DEngine::kHeight,z};
+  const float left = static_cast<float>(viewport & 0xFFu);
+  const float top = static_cast<float>((viewport >> 8u) & 0xFFu);
+  const float right = static_cast<float>((viewport >> 16u) & 0xFFu);
+  const float bottom = static_cast<float>((viewport >> 24u) & 0xFFu);
+  out={left + (x*.5F+.5F)*(right-left+1.0F),
+       top + (.5F-y*.5F)*(bottom-top+1.0F),z};
   return true;
 }
 float edge(const ScreenVertex&a,const ScreenVertex&b,float x,float y) {
@@ -32,7 +36,7 @@ void NDS3DEngine::reset() {
   for(auto& s:matrixStacks_) s.clear();
   gxFifo_.clear(); primitives_.clear(); vertices_.clear();
   primitiveOpen_=false; currentColor_=0xFFFFFFFFu; polygonAttribute_=31u<<16u;
-  lastObjectVertex_={};
+  lastObjectVertex_={}; viewport_=0xBFFF0000u;
   matrixMode_=MatrixMode::Position; beginFrame();
 }
 void NDS3DEngine::beginFrame(uint32_t clear) {
@@ -148,6 +152,7 @@ void NDS3DEngine::execute(const GxEntry& e) {
     case 0x20: { const unsigned r=p&31u,g=(p>>5u)&31u,b=(p>>10u)&31u;
       currentColor_=0xFF000000u|((r*255u/31u)<<16u)|((g*255u/31u)<<8u)|(b*255u/31u); break; }
     case 0x29: polygonAttribute_=p; break;
+    case 0x60: viewport_=p; break;
     case 0x40: primitiveMode_=p&3u; primitiveOpen_=true; vertices_.clear(); break;
     case 0x41: primitiveOpen_=false; vertices_.clear(); break;
     case 0x23: { // VTX_16: signed 12.4 X/Y then signed 12.4 Z.
@@ -270,7 +275,8 @@ void NDS3DEngine::rasterize(const Primitive& primitive) {
 
 void NDS3DEngine::rasterizeClipped(const Primitive& p) {
   ScreenVertex a{}, b{}, c{};
-  if (!project(p.a, a) || !project(p.b, b) || !project(p.c, c)) return;
+  if (!project(p.a, viewport_, a) || !project(p.b, viewport_, b) ||
+      !project(p.c, viewport_, c)) return;
   const float area = edge(a, b, c.x, c.y);
   if (std::abs(area) < 1e-6F) return;
   const int minX = std::max(
