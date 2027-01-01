@@ -264,6 +264,8 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x04000008u, 1u << 8u);
   bus.write16(NDSBus::Cpu::Arm9, 0x06000000u, 0x801Fu);
   bus.write16(NDSBus::Cpu::Arm9, 0x06000800u, 1u);
+  // Keep the adjacent text tile transparent: bitmap pixels share this VRAM.
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000802u, 2u);
   bus.write8(NDSBus::Cpu::Arm9, 0x06000020u, 0x01u);
   bus.write16(NDSBus::Cpu::Arm9, 0x05000002u, 0x03E0u);
   video.renderFrame(bus, frame);
