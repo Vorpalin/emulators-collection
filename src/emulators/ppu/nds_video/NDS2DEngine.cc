@@ -419,6 +419,8 @@ void NDS2DEngine::renderScanline(
           (displayControl & (1u << 3u)) != 0u) {
         color = (*threeDLine)[x];
         visible = (color >> 24u) != 0u;
+      } else if (bgMode >= 3u && bgMode <= 5u && bg == 2u) {
+        visible = sampleBitmapBackground(bus, bgMode, line, x, color);
       } else {
         const bool affine =
             (bgMode == 1u && bg == 3u) || (bgMode == 2u && bg >= 2u);
