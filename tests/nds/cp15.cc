@@ -9,6 +9,19 @@ int main() {
   assert(cp15.readRegister(0, 0, 0, 1) == 0x0F0D2112u);
   assert(cp15.readRegister(0, 0, 0, 2) == ((5u << 18u) | (6u << 6u)));
   assert(cp15.readRegister(0, 1, 0, 0) == 0u);
+
+  // MRC p15, 0, r2, c0, c0, 0 reads the ARM946E-S ID register.
+  std::array<uint32_t, 16> registers{};
+  assert(cp15.executeTransfer(0xEE102F10u, registers, true));
+  assert(registers[2] == 0x41059461u);
+  assert(!cp15.executeTransfer(0xEE102F10u, registers, false));
+  assert(!cp15.executeTransfer(0xEE102FF0u, registers, true));
+
+  // MCR p15, 0, r3, c1, c0, 0 writes the control register.
+  registers[3] = NDSCP15::kControlITCMEnable;
+  assert(cp15.executeTransfer(0xEE013F10u, registers, true));
+  assert(cp15.itcmEnabled());
+  cp15.writeRegister(0, 1, 0, 0, 0);
   assert(!cp15.itcmEnabled() && !cp15.dtcmEnabled());
 
   // Firmware commonly configures ITCM at 0x00000000 / 32 KiB and DTCM at
