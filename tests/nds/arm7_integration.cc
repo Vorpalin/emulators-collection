@@ -5,7 +5,8 @@
 
 int main() {
   NDSBus bus;
-  NDSARM7 arm7(bus);
+  NDSInterruptController interrupts;
+  NDSARM7 arm7(bus, &interrupts);
   arm7.reset(NDSBus::kMainRamBase);
 
   // MOV r0, #0x5A; STR r0, [r1]; B .
@@ -21,4 +22,15 @@ int main() {
          0x5Au);
   assert(arm7.step() >= 1u);
   assert(arm7.core().reg(ARM7TDMI::kPc) == NDSBus::kMainRamBase + 8u);
+
+  // The DS interrupt controller drives the ARM7 IRQ input at an instruction
+  // boundary when IME, IE and IF all permit the request.
+  interrupts.reset();
+  interrupts.setIme(NDSInterruptController::Cpu::Arm7, 1u);
+  interrupts.setIe(NDSInterruptController::Cpu::Arm7, 1u << 3u);
+  interrupts.request(NDSInterruptController::Cpu::Arm7, 1u << 3u);
+  arm7.core().setCpsr(arm7.core().cpsr() & ~ARM7TDMI::kFlagI);
+  assert(arm7.step() >= 1u);
+  assert(arm7.core().mode() == ARM7TDMI::Mode::kIrq);
+  assert(arm7.core().reg(ARM7TDMI::kPc) == 0x18u);
 }
