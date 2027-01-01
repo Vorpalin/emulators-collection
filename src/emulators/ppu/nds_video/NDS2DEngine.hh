@@ -8,9 +8,9 @@
 
 class NDSBus;
 
-/// First-pass software renderer for tiled text backgrounds on one DS 2D engine.
-/// Pixel format is 0xAARRGGBB; affine backgrounds, sprites, windows and blending
-/// are deliberately handled by later renderer stages.
+/// Software renderer for one Nintendo DS 2D engine.
+/// Pixel format is 0xAARRGGBB; text, affine, extended-affine, OBJ, windows and
+/// first-pass color effects are implemented, with hardware edge cases pending.
 class NDS2DEngine {
  public:
   using Scanline = std::array<uint32_t, 256>;
