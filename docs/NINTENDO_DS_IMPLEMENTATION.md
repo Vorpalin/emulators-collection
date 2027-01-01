@@ -36,6 +36,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [ ] VRAM banks, LCDC/engine mappings, palettes and OAM.
 - [ ] Cartridge ROM and save-memory regions.
 - [x] Initial ARM946E-S CP15 ID/cache-type/TCM-size registers, control and ITCM/DTCM region model with physical TCM storage and aliasing (unit-tested; partial CP15 coverage).
+- [x] Initial ARM9 memory-access path routing data accesses through ITCM/DTCM overlays and instruction fetches through ITCM before falling back to the DS bus (integration-tested; not yet connected to an ARM946E-S execution core).
 - [x] Privileged ARM MRC/MCR p15 transfer decoding for modeled CP15 registers (unit-tested; Rd=15/CPSR flag transfer remains unsupported).
 - [ ] ARM9 execution core, ARMv5TE instruction set, CP15 protection/cache operations, bus integration and MRC-to-R15 CPSR flag semantics.
 - [ ] ARM7 core integration and DS-specific boot sequence.
