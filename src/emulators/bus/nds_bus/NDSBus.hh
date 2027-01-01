@@ -40,6 +40,10 @@ class NDSBus {
   static constexpr uint32_t kObjVramBBase = 0x06600000u;
   static constexpr uint32_t kArm7VramBase = 0x06000000u;
 
+  using IoRead = std::function<bool(Cpu, uint32_t, unsigned, uint32_t&)>;
+  using IoWrite = std::function<bool(Cpu, uint32_t, unsigned, uint32_t)>;
+  void setIoCallbacks(IoRead read, IoWrite write);
+
   NDSBus();
 
   void reset();
@@ -90,6 +94,8 @@ class NDSBus {
   uint8_t sharedWramControl_ = 0;
   uint8_t vramStatus_ = 0;
 
+  IoRead ioRead_{};
+  IoWrite ioWrite_{};
   uint8_t readMapped8(Cpu cpu, uint32_t address) const;
   void writeMapped8(Cpu cpu, uint32_t address, uint8_t value);
   void updateKeyCondition();
