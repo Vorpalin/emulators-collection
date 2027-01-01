@@ -222,11 +222,14 @@ bool NDSConsole::readIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
 
   if (address >= NDSTimer::kTimerBase &&
       address < NDSTimer::kTimerBase + 0x10u) {
-    const uint32_t reg = address & ~1u;
-    value = extract((cpu == NDSInterruptController::Cpu::Arm9 ? arm9Timers_
-                                                               : arm7Timers_)
-                        .readRegister(reg),
-                    reg);
+    const uint32_t reg = address & ~3u;
+    const auto& timers = cpu == NDSInterruptController::Cpu::Arm9
+                             ? arm9Timers_ : arm7Timers_;
+    uint32_t raw = timers.readRegister(reg) |
+                   (static_cast<uint32_t>(timers.readRegister(reg + 2u)) << 16u);
+    const unsigned shift = static_cast<unsigned>((address - reg) * 8u);
+    const uint32_t mask = width == 1u ? 0xFFu : width == 2u ? 0xFFFFu : 0xFFFFFFFFu;
+    value = (raw >> shift) & mask;
     return true;
   }
 
@@ -241,7 +244,9 @@ bool NDSConsole::readIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
                         : within < 8u ? channelBase + 4u
                         : within < 10u ? channelBase + 8u
                                        : channelBase + 10u;
-    const uint32_t raw = dma.readRegister(reg);
+    uint32_t raw = dma.readRegister(reg);
+    if (width == 4u && within == 8u)
+      raw |= (dma.readRegister(reg + 2u) & 0xFFFFu) << 16u;
     value = extract(raw, reg);
     return true;
   }
@@ -307,11 +312,17 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
 
   if (address >= NDSTimer::kTimerBase &&
       address < NDSTimer::kTimerBase + 0x10u) {
-    const uint32_t reg = address & ~1u;
+    const uint32_t reg = address & ~3u;
     auto& timers = cpu == NDSInterruptController::Cpu::Arm9 ? arm9Timers_
                                                             : arm7Timers_;
-    const uint16_t oldValue = timers.readRegister(reg);
-    timers.writeRegister(reg, static_cast<uint16_t>(merge(oldValue, reg)));
+    if (width == 4u) {
+      timers.writeRegister(reg, static_cast<uint16_t>(value));
+      timers.writeRegister(reg + 2u, static_cast<uint16_t>(value >> 16u));
+    } else {
+      const uint32_t half = address & ~1u;
+      const uint16_t oldValue = timers.readRegister(half);
+      timers.writeRegister(half, static_cast<uint16_t>(merge(oldValue, half)));
+    }
     return true;
   }
 
