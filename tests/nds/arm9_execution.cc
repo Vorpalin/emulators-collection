@@ -8,7 +8,16 @@ int main() {
   NDSARM9 cpu;
   std::array<uint32_t, 16> memory{};
   cpu.setMemoryCallbacks(
+      [&memory](uint32_t address) {
+        const uint32_t word = memory[(address >> 2u) & 15u];
+        return static_cast<uint8_t>(word >> ((address & 3u) * 8u));
+      },
       [&memory](uint32_t address) { return memory[(address >> 2u) & 15u]; },
+      [&memory](uint32_t address, uint8_t value) {
+        uint32_t& word = memory[(address >> 2u) & 15u];
+        const unsigned shift = (address & 3u) * 8u;
+        word = (word & ~(0xFFu << shift)) | (uint32_t{value} << shift);
+      },
       [&memory](uint32_t address, uint32_t value) {
         memory[(address >> 2u) & 15u] = value;
       });
@@ -63,6 +72,24 @@ int main() {
   assert(cpu.state().reg(15) == 0x100u);
   assert(cpu.lastStepFlushedPipeline());
   assert(cpu.state().setCpsr(cpu.state().cpsr() & ~(1u << 5u)));
+
+  // Word and byte single transfers, including unaligned word rotation.
+  cpu.state().setReg(1, 0x100u);
+  cpu.state().setReg(0, 0x12345678u);
+  cpu.executeArmInstruction(0xE5810004u); // STR r0, [r1, #4]
+  assert(memory[1] == 0x12345678u);
+  cpu.executeArmInstruction(0xE5912004u); // LDR r2, [r1, #4]
+  assert(cpu.state().reg(2) == 0x12345678u);
+  cpu.executeArmInstruction(0xE5912001u); // Unaligned LDR rotates by 8.
+  assert(cpu.state().reg(2) == 0x78123456u);
+  cpu.executeArmInstruction(0xE5D13005u); // LDRB r3, [r1, #5]
+  assert(cpu.state().reg(3) == 0x56u);
+  cpu.state().setReg(4, 0xAAu);
+  cpu.executeArmInstruction(0xE5C14006u); // STRB r4, [r1, #6]
+  assert(static_cast<uint8_t>(memory[1] >> 16u) == 0xAAu);
+  cpu.executeArmInstruction(0xE4912004u); // LDR r2, [r1], #4
+  assert(cpu.state().reg(2) == 0x12345678u);
+  assert(cpu.state().reg(1) == 0x104u);
 
   // CP15 transfers are dispatched to the ARM946E-S system-control model.
   NDSCP15 cp15;
