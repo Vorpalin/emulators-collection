@@ -23,6 +23,11 @@ add_executable(nds_dma_core nds/dma.cc)
 target_link_libraries(nds_dma_core PRIVATE nds_dma)
 add_test(NAME nds.dma COMMAND nds_dma_core)
 
+# Nintendo DS IPC synchronization and bidirectional FIFO.
+add_executable(nds_ipc_core nds/ipc.cc)
+target_link_libraries(nds_ipc_core PRIVATE nds_ipc)
+add_test(NAME nds.ipc COMMAND nds_ipc_core)
+
 # Native test runners. ROMs are not stored in the repository: point
 # TEST_ROMS_DIR at a directory created by tests/fetch_roms.sh (default:
 # <build dir>/test-roms). Tests whose ROM is missing are simply not registered.
