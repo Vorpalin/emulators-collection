@@ -20,7 +20,24 @@ int main() {
 
   bus.setKeyState(10u, true);  // invalid indices are ignored
   assert(bus.read16(NDSBus::Cpu::Arm9, 0x04000130u) == 0x03FFu);
-  bus.setKeyState(4u, true);
+
+  unsigned irqCount = 0u;
+  bus.setKeyIrqCallback([&irqCount]() { ++irqCount; });
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000132u, 0x8003u); // OR: A or B
+  bus.setKeyState(0u, true);
+  assert(irqCount == 1u);
+  bus.setKeyState(0u, false);
+  bus.setKeyState(1u, true);
+  assert(irqCount == 2u);
+
+  bus.setKeyState(1u, false);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000132u, 0xC003u); // AND: A and B
+  bus.setKeyState(0u, true);
+  assert(irqCount == 2u);
+  bus.setKeyState(1u, true);
+  assert(irqCount == 3u);
+  bus.setKeyState(0u, false);
+  bus.setKeyState(1u, false);
   bus.reset();
   assert(bus.read16(NDSBus::Cpu::Arm9, 0x04000130u) == 0x03FFu);
 }
