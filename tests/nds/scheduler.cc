@@ -81,9 +81,11 @@ int main() {
   split7.writeReload(0u, 0xFFF0u);
   split7.writeControl(0u, 0x0080u);
   const auto step = [] { return 1u; };
-  whole.runFor(128u, step, step);
-  for (unsigned slice = 0; slice < 4u; ++slice)
-    split.runFor(32u, step, step);
+  whole.runFor(127u, step, step);
+  split.runFor(32u, step, step);
+  split.runFor(32u, step, step);
+  split.runFor(32u, step, step);
+  split.runFor(31u, step, step);
   assert(whole9.readCounter(0u) == split9.readCounter(0u));
   assert(whole7.readCounter(0u) == split7.readCounter(0u));
   assert(whole.masterTime() == split.masterTime());
