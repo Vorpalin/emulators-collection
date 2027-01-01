@@ -18,6 +18,11 @@ add_executable(nds_timer_core nds/timer.cc)
 target_link_libraries(nds_timer_core PRIVATE nds_timer)
 add_test(NAME nds.timer COMMAND nds_timer_core)
 
+# Nintendo DS DMA channels: immediate/timed transfers and IRQ signalling.
+add_executable(nds_dma_core nds/dma.cc)
+target_link_libraries(nds_dma_core PRIVATE nds_dma)
+add_test(NAME nds.dma COMMAND nds_dma_core)
+
 # Native test runners. ROMs are not stored in the repository: point
 # TEST_ROMS_DIR at a directory created by tests/fetch_roms.sh (default:
 # <build dir>/test-roms). Tests whose ROM is missing are simply not registered.
