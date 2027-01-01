@@ -11,6 +11,7 @@
 #include "emulators/cpu/nds_arm9/NDSARM9.hh"
 #include "emulators/dma/nds_dma/NDSDMA.hh"
 #include "emulators/ipc/nds_ipc/NDSIPC.hh"
+#include "emulators/math/nds_math/NDSMath.hh"
 #include "emulators/cpu/nds_cp15/NDSCP15.hh"
 #include "emulators/ppu/nds_video/NDSVideo.hh"
 #include "emulators/scheduler/nds_scheduler/NDSScheduler.hh"
@@ -72,6 +73,7 @@ class NDSConsole : public Console {
   NDSTimer arm7Timers_{interrupts_, NDSInterruptController::Cpu::Arm7};
   NDSScheduler scheduler_{arm9Timers_, arm7Timers_};
   NDSAPU apu_;
+  NDSMath math_;
   NDSVideo video_;
   NDSVideo::Frame frame_{};
   std::array<uint8_t, NDSVideo::kWidth * NDSVideo::kFrameHeight * 4> rgba_{};

@@ -86,6 +86,13 @@ Nintendo DS emulation. In particular, open-bus behaviour, complete shared-WRAM
 banking, VRAM overlap/priority, I/O side effects and bus timing still need hardware
 validation.
 
+### Hardware follow-up
+
+- [x] Fixed per-bank LCDC VRAM addresses.
+- [x] DISPCNT is read as 32 bits: extended palettes and engine-A character/screen base offsets now take effect.
+- [x] Master brightness on both engines (applied per frame, not per scanline).
+- [x] ARM9 divider and square-root unit (calculation latency not modelled).
+
 ## Phase 2 — hardware completion
 
 Phase 2 starts after the initial machine integration milestone. Work is ordered

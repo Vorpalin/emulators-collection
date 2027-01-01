@@ -289,3 +289,8 @@ add_executable(wasm_console_factory wasm/console_factory.cc ../src/wasm/console_
 target_link_libraries(wasm_console_factory PRIVATE chip8 atari2600 gameboy gba mastersystem megadrive nes nds)
 target_include_directories(wasm_console_factory PRIVATE ../src/wasm)
 add_test(NAME wasm.console_factory COMMAND wasm_console_factory)
+
+# Nintendo DS ARM9 divider and square-root unit.
+add_executable(nds_math_unit nds/math.cc)
+target_link_libraries(nds_math_unit PRIVATE nds)
+add_test(NAME nds.math COMMAND nds_math_unit)

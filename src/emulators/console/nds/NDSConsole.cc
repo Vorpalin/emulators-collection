@@ -103,6 +103,7 @@ void NDSConsole::reset() {
   arm7Dma_.reset();
   ipc_.reset();
   apu_.reset();
+  math_.reset();
   video_.reset();
   audio_.clear();
   frame_.fill(0xFF000000u);
@@ -232,6 +233,14 @@ bool NDSConsole::readIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
     return (raw >> shift) & mask;
   };
 
+  if (busCpu == NDSBus::Cpu::Arm9 && address >= NDSMath::kBase &&
+      address < NDSMath::kBase + NDSMath::kSize) {
+    value = 0;
+    for (unsigned i = 0; i < width; ++i)
+      value |= uint32_t{math_.read8(address + i)} << (i * 8u);
+    return true;
+  }
+
   if (address >= kDisplayStatus && address < kDisplayStatus + 4u) {
     const std::size_t index = cpu == NDSInterruptController::Cpu::Arm9 ? 0u : 1u;
     const uint32_t raw = static_cast<uint32_t>(displayStatus_[index]) |
@@ -317,6 +326,13 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
     const uint32_t mask = byteMask << shift;
     return (oldValue & ~mask) | ((value << shift) & mask);
   };
+
+  if (busCpu == NDSBus::Cpu::Arm9 && address >= NDSMath::kBase &&
+      address < NDSMath::kBase + NDSMath::kSize) {
+    for (unsigned i = 0; i < width; ++i)
+      math_.write8(address + i, static_cast<uint8_t>(value >> (i * 8u)));
+    return true;
+  }
 
   if (address >= kDisplayStatus && address < kDisplayStatus + 4u) {
     const std::size_t index = cpu == NDSInterruptController::Cpu::Arm9 ? 0u : 1u;
