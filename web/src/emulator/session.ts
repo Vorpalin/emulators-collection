@@ -1,4 +1,9 @@
-import { loadEmulatorModule, type DisplayInfo, type EmulatorInstance, type EmulatorModule } from './wasm';
+import {
+  loadEmulatorModule,
+  type DisplayInfo,
+  type EmulatorInstance,
+  type EmulatorModule,
+} from './wasm';
 import type { SystemDef } from './systems';
 import type { KeyBinding } from '../types';
 import { GAMEPAD_MAPPINGS, readGamepadActions } from './gamepad';
@@ -96,7 +101,10 @@ export class EmulatorSession {
   /** The gain node for controlling audio volume. */
   private gain!: GainNode;
   /** Rendering contexts indexed by native display ID. */
-  private displayContexts = new Map<number, { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; info: DisplayInfo }>();
+  private displayContexts = new Map<
+    number,
+    { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; info: DisplayInfo }
+  >();
   private pointerHandlers: Array<{
     canvas: HTMLCanvasElement;
     down: (event: PointerEvent) => void;
@@ -157,7 +165,10 @@ export class EmulatorSession {
   constructor(private opts: SessionOptions) {
     const firstCanvas = opts.canvases?.[0] ?? opts.canvas;
     if (!firstCanvas.getContext('2d')) {
-      throw new LocalizedError('canvasUnavailable', 'The 2D canvas is not available in this browser.');
+      throw new LocalizedError(
+        'canvasUnavailable',
+        'The 2D canvas is not available in this browser.',
+      );
     }
 
     this.volume = opts.volume;
@@ -735,7 +746,10 @@ export class EmulatorSession {
       const info = this.emu.displayInfo(id);
       const context = canvas.getContext('2d');
       if (!context) {
-        throw new LocalizedError('canvasUnavailable', `The 2D canvas for display ${id} is not available.`);
+        throw new LocalizedError(
+          'canvasUnavailable',
+          `The 2D canvas for display ${id} is not available.`,
+        );
       }
       this.displayContexts.set(id, { canvas, context, info });
     }
@@ -749,8 +763,14 @@ export class EmulatorSession {
       const update = (event: PointerEvent, pressed: boolean): void => {
         const rect = canvas.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
-        const x = Math.max(0, Math.min(info.width - 1, Math.floor((event.clientX - rect.left) * info.width / rect.width)));
-        const y = Math.max(0, Math.min(info.height - 1, Math.floor((event.clientY - rect.top) * info.height / rect.height)));
+        const x = Math.max(
+          0,
+          Math.min(info.width - 1, Math.floor(((event.clientX - rect.left) * info.width) / rect.width)),
+        );
+        const y = Math.max(
+          0,
+          Math.min(info.height - 1, Math.floor(((event.clientY - rect.top) * info.height) / rect.height)),
+        );
         this.emu.setPointer(displayId, x, y, pressed);
       };
       const down = (event: PointerEvent): void => {
