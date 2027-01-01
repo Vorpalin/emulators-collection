@@ -128,8 +128,13 @@ int main() {
   // subsequent data transfers instead of the standalone test callbacks.
   NDSBus bus;
   NDSARM9Memory arm9Memory(bus, cp15);
-  arm9Memory.write32(NDSBus::kMainRamBase, 0xE3A00055u); // MOV r0, #85
   cpu.attachMemory(arm9Memory);
+  arm9Memory.write32(0u, 0xE3A00066u); // MOV r0, #102 in ITCM
+  cpu.state().setReg(15, 0u);
+  cpu.step();
+  assert(cpu.state().reg(0) == 102u);
+
+  arm9Memory.write32(NDSBus::kMainRamBase, 0xE3A00055u); // MOV r0, #85
   cpu.state().setReg(15, NDSBus::kMainRamBase);
   cpu.step();
   assert(cpu.state().reg(0) == 85u);
