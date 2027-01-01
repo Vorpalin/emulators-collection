@@ -180,7 +180,7 @@ int main() {
   // QSUB saturates at INT32_MIN; Q remains set until explicitly cleared.
   cpu.state().setReg(0, 0x80000000u);
   cpu.state().setReg(1, 1u);
-  cpu.executeArmInstruction(saturating(1u, 2u, 0u, 1u));
+  cpu.executeArmInstruction(saturating(2u, 2u, 0u, 1u));
   assert(cpu.state().reg(2) == 0x80000000u);
   assert((cpu.state().cpsr() & (1u << 27u)) != 0u);
 
@@ -188,9 +188,19 @@ int main() {
   cpu.state().setCpsr(cpu.state().cpsr() & ~(1u << 27u));
   cpu.state().setReg(0, 0u);
   cpu.state().setReg(1, 0x40000000u);
-  cpu.executeArmInstruction(saturating(2u, 2u, 0u, 1u));
+  cpu.executeArmInstruction(saturating(1u, 2u, 0u, 1u));
   assert(cpu.state().reg(2) == 0x7FFFFFFFu);
   assert((cpu.state().cpsr() & (1u << 27u)) != 0u);
+
+  // Non-saturating double operations distinguish QDADD from QSUB
+  // and QDSUB from the ordinary subtraction operation.
+  cpu.state().setCpsr(cpu.state().cpsr() & ~(1u << 27u));
+  cpu.state().setReg(0, 10u);
+  cpu.state().setReg(1, 2u);
+  cpu.executeArmInstruction(saturating(1u, 2u, 0u, 1u)); // QDADD
+  assert(cpu.state().reg(2) == 14u);
+  cpu.executeArmInstruction(saturating(3u, 2u, 0u, 1u)); // QDSUB
+  assert(cpu.state().reg(2) == 6u);
 
   // QDSUB also reports saturation in its doubling stage.
   cpu.state().setCpsr(cpu.state().cpsr() & ~(1u << 27u));
