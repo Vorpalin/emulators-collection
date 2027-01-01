@@ -37,7 +37,8 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [ ] ARM7 core integration and DS-specific boot sequence.
 - [x] CPU-local IME/IE/IF interrupt controller with pending requests, masking, master enable and write-one-to-clear acknowledgement (unit-tested).
 - [x] Four timer channels per CPU with prescalers, reload/counter registers, overflow IRQs and cascade chaining (unit-tested).
-- [ ] DMA, IPC and deterministic dual-CPU scheduler.
+- [x] Initial four-channel DMA controller per CPU with register model, immediate/event-triggered transfers, address stepping and completion IRQs (unit-tested).
+- [ ] DMA timing/arbitration accuracy, IPC and deterministic dual-CPU scheduler.
 - [ ] 2D engines, 3D engine and display composition.
 - [ ] Audio, input, touchscreen, lid and microphone abstraction.
 - [ ] Save states, WASM bindings, frontend controls and compatibility tests.
