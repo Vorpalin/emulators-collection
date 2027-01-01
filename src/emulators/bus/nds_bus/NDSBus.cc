@@ -258,7 +258,7 @@ uint8_t NDSBus::readExtendedPaletteByte(bool engineB, bool object,
       bool found = false;
       for (unsigned candidate = 5u; candidate <= 6u; ++candidate) {
         const uint8_t control = io_[0x240u + candidate];
-        const unsigned selected = ((control >> 4u) & 1u) << 1u;
+        const unsigned selected = ((control >> 3u) & 1u) << 1u;
         if ((control & 0x97u) == 0x94u &&
             slot >= selected && slot <= selected + 1u) {
           bank = candidate;
