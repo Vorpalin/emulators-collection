@@ -67,5 +67,4 @@ int main() {
   assert(memory[11] == 0x87654321u);
   assert((interrupts.flags(Cpu::Arm7) & (1u << 8u)) == 0u);
   return 0;
-  return 0;
 }
