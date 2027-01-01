@@ -102,6 +102,34 @@ int main() {
   bus.write8(Cpu::Arm9, 0x04000245u, 0x93u); // F -> texture palette slot 4
   bus.writeVramBankByte(5u, 0x345u, 0x4Au);
   assert(bus.readTexturePaletteByte(4u, 0x345u) == 0x4Au);
+  // Extended palettes have independent engine BG/OBJ mappings.
+  bus.write8(Cpu::Arm9, 0x04000244u, 0x84u); // E -> A BG extended palette
+  bus.writeVramBankByte(4u, 0x8001u, 0x5Bu);
+  assert(bus.readExtendedPaletteByte(false, false, 2u, 1u) == 0x5Bu);
+  bus.write8(Cpu::Arm9, 0x04000245u, 0x8Cu); // F -> A BG ext-palette slot 2
+  bus.writeVramBankByte(5u, 0x0012u, 0x6Cu);
+  assert(bus.readExtendedPaletteByte(false, false, 2u, 0x12u) == 0x6Cu);
+  bus.write8(Cpu::Arm9, 0x04000245u, 0x95u); // F -> A OBJ ext palette
+  bus.writeVramBankByte(5u, 0x0023u, 0x7Du);
+  assert(bus.readExtendedPaletteByte(false, true, 0u, 0x23u) == 0x7Du);
+  bus.write8(Cpu::Arm9, 0x04000248u, 0x82u); // H -> B BG ext palette
+  bus.writeVramBankByte(7u, 0x401u, 0x8Eu);
+  assert(bus.readExtendedPaletteByte(true, false, 0u, 0x401u) == 0x8Eu);
+  bus.write8(Cpu::Arm9, 0x04000249u, 0x83u); // I -> B OBJ ext palette
+  bus.writeVramBankByte(8u, 0x321u, 0x9Fu);
+  assert(bus.readExtendedPaletteByte(true, true, 0u, 0x321u) == 0x9Fu);
+
+  // Palette RAM byte writes replicate across the addressed halfword, while
+  // OAM byte writes are ignored and halfword writes are retained.
+  bus.write16(Cpu::Arm9, 0x05000000u, 0x1234u);
+  assert(bus.read16(Cpu::Arm9, 0x05000000u) == 0x1234u);
+  bus.write8(Cpu::Arm9, 0x05000002u, 0x56u);
+  assert(bus.read16(Cpu::Arm9, 0x05000002u) == 0x5656u);
+  bus.write8(Cpu::Arm9, 0x07000000u, 0xAAu);
+  assert(bus.read16(Cpu::Arm9, 0x07000000u) == 0u);
+  bus.write16(Cpu::Arm9, 0x07000000u, 0xBEEFu);
+  assert(bus.read16(Cpu::Arm9, 0x07000000u) == 0xBEEFu);
+
 
   assert(bus.read8(Cpu::Arm9, 0x01000000u) == 0xFFu);
 
