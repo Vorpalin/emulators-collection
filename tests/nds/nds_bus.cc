@@ -59,6 +59,49 @@ int main() {
   assert(bus.read8(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x20010u) == 0xC3u);
   assert(bus.read8(Cpu::Arm9, NDSBus::kLcdcVramBase + 0x10u) == 0xFFu);
 
+  // ARM9 BG and OBJ windows are independently selected by VRAMCNT.
+  bus.write8(Cpu::Arm9, 0x04000240u, 0x81u); // A -> main-engine BG slot 0
+  bus.write8(Cpu::Arm9, 0x06000020u, 0xA1u);
+  assert(bus.read8(Cpu::Arm9, 0x06000020u) == 0xA1u);
+  bus.write8(Cpu::Arm9, 0x04000240u, 0x82u); // A -> main-engine OBJ slot 0
+  bus.write8(Cpu::Arm9, 0x06400020u, 0xB2u);
+  assert(bus.read8(Cpu::Arm9, 0x06400020u) == 0xB2u);
+
+  // Bank C can be assigned to ARM7 VRAM; VRAMSTAT is visible at 04000240
+  // on ARM7, while ARM9 still sees its VRAMCNT_A register at that address.
+  bus.write8(Cpu::Arm9, 0x04000242u, 0x82u);
+  bus.write8(Cpu::Arm7, 0x06000030u, 0xC3u);
+  assert(bus.read8(Cpu::Arm7, 0x06000030u) == 0xC3u);
+  assert(bus.read8(Cpu::Arm7, 0x04000240u) == 0x01u);
+  assert(bus.read8(Cpu::Arm9, 0x04000240u) == 0x82u);
+  bus.write8(Cpu::Arm9, 0x04000242u, 0x89u); // C -> BG slot 1
+  bus.write8(Cpu::Arm9, 0x06020030u, 0xD4u);
+  assert(bus.read8(Cpu::Arm9, 0x06020030u) == 0xD4u);
+  assert(bus.read8(Cpu::Arm7, 0x04000240u) == 0x00u);
+
+  // D, H and I expose the secondary engine BG/OBJ regions.
+  bus.write8(Cpu::Arm9, 0x04000243u, 0x84u); // D -> B OBJ
+  bus.write8(Cpu::Arm9, 0x06600040u, 0xE5u);
+  assert(bus.read8(Cpu::Arm9, 0x06600040u) == 0xE5u);
+  bus.write8(Cpu::Arm9, 0x04000248u, 0x81u); // H -> B BG
+  bus.write8(Cpu::Arm9, 0x06200040u, 0xF6u);
+  assert(bus.read8(Cpu::Arm9, 0x06200040u) == 0xF6u);
+  bus.write8(Cpu::Arm9, 0x04000249u, 0x82u); // I -> B OBJ
+  bus.write8(Cpu::Arm9, 0x06600050u, 0x17u);
+  assert(bus.read8(Cpu::Arm9, 0x06600050u) == 0x17u);
+
+  // Texture and texture-palette banks are exposed through graphics-side
+  // accessors rather than the ARM9 CPU address space.
+  bus.write8(Cpu::Arm9, 0x04000240u, 0x83u); // A -> texture slot 0
+  bus.writeVramBankByte(0u, 0x123u, 0x28u);
+  assert(bus.readTextureVramByte(0u, 0x123u) == 0x28u);
+  bus.write8(Cpu::Arm9, 0x04000244u, 0x83u); // E -> texture palette
+  bus.writeVramBankByte(4u, 0x234u, 0x39u);
+  assert(bus.readTexturePaletteByte(0u, 0x234u) == 0x39u);
+  bus.write8(Cpu::Arm9, 0x04000245u, 0x8Bu); // F -> texture palette slot 4
+  bus.writeVramBankByte(5u, 0x345u, 0x4Au);
+  assert(bus.readTexturePaletteByte(4u, 0x345u) == 0x4Au);
+
   assert(bus.read8(Cpu::Arm9, 0x01000000u) == 0xFFu);
 
   bus.reset();
