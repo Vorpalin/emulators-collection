@@ -8,8 +8,8 @@ void NDSCP15::reset() {
   control_ = 0;
   // ARM946E-S reset configuration: ITCM 32 KiB at zero and DTCM 16 KiB
   // based at 0x027C0000. The region descriptors are configured but disabled.
-  itcmRegion_ = (7u << 1u) | 1u;
-  dtcmRegion_ = 0x027C0000u | (6u << 1u) | 1u;
+  itcmRegion_ = (6u << 1u);
+  dtcmRegion_ = (5u << 1u);
   itcm_.fill(0);
   dtcm_.fill(0);
 }
@@ -17,7 +17,7 @@ void NDSCP15::reset() {
 uint32_t NDSCP15::configuredSize(uint32_t region) {
   const uint32_t encoding = (region >> 1u) & 0x1Fu;
   if (encoding < 3u) return 0;
-  return 512u << encoding;
+  return 4096u << (encoding - 3u);
 }
 
 bool NDSCP15::contains(uint32_t address, uint32_t base, uint32_t size) {
@@ -55,8 +55,8 @@ void NDSCP15::writeRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
     return;
   }
   if (crn == 9 && crm == 1) {
-    if (opcode2 == 0) dtcmRegion_ = value;
-    if (opcode2 == 1) itcmRegion_ = value;
+    if (opcode2 == 0) dtcmRegion_ = value & 0xFFFFF03Eu;
+    if (opcode2 == 1) itcmRegion_ = value & 0x0000003Eu;
   }
 }
 
