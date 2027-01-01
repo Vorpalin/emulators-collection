@@ -9,6 +9,8 @@
 #include "emulators/console/Console.hh"
 #include "emulators/cpu/nds_arm7/NDSARM7.hh"
 #include "emulators/cpu/nds_arm9/NDSARM9.hh"
+#include "emulators/dma/nds_dma/NDSDMA.hh"
+#include "emulators/ipc/nds_ipc/NDSIPC.hh"
 #include "emulators/cpu/nds_cp15/NDSCP15.hh"
 #include "emulators/ppu/nds_video/NDSVideo.hh"
 #include "emulators/scheduler/nds_scheduler/NDSScheduler.hh"
@@ -16,9 +18,9 @@
 /**
  * @brief First machine-level integration of the Nintendo DS components.
  *
- * Programs are direct-booted from the cartridge header, without BIOS. I/O side
- * effects (interrupts, timers, DMA, IPC) are not routed through the bus yet,
- * and save states are not supported.
+ * Programs are direct-booted from the cartridge header, without BIOS. Core
+ * interrupt, timer, DMA and IPC register paths are connected to the shared bus;
+ * cycle-accurate arbitration and save states remain unsupported.
  */
 class NDSConsole : public Console {
  public:
@@ -53,6 +55,9 @@ class NDSConsole : public Console {
   NDSARM9 arm9_;
   NDSARM7 arm7_{bus_};
   NDSInterruptController interrupts_;
+  NDSDMA arm9Dma_{interrupts_, NDSInterruptController::Cpu::Arm9};
+  NDSDMA arm7Dma_{interrupts_, NDSInterruptController::Cpu::Arm7};
+  NDSIPC ipc_{interrupts_};
   NDSTimer arm9Timers_{interrupts_, NDSInterruptController::Cpu::Arm9};
   NDSTimer arm7Timers_{interrupts_, NDSInterruptController::Cpu::Arm7};
   NDSScheduler scheduler_{arm9Timers_, arm7Timers_};
@@ -65,4 +70,7 @@ class NDSConsole : public Console {
   int sampleRate_ = 48000;
 
   void convertFrame();
+  bool readIo(NDSBus::Cpu cpu, uint32_t address, unsigned width, uint32_t& value);
+  bool writeIo(NDSBus::Cpu cpu, uint32_t address, unsigned width, uint32_t value);
+  void triggerDma(uint8_t timing);
 };
