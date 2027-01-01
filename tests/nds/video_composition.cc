@@ -60,6 +60,35 @@ int main() {
   assert((bus.read32(NDSBus::Cpu::Arm9, 0x04000064u) &
           (1u << 31u)) == 0u); // one-shot capture clears its busy flag
 
+  // Source B can consume 15-bit pixels from the main-memory display FIFO.
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000068u, 0x7C00001Fu);
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000064u,
+              (1u << 31u) | (1u << 29u) | (1u << 25u) |
+                  (2u << 16u) | (1u << 18u));
+  video.renderFrame(bus, frame);
+  const uint16_t fifoRed =
+      static_cast<uint16_t>(bus.readVramBankByte(2u, 0x8000u) |
+                            (uint16_t{bus.readVramBankByte(2u, 0x8001u)}
+                             << 8u));
+  const uint16_t fifoBlue =
+      static_cast<uint16_t>(bus.readVramBankByte(2u, 0x8002u) |
+                            (uint16_t{bus.readVramBankByte(2u, 0x8003u)}
+                             << 8u));
+  assert(fifoRed == 0x801Fu);
+  assert(fifoBlue == 0xFC00u);
+
+  // A+B capture blends opaque red from engine A with opaque blue from FIFO.
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000068u, 0x7C007C00u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000064u,
+              (1u << 31u) | (2u << 29u) | (1u << 25u) |
+                  (2u << 16u) | (2u << 18u) | (8u << 8u) | 8u);
+  video.renderFrame(bus, frame);
+  const uint16_t blended =
+      static_cast<uint16_t>(bus.readVramBankByte(2u, 0x10000u) |
+                            (uint16_t{bus.readVramBankByte(2u, 0x10001u)}
+                             << 8u));
+  assert(blended == 0xBC0Fu);
+
   // OBJ mosaic repeats the first source pixel across each horizontal block.
   bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 1u << 12u);
   bus.write16(NDSBus::Cpu::Arm9, 0x0400004Cu, 1u << 8u); // OBJ 2x1
