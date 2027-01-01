@@ -8,6 +8,7 @@ import type { SystemDef } from './systems';
 import type { KeyBinding } from '../types';
 import { GAMEPAD_MAPPINGS, readGamepadActions } from './gamepad';
 import { LocalizedError } from '../lib/errors';
+import { copyRgbaFramebuffer, mapPointerCoordinates } from './display';
 
 const TARGET_BUFFER_SECONDS = 0.08;
 const MAX_STEPS_PER_TICK = 4;
@@ -761,23 +762,14 @@ export class EmulatorSession {
       if (!display.info.touchEnabled) continue;
       const { canvas, info } = display;
       const update = (event: PointerEvent, pressed: boolean): void => {
-        const rect = canvas.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return;
-        const x = Math.max(
-          0,
-          Math.min(
-            info.width - 1,
-            Math.floor(((event.clientX - rect.left) * info.width) / rect.width),
-          ),
+        const coordinates = mapPointerCoordinates(
+          event.clientX,
+          event.clientY,
+          canvas.getBoundingClientRect(),
+          info,
         );
-        const y = Math.max(
-          0,
-          Math.min(
-            info.height - 1,
-            Math.floor(((event.clientY - rect.top) * info.height) / rect.height),
-          ),
-        );
-        this.emu.setPointer(displayId, x, y, pressed);
+        if (!coordinates) return;
+        this.emu.setPointer(displayId, coordinates.x, coordinates.y, pressed);
       };
       const down = (event: PointerEvent): void => {
         if (this.paused || this.destroyed) return;
@@ -826,10 +818,9 @@ export class EmulatorSession {
       const stride = info.strideBytes || width * 4;
       const source = new Uint8Array(this.module.HEAPU8.buffer, pointer, stride * height);
       const image = new ImageData(width, height);
-      for (let y = 0; y < height; y++) {
-        image.data.set(source.subarray(y * stride, y * stride + width * 4), y * width * 4);
+      if (copyRgbaFramebuffer(source, image.data, { width, height, strideBytes: stride })) {
+        context.putImageData(image, 0, 0);
       }
-      context.putImageData(image, 0, 0);
     }
   }
 
