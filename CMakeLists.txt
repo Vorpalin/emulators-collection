@@ -174,6 +174,12 @@ add_library(nds_arm9_state STATIC
 )
 target_link_libraries(nds_arm9_state PUBLIC emulator_options)
 
+# ARM946E-S instruction execution core (initial ARM-state subset).
+add_library(nds_arm9 STATIC
+    src/emulators/cpu/nds_arm9/NDSARM9.cc
+)
+target_link_libraries(nds_arm9 PUBLIC emulator_options nds_arm9_state)
+
 # ============================================================
 # Atari 2600
 # ============================================================
