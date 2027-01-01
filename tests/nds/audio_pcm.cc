@@ -70,6 +70,46 @@ int main() {
   apu.process(bus, 700u, 48000, audio);
   assert(apu.channels()[2].currentSample < 0);
 
+  // The final decoded ADPCM sample remains observable for one complete
+  // timer interval before the channel stops and clears its state.
+  for (unsigned sample = 2; sample < 8; ++sample) {
+    audio.clear();
+    apu.process(bus, 700u, 48000, audio);
+  }
+  assert(apu.channels()[2].stopPending);
+  assert(apu.channels()[2].active);
+  audio.clear();
+  apu.process(bus, 700u, 48000, audio);
+  assert(!apu.channels()[2].active);
+  assert(!apu.channels()[2].stopPending);
+
+  // Processing an identical cycle interval in one or several scheduler
+  // slices must produce identical host frames and channel state.
+  NDSBus wholeBus;
+  NDSBus splitBus;
+  const auto configurePcm = [](NDSBus& target) {
+    target.write32(NDSBus::Cpu::Arm7, 0x02000000u, 0x40302010u);
+    target.write32(NDSBus::Cpu::Arm7, 0x04000400u, 0x02000000u);
+    target.write32(NDSBus::Cpu::Arm7, 0x04000404u, 0x0000FE0Cu);
+    target.write32(NDSBus::Cpu::Arm7, 0x04000408u, 1u);
+    target.write32(NDSBus::Cpu::Arm7, 0x0400040Cu,
+                   (1u << 31u) | 127u | (64u << 16u));
+    target.write16(NDSBus::Cpu::Arm7, 0x04000500u, 0x807Fu);
+  };
+  configurePcm(wholeBus);
+  configurePcm(splitBus);
+  NDSAPU wholeApu;
+  NDSAPU splitApu;
+  std::vector<float> wholeAudio;
+  std::vector<float> splitAudio;
+  wholeApu.process(wholeBus, 2130u, 48000, wholeAudio);
+  for (unsigned slice = 0; slice < 3; ++slice)
+    splitApu.process(splitBus, 710u, 48000, splitAudio);
+  assert(wholeAudio == splitAudio);
+  assert(wholeApu.channels()[0].position == splitApu.channels()[0].position);
+  assert(wholeApu.channels()[0].timerCounter ==
+         splitApu.channels()[0].timerCounter);
+
   apu.reset();
   assert(!apu.channels()[0].active);
   assert(!apu.channels()[1].active);
