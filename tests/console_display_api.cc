@@ -6,7 +6,7 @@
 
 namespace {
 
-class SingleDisplayConsole final : public Console {
+class SingleDisplayConsole : public Console {
  public:
   bool loadProgram(const uint8_t*, std::size_t) override { return true; }
   void reset() override {}
