@@ -99,6 +99,36 @@ int main() {
   assert(cpu.state().reg(2) == 0x12345678u);
   assert(cpu.state().reg(1) == 0x108u);
 
+  // MUL/MLA 32-bit multiplication and accumulation.
+  cpu.state().setReg(0, 7u);
+  cpu.state().setReg(1, 9u);
+  cpu.executeArmInstruction(0xE0010190u); // MUL r1, r0, r1 (Rd=1, Rm=0, Rs=1)
+  assert(cpu.state().reg(1) == 63u);
+  cpu.state().setReg(0, 7u);
+  cpu.state().setReg(1, 9u);
+  cpu.state().setReg(2, 5u);
+  cpu.executeArmInstruction(0xE0222190u); // MLA r2, r0, r1, r2
+  assert(cpu.state().reg(2) == 68u);
+
+  // UMULL/SMULL and their accumulating variants write a 64-bit result.
+  cpu.state().setReg(0, 0xFFFFFFFFu);
+  cpu.state().setReg(1, 2u);
+  cpu.executeArmInstruction(0xE0810390u); // UMULL r0, r1, r0, r1
+  assert(cpu.state().reg(0) == 0xFFFFFFFEu);
+  assert(cpu.state().reg(1) == 1u);
+  cpu.state().setReg(0, 0xFFFFFFFFu);
+  cpu.state().setReg(1, 2u);
+  cpu.executeArmInstruction(0xE0C10390u); // SMULL r0, r1, r0, r1
+  assert(cpu.state().reg(0) == 0xFFFFFFFEu);
+  assert(cpu.state().reg(1) == 0xFFFFFFFFu);
+  cpu.state().setReg(0, 3u);
+  cpu.state().setReg(1, 4u);
+  cpu.state().setReg(2, 1u);
+  cpu.state().setReg(3, 0u);
+  cpu.executeArmInstruction(0xE0A32190u); // UMLAL r2, r3, r0, r1
+  assert(cpu.state().reg(2) == 13u);
+  assert(cpu.state().reg(3) == 0u);
+
   // LDM/STM increment-after and decrement-before transfer registers in
   // ascending register order and apply writeback after the transfer.
   cpu.state().setReg(1, 0x100u);
