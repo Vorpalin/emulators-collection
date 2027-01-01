@@ -45,5 +45,5 @@ class NDSAPU {
   void startChannel(NDSBus& bus, unsigned channel);
   void advanceChannel(NDSBus& bus, unsigned channel, uint32_t cycles);
   int16_t readSample(const NDSBus& bus, const ChannelState& channel) const;
-  void mixFrame(std::vector<float>& output) const;
+  void mixFrame(NDSBus& bus, std::vector<float>& output) const;
 };
