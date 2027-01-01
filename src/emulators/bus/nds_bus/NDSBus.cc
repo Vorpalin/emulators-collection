@@ -39,6 +39,11 @@ void NDSBus::reset() {
   oam_.fill(0);
   for (auto& bank : vramBanks_) bank.fill(0);
   keyInput_ = 0x03FFu;
+  touchX_ = touchY_ = 0x0200u;
+  touchPressed_ = false;
+  spiData_ = 0xFFu;
+  touchResponseLow_ = 0u;
+  touchLowPending_ = false;
   keyConditionActive_ = false;
   sharedWramControl_ = 0;
   vramStatus_ = 0;
@@ -52,6 +57,12 @@ void NDSBus::setKeyState(unsigned key, bool pressed) {
   else
     keyInput_ |= mask;
   updateKeyCondition();
+}
+
+void NDSBus::setTouchState(unsigned x, unsigned y, bool pressed) {
+  touchX_ = static_cast<uint16_t>(std::min(x, 4095u));
+  touchY_ = static_cast<uint16_t>(std::min(y, 4095u));
+  touchPressed_ = pressed;
 }
 
 void NDSBus::setKeyIrqCallback(std::function<void()> callback) {
@@ -336,6 +347,7 @@ uint8_t NDSBus::readExtendedPaletteByte(bool engineB, bool object,
 }
 
 uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
+  if (cpu == Cpu::Arm7 && address == 0x040001C2u) return spiData_;
   if (address == 0x04000130u)
     return static_cast<uint8_t>(keyInput_);
   if (address == 0x04000131u)
@@ -404,6 +416,31 @@ uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
 }
 
 void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
+  if (cpu == Cpu::Arm7 && address == 0x040001C2u) {
+    const uint16_t control = static_cast<uint16_t>(
+        io_[0x1C0u] | (uint16_t{io_[0x1C1u]} << 8u));
+    spiData_ = 0xFFu;
+    if ((control & 0x8000u) != 0u && ((control >> 8u) & 3u) == 2u) {
+      if (!touchLowPending_) {
+        const unsigned channel = (value >> 4u) & 7u;
+        unsigned sample = 0xFFFu;
+        switch (channel) {
+          case 1u: sample = touchY_; break; // Y position
+          case 5u: sample = touchX_; break; // X position
+          case 3u: sample = touchPressed_ ? 0x0800u : 0u; break; // Z1 contact
+          case 4u: sample = touchPressed_ ? 0x0400u : 0u; break; // Z2 contact
+          default: break;
+        }
+        spiData_ = static_cast<uint8_t>((sample >> 5u) & 0x7Fu);
+        touchResponseLow_ = static_cast<uint8_t>((sample & 0x1Fu) << 3u);
+        touchLowPending_ = true;
+      } else {
+        spiData_ = touchResponseLow_;
+        touchLowPending_ = false;
+      }
+    }
+    return;
+  }
   if (address == 0x04000130u || address == 0x04000131u) return;
   if (cpu == Cpu::Arm9 && address >= 0x05000000u &&
       address < 0x05000800u) {
