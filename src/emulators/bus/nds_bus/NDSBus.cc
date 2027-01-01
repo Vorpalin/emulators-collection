@@ -10,6 +10,19 @@ bool NDSBus::loadCartridgeRom(const uint8_t* data, std::size_t size) {
   return true;
 }
 
+bool NDSBus::loadBios(Cpu cpu, const uint8_t* data, std::size_t size) {
+  const std::size_t expectedSize =
+      cpu == Cpu::Arm9 ? 32u * 1024u : 16u * 1024u;
+  if (data == nullptr || size != expectedSize) return false;
+  auto& bios = cpu == Cpu::Arm9 ? arm9Bios_ : arm7Bios_;
+  bios.assign(data, data + size);
+  return true;
+}
+
+std::size_t NDSBus::biosSize(Cpu cpu) const {
+  return cpu == Cpu::Arm9 ? arm9Bios_.size() : arm7Bios_.size();
+}
+
 void NDSBus::reset() {
   mainRam_.fill(0);
   sharedWram_.fill(0);
@@ -282,6 +295,14 @@ uint8_t NDSBus::readExtendedPaletteByte(bool engineB, bool object,
 }
 
 uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
+  // The two processors have distinct, user-supplied boot ROM images.
+  if (cpu == Cpu::Arm7 && address < 0x00004000u)
+    return address < arm7Bios_.size() ? arm7Bios_[address] : 0xFFu;
+  if (cpu == Cpu::Arm9 && address >= 0xFFFF0000u &&
+      address < 0xFFFF8000u) {
+    const std::size_t offset = address - 0xFFFF0000u;
+    return offset < arm9Bios_.size() ? arm9Bios_[offset] : 0xFFu;
+  }
   // Slot-1 ROM is exposed through the read-only 32 MiB cartridge window.
   if (address >= 0x08000000u && address < 0x0A000000u) {
     const std::size_t offset = address - 0x08000000u;
