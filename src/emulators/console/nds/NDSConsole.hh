@@ -72,5 +72,5 @@ class NDSConsole : public Console {
   void convertFrame();
   bool readIo(NDSBus::Cpu cpu, uint32_t address, unsigned width, uint32_t& value);
   bool writeIo(NDSBus::Cpu cpu, uint32_t address, unsigned width, uint32_t value);
-  void triggerDma(uint8_t timing);
+  void triggerDma(uint8_t arm9Timing, uint8_t arm7Timing = 0xFFu);
 };
