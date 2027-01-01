@@ -1,3 +1,7 @@
+# Keep assert-based test checks active even when the project is configured
+# with CMAKE_BUILD_TYPE=Release (which otherwise defines NDEBUG).
+add_compile_options("$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-UNDEBUG>")
+
 # Backward-compatible multi-display and optional pointer-input defaults.
 add_executable(console_display_api console_display_api.cc)
 target_link_libraries(console_display_api PRIVATE emulator_options)
