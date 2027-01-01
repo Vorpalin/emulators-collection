@@ -556,9 +556,8 @@ void NDS2DEngine::renderScanline(
   unsigned layerCount = 0u;
   for (unsigned bg = 0; bg < 4u; ++bg) {
     if ((displayControl & (1u << (8u + bg))) == 0u) continue;
-    // In bitmap modes 3-5, BG0/BG1 remain text layers while BG2
-    // switches to bitmap. BG3 is disabled in these modes.
-    if (bgMode >= 3u && bg == 3u) continue;
+    // Modes 3-5 retain BG0/BG1 text layers and expose BG3 as an
+    // extended rotoscale layer. BG2 varies by mode (text, affine, extended).
     const uint16_t control = bus.read16(
         NDSBus::Cpu::Arm9, ioBase + 0x08u + bg * 2u);
     layers[layerCount++] = {bg, control & 0x3u};
@@ -629,14 +628,22 @@ void NDS2DEngine::renderScanline(
           (displayControl & (1u << 3u)) != 0u) {
         color = (*threeDLine)[sampleX];
         visible = (color >> 24u) != 0u;
-      } else if (bgMode >= 3u && bgMode <= 5u && bg == 2u) {
-        visible = sampleBitmapBackground(bus, bgMode, sampleLine, sampleX, color);
       } else {
-        const bool affine =
+        const bool extendedAffine =
+            (bgMode >= 3u && bgMode <= 5u && bg == 3u) ||
+            (bgMode == 5u && bg == 2u);
+        const bool modeFourAffine = bgMode == 4u && bg == 2u;
+        const bool regularAffine =
             (bgMode == 1u && bg == 3u) || (bgMode == 2u && bg >= 2u);
-        visible = affine
-            ? sampleAffineBackground(bus, bg, sampleLine, sampleX, color)
-            : sampleTextBackground(bus, bg, sampleLine, sampleX, color);
+        if (extendedAffine) {
+          visible = sampleExtendedAffineBackground(
+              bus, bg, sampleLine, sampleX, color);
+        } else if (modeFourAffine || regularAffine) {
+          visible = sampleAffineBackground(bus, bg, sampleLine, sampleX,
+                                            color);
+        } else {
+          visible = sampleTextBackground(bus, bg, sampleLine, sampleX, color);
+        }
       }
       if (visible) {
         backgroundColor = color;
