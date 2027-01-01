@@ -10,6 +10,11 @@ add_executable(gba_console_core gba/console_core.cc)
 target_link_libraries(gba_console_core PRIVATE gba)
 add_test(NAME gba.console COMMAND gba_console_core)
 
+# GBA OBJ rendering: visibility, window masking, transparency and segmented scanlines.
+add_executable(gba_ppu_obj gba/ppu_obj.cc)
+target_link_libraries(gba_ppu_obj PRIVATE gba)
+add_test(NAME gba.ppu_obj COMMAND gba_ppu_obj)
+
 # GBA ARM7TDMI architectural state and instruction execution tests.
 add_executable(arm7tdmi_core gba/arm7tdmi_core.cc)
 target_link_libraries(arm7tdmi_core PRIVATE arm7tdmi)
