@@ -200,7 +200,7 @@ add_library(nds STATIC
     src/emulators/console/nds/NDSConsole.cc
 )
 target_link_libraries(nds PUBLIC emulator_options nds_apu nds_arm7 nds_arm9
-                      nds_scheduler nds_video)
+                      nds_scheduler nds_video nds_dma nds_ipc nds_interrupt_controller)
 
 # ============================================================
 # Atari 2600
