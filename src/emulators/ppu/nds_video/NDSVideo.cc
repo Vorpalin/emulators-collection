@@ -7,16 +7,20 @@
 
 NDSVideo::NDSVideo() : engineA_(false), engineB_(true) {}
 
-void NDSVideo::reset() {}
+void NDSVideo::reset() { engine3D_.reset(); }
 
-void NDSVideo::renderFrame(const NDSBus& bus, Frame& output) const {
+void NDSVideo::renderFrame(const NDSBus& bus, Frame& output) {
+  engine3D_.render();
   NDS2DEngine::Scanline lineA{};
   NDS2DEngine::Scanline lineB{};
+  NDS3DEngine::Scanline line3D{};
   const bool swapScreens =
       (bus.read16(NDSBus::Cpu::Arm9, 0x04000304u) & 0x8000u) != 0u;
 
   for (unsigned y = 0; y < kScreenHeight; ++y) {
-    engineA_.renderScanline(bus, y, lineA);
+    std::copy_n(engine3D_.framebuffer().begin() + y * kWidth, kWidth,
+                line3D.begin());
+    engineA_.renderScanline(bus, y, lineA, &line3D);
     engineB_.renderScanline(bus, y, lineB);
     const auto& top = swapScreens ? lineB : lineA;
     const auto& bottom = swapScreens ? lineA : lineB;
