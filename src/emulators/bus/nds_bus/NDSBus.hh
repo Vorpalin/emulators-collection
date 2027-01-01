@@ -70,6 +70,4 @@ class NDSBus {
                       std::size_t& base) const;
   bool mapTexturePalette(unsigned slot, unsigned& bank,
                          std::size_t& base) const;
-  uint8_t readVramBank(unsigned bank, std::size_t offset) const;
-  void writeVramBank(unsigned bank, std::size_t offset, uint8_t value);
 };
