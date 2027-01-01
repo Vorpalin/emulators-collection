@@ -214,14 +214,72 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // Block data transfers (LDM/STM), with ascending register/address order.
+  if ((instruction & 0x0E000000u) == 0x08000000u) {
+    const bool preIndexed = (instruction & (1u << 24u)) != 0u;
+    const bool addOffset = (instruction & (1u << 23u)) != 0u;
+    const bool userBank = (instruction & (1u << 22u)) != 0u;
+    const bool writeback = (instruction & (1u << 21u)) != 0u;
+    const bool load = (instruction & (1u << 20u)) != 0u;
+    const unsigned rn = (instruction >> 16u) & 0xFu;
+    const uint32_t registerList = instruction & 0xFFFFu;
+    const unsigned count = std::popcount(registerList);
+
+    // The ^ user-bank transfer and exception-return forms need banked-register
+    // transfer semantics; reject them until that architectural path is added.
+    if (userBank || count == 0u || rn == kPc ||
+        (writeback && (registerList & (1u << rn)) != 0u)) {
+      undefinedInstruction();
+      return;
+    }
+
+    const uint32_t base = state_.reg(rn);
+    const uint32_t byteCount = count * 4u;
+    uint32_t address = 0u;
+    if (addOffset)
+      address = base + (preIndexed ? 4u : 0u);
+    else
+      address = base - byteCount + (preIndexed ? 0u : 4u);
+
+    bool loadedPc = false;
+    for (unsigned reg = 0; reg < 16u; ++reg) {
+      if ((registerList & (1u << reg)) == 0u) continue;
+      if (load) {
+        const uint32_t value = read32_(address);
+        if (reg == kPc) {
+          state_.setReg(kPc, value & ~3u);
+          loadedPc = true;
+        } else {
+          state_.setReg(reg, value);
+        }
+      } else {
+        const uint32_t value = reg == kPc ? pc + 12u : state_.reg(reg);
+        write32_(address, value);
+      }
+      address += 4u;
+    }
+
+    if (writeback) {
+      const uint32_t updatedBase = addOffset ? base + byteCount
+                                               : base - byteCount;
+      state_.setReg(rn, updatedBase);
+    }
+    if (loadedPc) {
+      pipelineFlushed_ = true;
+    } else {
+      state_.setReg(kPc, sequentialPc);
+    }
+    return;
+  }
+
   // Halfword and signed data transfers (LDRH/STRH/LDRSB/LDRSH).
   // ARMv5 uses the split imm4 high/low fields for immediate offsets.
   if ((instruction & 0x0E000090u) == 0x00000090u) {
-    const preIndexed = (instruction & (1u << 24u)) != 0u;
-    const addOffset = (instruction & (1u << 23u)) != 0u;
-    const immediateOffset = (instruction & (1u << 22u)) != 0u;
-    const writeback = (instruction & (1u << 21u)) != 0u || !preIndexed;
-    const load = (instruction & (1u << 20u)) != 0u;
+    const bool preIndexed = (instruction & (1u << 24u)) != 0u;
+    const bool addOffset = (instruction & (1u << 23u)) != 0u;
+    const bool immediateOffset = (instruction & (1u << 22u)) != 0u;
+    const bool writeback = (instruction & (1u << 21u)) != 0u || !preIndexed
+    const bool load = (instruction & (1u << 20u)) != 0u;
     const rn = (instruction >> 16u) & 0xFu;
     const rd = (instruction >> 12u) & 0xFu;
     const operation = (instruction >> 5u) & 3u;
