@@ -278,7 +278,7 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     const bool preIndexed = (instruction & (1u << 24u)) != 0u;
     const bool addOffset = (instruction & (1u << 23u)) != 0u;
     const bool immediateOffset = (instruction & (1u << 22u)) != 0u;
-    const bool writeback = (instruction & (1u << 21u)) != 0u || !preIndexed
+    const bool writeback = (instruction & (1u << 21u)) != 0u || !preIndexed;
     const bool load = (instruction & (1u << 20u)) != 0u;
     const rn = (instruction >> 16u) & 0xFu;
     const rd = (instruction >> 12u) & 0xFu;
