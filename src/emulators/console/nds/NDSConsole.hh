@@ -37,6 +37,7 @@ class NDSConsole : public Console {
   void stepFrame() override;
   bool isHalted() const override { return rom_.empty(); }
   void setKey(int key, bool pressed) override;
+  void setPointer(std::size_t displayId, int x, int y, bool pressed) override;
 
   int width() const override { return NDSVideo::kWidth; }
   int height() const override { return NDSVideo::kFrameHeight; }
