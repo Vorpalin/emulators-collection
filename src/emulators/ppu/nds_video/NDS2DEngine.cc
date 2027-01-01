@@ -175,34 +175,62 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
     const uint16_t attr0 = readAttr(0u);
     const uint16_t attr1 = readAttr(1u);
     const uint16_t attr2 = readAttr(2u);
-    if ((attr0 & (1u << 8u)) != 0u) continue;  // Affine OBJ: not in this slice.
-    if ((attr0 & (1u << 9u)) != 0u) continue;  // Disabled non-affine OBJ.
-    if (((attr0 >> 10u) & 0x3u) != 0u) continue;  // OBJ window/semi-transparent.
+    const bool affine = (attr0 & (1u << 8u)) != 0u;
+    if (!affine && (attr0 & (1u << 9u)) != 0u) continue;
+    const unsigned objectMode = (attr0 >> 10u) & 0x3u;
+    if (objectMode == 2u || objectMode == 3u) continue; // OBJ window/invalid.
 
     const unsigned shape = (attr0 >> 14u) & 0x3u;
     if (shape >= 3u) continue;
     const unsigned sizeIndex = (attr1 >> 14u) & 0x3u;
     const unsigned width = sizes[shape][sizeIndex][0];
     const unsigned height = sizes[shape][sizeIndex][1];
+    const unsigned drawWidth = affine && (attr0 & (1u << 9u)) != 0u
+                                   ? width * 2u : width;
+    const unsigned drawHeight = affine && (attr0 & (1u << 9u)) != 0u
+                                    ? height * 2u : height;
     int objectY = attr0 & 0xFFu;
     int objectX = attr1 & 0x1FFu;
     if (objectY >= 192) objectY -= 256;
     if (objectX >= 256) objectX -= 512;
     const int localY = static_cast<int>(line) - objectY;
     const int localX = static_cast<int>(x) - objectX;
-    if (localY < 0 || localY >= static_cast<int>(height) ||
-        localX < 0 || localX >= static_cast<int>(width))
+    if (localY < 0 || localY >= static_cast<int>(drawHeight) ||
+        localX < 0 || localX >= static_cast<int>(drawWidth))
       continue;
+    int sourceX = localX;
+    int sourceY = localY;
+    if (affine) {
+      const unsigned matrixIndex = (attr1 >> 9u) & 0x1Fu;
+      const std::size_t matrixEntry = oamBase + matrixIndex * 32u + 6u;
+      const auto matrixValue = [&bus](std::size_t address) {
+        return static_cast<int32_t>(static_cast<int16_t>(
+            bus.readOamByte(address) |
+            (uint16_t{bus.readOamByte(address + 1u)} << 8u)));
+      };
+      const int pa = matrixValue(matrixEntry);
+      const int pb = matrixValue(matrixEntry + 8u);
+      const int pc = matrixValue(matrixEntry + 16u);
+      const int pd = matrixValue(matrixEntry + 24u);
+      const int dx = localX - static_cast<int>(drawWidth / 2u);
+      const int dy = localY - static_cast<int>(drawHeight / 2u);
+      sourceX = ((pa * dx + pb * dy) >> 8) +
+                static_cast<int>(width / 2u);
+      sourceY = ((pc * dx + pd * dy) >> 8) +
+                static_cast<int>(height / 2u);
+      if (sourceX < 0 || sourceY < 0 || sourceX >= static_cast<int>(width) ||
+          sourceY >= static_cast<int>(height)) continue;
+    }
 
     const bool color256 = (attr0 & (1u << 13u)) != 0u;
     const unsigned tileIndex = attr2 & 0x03FFu;
     const unsigned tileSize = color256 ? 64u : 32u;
-    const unsigned pixelX = (attr1 & (1u << 12u)) != 0u
-                                ? width - 1u - static_cast<unsigned>(localX)
-                                : static_cast<unsigned>(localX);
-    const unsigned pixelY = (attr1 & (1u << 13u)) != 0u
-                                ? height - 1u - static_cast<unsigned>(localY)
-                                : static_cast<unsigned>(localY);
+    const unsigned pixelX = !affine && (attr1 & (1u << 12u)) != 0u
+                                ? width - 1u - static_cast<unsigned>(sourceX)
+                                : static_cast<unsigned>(sourceX);
+    const unsigned pixelY = !affine && (attr1 & (1u << 13u)) != 0u
+                                ? height - 1u - static_cast<unsigned>(sourceY)
+                                : static_cast<unsigned>(sourceY);
     const unsigned tileX = pixelX / 8u;
     const unsigned tileY = pixelY / 8u;
     const unsigned inTileX = pixelX & 7u;
@@ -232,6 +260,7 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
         (color256 ? paletteIndex * 2u
                   : (((attr2 >> 12u) & 0xFu) * 32u + paletteIndex * 2u));
     bestColor = paletteColor(bus, paletteOffset);
+    if (objectMode == 1u) bestColor = (bestColor & 0x00FFFFFFu) | 0x80000000u;
     bestPriority = objectPriority;
     found = true;
   }
