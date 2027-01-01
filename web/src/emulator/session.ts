@@ -97,7 +97,13 @@ export class EmulatorSession {
   private gain!: GainNode;
   /** Rendering contexts indexed by native display ID. */
   private displayContexts = new Map<number, { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; info: DisplayInfo }>();
-  private pointerHandlers: Array<{ canvas: HTMLCanvasElement; down: (event: PointerEvent) => void; move: (event: PointerEvent) => void; up: (event: PointerEvent) => void; cancel: (event: PointerEvent) => void }> = [];
+  private pointerHandlers: Array<{
+    canvas: HTMLCanvasElement;
+    down: (event: PointerEvent) => void;
+    move: (event: PointerEvent) => void;
+    up: (event: PointerEvent) => void;
+    cancel: (event: PointerEvent) => void;
+  }> = [];
 
   /** The requestAnimationFrame ID for the main loop. */
   private raf = 0;
@@ -297,6 +303,11 @@ export class EmulatorSession {
   /** True after destroy() has begun, including while asynchronous startup is pending. */
   get isDestroyed(): boolean {
     return this.destroyed;
+  }
+
+  /** Metadata for displays currently connected to canvases. */
+  get displayInfos(): DisplayInfo[] {
+    return [...this.displayContexts.values()].map(({ info }) => info);
   }
 
   /** Number of frames executed since the session started or was last reset. */
