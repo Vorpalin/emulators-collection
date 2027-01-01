@@ -201,6 +201,120 @@ bool NDS2DEngine::sampleAffineBackground(const NDSBus& bus, unsigned bg,
   return true;
 }
 
+bool NDS2DEngine::sampleExtendedAffineBackground(
+    const NDSBus& bus, unsigned bg, unsigned line, unsigned x,
+    uint32_t& color) const {
+  if (bg < 2u || bg > 3u) return false;
+  const uint32_t ioBase = engineB_ ? 0x04001000u : 0x04000000u;
+  const uint16_t displayControl =
+      bus.read16(NDSBus::Cpu::Arm9, ioBase);
+  const uint16_t control = bus.read16(
+      NDSBus::Cpu::Arm9, ioBase + 0x08u + bg * 2u);
+  const unsigned sizeCode = (control >> 14u) & 3u;
+  const bool bitmap = (control & (1u << 7u)) != 0u;
+  const bool directColor = bitmap && (control & (1u << 2u)) != 0u;
+
+  unsigned width = 128u << sizeCode;
+  unsigned height = width;
+  if (bitmap) {
+    constexpr std::array<unsigned, 4> widths{128u, 256u, 512u, 512u};
+    constexpr std::array<unsigned, 4> heights{128u, 256u, 256u, 512u};
+    width = widths[sizeCode];
+    height = heights[sizeCode];
+  }
+
+  const uint32_t matrixBase = 0x20u + (bg - 2u) * 0x10u;
+  const auto readSigned16 = [&bus, ioBase](uint32_t offset) {
+    return static_cast<int32_t>(static_cast<int16_t>(
+        bus.read16(NDSBus::Cpu::Arm9, ioBase + offset)));
+  };
+  const auto readReference = [&bus, ioBase](uint32_t offset) {
+    uint32_t value =
+        bus.read32(NDSBus::Cpu::Arm9, ioBase + offset) & 0x0FFFFFFFu;
+    if ((value & 0x08000000u) != 0u) value |= 0xF0000000u;
+    return static_cast<int64_t>(static_cast<int32_t>(value));
+  };
+  const int64_t pa = readSigned16(matrixBase);
+  const int64_t pb = readSigned16(matrixBase + 2u);
+  const int64_t pc = readSigned16(matrixBase + 4u);
+  const int64_t pd = readSigned16(matrixBase + 6u);
+  const int64_t referenceX = readReference(matrixBase + 8u);
+  const int64_t referenceY = readReference(matrixBase + 12u);
+  const int64_t fixedX = referenceX + pb * line + pa * x;
+  const int64_t fixedY = referenceY + pd * line + pc * x;
+  const auto floorPixel = [](int64_t fixed) {
+    return fixed >= 0 ? fixed / 256 : -((-fixed + 255) / 256);
+  };
+  int64_t sourceX = floorPixel(fixedX);
+  int64_t sourceY = floorPixel(fixedY);
+  if ((control & (1u << 13u)) != 0u) {
+    sourceX = (sourceX % width + width) % width;
+    sourceY = (sourceY % height + height) % height;
+  } else if (sourceX < 0 || sourceY < 0 ||
+             sourceX >= width || sourceY >= height) {
+    return false;
+  }
+
+  const uint32_t vramBase =
+      engineB_ ? NDSBus::kBgVramBBase : NDSBus::kBgVramBase;
+  const std::size_t pixelIndex =
+      static_cast<std::size_t>(sourceY) * width +
+      static_cast<std::size_t>(sourceX);
+  uint32_t screenBase = ((control >> 8u) & 0x1Fu) * 0x4000u;
+  uint32_t characterBase = ((control >> 2u) & 0xFu) * 0x4000u;
+  if (!engineB_ && !bitmap) {
+    screenBase += ((displayControl >> 27u) & 7u) * 0x10000u;
+    characterBase += ((displayControl >> 24u) & 7u) * 0x10000u;
+  }
+
+  if (bitmap) {
+    if (directColor) {
+      const uint16_t pixel = bus.read16(
+          NDSBus::Cpu::Arm9, vramBase + screenBase +
+                                 static_cast<uint32_t>(pixelIndex * 2u));
+      if ((pixel & 0x8000u) == 0u) return false;
+      color = expandColor(pixel);
+      return true;
+    }
+    const unsigned paletteIndex = bus.read8(
+        NDSBus::Cpu::Arm9,
+        vramBase + screenBase + static_cast<uint32_t>(pixelIndex));
+    if (paletteIndex == 0u) return false;
+    color = paletteColor(bus, (engineB_ ? 0x400u : 0u) +
+                                  paletteIndex * 2u);
+    return true;
+  }
+
+  const unsigned tileX = static_cast<unsigned>(sourceX) >> 3u;
+  const unsigned tileY = static_cast<unsigned>(sourceY) >> 3u;
+  const uint32_t mapAddress =
+      vramBase + screenBase +
+      (tileY * (width / 8u) + tileX) * 2u;
+  const uint16_t entry = bus.read16(NDSBus::Cpu::Arm9, mapAddress);
+  const unsigned tile = entry & 0x03FFu;
+  unsigned pixelX = static_cast<unsigned>(sourceX) & 7u;
+  unsigned pixelY = static_cast<unsigned>(sourceY) & 7u;
+  if ((entry & (1u << 10u)) != 0u) pixelX = 7u - pixelX;
+  if ((entry & (1u << 11u)) != 0u) pixelY = 7u - pixelY;
+  const unsigned paletteIndex = bus.read8(
+      NDSBus::Cpu::Arm9,
+      vramBase + characterBase + tile * 64u + pixelY * 8u + pixelX);
+  if (paletteIndex == 0u) return false;
+  if ((displayControl & (1u << 30u)) != 0u) {
+    const std::size_t paletteOffset =
+        (((entry >> 12u) & 0xFu) * 512u) + paletteIndex * 2u;
+    const uint16_t extended = static_cast<uint16_t>(
+        bus.readExtendedPaletteByte(engineB_, false, bg, paletteOffset) |
+        (uint16_t{bus.readExtendedPaletteByte(
+            engineB_, false, bg, paletteOffset + 1u)} << 8u));
+    color = expandColor(extended);
+  } else {
+    color = paletteColor(bus, (engineB_ ? 0x400u : 0u) +
+                                  paletteIndex * 2u);
+  }
+  return true;
+}
+
 bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
                               unsigned x, unsigned& priority,
                               uint32_t& color, bool& objectWindow,
