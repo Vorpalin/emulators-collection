@@ -222,7 +222,8 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
       undefinedInstruction();
       return;
     }
-    if (savedStatus && !state_.setSpsr(state_.spsr())) {
+    if (savedStatus && (state_.mode() == NDSARM9State::Mode::User ||
+                        state_.mode() == NDSARM9State::Mode::System)) {
       undefinedInstruction();
       return;
     }
