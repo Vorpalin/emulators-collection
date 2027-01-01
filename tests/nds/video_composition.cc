@@ -222,75 +222,78 @@ int main() {
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFFFF0000u);
   assert(frame[96u * NDSVideo::kWidth + 32u] == 0xFF000000u);
 
-  // Bitmap BG mode 3: 256x256 direct-color pixels, transparent bit clear.
+  // Modes 3-5 use the documented BG2/BG3 layer combinations. BG3 is an
+  // extended affine layer: tiled 8bpp, indexed bitmap, and direct-color bitmap.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x81u); // VRAM A -> BG
+  bus.write16(NDSBus::Cpu::Arm9, 0x05000002u, 0x001Fu); // palette 1 red
+  bus.write16(NDSBus::Cpu::Arm9, 0x05000004u, 0x03E0u); // palette 2 green
+  bus.write16(NDSBus::Cpu::Arm9, 0x05000006u, 0x7C00u); // palette 3 blue
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000030u, 0x0100u); // BG3 PA
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000032u, 0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000034u, 0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000036u, 0x0100u); // BG3 PD
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000038u, 0u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x0400003Cu, 0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06004000u, 1u); // BG3 map -> tile 1
+  bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 3u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
-              3u | (1u << 10u));
-  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 0u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x06000000u, 0xFC00u); // opaque blue
+              3u | (1u << 11u)); // mode 3: BG3 extended affine
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Eu, 1u << 8u); // tiled extended BG
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF0000FFu);
-  bus.write16(NDSBus::Cpu::Arm9, 0x06000000u, 0x001Fu); // transparent red
-  video.renderFrame(bus, frame);
-  assert(frame[0] == 0xFF000000u);
 
-  // BG mosaic groups adjacent screen pixels before BG2 bitmap sampling.
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
-              3u | (1u << 10u));
-  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 1u << 6u); // BG2 mosaic
+  // Mode 3 BG3 indexed bitmap uses the 16 KiB screen-base address.
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Eu,
+              (1u << 8u) | (1u << 7u));
+  bus.write8(NDSBus::Cpu::Arm9, 0x06004000u, 1u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x06004001u, 2u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x06004002u, 3u);
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFFFF0000u);
+  assert(frame[1] == 0xFF00FF00u);
+  assert(frame[2] == 0xFF0000FFu);
+
+  // BG mosaic quantizes extended affine bitmap sampling in screen space.
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Eu,
+              (1u << 8u) | (1u << 7u) | (1u << 6u));
   bus.write16(NDSBus::Cpu::Arm9, 0x0400004Cu, 1u); // 2x1 BG mosaic
-  bus.write16(NDSBus::Cpu::Arm9, 0x06000000u, 0x801Fu); // red
-  bus.write16(NDSBus::Cpu::Arm9, 0x06000002u, 0x83E0u); // green
-  bus.write16(NDSBus::Cpu::Arm9, 0x06000004u, 0xFC00u); // blue
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   assert(frame[1] == 0xFFFF0000u);
   assert(frame[2] == 0xFF0000FFu);
-  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 0u);
   bus.write16(NDSBus::Cpu::Arm9, 0x0400004Cu, 0u);
 
-  // Bitmap BG mode 4: indexed pixels use BG palette RAM and page select.
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
-              4u | (1u << 10u));
-  bus.write8(NDSBus::Cpu::Arm9, 0x06000000u, 1u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x05000002u, 0x03E0u); // green
-  video.renderFrame(bus, frame);
-  assert(frame[0] == 0xFF00FF00u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
-              4u | (1u << 4u) | (1u << 10u));
-  bus.write8(NDSBus::Cpu::Arm9, 0x0600A000u, 2u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x05000004u, 0x7C00u); // blue
-  video.renderFrame(bus, frame);
-  assert(frame[0] == 0xFF0000FFu);
-
-  // Bitmap BG mode 5 supports the 512x256 size and BG2 scroll registers.
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
-              5u | (1u << 10u));
-  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 1u << 14u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x06000000u, 0x801Fu);
-  bus.write16(NDSBus::Cpu::Arm9, 0x06000002u, 0x83E0u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000010u, 1u);
-  video.renderFrame(bus, frame);
-  assert(frame[0] == 0xFF00FF00u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000010u, 0u);
+  // Direct-color extended affine BG pixels use bit 15 as the opacity flag.
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Eu,
+              (1u << 8u) | (1u << 7u) | (1u << 2u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x06004000u, 0x801Fu);
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
-
-  // Bitmap modes keep BG0/BG1 as text layers alongside bitmap BG2.
-  // BG0 has priority 0 and must cover the red bitmap only at its tile pixel.
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
-              3u | (1u << 8u) | (1u << 10u));
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000008u, 1u << 8u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x06000000u, 0x801Fu);
-  bus.write16(NDSBus::Cpu::Arm9, 0x06000010u, 0x801Fu); // bitmap pixel at x=8
-  bus.write16(NDSBus::Cpu::Arm9, 0x06000800u, 1u);
-  // Keep the adjacent text tile transparent: bitmap pixels share this VRAM.
-  bus.write16(NDSBus::Cpu::Arm9, 0x06000802u, 2u);
-  bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 0u); // tile 2 begins transparent
-  bus.write8(NDSBus::Cpu::Arm9, 0x06000020u, 0x01u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x05000002u, 0x03E0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06004000u, 0x001Fu);
   video.renderFrame(bus, frame);
-  assert(frame[0] == 0xFF00FF00u);
-  assert(frame[8] == 0xFFFF0000u);
+  assert(frame[0] == 0xFF000000u);
+
+  // Mode 4 BG2 remains a regular affine layer; mode 5 BG2 is extended affine.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000020u, 0x0100u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000022u, 0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000024u, 0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000026u, 0x0100u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000028u, 0u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x0400002Cu, 0u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x06000800u, 1u); // affine BG2 map
+  bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 1u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              4u | (1u << 10u)); // mode 4: BG2 affine
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 0u);
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFFFF0000u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
+              5u | (1u << 10u)); // mode 5: BG2 extended affine
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu,
+              (1u << 8u) | (1u << 7u) | (1u << 2u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x06004000u, 0x801Fu);
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFFFF0000u);
 
   // Engine-A BG0 8bpp tiles can select the extended palette in VRAM E.
   // Temporarily map E to LCDC to seed its palette RAM, then switch to
