@@ -158,6 +158,11 @@ add_library(nds_cp15 STATIC
 )
 target_link_libraries(nds_cp15 PUBLIC emulator_options)
 
+add_library(nds_arm7 STATIC
+    src/emulators/cpu/nds_arm7/NDSARM7.cc
+)
+target_link_libraries(nds_arm7 PUBLIC emulator_options nds_bus arm7tdmi)
+
 # ============================================================
 # Atari 2600
 # ============================================================
