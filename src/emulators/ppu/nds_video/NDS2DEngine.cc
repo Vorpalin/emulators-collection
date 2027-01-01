@@ -79,8 +79,8 @@ bool NDS2DEngine::sampleTextBackground(const NDSBus& bus, unsigned bg,
   if (color256 && (displayControl & (1u << 30u)) != 0u) {
     // DISPCNT bit 30 enables extended BG palettes globally. BG0/BG1 can
     // select alternate slots with BGxCNT bit 13; BG2/BG3 use slots 2/3.
-    // Each BG owns a pair of extended-palette slots: BG0 uses 0/1,
-    // BG1 uses 2/3. BGxCNT bit 13 selects the second slot in that pair.
+    // Each BG has one 8 KiB slot by default: BG0=0, BG1=1,
+    // BG2=2, BG3=3. BGxCNT bit 13 remaps BG0/BG1 to slots 2/3.
     const unsigned paletteSlot =
         (bg == 0u ? 0u : bg == 1u ? 1u : bg) +
         ((control & (1u << 13u)) != 0u && bg < 2u ? 2u : 0u);
