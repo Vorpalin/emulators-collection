@@ -16,6 +16,8 @@ implemented behaviour from planned hardware.
   reset, exception, bus and timing behaviour.
 - `NDSInterruptController`, `NDSTimer`, `NDSDMA`, `NDSIPC`: memory-mapped
   system peripherals and CPU event signalling.
+- `NDSScheduler`: deterministic instruction-boundary scheduling using the
+  ARM9:ARM7 2:1 clock ratio and shared peripheral time advancement.
 - `NDSVideo`: two 2D engines, 3D geometry/rasterization, VRAM mapping and
   display composition.
 - `NDSAudio`: channel playback, capture, mixing and host sample conversion.
