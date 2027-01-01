@@ -12,6 +12,11 @@ add_executable(nds_bios_mapping nds/bios_mapping.cc)
 target_link_libraries(nds_bios_mapping PRIVATE nds_bus)
 add_test(NAME nds.bios_mapping COMMAND nds_bios_mapping)
 
+# Nintendo DS PCM8/PCM16 channel playback, pan, looping and master control.
+add_executable(nds_audio_pcm nds/audio_pcm.cc)
+target_link_libraries(nds_audio_pcm PRIVATE nds_apu)
+add_test(NAME nds.audio_pcm COMMAND nds_audio_pcm)
+
 # Nintendo DS active-low ten-button KEYINPUT register and host key injection.
 add_executable(nds_key_input nds/key_input.cc)
 target_link_libraries(nds_key_input PRIVATE nds_bus)
