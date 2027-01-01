@@ -156,6 +156,50 @@ int main() {
   cpu.executeArmInstruction(0xE16F1F10u);
   assert(cpu.state().reg(1)==15u);
 
+  // ARMv5TE QADD/QSUB/QDADD/QDSUB saturate signed 32-bit results and
+  // set the sticky CPSR.Q flag without modifying NZCV.
+  const auto saturating = [](unsigned operation, unsigned rd,
+                             unsigned rn, unsigned rm) {
+    return 0xE1000050u | (operation << 21u) | (rn << 16u) |
+           (rd << 12u) | rm;
+  };
+  cpu.state().setReg(0, 1u);
+  cpu.state().setReg(1, 2u);
+  const uint32_t nzcvBeforeQ = cpu.state().cpsr() & 0xF0000000u;
+  cpu.executeArmInstruction(saturating(0u, 2u, 0u, 1u)); // QADD
+  assert(cpu.state().reg(2) == 3u);
+  assert((cpu.state().cpsr() & (1u << 27u)) == 0u);
+  assert((cpu.state().cpsr() & 0xF0000000u) == nzcvBeforeQ);
+
+  cpu.state().setReg(0, 0x7FFFFFFFu);
+  cpu.state().setReg(1, 1u);
+  cpu.executeArmInstruction(saturating(0u, 2u, 0u, 1u));
+  assert(cpu.state().reg(2) == 0x7FFFFFFFu);
+  assert((cpu.state().cpsr() & (1u << 27u)) != 0u);
+
+  // QSUB saturates at INT32_MIN; Q remains set until explicitly cleared.
+  cpu.state().setReg(0, 0x80000000u);
+  cpu.state().setReg(1, 1u);
+  cpu.executeArmInstruction(saturating(1u, 2u, 0u, 1u));
+  assert(cpu.state().reg(2) == 0x80000000u);
+  assert((cpu.state().cpsr() & (1u << 27u)) != 0u);
+
+  // QDADD saturates the doubled operand before performing the addition.
+  cpu.state().setCpsr(cpu.state().cpsr() & ~(1u << 27u));
+  cpu.state().setReg(0, 0u);
+  cpu.state().setReg(1, 0x40000000u);
+  cpu.executeArmInstruction(saturating(2u, 2u, 0u, 1u));
+  assert(cpu.state().reg(2) == 0x7FFFFFFFu);
+  assert((cpu.state().cpsr() & (1u << 27u)) != 0u);
+
+  // QDSUB also reports saturation in its doubling stage.
+  cpu.state().setCpsr(cpu.state().cpsr() & ~(1u << 27u));
+  cpu.state().setReg(0, 0u);
+  cpu.state().setReg(1, 0x80000000u);
+  cpu.executeArmInstruction(saturating(3u, 2u, 0u, 1u));
+  assert(cpu.state().reg(2) == 0x7FFFFFFFu);
+  assert((cpu.state().cpsr() & (1u << 27u)) != 0u);
+
   // MOV r0, #0x12; MOV r1, #0x34; ADD r2, r0, r1.
   cpu.state().setReg(15, 0u);
   cpu.executeArmInstruction(0xE3A00012u);
