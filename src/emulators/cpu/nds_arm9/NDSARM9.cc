@@ -13,6 +13,14 @@ constexpr uint32_t kC = 1u << 29u;
 constexpr uint32_t kV = 1u << 28u;
 constexpr uint32_t kT = 1u << 5u;
 constexpr uint32_t kPc = 15u;
+
+uint32_t arithmeticShiftRight(uint32_t value, unsigned amount) {
+  if (amount == 0u) return value;
+  const bool negative = (value & kN) != 0u;
+  if (amount >= 32u) return negative ? 0xFFFFFFFFu : 0u;
+  const uint32_t shifted = value >> amount;
+  return negative ? shifted | (~uint32_t{0} << (32u - amount)) : shifted;
+}
 }
 
 NDSARM9::NDSARM9() { reset(); }
@@ -119,7 +127,7 @@ NDSARM9::ShifterResult NDSARM9::operand2(uint32_t instruction) const {
         const bool sign = (value >> 31u) != 0u;
         return {sign ? 0xFFFFFFFFu : 0u, sign};
       }
-      return {static_cast<uint32_t>(static_cast<int32_t>(value) >> amount),
+      return {arithmeticShiftRight(value, amount),
               ((value >> (amount - 1u)) & 1u) != 0u};
     default: // ROR
       amount &= 31u;
@@ -214,7 +222,7 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
       bool carry=(state_.cpsr()&kC)!=0u;
       if(op==0u) { if(amount){carry=((lhs>>(32u-amount))&1u)!=0u;result=lhs<<amount;} }
       else if(op==1u) { amount=amount?amount:32u;carry=((lhs>>(amount-1u))&1u)!=0u;result=amount==32u?0u:lhs>>amount; }
-      else { amount=amount?amount:32u;carry=(lhs&kN)!=0u;result=static_cast<uint32_t>(static_cast<int32_t>(lhs)>>std::min(amount,31u)); }
+      else { amount=amount?amount:32u;carry=(lhs&kN)!=0u;result=arithmeticShiftRight(lhs,amount); }
       uint32_t f=state_.cpsr()&~(kN|kZ|kC);if(result&kN)f|=kN;if(!result)f|=kZ;if(carry)f|=kC;state_.setCpsr(f);state_.setReg(rd,result);
     } else {
       const bool imm=(instruction&(1u<<10u))!=0u, sub=(instruction&(1u<<9u))!=0u;
@@ -239,7 +247,7 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
       case 0:r=a&b;break;case 1:r=a^b;break;
       case 2:{const unsigned n=b&255u;r=n>=32u?0u:a<<n;if(n!=0u){uint32_t f=state_.cpsr()&~kC;if(n<=32u&&((a>>(32u-n))&1u))f|=kC;state_.setCpsr(f);}break;}
       case 3:{const unsigned n=b&255u;r=n>=32u?0u:a>>n;if(n!=0u){uint32_t f=state_.cpsr()&~kC;if(n<=32u&&((a>>(n-1u))&1u))f|=kC;state_.setCpsr(f);}break;}
-      case 4:{const unsigned n=b&255u;r=static_cast<uint32_t>(static_cast<int32_t>(a)>>std::min(n,31u));if(n!=0u){uint32_t f=state_.cpsr()&~kC;if((a&kN)!=0u)f|=kC;state_.setCpsr(f);}break;}
+      case 4:{const unsigned n=b&255u;r=arithmeticShiftRight(a,n);if(n!=0u){uint32_t f=state_.cpsr()&~kC;if((a&kN)!=0u)f|=kC;state_.setCpsr(f);}break;}
       case 5:{const uint32_t c=(state_.cpsr()&kC)!=0u;const uint64_t sum=uint64_t{a}+b+c;r=static_cast<uint32_t>(sum);uint32_t f=state_.cpsr()&~(kN|kZ|kC|kV);if(r&kN)f|=kN;if(!r)f|=kZ;if(sum>>32u)f|=kC;if((~(a^b)&(a^r)&kN)!=0u)f|=kV;state_.setCpsr(f);break;}
       case 6:{
         const uint32_t borrow=(state_.cpsr()&kC)?0u:1u;
