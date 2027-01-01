@@ -805,16 +805,25 @@ export class EmulatorSession {
     if (!this.module || !this.module.HEAPU8) return;
 
     for (const [id, display] of this.displayContexts) {
-      const { canvas, context, info } = display;
+      const { canvas, context } = display;
+
+      // Display dimensions can change while a game is running (e.g. the Mega
+      // Drive switches between 256- and 320-pixel modes). Refresh the metadata
+      // every frame so the framebuffer is read with its current row stride.
+      const info = this.emu.displayInfo(id);
+      display.info = info;
+
       const width = info.width;
       const height = info.height;
+      if (width <= 0 || height <= 0) continue;
+
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
       }
 
       const pointer = this.emu.displayFramebufferPtr(id);
-      if (!pointer || width <= 0 || height <= 0) continue;
+      if (!pointer) continue;
       const stride = info.strideBytes || width * 4;
       const source = new Uint8Array(this.module.HEAPU8.buffer, pointer, stride * height);
       const image = new ImageData(width, height);
