@@ -39,9 +39,16 @@ int main() {
   // Register LSL by zero preserves the old carry flag.
   cpu.state().setReg(0,1u); cpu.state().setReg(1,0u);
   cpu.state().setCpsr(cpu.state().cpsr() | (1u<<29u));
+  cpu.state().setCpsr(cpu.state().cpsr() | (1u<<30u));
   cpu.executeThumbInstruction(0x4088u);
   assert(cpu.state().reg(0)==1u);
   assert((cpu.state().cpsr()&(1u<<29u))!=0u);
+  assert((cpu.state().cpsr()&(1u<<30u))==0u);
+  // Register ROR by zero also preserves C while refreshing N/Z.
+  cpu.state().setCpsr(cpu.state().cpsr() | (1u<<29u) | (1u<<30u));
+  cpu.executeThumbInstruction(0x41C8u);
+  assert((cpu.state().cpsr()&(1u<<29u))!=0u);
+  assert((cpu.state().cpsr()&(1u<<30u))==0u);
   cpu.state().setReg(0,43u);
   cpu.executeThumbInstruction(0x2800u); assert((cpu.state().cpsr()&(1u<<30u))==0u);
   cpu.executeThumbInstruction(0xE000u); assert(cpu.state().reg(15)==12u);
