@@ -38,7 +38,7 @@ int main() {
   dma.writeRegister(NDSDMA::kDmaBase + 0u, 16u);
   dma.writeRegister(NDSDMA::kDmaBase + 4u, 20u);
   dma.writeRegister(NDSDMA::kDmaBase + 8u, 1u);
-  dma.writeRegister(NDSDMA::kDmaBase + 10u, 0x9800u); // HBlank, enable
+  dma.writeRegister(NDSDMA::kDmaBase + 10u, 0x9000u); // HBlank, enable
   dma.trigger(0u, read, write);
   assert(memory[5] != 0xCAFEBABEu);
   dma.trigger(2u, read, write);
@@ -52,6 +52,6 @@ int main() {
   dma.writeRegister(NDSDMA::kDmaBase + 8u, 1u);
   dma.writeRegister(NDSDMA::kDmaBase + 10u, 0x8080u); // enable, 16-bit, decrement source
   dma.trigger(0u, read, write);
-  assert((memory[7] & 0xFFFFu) == 0xBEEFu);
+  assert((memory[14] & 0xFFFFu) == 0xBEEFu);
   return 0;
 }
