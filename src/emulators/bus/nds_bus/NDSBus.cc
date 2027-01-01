@@ -316,7 +316,7 @@ uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
       address < 0x04000000u)
     return arm7Wram_[(address - kArm7WramBase) % kArm7WramSize];
 
-  if (address >= kIoBase && address < 0x04001000u) {
+  if (address >= kIoBase && address < 0x04002000u) {
     if (address == 0x04000247u) return sharedWramControl_;
     if (cpu == Cpu::Arm7 && address == 0x04000240u) return vramStatus_;
     return io_[address - kIoBase];
