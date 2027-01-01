@@ -29,13 +29,17 @@ int main() {
     assert(bus.read32(cpu, 0x08000000u) == 0x76543210u);
   }
 
-  // Slot-1 command 0xB7 starts a 0x200-byte read through CARD_DATA.
+  // Slot-1 command 0xB7 starts a 0x200-byte read through CARD_DATA and
+  // announces data readiness so the console can trigger Game Card DMA.
+  unsigned cardReadyEvents = 0u;
+  bus.setGameCardReadCallback([&cardReadyEvents] { ++cardReadyEvents; });
   bus.write8(NDSBus::Cpu::Arm9, 0x040001A8u, 0xB7u);
   bus.write8(NDSBus::Cpu::Arm9, 0x040001A9u, 0u);
   bus.write8(NDSBus::Cpu::Arm9, 0x040001AAu, 0u);
   bus.write8(NDSBus::Cpu::Arm9, 0x040001ABu, 0u);
   bus.write8(NDSBus::Cpu::Arm9, 0x040001ACu, 0u);
   bus.write32(NDSBus::Cpu::Arm9, 0x040001A4u, 0x81000000u);
+  assert(cardReadyEvents == 1u);
   assert((bus.read32(NDSBus::Cpu::Arm9, 0x040001A4u) & 0x80800000u) ==
          0x80800000u);
   assert(bus.read32(NDSBus::Cpu::Arm9, 0x04100010u) == 0x76543210u);
