@@ -1,4 +1,3 @@
-#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -33,20 +32,20 @@ int main() {
   SingleDisplayConsole console;
 
   // Legacy implementations automatically expose one primary RGBA display.
-  assert(console.displayCount() == 1);
+  if (console.displayCount() != 1) return 1;
   const DisplayInfo display = console.displayInfo(0);
-  assert(display.id == 0);
-  assert(display.width == 160);
-  assert(display.height == 144);
-  assert(display.strideBytes == 160U * 4U);
-  assert(display.role == DisplayRole::Primary);
-  assert(!display.touchEnabled);
-  assert(console.displayFramebuffer(0) == console.framebuffer());
+  if (display.id != 0) return 2;
+  if (display.width != 160) return 3;
+  if (display.height != 144) return 4;
+  if (display.strideBytes != 160U * 4U) return 5;
+  if (display.role != DisplayRole::Primary) return 6;
+  if (display.touchEnabled) return 7;
+  if (console.displayFramebuffer(0) != console.framebuffer()) return 8;
 
   // Invalid display identifiers never alias the primary display.
-  assert(console.displayInfo(1).width == 0);
-  assert(console.displayInfo(1).height == 0);
-  assert(console.displayFramebuffer(1) == nullptr);
+  if (console.displayInfo(1).width != 0) return 9;
+  if (console.displayInfo(1).height != 0) return 10;
+  if (console.displayFramebuffer(1) != nullptr) return 11;
 
   // Pointer input is optional and safely ignored by legacy consoles.
   console.setPointer(0, 12, 34, true);
