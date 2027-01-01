@@ -188,13 +188,14 @@ bool NDSConsole::readIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
   const auto cpu = busCpu == NDSBus::Cpu::Arm9
                        ? NDSInterruptController::Cpu::Arm9
                        : NDSInterruptController::Cpu::Arm7;
-  const auto lane = [address](uint32_t aligned, unsigned bytes) {
-    (void)bytes;
+  const auto lane = [address](uint32_t aligned) {
     return static_cast<unsigned>((address - aligned) * 8u);
   };
   const auto extract = [&](uint32_t raw, uint32_t aligned) {
-    const unsigned shift = lane(aligned, width);
-    const uint32_t mask = width == 1u ? 0xFFu : width == 2u ? 0xFFFFu : 0xFFFFFFFFu;
+    const unsigned shift = lane(aligned);
+    const uint32_t mask = width == 1u ? 0xFFu
+                         : width == 2u ? 0xFFFFu
+                                       : 0xFFFFFFFFu;
     return (raw >> shift) & mask;
   };
 
@@ -204,7 +205,9 @@ bool NDSConsole::readIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
                          (static_cast<uint32_t>(displayVCount_[index]) << 16u);
     const uint32_t aligned = address & ~3u;
     const unsigned shift = static_cast<unsigned>((address - aligned) * 8u);
-    const uint32_t mask = width == 1u ? 0xFFu : width == 2u ? 0xFFFFu : 0xFFFFFFFFu;
+    const uint32_t mask = width == 1u ? 0xFFu
+                         : width == 2u ? 0xFFFFu
+                                       : 0xFFFFFFFFu;
     value = (raw >> shift) & mask;
     return true;
   }
@@ -273,7 +276,9 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
   const auto cpu = busCpu == NDSBus::Cpu::Arm9
                        ? NDSInterruptController::Cpu::Arm9
                        : NDSInterruptController::Cpu::Arm7;
-  const uint32_t byteMask = width == 1u ? 0xFFu : width == 2u ? 0xFFFFu : 0xFFFFFFFFu;
+  const uint32_t byteMask = width == 1u ? 0xFFu
+                            : width == 2u ? 0xFFFFu
+                                          : 0xFFFFFFFFu;
   const auto merge = [&](uint32_t oldValue, uint32_t aligned) {
     const unsigned shift = static_cast<unsigned>((address - aligned) * 8u);
     const uint32_t mask = byteMask << shift;
@@ -285,7 +290,10 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
     const uint32_t reg = address & ~1u;
     if (reg == kDisplayStatus) {
       const unsigned shift = static_cast<unsigned>((address - reg) * 8u);
-      const uint32_t mask = (width == 1u ? 0xFFu : width == 2u ? 0xFFFFu : 0xFFFFFFFFu) << shift;
+      const uint32_t accessMask = width == 1u ? 0xFFu
+                                  : width == 2u ? 0xFFFFu
+                                                : 0xFFFFFFFFu;
+      const uint32_t mask = accessMask << shift;
       const uint32_t merged = (displayStatus_[index] & ~mask) | ((value << shift) & mask);
       displayStatus_[index] = static_cast<uint16_t>(
           (displayStatus_[index] & ~0xFF38u) | (merged & 0xFF38u));
@@ -336,8 +344,7 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
                         : within < 8u ? channelBase + 4u
                         : within < 10u ? channelBase + 8u
                                        : channelBase + 10u;
-    const bool halfwordRegister = reg == channelBase + 8u || reg == channelBase + 10u;
-    const uint32_t aligned = halfwordRegister ? reg : reg;
+    const uint32_t aligned = reg;
     const uint32_t oldValue = dma.readRegister(reg);
     const uint32_t newValue = merge(oldValue, aligned);
     const uint16_t oldControl = dma.readControl(offset / 12u);
