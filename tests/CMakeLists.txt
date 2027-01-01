@@ -44,6 +44,11 @@ add_executable(nds_arm7_integration nds/arm7_integration.cc)
 target_link_libraries(nds_arm7_integration PRIVATE nds_arm7)
 add_test(NAME nds.arm7_integration COMMAND nds_arm7_integration)
 
+# ARM9 data/instruction memory path with CP15 ITCM/DTCM overlays.
+add_executable(nds_arm9_memory nds/arm9_memory.cc)
+target_link_libraries(nds_arm9_memory PRIVATE nds_arm9_memory)
+add_test(NAME nds.arm9_memory COMMAND nds_arm9_memory)
+
 # Native test runners. ROMs are not stored in the repository: point
 # TEST_ROMS_DIR at a directory created by tests/fetch_roms.sh (default:
 # <build dir>/test-roms). Tests whose ROM is missing are simply not registered.
