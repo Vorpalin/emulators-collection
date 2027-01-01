@@ -1,6 +1,16 @@
 #include "emulators/bus/nds_bus/NDSBus.hh"
 
+#include <algorithm>
+
 NDSBus::NDSBus() { reset(); }
+
+bool NDSBus::loadCartridgeRom(const uint8_t* data, std::size_t size) {
+  constexpr std::size_t kMaxCartridgeRomSize = 32u * 1024u * 1024u;
+  if (data == nullptr || size == 0u || size > kMaxCartridgeRomSize)
+    return false;
+  cartridgeRom_.assign(data, data + size);
+  return true;
+}
 
 void NDSBus::reset() {
   mainRam_.fill(0);
@@ -274,6 +284,11 @@ uint8_t NDSBus::readExtendedPaletteByte(bool engineB, bool object,
 }
 
 uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
+  // Slot-1 ROM is exposed through the read-only 32 MiB cartridge window.
+  if (address >= 0x08000000u && address < 0x0A000000u) {
+    const std::size_t offset = address - 0x08000000u;
+    return offset < cartridgeRom_.size() ? cartridgeRom_[offset] : 0xFFu;
+  }
   if (cpu == Cpu::Arm9 && address >= 0x05000000u &&
       address < 0x05000800u)
     return palette_[address - 0x05000000u];
