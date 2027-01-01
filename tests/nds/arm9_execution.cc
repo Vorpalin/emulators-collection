@@ -49,6 +49,41 @@ int main() {
   cpu.executeThumbInstruction(0x41C8u);
   assert((cpu.state().cpsr()&(1u<<29u))!=0u);
   assert((cpu.state().cpsr()&(1u<<30u))==0u);
+
+  // Thumb register-offset load/store encodings follow STR, STRH, STRB,
+  // LDSB, LDR, LDRH, LDRB and LDSH in opcode order.
+  const auto thumbTransfer=[](unsigned op,unsigned rd,unsigned rb,unsigned ro){
+    return static_cast<uint16_t>(0x5000u|(op<<9u)|(ro<<6u)|(rb<<3u)|rd);
+  };
+  cpu.state().setReg(0,0x20u);
+  cpu.state().setReg(1,0u);
+  cpu.state().setReg(2,0x11223344u);
+  cpu.executeThumbInstruction(thumbTransfer(0u,2u,0u,1u)); // STR r2,[r0,r1]
+  assert(memory[8]==0x11223344u);
+  cpu.state().setReg(1,1u);
+  cpu.executeThumbInstruction(thumbTransfer(4u,3u,0u,1u)); // LDR r3,[r0,r1]
+  assert(cpu.state().reg(3)==0x44112233u); // unaligned word rotate
+  cpu.state().setReg(1,2u);
+  cpu.state().setReg(2,0x0000FF80u);
+  cpu.executeThumbInstruction(thumbTransfer(1u,2u,0u,1u)); // STRH
+  assert(memory[8]==0xFF802233u);
+  cpu.state().setReg(1,3u);
+  cpu.executeThumbInstruction(thumbTransfer(5u,3u,0u,1u)); // LDRH
+  assert(cpu.state().reg(3)==0xFF80u);
+  cpu.state().setReg(1,1u);
+  cpu.state().setReg(2,0x80u);
+  cpu.executeThumbInstruction(thumbTransfer(2u,2u,0u,1u)); // STRB
+  assert((memory[8]&0xFF00u)==0x8000u);
+  cpu.executeThumbInstruction(thumbTransfer(3u,3u,0u,1u)); // LDSB
+  assert(cpu.state().reg(3)==0xFFFFFF80u);
+  cpu.executeThumbInstruction(thumbTransfer(6u,3u,0u,1u)); // LDRB
+  assert(cpu.state().reg(3)==0x80u);
+  cpu.state().setReg(1,2u);
+  cpu.executeThumbInstruction(thumbTransfer(7u,3u,0u,1u)); // LDSH, even
+  assert(cpu.state().reg(3)==0xFFFFFF80u);
+  cpu.state().setReg(1,3u);
+  cpu.executeThumbInstruction(thumbTransfer(7u,3u,0u,1u)); // LDSH, odd -> LDSB
+  assert(cpu.state().reg(3)==0xFFFFFF80u);
   cpu.state().setReg(0,43u);
   cpu.executeThumbInstruction(0x2800u); assert((cpu.state().cpsr()&(1u<<30u))==0u);
   cpu.executeThumbInstruction(0xE000u); assert(cpu.state().reg(15)==16u);
