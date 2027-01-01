@@ -33,8 +33,8 @@ int main() {
   bus.write32(NDSBus::Cpu::Arm7, 0x0400040Cu, 0u); // mute channel 0
   bus.write32(NDSBus::Cpu::Arm7, 0x02000004u, 0x20002000u);
   bus.write32(NDSBus::Cpu::Arm7, 0x04000410u, 0x02000004u);
-  bus.write32(NDSBus::Cpu::Arm7, 0x04000414u, 0x0000FFFFu);
-  bus.write32(NDSBus::Cpu::Arm7, 0x04000418u, 1u);
+  bus.write32(NDSBus::Cpu::Arm7, 0x04000414u, 0x0000FF00u);
+  bus.write32(NDSBus::Cpu::Arm7, 0x04000418u, 4u);
   bus.write32(NDSBus::Cpu::Arm7, 0x0400041Cu,
               (1u << 31u) | (1u << 27u) | (127u << 16u) | (1u << 29u) | 127u);
   apu.process(bus, 700u, 48000, audio);
