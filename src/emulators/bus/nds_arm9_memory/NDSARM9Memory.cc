@@ -10,22 +10,40 @@ uint8_t NDSARM9Memory::read8(uint32_t address) const {
 }
 
 uint16_t NDSARM9Memory::read16(uint32_t address) const {
-  return static_cast<uint16_t>(read8(address) |
-                               (uint16_t{read8(address + 1u)} << 8u));
+  uint8_t first = 0;
+  uint8_t second = 0;
+  const bool firstMapped = cp15_.readData8(address, first);
+  const bool secondMapped = cp15_.readData8(address + 1u, second);
+  if (!firstMapped && !secondMapped)
+    return bus_.read16(NDSBus::Cpu::Arm9, address);
+  if (!firstMapped) first = bus_.read8(NDSBus::Cpu::Arm9, address);
+  if (!secondMapped) second = bus_.read8(NDSBus::Cpu::Arm9, address + 1u);
+  return static_cast<uint16_t>(first | (uint16_t{second} << 8u));
 }
 
 uint32_t NDSARM9Memory::read32(uint32_t address) const {
-  return uint32_t{read8(address)} |
-         (uint32_t{read8(address + 1u)} << 8u) |
-         (uint32_t{read8(address + 2u)} << 16u) |
-         (uint32_t{read8(address + 3u)} << 24u);
+  uint8_t bytes[4]{};
+  bool anyMapped = false;
+  for (unsigned i = 0; i < 4; ++i) {
+    const bool mapped = cp15_.readData8(address + i, bytes[i]);
+    anyMapped |= mapped;
+  }
+  if (!anyMapped) return bus_.read32(NDSBus::Cpu::Arm9, address);
+
+  uint32_t result = 0;
+  for (unsigned i = 0; i < 4; ++i) {
+    if (cp15_.readData8(address + i, bytes[i])) continue;
+    bytes[i] = bus_.read8(NDSBus::Cpu::Arm9, address + i);
+  }
+  for (unsigned i = 0; i < 4; ++i)
+    result |= uint32_t{bytes[i]} << (i * 8u);
+  return result;
 }
 
 uint32_t NDSARM9Memory::fetch32(uint32_t address) const {
   uint8_t value = 0;
   if (cp15_.readInstruction8(address, value)) {
-    const uint32_t b0 = value;
-    uint32_t result = b0;
+    uint32_t result = value;
     for (unsigned i = 1; i < 4; ++i) {
       if (cp15_.readInstruction8(address + i, value)) {
         result |= uint32_t{value} << (i * 8u);
@@ -45,11 +63,26 @@ void NDSARM9Memory::write8(uint32_t address, uint8_t value) {
 }
 
 void NDSARM9Memory::write16(uint32_t address, uint16_t value) {
+  uint8_t ignored = 0;
+  const bool firstMapped = cp15_.readData8(address, ignored);
+  const bool secondMapped = cp15_.readData8(address + 1u, ignored);
+  if (!firstMapped && !secondMapped) {
+    bus_.write16(NDSBus::Cpu::Arm9, address, value);
+    return;
+  }
   write8(address, static_cast<uint8_t>(value));
   write8(address + 1u, static_cast<uint8_t>(value >> 8u));
 }
 
 void NDSARM9Memory::write32(uint32_t address, uint32_t value) {
+  bool anyMapped = false;
+  uint8_t ignored = 0;
+  for (unsigned i = 0; i < 4; ++i)
+    anyMapped |= cp15_.readData8(address + i, ignored);
+  if (!anyMapped) {
+    bus_.write32(NDSBus::Cpu::Arm9, address, value);
+    return;
+  }
   for (unsigned i = 0; i < 4; ++i)
     write8(address + i, static_cast<uint8_t>(value >> (i * 8u)));
 }
