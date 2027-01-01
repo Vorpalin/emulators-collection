@@ -75,16 +75,14 @@ void NDSIPC::send(Cpu cpu, uint32_t value) {
     local.error = true;
     return;
   }
-  const bool wasEmpty = queue.empty();
   queue.push_back(value);
-  (void)wasEmpty;
   updateFifoIrqs();
 }
 
 uint32_t NDSIPC::receive(Cpu cpu) {
   auto& local = state_[index(cpu)];
   auto& queue = queues_[index(other(cpu))];
-  if (!local.fifoEnabled) return queue.empty() ? local.lastReceived : queue.front();
+  if (!local.fifoEnabled) return local.lastReceived;
   if (queue.empty()) {
     local.error = true;
     return local.lastReceived;
