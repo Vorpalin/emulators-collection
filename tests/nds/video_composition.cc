@@ -34,7 +34,8 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x05000402u, 0x03E0u); // green
 
   video.renderFrame(bus, frame);
-  assert(frame[0] == 0xFFFF0000u);\n  assert(frame[1] == 0xFF0000FFu);
+  assert(frame[0] == 0xFFFF0000u);
+  assert(frame[1] == 0xFF0000FFu);
   assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
          0xFF00FF00u);
 
