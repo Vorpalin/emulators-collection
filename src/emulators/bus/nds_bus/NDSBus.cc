@@ -7,10 +7,63 @@ void NDSBus::reset() {
   sharedWram_.fill(0);
   arm7Wram_.fill(0);
   io_.fill(0);
+  for (auto& bank : vramBanks_) bank.fill(0);
   sharedWramControl_ = 0;
 }
 
+bool NDSBus::mapLcdcVram(uint32_t address, unsigned& bank,
+                          std::size_t& offset) const {
+  if (address < kLcdcVramBase ||
+      address >= kLcdcVramBase + kLcdcVramWindowSize)
+    return false;
+
+  // Only MST=0 (LCDC) is mapped in this first VRAM pass. Engine BG/OBJ,
+  // texture, extended-palette and ARM7 mappings are intentionally separate
+  // follow-up work. When LCDC windows overlap, the lowest bank index wins.
+  constexpr std::array<std::size_t, 9> sizes{
+      0x20000u, 0x20000u, 0x20000u, 0x20000u,
+      0x10000u, 0x04000u, 0x04000u, 0x08000u, 0x04000u};
+  for (unsigned candidate = 0; candidate < sizes.size(); ++candidate) {
+    const uint32_t controlAddress =
+        kIoBase + 0x240u + candidate + (candidate >= 7u ? 1u : 0u);
+    const uint8_t control = io_[controlAddress - kIoBase];
+    if ((control & 0x80u) == 0u || (control & 0x7u) != 0u) continue;
+
+    const unsigned offsetSelect = (control >> 3u) & 0x3u;
+    std::size_t bankBase = 0u;
+    if (candidate <= 3u)
+      bankBase = offsetSelect * 0x20000u;
+    else if (candidate == 5u || candidate == 6u)
+      bankBase = offsetSelect * 0x04000u;
+
+    const uint32_t physicalBase = kLcdcVramBase +
+                                  static_cast<uint32_t>(bankBase);
+    if (address >= physicalBase &&
+        address < physicalBase + sizes[candidate]) {
+      bank = candidate;
+      offset = address - physicalBase;
+      return true;
+    }
+  }
+  return false;
+}
+
+uint8_t NDSBus::readVramBank(unsigned bank, std::size_t offset) const {
+  return vramBanks_[bank][offset];
+}
+
+void NDSBus::writeVramBank(unsigned bank, std::size_t offset,
+                           uint8_t value) {
+  vramBanks_[bank][offset] = value;
+}
+
 uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
+  if (cpu == Cpu::Arm9) {
+    unsigned bank = 0u;
+    std::size_t offset = 0u;
+    if (mapLcdcVram(address, bank, offset))
+      return readVramBank(bank, offset);
+  }
   if (address >= kMainRamBase && address < 0x03000000u)
     return mainRam_[(address - kMainRamBase) % kMainRamSize];
 
@@ -53,6 +106,14 @@ uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
 }
 
 void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
+  if (cpu == Cpu::Arm9) {
+    unsigned bank = 0u;
+    std::size_t offset = 0u;
+    if (mapLcdcVram(address, bank, offset)) {
+      writeVramBank(bank, offset, value);
+      return;
+    }
+  }
   if (address >= kMainRamBase && address < 0x03000000u) {
     mainRam_[(address - kMainRamBase) % kMainRamSize] = value;
     return;
