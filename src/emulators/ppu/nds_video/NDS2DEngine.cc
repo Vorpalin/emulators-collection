@@ -346,7 +346,10 @@ void NDS2DEngine::renderScanline(
   const unsigned eva = std::min(16u, blendAlpha & 31u);
   const unsigned evb = std::min(16u, (blendAlpha >> 8u) & 31u);
   for (unsigned x = 0; x < kScreenWidth; ++x) {
-    unsigned windowMask = winout & 0x3Fu;
+    // With both hardware windows disabled, WINOUT must not suppress
+    // layers: the window mask is inactive and every layer is visible.
+    unsigned windowMask = (win0Enabled || win1Enabled)
+                              ? (winout & 0x3Fu) : 0x3Fu;
     if (win0Enabled &&
         inWindow(x, win0h >> 8u, win0h & 0xFFu) &&
         inWindow(line, win0v >> 8u, win0v & 0xFFu)) {
