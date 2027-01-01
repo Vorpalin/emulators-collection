@@ -1,0 +1,44 @@
+#include "emulators/cpu/nds_cp15/NDSCP15.hh"
+
+#include <cassert>
+#include <cstdint>
+
+int main() {
+  NDSCP15 cp15;
+  assert(cp15.readRegister(0, 0, 0, 0) == 0x41059461u);
+  assert(cp15.readRegister(0, 0, 0, 2) == 0x00010001u);
+  assert(cp15.readRegister(0, 1, 0, 0) == 0u);
+  assert(!cp15.itcmEnabled() && !cp15.dtcmEnabled());
+
+  // Firmware commonly configures ITCM at 0x00000000 / 32 KiB and DTCM at
+  // 0x027C0000 / 16 KiB before enabling both through CR1.
+  cp15.writeRegister(0, 9, 1, 1, (7u << 1u) | 1u);
+  cp15.writeRegister(0, 9, 1, 0, 0x027C0000u | (6u << 1u) | 1u);
+  cp15.writeRegister(0, 1, 0, 0,
+                     NDSCP15::kControlITCMEnable |
+                         NDSCP15::kControlDTCMEnable);
+  assert(cp15.itcmEnabled() && cp15.dtcmEnabled());
+
+  uint8_t value = 0;
+  assert(cp15.readData8(0x00000000u, value) && value == 0u);
+  assert(cp15.writeData8(0x00000000u, 0xA5u));
+  assert(cp15.readInstruction8(0x00000000u, value) && value == 0xA5u);
+  assert(cp15.readInstruction8(0x00007FFFu, value));
+  assert(!cp15.readInstruction8(0x00008000u, value));
+
+  assert(cp15.writeData8(0x027C0000u, 0x5Au));
+  assert(cp15.readData8(0x027C0000u, value) && value == 0x5Au);
+  assert(cp15.writeData8(0x027C3FFFu, 0xC3u));
+  assert(cp15.readData8(0x027C3FFFu, value) && value == 0xC3u);
+  assert(!cp15.readData8(0x027C4000u, value));
+
+  // ITCM region descriptors may advertise a larger mirror than physical
+  // storage; the physical 32 KiB RAM is mirrored in the configured overlay.
+  cp15.writeRegister(0, 9, 1, 1, (0x0Fu << 1u) | 1u);
+  assert(cp15.writeData8(0x00010000u, 0x77u));
+  assert(cp15.readInstruction8(0x00010000u, value) && value == 0x77u);
+
+  cp15.reset();
+  assert(!cp15.itcmEnabled() && !cp15.dtcmEnabled());
+  assert(!cp15.readData8(0x027C0000u, value));
+}
