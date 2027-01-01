@@ -164,6 +164,24 @@ void NDS3DEngine::execute(const GxEntry& e) {
       appendVertex({x / 8.0F, y / 8.0F, z / 8.0F, 1.0F});
       break;
     }
+    case 0x25: { // VTX_XY retains the previous object's Z coordinate.
+      const int32_t x = signExtend(p & 0xFFFFu, 16u);
+      const int32_t y = signExtend(p >> 16u, 16u);
+      appendVertex({x / 16.0F, y / 16.0F, lastObjectVertex_.z, 1.0F});
+      break;
+    }
+    case 0x26: { // VTX_XZ retains the previous object's Y coordinate.
+      const int32_t x = signExtend(p & 0xFFFFu, 16u);
+      const int32_t z = signExtend(p >> 16u, 16u);
+      appendVertex({x / 16.0F, lastObjectVertex_.y, z / 16.0F, 1.0F});
+      break;
+    }
+    case 0x27: { // VTX_YZ retains the previous object's X coordinate.
+      const int32_t y = signExtend(p & 0xFFFFu, 16u);
+      const int32_t z = signExtend(p >> 16u, 16u);
+      appendVertex({lastObjectVertex_.x, y / 16.0F, z / 16.0F, 1.0F});
+      break;
+    }
     case 0x28: {
       lastObjectVertex_.x += signExtend(p & 0x1FFu, 9u) / 8.0F;
       lastObjectVertex_.y += signExtend((p >> 9u) & 0x1FFu, 9u) / 8.0F;
