@@ -51,11 +51,7 @@ export default function Layout() {
   useEffect(() => {
     const normalizedPath = pathname.replace(/\/+$/, '') || '/';
     const page =
-      normalizedPath === '/controls'
-        ? t('controls')
-        : normalizedPath === '/'
-          ? t('library')
-          : null;
+      normalizedPath === '/controls' ? t('controls') : normalizedPath === '/' ? t('library') : null;
     if (page) document.title = `${page} · PortalByte`;
   }, [pathname, t]);
 

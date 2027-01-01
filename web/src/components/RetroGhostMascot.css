@@ -212,20 +212,48 @@
   display: none;
 }
 @keyframes arcade-spirit-aura {
-  0%, 100% { opacity: 0.68; transform: scale(0.9); }
-  50% { opacity: 0.95; transform: scale(1.06); }
+  0%,
+  100% {
+    opacity: 0.68;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.06);
+  }
 }
 @keyframes arcade-spirit-pixel-left {
-  0%, 100% { opacity: 0.45; transform: translate(0, 2px); }
-  50% { opacity: 0.9; transform: translate(-3px, -7px); }
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translate(0, 2px);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translate(-3px, -7px);
+  }
 }
 @keyframes arcade-spirit-pixel-right {
-  0%, 100% { opacity: 0.4; transform: translate(0, -2px); }
-  50% { opacity: 0.85; transform: translate(4px, 6px); }
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: translate(0, -2px);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate(4px, 6px);
+  }
 }
 @keyframes arcade-spirit-teleport-aura {
-  0%, 100% { opacity: 0.8; transform: scale(0.9); }
-  50% { opacity: 0.15; transform: scale(1.2); }
+  0%,
+  100% {
+    opacity: 0.8;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.15;
+    transform: scale(1.2);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .arcade-mascot-aura,

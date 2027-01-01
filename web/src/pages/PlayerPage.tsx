@@ -56,8 +56,7 @@ export default function PlayerPage() {
   const playing = status === 'playing';
 
   useEffect(() => {
-    const pageTitle =
-      game?.title ?? (status === 'error' ? t('gameUnavailable') : t('loading'));
+    const pageTitle = game?.title ?? (status === 'error' ? t('gameUnavailable') : t('loading'));
     document.title = `${pageTitle} · PortalByte`;
   }, [game?.title, status, t]);
 
