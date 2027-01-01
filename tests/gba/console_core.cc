@@ -33,6 +33,22 @@ int main() {
   if (!gba.loadRam(ram.data(), ram.size())) return 8;
   if (gba.loadRam(ram.data(), ram.size() - 1)) return 9;
 
+  // Re-enabling a DMA must restart from the programmed source address, as
+  // sound drivers rely on it every few frames.
+  auto& bus = gba.bus();
+  bus.write16(0x02000000u, 0x1111u);
+  bus.write16(0x02000002u, 0x2222u);
+  bus.write32(0x040000D4u, 0x02000000u);  // DMA3 source
+  bus.write32(0x040000D8u, 0x02000100u);  // DMA3 destination
+  bus.write16(0x040000DCu, 1u);
+  for (int run = 0; run < 2; ++run) {
+    bus.write16(0x02000100u, 0u);
+    bus.write16(0x040000DEu, 0x8000u);  // Immediate, one halfword.
+    gba.stepFrame();
+    if (bus.read16(0x02000100u) != 0x1111u) return 13;
+    if (bus.read32(0x040000D4u) != 0x02000000u) return 14;
+  }
+
   GBAConsole noSave;
   std::vector<uint8_t> plainRom(0x10000, 0);
   if (!noSave.loadProgram(plainRom.data(), plainRom.size())) return 10;

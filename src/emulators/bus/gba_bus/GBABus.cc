@@ -349,7 +349,12 @@ void GBABus::writeMapped8(uint32_t address, uint8_t value) {
       cpuHalted_ = true;  // HALTCNT (STOP is treated like HALT).
       return;
     }
+    const bool dmaEnabled =
+        offset >= 0xBBu && offset <= 0xDFu && (offset - 0xBBu) % 12u == 0u &&
+        (io_[offset] & 0x80u) == 0u && (value & 0x80u) != 0u;
     io_[offset] = value;
+    if (dmaEnabled && dmaEnableCallback_)
+      dmaEnableCallback_((offset - 0xBBu) / 12u);
     if (offset == 0x0083u && (value & 0x08u)) clearSoundFifo(0);
     if (offset == 0x0083u && (value & 0x80u)) clearSoundFifo(1);
     if (offset == 0x0200u || offset == 0x0201u || offset == 0x0208u)

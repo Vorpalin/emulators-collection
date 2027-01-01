@@ -22,10 +22,6 @@ void setIo16(GBABus& bus, uint16_t offset, uint16_t value) {
   bus.pokeIo16(offset, value);
 }
 uint32_t io32(GBABus& bus, uint16_t offset) { return bus.io32(offset); }
-void setIo32(GBABus& bus, uint16_t offset, uint32_t value) {
-  bus.pokeIo16(offset, static_cast<uint16_t>(value));
-  bus.pokeIo16(offset + 2u, static_cast<uint16_t>(value >> 16u));
-}
 void raiseInterrupt(GBABus& bus, uint16_t mask) { bus.requestInterrupt(mask); }
 }  // namespace
 
@@ -33,6 +29,11 @@ GBAConsole::GBAConsole() {
   bus_.setVideoWriteCallback([this]() {
     syncMachine();
     renderCurrentLine();
+  });
+  bus_.setDmaEnableCallback([this](unsigned channel) {
+    const auto base = static_cast<uint16_t>(kDmaBase + channel * 12u);
+    dmaSource_[channel] = io32(bus_, base);
+    dmaDest_[channel] = io32(bus_, static_cast<uint16_t>(base + 4u));
   });
   bus_.setSyncCallback([this]() { syncMachine(); });
   bus_.setCycleCallback(
@@ -311,9 +312,10 @@ void GBAConsole::runDma(unsigned channel, unsigned timing) {
   uint32_t count =
       fifoTransfer ? 4u : io16(bus_, static_cast<uint16_t>(base + 8u));
   if (count == 0) count = channel == 3u ? 0x10000u : 0x4000u;
-  uint32_t source = io32(bus_, base) & (width == 4u ? ~3u : ~1u);
-  uint32_t destination =
-      io32(bus_, static_cast<uint16_t>(base + 4u)) & (width == 4u ? ~3u : ~1u);
+  // Transfers run from the latched addresses: the registers keep the values
+  // the game wrote, so re-enabling a channel restarts from the beginning.
+  uint32_t source = dmaSource_[channel] & (width == 4u ? ~3u : ~1u);
+  uint32_t destination = dmaDest_[channel] & (width == 4u ? ~3u : ~1u);
   const auto isEepromAddress = [](uint32_t address) {
     return address >= 0x0DFFFF00u && address < 0x0E000000u;
   };
@@ -339,12 +341,9 @@ void GBAConsole::runDma(unsigned channel, unsigned timing) {
     else if (destinationMode == 1u)
       destination -= width;
   }
-  setIo32(bus_, base, source);
   dmaSource_[channel] = source;
   dmaDest_[channel] = destination;
   dmaCount_[channel] = 0;
-  if (!fifoTransfer && destinationMode != 3u)
-    setIo32(bus_, static_cast<uint16_t>(base + 4u), destination);
   if (control & 0x4000u)
     raiseInterrupt(bus_, static_cast<uint16_t>(1u << (8u + channel)));
   const bool repeat = (control & 0x0200u) != 0 && timing != 0u;
@@ -352,8 +351,7 @@ void GBAConsole::runDma(unsigned channel, unsigned timing) {
     setIo16(bus_, static_cast<uint16_t>(base + 10u),
             static_cast<uint16_t>(control & ~0x8000u));
   } else if (destinationMode == 3u && !fifoTransfer) {
-    const uint32_t reload = io32(bus_, static_cast<uint16_t>(base + 4u));
-    setIo32(bus_, static_cast<uint16_t>(base + 4u), reload);
+    dmaDest_[channel] = io32(bus_, static_cast<uint16_t>(base + 4u));
   }
   dmaActive_[channel] = 0;
   bus_.invalidateSequentialAccess();

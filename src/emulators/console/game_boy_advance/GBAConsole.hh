@@ -34,6 +34,8 @@ class GBAConsole final : public Console {
   bool loadProgram(const uint8_t* data, std::size_t size) override;
   void reset() override;
   void stepFrame() override;
+  // Gives native hosts and tests access to the memory map.
+  GBABus& bus() { return bus_; }
   bool isHalted() const override { return halted_; }
   void setKey(int key, bool pressed) override;
   int width() const override { return kWidth; }

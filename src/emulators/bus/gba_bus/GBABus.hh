@@ -95,6 +95,11 @@ class GBABus {
   void setVideoWriteCallback(std::function<void()> callback) {
     videoWriteCallback_ = std::move(callback);
   }
+  // Called when a DMA channel goes from disabled to enabled: the hardware
+  // latches its addresses at that moment.
+  void setDmaEnableCallback(std::function<void(unsigned)> callback) {
+    dmaEnableCallback_ = std::move(callback);
+  }
   void setSyncCallback(std::function<void()> callback) {
     syncCallback_ = std::move(callback);
   }
@@ -125,6 +130,7 @@ class GBABus {
 
   CycleCallback cycleCallback_{};
   std::function<void()> syncCallback_{};
+  std::function<void(unsigned)> dmaEnableCallback_{};
   std::function<void()> videoWriteCallback_{};
   void notifyVideoWrite(uint32_t address);
   ARM7TDMI cpu_;
