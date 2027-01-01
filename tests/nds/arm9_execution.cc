@@ -414,6 +414,7 @@ int main() {
   };
   cpu.state().setReg(1, 0x100u);
   cpu.state().setReg(0, 0xBEEFu);
+  memory[1] = 0u; // Isolate STRH from the earlier word-transfer fixtures.
   cpu.executeArmInstruction(extraTransfer(false, 1u, 0u, 1u, 4u)); // STRH
   assert(memory[1] == 0x0000BEEFu);
   cpu.executeArmInstruction(extraTransfer(true, 1u, 2u, 1u, 4u)); // LDRH
