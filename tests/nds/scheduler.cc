@@ -61,4 +61,30 @@ int main() {
     rejectedZeroCycles = true;
   }
   assert(rejectedZeroCycles);
+
+  // Peripheral time must be invariant when a frame is split into scanline
+  // slices; the ARM7 half-cycle remainder must survive each boundary.
+  NDSInterruptController wholeInterrupts;
+  NDSInterruptController splitInterrupts;
+  NDSTimer whole9(wholeInterrupts, Cpu::Arm9);
+  NDSTimer whole7(wholeInterrupts, Cpu::Arm7);
+  NDSTimer split9(splitInterrupts, Cpu::Arm9);
+  NDSTimer split7(splitInterrupts, Cpu::Arm7);
+  NDSScheduler whole(whole9, whole7);
+  NDSScheduler split(split9, split7);
+  whole9.writeReload(0u, 0xFFF0u);
+  whole9.writeControl(0u, 0x0081u);
+  whole7.writeReload(0u, 0xFFF0u);
+  whole7.writeControl(0u, 0x0080u);
+  split9.writeReload(0u, 0xFFF0u);
+  split9.writeControl(0u, 0x0081u);
+  split7.writeReload(0u, 0xFFF0u);
+  split7.writeControl(0u, 0x0080u);
+  const auto step = [] { return 1u; };
+  whole.runFor(128u, step, step);
+  for (unsigned slice = 0; slice < 4u; ++slice)
+    split.runFor(32u, step, step);
+  assert(whole9.readCounter(0u) == split9.readCounter(0u));
+  assert(whole7.readCounter(0u) == split7.readCounter(0u));
+  assert(whole.masterTime() == split.masterTime());
 }
