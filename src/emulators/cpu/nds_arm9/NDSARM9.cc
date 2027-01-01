@@ -214,6 +214,66 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // MRS reads CPSR or the current exception mode's SPSR.
+  if ((instruction & 0x0FBF0FFFu) == 0x010F0000u) {
+    const bool savedStatus = (instruction & (1u << 22u)) != 0u;
+    const unsigned rd = (instruction >> 12u) & 0xFu;
+    if (rd == kPc) {
+      undefinedInstruction();
+      return;
+    }
+    if (savedStatus && !state_.setSpsr(state_.spsr())) {
+      undefinedInstruction();
+      return;
+    }
+    state_.setReg(rd, savedStatus ? state_.spsr() : state_.cpsr());
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
+  // MSR writes selected CPSR/SPSR byte fields. User mode may only update
+  // the condition flags; control, extension and status fields are privileged.
+  const bool msrRegister = (instruction & 0x0FB0FFF0u) == 0x0120F000u;
+  const bool msrImmediate = (instruction & 0x0FB0F000u) == 0x0320F000u;
+  if (msrRegister || msrImmediate) {
+    const bool savedStatus = (instruction & (1u << 22u)) != 0u;
+    const unsigned fieldMask = (instruction >> 16u) & 0xFu;
+    uint32_t source = 0u;
+    if (msrImmediate) {
+      const unsigned rotate = ((instruction >> 8u) & 0xFu) * 2u;
+      source = std::rotr(instruction & 0xFFu, static_cast<int>(rotate));
+    } else {
+      const unsigned rm = instruction & 0xFu;
+      source = rm == kPc ? pc + 8u : state_.reg(rm);
+    }
+
+    uint32_t byteMask = 0u;
+    if ((fieldMask & 1u) != 0u) byteMask |= 0x000000FFu;
+    if ((fieldMask & 2u) != 0u) byteMask |= 0x0000FF00u;
+    if ((fieldMask & 4u) != 0u) byteMask |= 0x00FF0000u;
+    if ((fieldMask & 8u) != 0u) byteMask |= 0xFF000000u;
+
+    if (savedStatus) {
+      const uint32_t updated = (state_.spsr() & ~byteMask) |
+                               (source & byteMask);
+      if (!state_.setSpsr(updated)) {
+        undefinedInstruction();
+        return;
+      }
+    } else {
+      if (state_.mode() == NDSARM9State::Mode::User)
+        byteMask &= 0xFF000000u;
+      const uint32_t updated = (state_.cpsr() & ~byteMask) |
+                               (source & byteMask);
+      if (!state_.setCpsr(updated)) {
+        undefinedInstruction();
+        return;
+      }
+    }
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
   // Long multiply: UMULL/UMLAL/SMULL/SMLAL.
   if ((instruction & 0x0F8000F0u) == 0x00800090u) {
     const bool signedMultiply = (instruction & (1u << 22u)) != 0u;
