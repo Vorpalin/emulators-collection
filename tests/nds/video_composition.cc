@@ -152,7 +152,7 @@ int main() {
   };
   assert(video.threeD().writeGxCommand(0x24u, packVtx10(-6, -6, 4)));
   assert(video.threeD().writeGxCommand(0x28u, 12u)); // +X
-  assert(video.threeD().writeGxCommand(0x28u, (12u << 9u)));
+  assert(video.threeD().writeGxCommand(0x28u, 0x1FAu | (12u << 9u)));
   assert(video.threeD().writeGxCommand(0x41u, 0u));
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF0000FFu);
