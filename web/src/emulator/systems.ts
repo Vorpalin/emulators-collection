@@ -1,5 +1,13 @@
 export type SystemId =
-  'chip8' | 'atari2600' | 'gameboy' | 'gba' | 'nds' | 'nes' | 'mastersystem' | 'gamegear' | 'megadrive';
+  | 'chip8'
+  | 'atari2600'
+  | 'gameboy'
+  | 'gba'
+  | 'nds'
+  | 'nes'
+  | 'mastersystem'
+  | 'gamegear'
+  | 'megadrive';
 
 /**
  * Defines the structure of an action within a system, including its unique identifier, display label, and associated key code.
