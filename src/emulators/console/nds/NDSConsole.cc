@@ -68,6 +68,11 @@ NDSConsole::NDSConsole() {
   reset();
 }
 
+bool NDSConsole::loadBios(NDSBus::Cpu cpu, const uint8_t* data,
+                          std::size_t size) {
+  return bus_.loadBios(cpu, data, size);
+}
+
 bool NDSConsole::loadProgram(const uint8_t* data, std::size_t size) {
   if (data == nullptr || size < kHeaderSize) return false;
   const Image arm9 = readImage(data + 0x20);
@@ -105,6 +110,16 @@ void NDSConsole::reset() {
   // Direct boot powers both 2D engines, with engine A on the top screen.
   bus_.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0x8003u);
   if (rom_.empty()) return;
+
+  // When both user-supplied BIOS images are present, enter their hardware
+  // reset vectors and let the BIOS perform the boot sequence. Without both
+  // images, retain the development direct-boot path used by homebrew tests.
+  if (bus_.biosSize(NDSBus::Cpu::Arm9) == 32u * 1024u &&
+      bus_.biosSize(NDSBus::Cpu::Arm7) == 16u * 1024u) {
+    arm9_.state().setReg(15, 0xFFFF0000u);
+    arm7_.core().setReg(ARM7TDMI::kPc, 0x00000000u);
+    return;
+  }
 
   const Image arm9 = readImage(rom_.data() + 0x20);
   const Image arm7 = readImage(rom_.data() + 0x30);
