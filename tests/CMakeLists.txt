@@ -286,6 +286,6 @@ include(${CMAKE_CURRENT_LIST_DIR}/M68000Tests.cmake)
 
 # WebAssembly system registration factory (native construction contract).
 add_executable(wasm_console_factory wasm/console_factory.cc ../src/wasm/console_factory.cc)
-target_link_libraries(wasm_console_factory PRIVATE chip8 atari2600 gameboy gba mastersystem megadrive nes)
+target_link_libraries(wasm_console_factory PRIVATE chip8 atari2600 gameboy gba mastersystem megadrive nes nds)
 target_include_directories(wasm_console_factory PRIVATE ../src/wasm)
 add_test(NAME wasm.console_factory COMMAND wasm_console_factory)
