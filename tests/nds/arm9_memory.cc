@@ -13,6 +13,12 @@ int main() {
   assert(memory.read32(ram) == 0x12345678u);
   assert(memory.fetch32(ram) == 0x12345678u);
 
+  // Ordinary memory accesses retain the bus's native access widths.
+  memory.write16(ram + 4u, 0xABCDu);
+  assert(memory.read16(ram + 4u) == 0xABCDu);
+  memory.write32(ram + 8u, 0x89ABCDEFu);
+  assert(memory.read32(ram + 8u) == 0x89ABCDEFu);
+
   // Enable the fixed 32 KiB ITCM at address zero.
   cp15.writeRegister(0, 1, 0, 0,
                      NDSCP15::kControlITCMEnable);
