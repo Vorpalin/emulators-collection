@@ -288,8 +288,14 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
     const uint32_t a=rd==kPc?pc+4u:state_.reg(rd),b=rs==kPc?pc+4u:state_.reg(rs);
     if(op==3u){uint32_t f=state_.cpsr()&~kT;if(b&1u)f|=kT;state_.setCpsr(f);state_.setReg(kPc,b&((f&kT)?~1u:~3u));pipelineFlushed_=true;return;}
     const uint32_t r=op==0u?a+b:op==1u?a-b:b;
-    if(op==1u)subFlags(a,b,r);else if(rd==kPc)branch(r);else state_.setReg(rd,r);
-    if(rd!=kPc)state_.setReg(kPc,nextPc);return;
+    if(op==1u){
+      subFlags(a,b,r);
+      state_.setReg(kPc,nextPc);
+      return;
+    }
+    if(rd==kPc)branch(r);
+    else {state_.setReg(rd,r);state_.setReg(kPc,nextPc);}
+    return;
   }
   if((instruction&0xF800u)==0x4800u){const unsigned rd=(instruction>>8u)&7u;const uint32_t a=((pc+4u)&~3u)+((instruction&255u)<<2u);state_.setReg(rd,read32_(a));state_.setReg(kPc,nextPc);return;}
   if((instruction&0xF000u)==0x5000u){
