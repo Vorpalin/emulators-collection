@@ -42,6 +42,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] Initial ARM9 ARM-state execution slice: condition evaluation, data-processing operations, immediate/register operand shifts, B/BL, BX, privileged CP15 MRC/MCR, word/byte and halfword/signed LDR/STR transfers with pre/post indexing and writeback (native tests; not a complete ARM946E-S core).
 - [x] ARM9 core fetch/load-store callback integration with `NDSARM9Memory`, including ITCM instruction fetch and CP15 TCM overlays (integration-tested).
 - [x] Initial ARM-state LDM/STM increment/decrement addressing modes with register-list ordering and writeback (native synthetic tests; user-bank/exception-return variants remain unsupported).
+- [x] Initial ARM-state MRS/MSR CPSR/SPSR transfers with field masks, immediate/register operands, privileged control writes and User-mode flag-only CPSR writes (synthetic tests; full ARM946E-S validation remains outstanding).
 - [x] Initial ARM-state MUL/MLA and UMULL/UMLAL/SMULL/SMLAL instruction execution with optional N/Z updates (synthetic tests; cycle timing and full ARM946E-S validation remain outstanding).
 - [ ] Complete ARM946E-S execution: user-bank/exception-return block transfers, PSR transfers, Thumb/remaining ARMv5TE instructions, cache/protection behavior, precise exception return semantics and cycle timing.
 - [ ] ARM7 core integration and DS-specific boot sequence.
