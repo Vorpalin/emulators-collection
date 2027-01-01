@@ -8,6 +8,9 @@ constexpr uint32_t kVisibleLines = 192;
 // 355 dots per line, 6 ARM7 cycles per dot, 2 ARM9 cycles per ARM7 cycle.
 constexpr uint32_t kArm7CyclesPerLine = 355 * 6;
 constexpr uint32_t kArm9CyclesPerLine = kArm7CyclesPerLine * 2;
+constexpr uint32_t kVisibleDots = 287;
+constexpr uint32_t kHBlankDots = 355 - kVisibleDots;
+constexpr uint32_t kArm9CyclesPerDot = 12;
 
 constexpr uint32_t kDisplayStatus = 0x04000004;
 constexpr uint32_t kLineCounter = 0x04000006;
@@ -126,20 +129,14 @@ void NDSConsole::stepFrame() {
     const bool vblank = line >= kVisibleLines && line < kLinesPerFrame - 1;
     const bool enteringVBlank = line == kVisibleLines;
     const bool enteringHBlank = true;
-    bus_.write16(NDSBus::Cpu::Arm9, kDisplayStatus,
-                 static_cast<uint16_t>((status & ~1u) | (vblank ? 1u : 0u)));
+    const uint16_t activeStatus = static_cast<uint16_t>((status & ~3u) | (vblank ? 1u : 0u));
+    bus_.write16(NDSBus::Cpu::Arm9, kDisplayStatus, activeStatus);
     bus_.write16(NDSBus::Cpu::Arm9, kLineCounter, static_cast<uint16_t>(line));
     if (enteringVBlank) {
       if ((status & (1u << 3u)) != 0u) interrupts_.request(NDSInterruptController::Cpu::Arm9, kVBlankIrq);
       if ((status & (1u << 3u)) != 0u) interrupts_.request(NDSInterruptController::Cpu::Arm7, kVBlankIrq);
       triggerDma(1u);
     }
-    if (enteringHBlank && line < kVisibleLines) {
-      if ((status & (1u << 4u)) != 0u) interrupts_.request(NDSInterruptController::Cpu::Arm9, kHBlankIrq);
-      if ((status & (1u << 4u)) != 0u) interrupts_.request(NDSInterruptController::Cpu::Arm7, kHBlankIrq);
-      triggerDma(2u);
-    }
-    const uint16_t compare = static_cast<uint16_t>((status >> 8u) & 0xFFu);
     if (line == compare && (status & (1u << 5u)) != 0u) {
       interrupts_.request(NDSInterruptController::Cpu::Arm9, kVCountIrq);
       interrupts_.request(NDSInterruptController::Cpu::Arm7, kVCountIrq);
@@ -147,7 +144,19 @@ void NDSConsole::stepFrame() {
     if (line == kVisibleLines) video_.renderFrame(bus_, frame_);
 
     scheduler_.runFor(
-        kArm9CyclesPerLine, [this] { return arm9_.step(); },
+        kVisibleDots * kArm9CyclesPerDot, [this] { return arm9_.step(); },
+        [this] { return arm7_.step(); });
+    bus_.write16(NDSBus::Cpu::Arm9, kDisplayStatus,
+                 static_cast<uint16_t>(activeStatus | (1u << 1u)));
+    if (line < kVisibleLines) {
+      if ((status & (1u << 4u)) != 0u) {
+        interrupts_.request(NDSInterruptController::Cpu::Arm9, kHBlankIrq);
+        interrupts_.request(NDSInterruptController::Cpu::Arm7, kHBlankIrq);
+      }
+      triggerDma(2u);
+    }
+    scheduler_.runFor(
+        kHBlankDots * kArm9CyclesPerDot, [this] { return arm9_.step(); },
         [this] { return arm7_.step(); });
     apu_.process(bus_, kArm7CyclesPerLine, sampleRate_, audio_);
   }
@@ -159,7 +168,7 @@ bool NDSConsole::readIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width, ui
   if (address == NDSInterruptController::kImeAddress && width == 4u) { value = interrupts_.ime(cpu); return true; }
   if (address >= NDSInterruptController::kIeAddress && address < NDSInterruptController::kIeAddress + 8u && width == 4u) { value = interrupts_.readRegister(cpu, address); return true; }
   if (address >= NDSTimer::kTimerBase && address < NDSTimer::kTimerBase + 0x10u && width == 2u) { value = (cpu == NDSInterruptController::Cpu::Arm9 ? arm9Timers_ : arm7Timers_).readRegister(address); return true; }
-  if (address >= NDSDMA::kDmaBase && address < NDSDMA::kDmaBase + 0x30u && width == 4u) { value = (cpu == NDSInterruptController::Cpu::Arm9 ? arm9Dma_ : arm7Dma_).readRegister(address); return true; }
+  if (address >= NDSDMA::kDmaBase && address < NDSDMA::kDmaBase + 0x30u && (width == 2u || width == 4u)) { value = (cpu == NDSInterruptController::Cpu::Arm9 ? arm9Dma_ : arm7Dma_).readRegister(address); return true; }
   if (address == NDSIPC::kSyncAddress && width == 2u) { value = ipc_.readSync(cpu); return true; }
   if (address == NDSIPC::kFifoControlAddress && width == 2u) { value = ipc_.readFifoControl(cpu); return true; }
   if (address == NDSIPC::kFifoReceiveAddress && width == 4u) { value = ipc_.receive(cpu); return true; }
