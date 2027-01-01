@@ -27,6 +27,9 @@ type ConsentResponse = { redirect?: boolean; url?: string };
 export default function OAuthConsentPage() {
   const { user, loading } = useAuth();
   const { t } = useI18n();
+  useEffect(() => {
+    document.title = `${t('oauthAuthorization')} · PortalByte`;
+  }, [t]);
   const location = useLocation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

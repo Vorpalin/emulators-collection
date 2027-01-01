@@ -44,9 +44,7 @@ export default function Layout() {
 
   useEffect(() => {
     const page = pathname === '/controls' ? t('controls') : pathname === '/' ? t('library') : null;
-    document.title = page
-      ? `${page} · PortalByte`
-      : 'PortalByte — Play the classics. Relive the experience.';
+    if (page) document.title = `${page} · PortalByte`;
   }, [pathname, t]);
 
   useEffect(() => {

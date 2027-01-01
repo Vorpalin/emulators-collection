@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { apiRequest } from '../lib/api';
@@ -12,6 +12,9 @@ import RetroGhostMascot from '../components/RetroGhostMascot';
 export default function LoginPage() {
   const { user, loading } = useAuth();
   const { t } = useI18n();
+  useEffect(() => {
+    document.title = `${t('signIn')} · PortalByte`;
+  }, [t]);
   const { resolvedTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
