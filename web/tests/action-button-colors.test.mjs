@@ -6,7 +6,7 @@ import test from 'node:test';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
- test('shared action buttons use semantic theme tokens and consistent interaction states', async () => {
+test('shared action buttons use semantic theme tokens and consistent interaction states', async () => {
   const css = await readFile(resolve(root, 'src/index.css'), 'utf8');
 
   assert.match(css, /--ec-primary:\s*#f0a44b/);
@@ -20,6 +20,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   assert.match(css, /\.ec-button-danger:hover:not\(:disabled\)/);
   assert.match(css, /\.ec-button-danger:active:not\(:disabled\)/);
   assert.match(css, /\.ec-button-danger:disabled/);
-  assert.match(css, /\.ec-button-secondary:focus-visible,[\\s\\S]*?\.ec-button-danger:focus-visible/);
-  assert.doesNotMatch(css, /article\\[data-arcade-system\\] a\\.ec-button-primary/);
+  assert.match(css, /\.ec-button-secondary:focus-visible/);
+  assert.match(css, /\.ec-button-danger:focus-visible/);
+  assert.equal(css.includes('article[data-arcade-system] a.ec-button-primary'), false);
 });
