@@ -132,9 +132,16 @@ void NDSARM9::writeResult(uint32_t rd, uint32_t value, bool setFlags,
                           bool carry, bool overflow, bool arithmetic) {
   if (rd == kPc) {
     if (setFlags) {
+      if (state_.mode() == NDSARM9State::Mode::User ||
+          state_.mode() == NDSARM9State::Mode::System) {
+        undefinedInstruction();
+        return;
+      }
       const uint32_t saved = state_.spsr();
-      if (!state_.setCpsr(saved))
-        throw std::logic_error("ARM exception return requires a valid SPSR");
+      if (!state_.setCpsr(saved)) {
+        undefinedInstruction();
+        return;
+      }
     }
     const uint32_t alignment = (state_.cpsr() & kT) != 0u ? ~1u : ~3u;
     state_.setReg(kPc, value & alignment);
