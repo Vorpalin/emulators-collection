@@ -35,6 +35,10 @@ uint16_t GBAPPU::applyColorEffects(uint16_t color, unsigned layer,
   // Semi-transparent OBJ pixels force alpha blending when the underlying
   // pixel is selected as a second target. Otherwise they are drawn normally.
   if (semiTransparent && !secondTarget) return color;
+  // Bit 5 of the window mask disables colour effects for this pixel, which
+  // games use to highlight one menu entry. Semi-transparent OBJ still blend.
+  const bool effectsEnabled = (pixelWindow_[pixel] & 0x20u) != 0;
+  if (!semiTransparent && !effectsEnabled) return color;
   const bool blend =
       secondTarget && (semiTransparent || (effect == 1u && firstTarget));
   if (blend) {
@@ -246,20 +250,6 @@ void GBAPPU::renderBackgrounds(unsigned mode, unsigned line, unsigned xStart,
   const uint16_t display = io16(bus_, kDispCnt);
   const auto& vram = bus_.vram();
   const auto& palette = bus_.paletteRam();
-  const uint16_t backdrop =
-      static_cast<uint16_t>(palette[0] | (uint16_t{palette[1]} << 8u));
-  for (unsigned x = xStart; x < xEnd; ++x) {
-    const std::size_t pixel = static_cast<std::size_t>(line) * kWidth + x;
-    const std::size_t out = pixel * 4u;
-    pixelColor_[pixel] = backdrop;
-    pixelLayer_[pixel] = 5u;
-    framebuffer_[out] = expand5(backdrop);
-    framebuffer_[out + 1] = expand5(backdrop >> 5u);
-    framebuffer_[out + 2] = expand5(backdrop >> 10u);
-    framebuffer_[out + 3] = 0xFF;
-    pixelPriority_[pixel] = 4u;
-  }
-
   // Draw lowest-priority backgrounds first. At equal priority, BG0 is in
   // front of BG1, BG2 and BG3, so descending layer order is intentional.
   for (int priority = 3; priority >= 0; --priority) {
@@ -569,6 +559,16 @@ void GBAPPU::renderSegment(unsigned line, unsigned xStart, unsigned xEnd) {
   }
 
   buildWindowMask(line, xStart, xEnd);
+  // The backdrop can be brightened or darkened too (screen fades).
+  for (unsigned x = xStart; x < xEnd; ++x) {
+    const std::size_t pixel = static_cast<std::size_t>(line) * kWidth + x;
+    const uint16_t color = applyColorEffects(backdrop, 5u, pixel);
+    const std::size_t out = pixel * 4u;
+    pixelColor_[pixel] = color;
+    framebuffer_[out] = expand5(color);
+    framebuffer_[out + 1u] = expand5(color >> 5u);
+    framebuffer_[out + 2u] = expand5(color >> 10u);
+  }
   const unsigned mode = io16(bus_, kDispCnt) & 7u;
   if (mode == 3u || mode == 4u || mode == 5u)
     renderBitmapMode(mode, line, xStart, xEnd);

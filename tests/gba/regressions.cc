@@ -938,7 +938,27 @@ void testCartridgeRamBus() {
 }
 }  // namespace
 
+// A menu highlight darkens everything except the window on the selection.
+void testWindowDisablesColorEffects() {
+  GBABus bus;
+  GBAPPU ppu(bus);
+  bus.write16(0x05000000u, 0x7FFFu);            // White backdrop.
+  bus.write16(0x04000000u, 0x2000u);            // WIN0 enabled.
+  bus.write16(0x04000040u, (10u << 8u) | 20u);  // x in [10, 20)
+  bus.write16(0x04000044u, 160u);               // every visible line
+  bus.write16(0x04000048u, 0x001Fu);            // Inside: layers, no effects.
+  bus.write16(0x0400004Au, 0x003Fu);            // Outside: layers and effects.
+  bus.write16(0x04000050u, 0x00E0u);            // Darken the backdrop.
+  bus.write16(0x04000054u, 8u);
+  ppu.renderScanline(0);
+  if (ppu.framebuffer()[15 * 4] != 0xFF || ppu.framebuffer()[0] >= 0xFF) {
+    std::cerr << "FAILED: window must disable colour effects inside\n";
+    std::exit(1);
+  }
+}
+
 int main() {
+  testWindowDisablesColorEffects();
   testPpuSegmentedRegisterWrites();
   testBusAndCpuCycleCallback();
   testMultiplyInternalCyclesReachScheduler();
