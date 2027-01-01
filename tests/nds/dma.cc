@@ -53,5 +53,19 @@ int main() {
   dma.writeRegister(NDSDMA::kDmaBase + 10u, 0x8080u); // enable, 16-bit, decrement source
   dma.trigger(0u, read, write);
   assert((memory[14] & 0xFFFFu) == 0xBEEFu);
+
+  // ARM7 timing code 2 is a card-style special event, not HBlank.
+  NDSDMA arm7Dma(interrupts, Cpu::Arm7);
+  arm7Dma.writeRegister(NDSDMA::kDmaBase, 4u);
+  arm7Dma.writeRegister(NDSDMA::kDmaBase + 4u, 44u);
+  arm7Dma.writeRegister(NDSDMA::kDmaBase + 8u, 1u);
+  arm7Dma.writeRegister(NDSDMA::kDmaBase + 10u, 0xA000u);
+  arm7Dma.trigger(1u, read, write);
+  assert(memory[11] != 0x12345678u);
+  memory[1] = 0x87654321u;
+  arm7Dma.trigger(2u, read, write);
+  assert(memory[11] == 0x87654321u);
+  assert((interrupts.flags(Cpu::Arm7) & (1u << 8u)) == 0u);
+  return 0;
   return 0;
 }
