@@ -1,0 +1,58 @@
+# Nintendo DS implementation
+
+The Nintendo DS target is an integrated emulator milestone. The eventual feature PR
+must include both processors, memory and peripheral systems, 2D/3D graphics, audio,
+input, cartridge/save handling, save states, and native/WebAssembly integration.
+This document tracks implementation boundaries and deliberately distinguishes
+implemented behaviour from planned hardware.
+
+## Core boundaries
+
+- `NDSConsole`: owns the machine, schedules both CPUs and peripherals, and
+  implements the platform-neutral `Console` interface.
+- `NDSBus`: CPU-specific memory access and memory-region decoding.
+- `ARM946ES`: ARM9 execution, CP15, TCM/cache controls, exceptions and timing.
+- `ARM7TDMI`: reuse the existing ARM7TDMI core only after validating DS-specific
+  reset, exception, bus and timing behaviour.
+- `NDSInterruptController`, `NDSTimer`, `NDSDMA`, `NDSIPC`: memory-mapped
+  system peripherals and CPU event signalling.
+- `NDSVideo`: two 2D engines, 3D geometry/rasterization, VRAM mapping and
+  display composition.
+- `NDSAudio`: channel playback, capture, mixing and host sample conversion.
+- `NDSCartridge`: NDS header validation, ROM/command interface and save devices.
+
+## Implementation status
+
+This branch starts with a deliberately small, testable memory-bus slice:
+
+- [x] Main RAM backing store and shared visibility for ARM9/ARM7.
+- [x] Initial shared-WRAM and ARM7-private-WRAM windows.
+- [x] Basic I/O register backing storage.
+- [x] Little-endian byte/halfword/word access and native unit tests.
+- [ ] Correct WRAMCNT banking and CPU-specific access restrictions.
+- [ ] BIOS/boot ROM interfaces and user-provided firmware handling.
+- [ ] VRAM banks, LCDC/engine mappings, palettes and OAM.
+- [ ] Cartridge ROM and save-memory regions.
+- [ ] ARM9 core (ARM946E-S) including CP15/TCM/cache and ARMv5TE behaviour.
+- [ ] ARM7 core integration and DS-specific boot sequence.
+- [ ] Interrupts, timers, DMA, IPC and scheduler.
+- [ ] 2D engines, 3D engine and display composition.
+- [ ] Audio, input, touchscreen, lid and microphone abstraction.
+- [ ] Save states, WASM bindings, frontend controls and compatibility tests.
+
+The current bus is an early development slice, not a claim of accurate or usable
+Nintendo DS emulation. In particular, open-bus behaviour, shared-WRAM banking,
+VRAM mapping, I/O side effects and bus timing are not yet implemented.
+
+## Validation strategy
+
+Use synthetic unit tests for each component, then public/homebrew test ROMs for
+integration. Record the exact test ROM, expected behaviour, observed behaviour,
+and build target (native or WebAssembly). Do not bundle Nintendo BIOS, firmware,
+keys, or commercial ROMs. Required system files must be supplied by the user.
+
+## References
+
+- [melonDS](https://github.com/melonDS-emu/melonDS)
+- [DeSmuME](https://github.com/TASEmulators/desmume)
+- [GBATEK](https://problemkaputt.de/gbatek.htm)
