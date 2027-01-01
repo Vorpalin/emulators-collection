@@ -128,6 +128,8 @@ void NDSConsole::stepFrame() {
     const uint16_t status = bus_.read16(NDSBus::Cpu::Arm9, kDisplayStatus);
     const bool vblank = line >= kVisibleLines && line < kLinesPerFrame - 1;
     const bool enteringVBlank = line == kVisibleLines;
+    const uint16_t arm7Status = bus_.read16(NDSBus::Cpu::Arm7, 0x04000004u);
+    const uint16_t arm7Compare = static_cast<uint16_t>((arm7Status >> 8u) & 0xFFu);
     const uint16_t activeStatus = static_cast<uint16_t>((status & ~3u) | (vblank ? 1u : 0u));
     bus_.write16(NDSBus::Cpu::Arm9, kDisplayStatus, activeStatus);
     bus_.write16(NDSBus::Cpu::Arm9, kLineCounter, static_cast<uint16_t>(line));
@@ -137,8 +139,6 @@ void NDSConsole::stepFrame() {
       triggerDma(1u);
     }
     const uint16_t compare = static_cast<uint16_t>((status >> 8u) & 0xFFu);
-    const uint16_t arm7Status = bus_.read16(NDSBus::Cpu::Arm7, 0x04000004u);
-    const uint16_t arm7Compare = static_cast<uint16_t>((arm7Status >> 8u) & 0xFFu);
     if (line == compare && (status & (1u << 5u)) != 0u) {
       interrupts_.request(NDSInterruptController::Cpu::Arm9, kVCountIrq);
     }
