@@ -43,6 +43,21 @@ int main() {
   assert(console->isHalted());
 
   assert(console->loadProgram(rom.data(), rom.size()));
+
+  // Byte-lane writes must reach the 16-bit timer reload/control registers.
+  auto& bus = console->bus();
+  bus.write8(NDSBus::Cpu::Arm9, NDSTimer::kTimerBase, 0x34u);
+  bus.write8(NDSBus::Cpu::Arm9, NDSTimer::kTimerBase + 1u, 0x12u);
+  assert(bus.read16(NDSBus::Cpu::Arm9, NDSTimer::kTimerBase) == 0x1234u);
+  bus.write8(NDSBus::Cpu::Arm9, NDSTimer::kTimerBase + 2u, 0xC1u);
+  assert(bus.read16(NDSBus::Cpu::Arm9, NDSTimer::kTimerBase + 2u) == 0x00C1u);
+  bus.write8(NDSBus::Cpu::Arm9, NDSTimer::kTimerBase + 2u, 0u);
+
+  // The byte lane of IE is preserved, and DISPSTAT VBlank enable reaches IF.
+  bus.write8(NDSBus::Cpu::Arm9, NDSInterruptController::kIeAddress + 1u, 0x01u);
+  assert(bus.read16(NDSBus::Cpu::Arm9, NDSInterruptController::kIeAddress) ==
+         0x0100u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000004u, 1u << 3u);
   console->setAudioSampleRate(48000);
   console->stepFrame();
   assert(console->bus().read32(NDSBus::Cpu::Arm9, 0x02000100) == 0x2A);
@@ -52,6 +67,11 @@ int main() {
   assert(console->displayCount() == 2);
   assert(console->displayInfo(1).touchEnabled);
   assert(console->displayFramebuffer(2) == nullptr);
+  assert((bus.read32(NDSBus::Cpu::Arm9, NDSInterruptController::kIfAddress) &
+          1u) != 0u);
+  bus.write8(NDSBus::Cpu::Arm9, NDSInterruptController::kIfAddress, 1u);
+  assert((bus.read32(NDSBus::Cpu::Arm9, NDSInterruptController::kIfAddress) &
+          1u) == 0u);
 
   putWord(rom, 0x28, 0x08000000);
   assert(!console->loadProgram(rom.data(), rom.size()));
