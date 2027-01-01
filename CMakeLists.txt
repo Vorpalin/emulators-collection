@@ -163,6 +163,11 @@ add_library(nds_arm7 STATIC
 )
 target_link_libraries(nds_arm7 PUBLIC emulator_options nds_bus arm7tdmi nds_interrupt_controller)
 
+add_library(nds_arm9_memory STATIC
+    src/emulators/bus/nds_arm9_memory/NDSARM9Memory.cc
+)
+target_link_libraries(nds_arm9_memory PUBLIC emulator_options nds_bus nds_cp15)
+
 # ============================================================
 # Atari 2600
 # ============================================================
