@@ -354,7 +354,7 @@ int main() {
   bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0u);
   bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x80u);
   bus.write16(NDSBus::Cpu::Arm9, 0x06800006u, 0x7C00u); // extended blue
-  bus.write16(NDSBus::Cpu::Arm9, 0x06804006u, 0x03E0u); // BG0 slot 1 green
+  bus.write16(NDSBus::Cpu::Arm9, 0x06802006u, 0x03E0u); // BG0 slot 1 green
   bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x81u);
   bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x84u);
   bus.write32(NDSBus::Cpu::Arm9, 0x04000000u,
@@ -366,7 +366,7 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF0000FFu);
 
-  // BG0CNT bit 13 selects extended palette slot 2 in VRAM E (+0x4000).
+  // BG0CNT bit 13 selects extended palette slot 1 in VRAM E (+0x2000).
   bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x80u);
   bus.write16(NDSBus::Cpu::Arm9, 0x06804006u, 0x03E0u); // BG0 slot 1 green
   bus.write8(NDSBus::Cpu::Arm9, 0x04000244u, 0x84u);
