@@ -192,7 +192,15 @@ target_link_libraries(nds_arm9_state PUBLIC emulator_options)
 add_library(nds_arm9 STATIC
     src/emulators/cpu/nds_arm9/NDSARM9.cc
 )
-target_link_libraries(nds_arm9 PUBLIC emulator_options nds_arm9_state nds_cp15 nds_arm9_memory)
+target_link_libraries(nds_arm9 PUBLIC emulator_options nds_arm9_state nds_cp15 nds_arm9_memory
+                      nds_interrupt_controller)
+
+# Nintendo DS machine integration (direct boot, no BIOS).
+add_library(nds STATIC
+    src/emulators/console/nds/NDSConsole.cc
+)
+target_link_libraries(nds PUBLIC emulator_options nds_apu nds_arm7 nds_arm9
+                      nds_scheduler nds_video)
 
 # ============================================================
 # Atari 2600
@@ -387,6 +395,9 @@ option(BUILD_TESTS "Build the test ROM runners and register the CTest suite" OFF
 if(BUILD_TESTS AND NOT EMSCRIPTEN)
     enable_testing()
     add_subdirectory(tests)
+    add_executable(nds_console_core tests/nds/console.cc)
+    target_link_libraries(nds_console_core PRIVATE nds)
+    add_test(NAME nds.console COMMAND nds_console_core)
 endif()
 
 # ============================================================

@@ -1,0 +1,59 @@
+#include <cassert>
+#include <memory>
+#include <vector>
+
+#include "emulators/console/nds/NDSConsole.hh"
+
+namespace {
+
+void putWord(std::vector<uint8_t>& rom, std::size_t offset, uint32_t value) {
+  for (unsigned i = 0; i < 4; ++i)
+    rom[offset + i] = static_cast<uint8_t>(value >> (i * 8));
+}
+
+/// Both CPUs write a marker to main RAM, then loop forever.
+std::vector<uint8_t> makeRom() {
+  std::vector<uint8_t> rom(0x400, 0);
+  putWord(rom, 0x20, 0x200);
+  putWord(rom, 0x24, 0x02000000);
+  putWord(rom, 0x28, 0x02000000);
+  putWord(rom, 0x2C, 16);
+  putWord(rom, 0x30, 0x300);
+  putWord(rom, 0x34, 0x03800000);
+  putWord(rom, 0x38, 0x03800000);
+  putWord(rom, 0x3C, 16);
+  // MOV r0,#0x02000000; MOV r1,#imm; STR r1,[r0,#0x100|0x104]; B .
+  putWord(rom, 0x200, 0xE3A00402);
+  putWord(rom, 0x204, 0xE3A0102A);
+  putWord(rom, 0x208, 0xE5801100);
+  putWord(rom, 0x20C, 0xEAFFFFFE);
+  putWord(rom, 0x300, 0xE3A00402);
+  putWord(rom, 0x304, 0xE3A01037);
+  putWord(rom, 0x308, 0xE5801104);
+  putWord(rom, 0x30C, 0xEAFFFFFE);
+  return rom;
+}
+
+}  // namespace
+
+int main() {
+  const auto console = std::make_unique<NDSConsole>();
+  std::vector<uint8_t> rom = makeRom();
+  assert(!console->loadProgram(rom.data(), 0x100));
+  assert(console->isHalted());
+
+  assert(console->loadProgram(rom.data(), rom.size()));
+  console->setAudioSampleRate(48000);
+  console->stepFrame();
+  assert(console->bus().read32(NDSBus::Cpu::Arm9, 0x02000100) == 0x2A);
+  assert(console->bus().read32(NDSBus::Cpu::Arm9, 0x02000104) == 0x37);
+  assert(console->audioFrameCount() >= 800 &&
+         console->audioFrameCount() <= 804);
+  assert(console->displayCount() == 2);
+  assert(console->displayInfo(1).touchEnabled);
+  assert(console->displayFramebuffer(2) == nullptr);
+
+  putWord(rom, 0x28, 0x08000000);
+  assert(!console->loadProgram(rom.data(), rom.size()));
+  return 0;
+}

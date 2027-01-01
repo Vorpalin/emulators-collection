@@ -6,6 +6,19 @@
 #include <functional>
 #include <vector>
 
+/// Fixed-size byte buffer kept on the heap, so that a bus (and the machine that
+/// owns it) can safely live on the stack.
+template <std::size_t Size>
+class NDSHeapBuffer {
+ public:
+  void fill(uint8_t value) { bytes_.assign(Size, value); }
+  uint8_t& operator[](std::size_t index) { return bytes_[index]; }
+  const uint8_t& operator[](std::size_t index) const { return bytes_[index]; }
+
+ private:
+  std::vector<uint8_t> bytes_ = std::vector<uint8_t>(Size);
+};
+
 /// First-pass Nintendo DS physical memory bus shared by the ARM9 and ARM7.
 class NDSBus {
  public:
@@ -42,11 +55,13 @@ class NDSBus {
   void writeVramBankByte(unsigned bank, std::size_t offset, uint8_t value);
   uint8_t readTextureVramByte(unsigned slot, std::size_t offset) const;
   uint8_t readTexturePaletteByte(unsigned slot, std::size_t offset) const;
-  uint8_t readExtendedPaletteByte(bool engineB, bool object,
-                                  unsigned slot, std::size_t offset) const;
+  uint8_t readExtendedPaletteByte(bool engineB, bool object, unsigned slot,
+                                  std::size_t offset) const;
   uint8_t readPaletteByte(std::size_t offset) const;
   uint8_t readOamByte(std::size_t offset) const;
-  void setSharedWramControl(uint8_t value) { sharedWramControl_ = value & 0x3u; }
+  void setSharedWramControl(uint8_t value) {
+    sharedWramControl_ = value & 0x3u;
+  }
 
   uint8_t read8(Cpu cpu, uint32_t address) const;
   uint16_t read16(Cpu cpu, uint32_t address) const;
@@ -56,7 +71,7 @@ class NDSBus {
   void write32(Cpu cpu, uint32_t address, uint32_t value);
 
  private:
-  std::array<uint8_t, kMainRamSize> mainRam_{};
+  NDSHeapBuffer<kMainRamSize> mainRam_;
   std::vector<uint8_t> cartridgeRom_;
   std::vector<uint8_t> arm9Bios_;
   std::vector<uint8_t> arm7Bios_;
@@ -67,7 +82,8 @@ class NDSBus {
   std::array<uint8_t, 0x800u> oam_{};
   // Physical banks A-I; each slot uses the largest bank size (128 KiB).
   // Smaller banks use only the prefix matching their hardware capacity.
-  std::array<std::array<uint8_t, 0x20000u>, 9> vramBanks_{};
+  std::vector<std::array<uint8_t, 0x20000u>> vramBanks_ =
+      std::vector<std::array<uint8_t, 0x20000u>>(9);
   uint16_t keyInput_ = 0x03FFu;
   bool keyConditionActive_ = false;
   std::function<void()> keyIrqCallback_{};
@@ -77,12 +93,10 @@ class NDSBus {
   uint8_t readMapped8(Cpu cpu, uint32_t address) const;
   void writeMapped8(Cpu cpu, uint32_t address, uint8_t value);
   void updateKeyCondition();
-  bool mapLcdcVram(uint32_t address, unsigned& bank,
-                   std::size_t& offset) const;
+  bool mapLcdcVram(uint32_t address, unsigned& bank, std::size_t& offset) const;
   bool mapCpuVram(Cpu cpu, uint32_t address, unsigned& bank,
                   std::size_t& offset) const;
-  bool mapTextureVram(unsigned slot, unsigned& bank,
-                      std::size_t& base) const;
+  bool mapTextureVram(unsigned slot, unsigned& bank, std::size_t& base) const;
   bool mapTexturePalette(unsigned slot, unsigned& bank,
                          std::size_t& base) const;
 };
