@@ -84,6 +84,44 @@ Nintendo DS emulation. In particular, open-bus behaviour, complete shared-WRAM
 banking, VRAM overlap/priority, I/O side effects and bus timing still need hardware
 validation.
 
+## Phase 2 — hardware completion
+
+Phase 2 starts after the initial machine integration milestone. Work is ordered
+around hardware-visible behaviour and end-to-end integration rather than adding
+isolated register stubs.
+
+### Phase 2 work packages
+
+1. **2D engines:** finish bitmap and extended tiled BG modes, OBJ bitmap modes,
+   exact layer/window priority, brightness/blending and display capture. Add
+   mode-by-mode pixel tests for both engines and VRAM bank combinations.
+2. **3D engine:** complete GX FIFO/register semantics and geometry commands,
+   matrix stack/error handling, lighting and normals, texture coordinate
+   generation, texture/palette formats, polygon translucency ordering, fog and
+   edge marking. Add command-stream and framebuffer reference tests.
+3. **Input and audio:** implement touch ADC calibration/sample state, lid and
+   microphone interfaces; add ADPCM, PSG/noise, sound capture and channel IRQs
+   to the APU, then synchronize audio to machine time.
+4. **Cartridge and DMA producers:** implement game-card command/FIFO and ROMCTRL
+   timing, KEY1/KEY2 handling, save devices, and connect actual peripheral DMA
+   request conditions (including sound FIFO and geometry FIFO).
+5. **Timing and shared bus:** replace synchronous DMA copies and provisional
+   scanline scheduling with shared-bus arbitration, wait states, CPU stalls and
+   dot-level event ordering. Validate interrupt and IPC edge semantics against
+   public hardware test ROMs.
+6. **Persistence and integration:** implement versioned machine save states,
+   frontend dual-screen/touch/audio/control integration, WASM compatibility and
+   documented homebrew boot tests.
+
+### Phase 2 entry criteria
+
+- The existing fast native suite, frontend checks and WASM build must pass.
+- Each new hardware slice must include regression tests and update this tracker.
+- Synthetic tests are necessary but not sufficient: hardware-sensitive behaviour
+  must be compared with public test ROMs or documented reference traces.
+- Do not mark the emulator complete or the pull request ready while major
+  hardware blocks or compatibility tests remain outstanding.
+
 ## Validation strategy
 
 Use synthetic unit tests for each component, then public/homebrew test ROMs for
