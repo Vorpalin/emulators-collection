@@ -629,6 +629,11 @@ void testThumbInterruptReturnAddress() {
   require(cpu.mode() == ARM7TDMI::Mode::kIrq, "Thumb IRQ enters IRQ mode");
   require(cpu.reg(ARM7TDMI::kLr) == 0x08001004u,
           "Thumb IRQ LR is the next instruction plus four");
+  cpu.setIrqLine(false);
+  cpu.executeArmInstruction(0xE25EF004u); // SUBS pc,lr,#4
+  require(cpu.mode() == ARM7TDMI::Mode::kSystem && cpu.thumbState() &&
+              cpu.reg(ARM7TDMI::kPc) == 0x08001000u,
+          "Thumb IRQ return restores T and retries the interrupted instruction");
 }
 
 void testInterruptSampling() {
