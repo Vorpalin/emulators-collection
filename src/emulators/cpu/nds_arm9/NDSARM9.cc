@@ -962,6 +962,58 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // ARMv5TE doubleword transfers (LDRD/STRD). The destination/source pair
+  // is an even register followed by its odd successor.
+  if ((instruction & 0x0E000090u) == 0x00000090u &&
+      (instruction & (1u << 20u)) == 0u &&
+      ((instruction >> 5u) & 3u) >= 2u) {
+    const bool load = ((instruction >> 5u) & 3u) == 2u;
+    const bool preIndexed = (instruction & (1u << 24u)) != 0u;
+    const bool addOffset = (instruction & (1u << 23u)) != 0u;
+    const bool immediateOffset = (instruction & (1u << 22u)) != 0u;
+    const bool writeback = (instruction & (1u << 21u)) != 0u;
+    const unsigned rn = (instruction >> 16u) & 0xFu;
+    const unsigned rd = (instruction >> 12u) & 0xFu;
+    if ((rd & 1u) != 0u || rd > 12u ||
+        (!preIndexed && !writeback) ||
+        (writeback && (rn == kPc || rn == rd || rn == rd + 1u))) {
+      undefinedInstruction();
+      return;
+    }
+
+    uint32_t offset = 0u;
+    if (immediateOffset) {
+      offset = ((instruction >> 4u) & 0xF0u) | (instruction & 0xFu);
+    } else {
+      if ((instruction & 0x00000F00u) != 0u) {
+        undefinedInstruction();
+        return;
+      }
+      const unsigned rm = instruction & 0xFu;
+      offset = rm == kPc ? pc + 8u : state_.reg(rm);
+    }
+    const uint32_t base = rn == kPc ? pc + 8u : state_.reg(rn);
+    const uint32_t adjusted = addOffset ? base + offset : base - offset;
+    const uint32_t address = preIndexed ? adjusted : base;
+    if ((address & 7u) != 0u) {
+      undefinedInstruction();
+      return;
+    }
+
+    if (load) {
+      const uint32_t low = read32_(address);
+      const uint32_t high = read32_(address + 4u);
+      state_.setReg(rd, low);
+      state_.setReg(rd + 1u, high);
+    } else {
+      write32_(address, state_.reg(rd));
+      write32_(address + 4u, state_.reg(rd + 1u));
+    }
+    if (writeback) state_.setReg(rn, adjusted);
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
   // Halfword and signed data transfers (LDRH/STRH/LDRSB/LDRSH).
   // ARMv5 uses the split imm4 high/low fields for immediate offsets.
   if ((instruction & 0x0E000090u) == 0x00000090u) {
