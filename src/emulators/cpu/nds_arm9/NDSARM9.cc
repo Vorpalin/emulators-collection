@@ -33,6 +33,7 @@ void NDSARM9::reset() {
   pipelineFlushed_ = false;
   irqLine_ = false;
   fiqLine_ = false;
+  forceUserAccess_ = false;
 }
 
 void NDSARM9::attachInterruptController(
