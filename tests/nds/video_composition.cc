@@ -343,6 +343,8 @@ int main() {
   assert(frame[0] == 0xFF0000FFu);
 
   // Mode 3 BG3 indexed bitmap uses the 16 KiB screen-base address.
+  // Disable the BG2 text layer from the preceding mode-3 BG2 fixture.
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000000u, 3u | (1u << 11u));
   bus.write16(NDSBus::Cpu::Arm9, 0x0400000Eu,
               (1u << 8u) | (1u << 7u));
   bus.write8(NDSBus::Cpu::Arm9, 0x06004000u, 1u);
