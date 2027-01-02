@@ -71,14 +71,51 @@ int main() {
   bus.write16(kArm9, 0x04000600u, 0x8000u);
   assert((bus.read16(kArm9, 0x04000600u) & 0x8000u) == 0u);
 
-  // The FIFO interrupt stays asserted while its condition holds.
+  // FIFO IRQ mode 1 is less-than-half-full; mode 2 is empty.
   assert((bus.read32(kArm9, 0x04000214u) & (1u << 21u)) == 0u);
+  bus.write32(kArm9, 0x04000600u, 1u << 30u);
+  assert(console.threeD().fifoIrqPending());
   bus.write32(kArm9, 0x04000600u, 2u << 30u);
   bus.write32(kArm9, 0x04000214u, 1u << 21u);
   assert((bus.read32(kArm9, 0x04000214u) & (1u << 21u)) != 0u);
   bus.write32(kArm9, 0x04000600u, 0u);
   bus.write32(kArm9, 0x04000214u, 1u << 21u);
   assert((bus.read32(kArm9, 0x04000214u) & (1u << 21u)) == 0u);
+
+  // POS_TEST transforms a complete 12.4 coordinate through the clip matrix.
+  port(bus, 0x10u, 0u);
+  port(bus, 0x15u, 0u);
+  port(bus, 0x10u, 1u);
+  port(bus, 0x15u, 0u);
+  port(bus, 0x71u, kOne | (2u * kOne << 16u));
+  port(bus, 0x71u, 3u * kOne);
+  assert(bus.read32(kArm9, 0x04000620u) == kOne);
+  assert(bus.read32(kArm9, 0x04000624u) == 2u * kOne);
+  assert(bus.read32(kArm9, 0x04000628u) == 3u * kOne);
+  assert(bus.read32(kArm9, 0x0400062Cu) == kOne);
+
+  // VEC_TEST uses the directional matrix and returns signed 4.12 values.
+  port(bus, 0x10u, 2u);
+  port(bus, 0x15u, 0u);
+  port(bus, 0x72u, 128u | (256u << 10u) | (64u << 20u));
+  assert(bus.read32(kArm9, 0x04000630u) == (1024u | (2048u << 16u)));
+  assert(bus.read16(kArm9, 0x04000634u) == 512u);
+
+  // BOX_TEST checks all eight transformed corners against the six clip planes.
+  port(bus, 0x29u, (31u << 16u) | (1u << 12u) | (1u << 13u));
+  port(bus, 0x40u, 0u);
+  port(bus, 0x41u, 0u);
+  port(bus, 0x70u, static_cast<uint16_t>(-1024) |
+                       (uint32_t{static_cast<uint16_t>(-1024)} << 16u));
+  port(bus, 0x70u, static_cast<uint16_t>(-1024) |
+                       (uint32_t{static_cast<uint16_t>(2048)} << 16u));
+  port(bus, 0x70u, static_cast<uint16_t>(2048) |
+                       (uint32_t{static_cast<uint16_t>(2048)} << 16u));
+  assert((bus.read32(kArm9, 0x04000600u) & 2u) != 0u);
+  port(bus, 0x70u, 2u * kOne);
+  port(bus, 0x70u, 0u | (uint32_t{static_cast<uint16_t>(2048)} << 16u));
+  port(bus, 0x70u, 2048u | (uint32_t{static_cast<uint16_t>(2048)} << 16u));
+  assert((bus.read32(kArm9, 0x04000600u) & 2u) == 0u);
 
   // Immediate DMA feeds the geometry FIFO through the normal bus path.
   // A valid looping ROM keeps the machine scheduler active for DMA service.

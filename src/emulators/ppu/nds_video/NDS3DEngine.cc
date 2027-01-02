@@ -92,7 +92,11 @@ void NDS3DEngine::reset() {
   projectionStack_=identity(); textureStack_=identity();
   positionPointer_=0; projectionPointer_=0; texturePointer_=0;
   stackError_=false; irqMode_=0;
-  gxFifo_.clear(); primitives_.clear(); vertices_.clear();
+  testBusy_ = false; boxTestResult_ = false;
+  positionTestResult_.fill(0.0F); vectorTestResult_.fill(0.0F);
+  gxFifo_.clear(); primitives_.clear(); pendingPrimitives_.clear(); vertices_.clear();
+  swapPending_ = false; swapFlags_ = 0u;
+  polygonIds_.fill(0u); fogFlags_.fill(0u); shadowMask_.fill(0u);
   primitiveOpen_=false; currentColor_=0xFFFFFFFFu; polygonAttribute_=31u<<16u;
   pendingAttribute_=31u<<16u;
   lights_={}; diffuse_={}; ambient_={}; specular_={}; emission_={};
@@ -105,6 +109,7 @@ void NDS3DEngine::reset() {
 }
 void NDS3DEngine::beginFrame(uint32_t clear) {
   primitives_.clear(); framebuffer_.fill(clear); depth_.fill(1.0F);
+  polygonIds_.fill(0u); fogFlags_.fill(0u); shadowMask_.fill(0u);
 }
 void NDS3DEngine::load(const Matrix& value) {
   const auto mode = static_cast<unsigned>(matrixMode_);
@@ -209,9 +214,15 @@ uint32_t NDS3DEngine::readRegister(uint32_t address) const {
                               packedCommands_.size();
     const bool empty = queued == 0u;
     const bool lessThanHalfFull = queued < 128u;
-    const bool busy = !empty || primitiveOpen_ || !primitives_.empty();
-    return ((positionPointer_ & 31u) << 8u) | ((projectionPointer_ & 3u) << 13u) |
-           (stackError_ ? 1u << 15u : 0u) |
+    const bool busy = !empty || primitiveOpen_ || swapPending_ ||
+                      testBusy_ || !primitives_.empty() ||
+                      !pendingPrimitives_.empty();
+    const uint32_t count = static_cast<uint32_t>(
+        std::min<std::size_t>(queued, 256u));
+    return (testBusy_ ? 1u : 0u) | (boxTestResult_ ? 1u << 1u : 0u) |
+           ((positionPointer_ & 31u) << 8u) |
+           ((projectionPointer_ & 1u) << 13u) |
+           (stackError_ ? 1u << 15u : 0u) | (count << 16u) |
            (lessThanHalfFull ? 1u << 25u : 0u) |
            (empty ? 1u << 26u : 0u) | (busy ? 1u << 27u : 0u) |
            ((irqMode_ & 3u) << 30u);
@@ -220,6 +231,23 @@ uint32_t NDS3DEngine::readRegister(uint32_t address) const {
     const auto polygons = static_cast<uint32_t>(
         std::min<std::size_t>(primitives_.size(), 2048u));
     return polygons | (std::min(polygons * 3u, 6144u) << 16u);
+  }
+  if (address >= 0x04000620u && address < 0x04000630u) {
+    const unsigned i = (address - 0x04000620u) / 4u;
+    return static_cast<uint32_t>(static_cast<int32_t>(
+        std::lround(positionTestResult_[i] * 4096.0F)));
+  }
+  if (address == 0x04000630u) {
+    const auto fixed16 = [](float value) {
+      return static_cast<uint16_t>(static_cast<int16_t>(
+          std::lround(value * 4096.0F)));
+    };
+    return fixed16(vectorTestResult_[0]) |
+           (uint32_t{fixed16(vectorTestResult_[1])} << 16u);
+  }
+  if (address == 0x04000634u) {
+    return static_cast<uint16_t>(static_cast<int16_t>(
+        std::lround(vectorTestResult_[2] * 4096.0F)));
   }
   // Results are read in the row-vector layout used by the load commands.
   if (address >= 0x04000640u && address < 0x04000680u) {
@@ -364,6 +392,70 @@ void NDS3DEngine::execute(const GxEntry& e) {
       break;
     }
     case 0x60: viewport_=p; break;
+    case 0x70: {  // BOX_TEST: origin, width/height/depth extents.
+      const uint32_t second = gxFifo_.front().parameter;
+      gxFifo_.pop_front();
+      const uint32_t third = gxFifo_.front().parameter;
+      gxFifo_.pop_front();
+      testBusy_ = true;
+      boxTestResult_ = false;
+      if (!primitiveOpen_) {
+        const float x = signExtend(p & 0xFFFFu, 16u) / 4096.0F;
+        const float y = signExtend(p >> 16u, 16u) / 4096.0F;
+        const float z = signExtend(second & 0xFFFFu, 16u) / 4096.0F;
+        const float width = signExtend(second >> 16u, 16u) / 4096.0F;
+        const float height = signExtend(third & 0xFFFFu, 16u) / 4096.0F;
+        const float depth = signExtend(third >> 16u, 16u) / 4096.0F;
+        std::array<Vertex, 8> corners{};
+        unsigned corner = 0u;
+        for (unsigned iz = 0u; iz < 2u; ++iz)
+          for (unsigned iy = 0u; iy < 2u; ++iy)
+            for (unsigned ix = 0u; ix < 2u; ++ix)
+              corners[corner++] = transform(objectVertex(
+                  x + (ix ? width : 0.0F), y + (iy ? height : 0.0F),
+                  z + (iz ? depth : 0.0F)));
+        const auto distance = [](const Vertex& v, unsigned plane) {
+          switch (plane) {
+            case 0u: return v.x + v.w;
+            case 1u: return v.w - v.x;
+            case 2u: return v.y + v.w;
+            case 3u: return v.w - v.y;
+            case 4u: return v.z + v.w;
+            default: return v.w - v.z;
+          }
+        };
+        bool visible = true;
+        for (unsigned plane = 0u; plane < 6u; ++plane) {
+          bool anyInside = false;
+          for (const Vertex& v : corners)
+            anyInside = anyInside || distance(v, plane) >= 0.0F;
+          if (!anyInside) { visible = false; break; }
+        }
+        boxTestResult_ = visible;
+      }
+      testBusy_ = false;
+      break;
+    }
+    case 0x71: {  // POS_TEST also updates the inherited vertex coordinate.
+      const uint32_t second = gxFifo_.front().parameter;
+      gxFifo_.pop_front();
+      const Vertex source = objectVertex(
+          signExtend(p & 0xFFFFu, 16u) / 4096.0F,
+          signExtend(p >> 16u, 16u) / 4096.0F,
+          signExtend(second & 0xFFFFu, 16u) / 4096.0F);
+      lastObjectVertex_ = source;
+      testBusy_ = true;
+      const Vertex result = transform(source);
+      positionTestResult_ = {result.x, result.y, result.z, result.w};
+      testBusy_ = false;
+      break;
+    }
+    case 0x72:
+      testBusy_ = true;
+      lastNormal_ = transformDirection(p);
+      vectorTestResult_ = lastNormal_;
+      testBusy_ = false;
+      break;
     case 0x22: {  // TEXCOORD: signed 12.4 texels.
       texcoordS_ = static_cast<float>(signExtend(p & 0xFFFFu, 16u)) / 16.0F;
       texcoordT_ = static_cast<float>(signExtend(p >> 16u, 16u)) / 16.0F;
@@ -377,7 +469,13 @@ void NDS3DEngine::execute(const GxEntry& e) {
     }
     case 0x2A: textureParameter_ = p; break;
     case 0x2B: paletteBase_ = p & 0x1FFFu; break;
-    case 0x50: if (bus_ != nullptr) swapBuffers(); break;
+    case 0x50:
+      if (bus_ != nullptr && !swapPending_) {
+        pendingPrimitives_.swap(primitives_);
+        swapPending_ = true;
+        swapFlags_ = p;
+      }
+      break;
     case 0x40: polygonAttribute_=pendingAttribute_; primitiveMode_=p&3u; primitiveOpen_=true; vertices_.clear(); break;
     case 0x41: primitiveOpen_=false; vertices_.clear(); break;
     case 0x23: { // VTX_16: signed 12.4 X/Y then signed 12.4 Z.
@@ -522,13 +620,26 @@ void NDS3DEngine::render() {
   drawPrimitives();
 }
 
+void NDS3DEngine::onVBlank() {
+  if (!swapPending_ || bus_ == nullptr) return;
+  swapPending_ = false;
+  primitives_.swap(pendingPrimitives_);
+  swapBuffers();
+}
+
 void NDS3DEngine::swapBuffers() {
-  // CLEAR_COLOR: RGB555 in bits 0-14, alpha in bits 16-20.
   const uint32_t clear = bus_->read32(NDSBus::Cpu::Arm9, 0x04000350u);
+  const uint16_t clearDepth =
+      bus_->read16(NDSBus::Cpu::Arm9, 0x04000354u) & 0x7FFFu;
   framebuffer_.fill(rgb555(static_cast<uint16_t>(clear),
                            ((clear >> 16u) & 31u) * 255u / 31u));
-  depth_.fill(1.0F);
+  depth_.fill(static_cast<float>(clearDepth) / 32767.0F);
+  polygonIds_.fill(static_cast<uint8_t>((clear >> 24u) & 0x3Fu));
+  fogFlags_.fill(static_cast<uint8_t>((clear >> 15u) & 1u));
+  shadowMask_.fill(0u);
   drawPrimitives();
+  if ((bus_->read16(NDSBus::Cpu::Arm9, 0x04000060u) & (1u << 5u)) != 0u)
+    applyEdgeMarking();
 }
 
 bool NDS3DEngine::writePort(uint32_t address, uint32_t value) {
@@ -612,9 +723,11 @@ uint32_t NDS3DEngine::sampleTexture(const Primitive& primitive, float s,
     return transparentZero && index == 0u ? 0u : color(index, 255u);
   };
   switch (format) {
-    case 1u: {  // A3I5
+    case 1u: {  // A3I5 hardware alpha expansion to five bits.
       const unsigned value = textureByte(base + texel);
-      return color(value & 31u, (value >> 5u) * 255u / 7u);
+      const unsigned alpha3 = value >> 5u;
+      const unsigned alpha5 = alpha3 * 4u + alpha3 / 2u;
+      return color(value & 31u, alpha5 * 255u / 31u);
     }
     case 2u:
       return indexed((textureByte(base + texel / 4u) >> ((texel & 3u) * 2u)) &
@@ -686,10 +799,12 @@ uint32_t NDS3DEngine::sampleTexture(const Primitive& primitive, float s,
         case 0u: selected = c0; break;
         case 1u: selected = c1; break;
         case 2u:
-          if (mode == 0u) selected = interpolate(c0, c1, 5u, 3u, 8u);
-          else if (mode == 1u) selected = interpolate(c0, c1, 1u, 1u, 2u);
-          else if (mode == 2u) selected = readPaletteColor(paletteAddress + 4u);
-          else selected = interpolate(c0, c1, 5u, 3u, 8u);
+          if (mode == 0u || mode == 2u)
+            selected = readPaletteColor(paletteAddress + 4u);
+          else if (mode == 1u)
+            selected = interpolate(c0, c1, 1u, 1u, 2u);
+          else
+            selected = interpolate(c0, c1, 5u, 3u, 8u);
           break;
         default:
           if (mode == 0u || mode == 1u) transparent = true;
@@ -762,6 +877,11 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
       !project(p.c, viewport_, c)) return;
   const float area = edge(a, b, c.x, c.y);
   if (std::abs(area) < 1e-6F) return;
+  const unsigned culling = (p.attribute >> 6u) & 3u;
+  const bool frontFacing = area < 0.0F;
+  if ((culling == 1u && frontFacing) ||
+      (culling == 2u && !frontFacing))
+    return;
   const int minX = std::max(
       0, static_cast<int>(std::floor(std::min({a.x, b.x, c.x}))));
   const int maxX = std::min(
@@ -790,9 +910,12 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
       const float wc = edge(a, b, sx, sy) / area;
       if (wa < 0.0F || wb < 0.0F || wc < 0.0F) continue;
       const float z = wa * a.z + wb * b.z + wc * c.z;
+      const float wDepth = 1.0F /
+          std::max(1.0e-8F, wa * a.iw + wb * b.iw + wc * c.iw);
+      const float fragmentDepth = (swapFlags_ & 2u) != 0u ? wDepth : z;
       const std::size_t index =
           static_cast<std::size_t>(y) * kWidth + static_cast<unsigned>(x);
-      if (z >= depth_[index]) continue;
+      if (fragmentDepth >= depth_[index]) continue;
       const float iw = wa * a.iw + wb * b.iw + wc * c.iw;
       uint32_t color = 0;
       for (unsigned shift = 0; shift < 24u; shift += 8u) {
@@ -805,32 +928,153 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
                  << shift;
       }
       color |= vertexAlpha;
+      const unsigned polygonMode = (p.attribute >> 4u) & 3u;
+      uint32_t texel = 0xFFFFFFFFu;
       if (textured) {
-        const uint32_t texel = sampleTexture(
+        texel = sampleTexture(
             p, (wa * a.s + wb * b.s + wc * c.s) / iw,
             (wa * a.t + wb * b.t + wc * c.t) / iw);
-        color = modulate(texel, color);
+        if (polygonMode == 0u) {
+          color = modulate(texel, color);
+        } else if (polygonMode == 1u) {
+          const unsigned textureAlpha = texel >> 24u;
+          for (unsigned shift = 0u; shift < 24u; shift += 8u) {
+            const unsigned textureChannel = (texel >> shift) & 0xFFu;
+            const unsigned vertexChannel = (color >> shift) & 0xFFu;
+            const unsigned mixed = (textureChannel * textureAlpha +
+                                    vertexChannel * (255u - textureAlpha)) / 255u;
+            color = (color & ~(0xFFu << shift)) | (mixed << shift);
+          }
+          color = (color & 0x00FFFFFFu) | (vertexAlpha & 0xFF000000u);
+        }
+      }
+      if (polygonMode == 2u) {
+        const uint32_t displayControl =
+            bus_ == nullptr ? 0u : bus_->read16(NDSBus::Cpu::Arm9, 0x04000060u);
+        const unsigned toonIndex = (color >> 19u) & 31u;
+        const uint16_t toon = bus_ == nullptr ? 0u :
+            bus_->read16(NDSBus::Cpu::Arm9, 0x04000380u + toonIndex * 2u);
+        uint32_t toonColor = rgb555(toon, 255u);
+        if ((displayControl & (1u << 1u)) != 0u) {
+          for (unsigned shift = 0u; shift < 24u; shift += 8u) {
+            const unsigned sum = ((toonColor >> shift) & 0xFFu) +
+                                 ((color >> shift) & 0xFFu);
+            toonColor = (toonColor & ~(0xFFu << shift)) |
+                        (std::min(255u, sum) << shift);
+          }
+        }
+        color = (toonColor & 0x00FFFFFFu) | (vertexAlpha & 0xFF000000u);
+      }
+      if (polygonMode == 3u) {
+        shadowMask_[index] = 1u;
+        continue;
+      }
+      if (shadowMask_[index] != 0u) {
+        for (unsigned shift = 0u; shift < 24u; shift += 8u)
+          color = (color & ~(0xFFu << shift)) |
+                  ((((color >> shift) & 0xFFu) * 3u / 5u) << shift);
       }
       if ((color >> 24u) == 0u) continue;
+      const uint32_t displayControl =
+          bus_ == nullptr ? 0u : bus_->read16(NDSBus::Cpu::Arm9, 0x04000060u);
+      const unsigned alphaReference = bus_ == nullptr ? 0u :
+          (bus_->read16(NDSBus::Cpu::Arm9, 0x04000340u) & 31u);
+      const unsigned alpha5 = ((color >> 24u) * 31u) / 255u;
+      if ((displayControl & (1u << 2u)) != 0u && alpha5 <= alphaReference)
+        continue;
       const bool translucent = (color >> 24u) < 255u;
-      // DISP3DCNT bit 3 enables blending with the pixel underneath.
       if (translucent && blending && (framebuffer_[index] >> 24u) != 0u)
         color = blend(color, framebuffer_[index]);
-      // Translucent pixels update depth only if POLYGON_ATTR bit 11 is set.
-      if (!translucent || (p.attribute & (1u << 11u)) != 0u) depth_[index] = z;
+
+      const bool polygonFog = (p.attribute & (1u << 15u)) != 0u;
+      const bool fogEnabled = translucent
+          ? (fogFlags_[index] != 0u && polygonFog)
+          : polygonFog;
+      fogFlags_[index] = static_cast<uint8_t>(
+          translucent ? (fogFlags_[index] && polygonFog) : polygonFog);
+      if ((displayControl & (1u << 7u)) != 0u && fogEnabled) {
+        const unsigned shift = (displayControl >> 8u) & 15u;
+        const unsigned step = 0x400u >> shift;
+        const unsigned depthValue = static_cast<unsigned>(
+            std::clamp((z * 0.5F + 0.5F) * 32767.0F, 0.0F, 32767.0F));
+        const unsigned fogOffset =
+            bus_->read16(NDSBus::Cpu::Arm9, 0x0400035Cu) & 0x7FFFu;
+        const unsigned interval = depthValue <= fogOffset || step == 0u
+            ? 0u : std::min(31u, (depthValue - fogOffset - 1u) / step);
+        const unsigned density = bus_->read8(
+            NDSBus::Cpu::Arm9, 0x04000360u + interval);
+        const uint32_t fog = bus_->read32(NDSBus::Cpu::Arm9, 0x04000358u);
+        const unsigned factor = std::min(128u, density);
+        if ((displayControl & (1u << 6u)) == 0u) {
+          const uint32_t fogRgb = rgb555(static_cast<uint16_t>(fog), 255u);
+          for (unsigned shift = 0u; shift < 24u; shift += 8u) {
+            const unsigned source = (color >> shift) & 0xFFu;
+            const unsigned target = (fogRgb >> shift) & 0xFFu;
+            const unsigned mixed = (source * (128u - factor) +
+                                    target * factor) / 128u;
+            color = (color & ~(0xFFu << shift)) | (mixed << shift);
+          }
+        }
+        const unsigned alpha = (color >> 24u) & 0xFFu;
+        const unsigned fogA = ((fog >> 16u) & 31u) * 255u / 31u;
+        const unsigned mixedAlpha = (alpha * (128u - factor) +
+                                     fogA * factor) / 128u;
+        color = (color & 0x00FFFFFFu) | (mixedAlpha << 24u);
+      }
+      if (!translucent || (p.attribute & (1u << 11u)) != 0u)
+        depth_[index] = fragmentDepth;
       framebuffer_[index] = color;
+      if (!translucent)
+        polygonIds_[index] = static_cast<uint8_t>((p.attribute >> 24u) & 0x3Fu);
+    }
+  }
+}
+
+void NDS3DEngine::applyEdgeMarking() {
+  const Frame source = framebuffer_;
+  const auto ids = polygonIds_;
+  for (unsigned y = 0u; y < kHeight; ++y) {
+    for (unsigned x = 0u; x < kWidth; ++x) {
+      const std::size_t index = static_cast<std::size_t>(y) * kWidth + x;
+      if ((source[index] >> 24u) == 0u) continue;
+      const uint8_t id = ids[index];
+      const auto isFartherDifferent = [&](unsigned nx, unsigned ny) {
+        const std::size_t neighbour = static_cast<std::size_t>(ny) * kWidth + nx;
+        return ids[neighbour] != id && depth_[neighbour] > depth_[index];
+      };
+      bool edgePixel = false;
+      if (x > 0u) edgePixel = edgePixel || isFartherDifferent(x - 1u, y);
+      if (x + 1u < kWidth) edgePixel = edgePixel || isFartherDifferent(x + 1u, y);
+      if (y > 0u) edgePixel = edgePixel || isFartherDifferent(x, y - 1u);
+      if (y + 1u < kHeight) edgePixel = edgePixel || isFartherDifferent(x, y + 1u);
+      if (!edgePixel) continue;
+      const unsigned edgeIndex = id >> 3u;
+      const uint16_t edgeColor = bus_->read16(
+          NDSBus::Cpu::Arm9, 0x04000330u + edgeIndex * 2u);
+      framebuffer_[index] = rgb555(edgeColor, 255u);
     }
   }
 }
 
 void NDS3DEngine::drawPrimitives() {
-  // Translucent polygons are drawn after all opaque ones.
-  std::stable_partition(
-      primitives_.begin(), primitives_.end(), [](const Primitive& p) {
-        const unsigned format = (p.texture >> 26u) & 7u;
-        return ((p.attribute >> 16u) & 31u) == 31u && format != 1u &&
-               format != 6u;
-      });
+  const auto opaque = [](const Primitive& p) {
+    const unsigned format = (p.texture >> 26u) & 7u;
+    const bool zeroIsTransparent =
+        (p.texture & (1u << 29u)) != 0u &&
+        format >= 2u && format <= 4u;
+    return ((p.attribute >> 16u) & 31u) == 31u &&
+           format != 1u && format != 5u && format != 6u && format != 7u &&
+           !zeroIsTransparent;
+  };
+  auto split = std::stable_partition(primitives_.begin(), primitives_.end(), opaque);
+  if ((swapFlags_ & 1u) == 0u) {
+    std::stable_sort(split, primitives_.end(), [](const Primitive& a,
+                                                  const Primitive& b) {
+      const float za = (a.a.z / a.a.w + a.b.z / a.b.w + a.c.z / a.c.w) / 3.0F;
+      const float zb = (b.a.z / b.a.w + b.b.z / b.b.w + b.c.z / b.c.w) / 3.0F;
+      return za > zb;
+    });
+  }
   for (const auto& p : primitives_) rasterize(p);
   primitives_.clear();
 }

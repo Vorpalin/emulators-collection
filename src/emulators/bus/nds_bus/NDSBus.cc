@@ -73,6 +73,8 @@ void NDSBus::reset() {
   sharedWram_.fill(0);
   arm7Wram_.fill(0);
   io_.fill(0);
+  io_[0x354u] = 0xFFu;
+  io_[0x355u] = 0x7Fu;
   palette_.fill(0);
   oam_.fill(0);
   for (auto& bank : vramBanks_) bank.fill(0);

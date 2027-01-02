@@ -318,7 +318,10 @@ void NDSConsole::stepFrame() {
     if (arm7VCountMatch && (arm7Status & (1u << 5u)) != 0u)
       interrupts_.request(NDSInterruptController::Cpu::Arm7, kVCountIrq);
 
-    if (line == kVisibleLines) video_.renderFrame(bus_, frame_);
+    if (line == kVisibleLines) {
+      video_.threeD().onVBlank();
+      video_.renderFrame(bus_, frame_);
+    }
 
     scheduler_.runFor(
         kVisibleDots * kArm9CyclesPerDot, [this] { return stepCpu(NDSBus::Cpu::Arm9); },

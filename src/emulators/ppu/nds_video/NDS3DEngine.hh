@@ -31,6 +31,8 @@ class NDS3DEngine {
   void executeGxFifo();
   std::size_t gxFifoSize() const { return gxFifo_.size(); }
   void render();
+  /// Latch a pending SWAP_BUFFERS command at the machine's VBlank boundary.
+  void onVBlank();
   /// Connect VRAM and registers. Frames are then drawn on SWAP_BUFFERS only.
   void attach(const NDSBus* bus) { bus_ = bus; }
   /// ARM9 write to the geometry FIFO (04000400h) or a command port.
@@ -42,8 +44,8 @@ class NDS3DEngine {
   bool fifoIrqPending() const {
     const std::size_t queued = gxFifo_.size() + packedParameters_.size() +
                               packedCommands_.size();
-    return (irqMode_ == 1u && queued == 0u) ||
-           (irqMode_ == 2u && queued < 128u);
+    return (irqMode_ == 1u && queued < 128u) ||
+           (irqMode_ == 2u && queued == 0u);
   }
   const Frame& framebuffer() const { return framebuffer_; }
 
@@ -66,14 +68,24 @@ class NDS3DEngine {
   float texcoordT_ = 0;
   std::deque<GxEntry> gxFifo_;
   std::vector<Primitive> primitives_;
+  std::vector<Primitive> pendingPrimitives_;
   Frame framebuffer_{};
   std::array<float,kWidth*kHeight> depth_{};
+  std::array<float, 4> positionTestResult_{};
+  std::array<float, 3> vectorTestResult_{};
+  bool testBusy_ = false;
+  bool boxTestResult_ = false;
   std::array<Matrix,4> matrices_{};
   static constexpr unsigned kStackDepth = 31u;
   std::array<Matrix,kStackDepth> positionStack_{};
   std::array<Matrix,kStackDepth> vectorStack_{};
   Matrix projectionStack_{};
   Matrix textureStack_{};
+  bool swapPending_ = false;
+  uint32_t swapFlags_ = 0u;
+  std::array<uint8_t, kWidth * kHeight> polygonIds_{};
+  std::array<uint8_t, kWidth * kHeight> fogFlags_{};
+  std::array<uint8_t, kWidth * kHeight> shadowMask_{};
   unsigned positionPointer_ = 0;
   unsigned projectionPointer_ = 0;
   unsigned texturePointer_ = 0;
@@ -119,6 +131,7 @@ class NDS3DEngine {
   void execute(const GxEntry& entry);
   void drainPackedCommands();
   void swapBuffers();
+  void applyEdgeMarking();
   uint32_t sampleTexture(const Primitive& primitive, float s, float t) const;
   void appendVertex(const Vertex& vertex);
   void drawPrimitives();

@@ -209,3 +209,19 @@ keys, or commercial ROMs. Required system files must be supplied by the user.
 
 ### Phase 3 — display capture validation follow-up
 - Capture now distinguishes the three defined DISPCAPCNT source selections (A, B and A+B) from reserved source mode 3; reserved mode no longer falls through to A+B and overwrite VRAM. Source-B VRAM routing is required only when B participates, and the selected bank must be LCDC-mapped. Added coverage for 128x128 capture at the final legal 32 KiB offset, existing 256x64/256x128/256x192 paths, FIFO source capture, independent LCDC VRAM source/destination routing, A+B blending and reserved-mode non-write behaviour. Capture remains frame-batched in NDSVideo; exact dot-level capture start/end and FIFO-threshold DMA scheduling still require machine-scheduler integration and hardware-reference validation.
+
+
+### Phase 4 — GX geometry, texture and polygon pipeline follow-up
+- GXSTAT now derives FIFO-empty, FIFO-less-than-half-full and geometry-busy flags from queued commands, active vertex lists and pending polygon-buffer work. FIFO IRQ modes are level conditions rather than unconditional assertions. Packed command decoding consumes only the parameter count belonging to each command and retains later command parameters.
+- Added format-5 4×4 texture decoding, including the Slot 0/2 texel blocks, Slot 1 per-block palette metadata, all four interpolation/transparency modes and palette addressing. Synthetic coverage exercises each mode and transparent texels.
+- Corrected texture-coordinate generation mode 1 and added modes 2 (normal source) and 3 (vertex source), using the texture matrix's first two columns.
+- Added decal and toon/highlight polygon shading, alpha-test thresholding, fog table/depth processing, polygon-ID edge marking, Z/W depth selection, translucent auto-sort/manual-sort selection, and a shadow mask path.
+- SWAP_BUFFERS now separates submitted polygon data from the next geometry list and presents the pending list at the machine VBlank boundary. The bus initializes CLEAR_DEPTH to its hardware reset value.
+- Remaining limitations are explicit: shadow-volume front/back-face semantics are not yet a complete hardware stencil implementation; exact per-fragment fog interpolation, edge expansion/antialiasing, all polygon ordering corner cases, full matrix/vector inverse-transpose behavior, BOX_TEST/POS_TEST/VEC_TEST results, cycle-accurate GX FIFO stalls, and reference-ROM scene validation remain open. These commits do not claim a fully hardware-accurate or compatibility-complete 3D engine.
+
+
+### GX test commands and FIFO status follow-up
+- Implemented BOX_TEST, POS_TEST and VEC_TEST command handling and their GXSTAT/POS_RESULT/VEC_RESULT readback registers. BOX_TEST transforms all eight corners and checks the six homogeneous clip planes; POS_TEST updates the inherited vertex coordinate; VEC_TEST uses the directional matrix.
+- Corrected GXSTAT's FIFO IRQ encoding: mode 1 is the less-than-half-full level and mode 2 is the empty level. Added FIFO entry-count, test-busy and box-result status fields, plus regression coverage for all three test commands and both IRQ modes.
+- Corrected A3I5 alpha expansion to use the hardware's intermediate 5-bit expansion.
+- These command tests execute synchronously here; hardware command latency and exact BOX_TEST boundary behavior still need reference validation.
