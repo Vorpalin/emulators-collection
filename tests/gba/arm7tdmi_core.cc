@@ -516,6 +516,47 @@ void testArmSystemInstructions() {
   require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
               !cpu.thumbState() && cpu.reg(ARM7TDMI::kPc) == 0x04u,
           "MSR CPSR_c cannot switch ARM7TDMI execution state");
+
+  // ARM7TDMI halfword transfers require halfword alignment. Odd addresses
+  // are architecturally Unpredictable; this core traps deterministically.
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08004F00u);
+  cpu.setReg(1, 0x41u);
+  cpu.executeArmInstruction(0xE1D100B0u); // LDRH r0,[r1]
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
+              cpu.reg(ARM7TDMI::kPc) == 0x04u,
+          "odd ARM LDRH traps as an unpredictable alignment case");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08004F20u);
+  cpu.setReg(1, 0x41u);
+  cpu.executeArmInstruction(0xE1D100F0u); // LDRSH r0,[r1]
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined,
+          "odd ARM LDRSH does not silently become LDRSB");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08004F40u);
+  cpu.setReg(1, 0x41u);
+  cpu.executeArmInstruction(0xE1C100B0u); // STRH r0,[r1]
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined,
+          "odd ARM STRH traps as an unpredictable alignment case");
+
+  uint16_t storedPcHalfword = 0;
+  cpu.setMemoryCallbacks(
+      [](uint32_t) { return uint8_t{0}; },
+      [](uint32_t) { return uint32_t{0}; },
+      [](uint32_t, uint8_t) {},
+      [](uint32_t, uint32_t) {},
+      [](uint32_t) { return uint16_t{0}; },
+      [&storedPcHalfword](uint32_t, uint16_t value) {
+        storedPcHalfword = value;
+      });
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08004F60u);
+  cpu.setReg(1, 0x40u);
+  cpu.executeArmInstruction(0xE1C1F0B0u); // STRH pc,[r1]
+  require(storedPcHalfword == 0x4F6Cu,
+          "STRH pc stores instruction address plus twelve");
 }
 
 void testArmBlockTransfers() {

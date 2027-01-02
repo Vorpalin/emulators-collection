@@ -658,7 +658,10 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const uint32_t rn = (instruction >> 16u) & 15u,
                    rd = (instruction >> 12u) & 15u;
     const uint32_t sh = (instruction >> 5u) & 3u;
-    if ((!load && sh != 1u) || (writeBack && rn == kPc) || rd == kPc) {
+    const uint32_t rm = instruction & 15u;
+    if ((!load && sh != 1u) ||
+        ((!pre || writeBack) && rn == kPc) ||
+        (load && rd == kPc) || (!immediate && rm == kPc)) {
       undefinedInstruction();
       return;
     }
@@ -669,15 +672,20 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const uint32_t adjusted = up ? base + offset : base - offset,
                    address = pre ? adjusted : base;
     uint32_t value = 0;
+    if ((sh == 1u || sh == 3u || !load) && (address & 1u) != 0u) {
+      // ARM7TDMI defines odd-address halfword transfers as Unpredictable.
+      // Trap deterministically rather than inventing a byte rotation.
+      undefinedInstruction();
+      return;
+    }
     if (load) {
-      if (sh == 1u)
-        value = std::rotr(uint32_t{read16_(address & ~1u)},
-                          static_cast<int>((address & 1u) * 8u));
-      else if (sh == 2u || (address & 1u) != 0)
+      if (sh == 1u) {
+        value = read16_(address);
+      } else if (sh == 2u) {
         value = static_cast<uint32_t>(
             static_cast<int32_t>(static_cast<int8_t>(read8_(address))));
-      else {
-        const uint32_t half = read16_(address & ~1u);
+      } else {
+        const uint32_t half = read16_(address);
         value = static_cast<uint32_t>(
             static_cast<int32_t>(static_cast<int16_t>(half)));
       }
@@ -689,7 +697,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
       }
       registers_[rd] = value;
     } else {
-      const uint32_t source = readRegister(rd);
+      const uint32_t source = readRegister(rd) + (rd == kPc ? 4u : 0u);
       write16_(busAddress(address, 2u), static_cast<uint16_t>(source));
     }
     if ((writeBack || !pre) && !(load && rn == rd)) registers_[rn] = adjusted;
@@ -711,8 +719,10 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const bool load = (instruction & (1u << 20u)) != 0;
     const uint32_t rn = (instruction >> 16u) & 0xFu;
     const uint32_t rd = (instruction >> 12u) & 0xFu;
-    if ((registerOffset && (instruction & (1u << 4u)) != 0) ||
-        (writeBack && rn == kPc) || (byteTransfer && rd == kPc)) {
+    if ((registerOffset && ((instruction & (1u << 4u)) != 0 ||
+                            (instruction & 15u) == kPc)) ||
+        ((!preIndex || writeBack) && rn == kPc) ||
+        (byteTransfer && rd == kPc)) {
       undefinedInstruction();
       return;
     }
