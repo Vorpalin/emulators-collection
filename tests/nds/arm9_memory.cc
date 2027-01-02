@@ -45,9 +45,9 @@ int main() {
                      1u | NDSCP15::kControlITCMEnable |
                          NDSCP15::kControlDTCMEnable |
                          (1u << 2u) | (1u << 12u));
-  cp15.writeRegister(0, 2, 0, 0, 1u << 1u); // D-cacheable area 1
-  cp15.writeRegister(0, 2, 0, 1, 1u << 1u); // I-cacheable area 1
-  cp15.writeRegister(0, 3, 0, 0, 1u << 1u); // bufferable area 1
+  cp15.writeRegister(0, 2, 0, 0, 1u << 0u); // D-cacheable area 0
+  cp15.writeRegister(0, 2, 0, 1, 1u << 0u); // I-cacheable area 0
+  cp15.writeRegister(0, 3, 0, 0, 1u << 0u); // bufferable area 0
 
   // I-cache holds a fetched line until the matching maintenance operation.
   bus.write32(NDSBus::Cpu::Arm9, ram + 0x100u, 0xE3A00011u);
@@ -67,7 +67,7 @@ int main() {
   assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x200u) == 0xCAFEBABEu);
 
   // Non-cacheable, bufferable stores are queued and become visible on drain.
-  cp15.writeRegister(0, 2, 0, 0, 0u); // disable D-cacheability for area 1
+  cp15.writeRegister(0, 2, 0, 0, 0u); // disable D-cacheability for area 0
   memory.write32(ram + 0x300u, 0x13579BDFu);
   assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x300u) != 0x13579BDFu);
   cp15.writeRegister(0, 7, 10, 4, 0u);
