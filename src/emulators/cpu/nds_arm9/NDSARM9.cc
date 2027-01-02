@@ -493,8 +493,36 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
   pipelineFlushed_ = false;
   const uint32_t pc = state_.reg(kPc);
   const uint32_t sequentialPc = pc + 4u;
+
+  // BLX immediate is an unconditional ARMv5T encoding (cond=1111).
+  if ((instruction & 0xFE000000u) == 0xFA000000u) {
+    uint32_t displacement = ((instruction & 0x00FFFFFFu) << 2u) |
+                            ((instruction >> 23u) & 0x2u);
+    if ((displacement & (1u << 25u)) != 0u)
+      displacement |= 0xFC000000u;
+    state_.setReg(14, pc + 4u);
+    state_.setCpsr(state_.cpsr() | kT);
+    state_.setReg(kPc, (pc + 8u + displacement) & ~1u);
+    pipelineFlushed_ = true;
+    return;
+  }
+
   if (!conditionPassed(instruction >> 28u)) {
     state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
+  // BLX register uses the current instruction set state for LR[0] and
+  // exchanges to the state selected by Rm[0].
+  if ((instruction & 0x0FFFFFF0u) == 0x012FFF30u) {
+    const unsigned rm = instruction & 0xFu;
+    const uint32_t target = rm == kPc ? pc + 8u : state_.reg(rm);
+    state_.setReg(14, pc + 4u);
+    uint32_t cpsr = state_.cpsr() & ~kT;
+    if ((target & 1u) != 0u) cpsr |= kT;
+    state_.setCpsr(cpsr);
+    state_.setReg(kPc, target & ((cpsr & kT) != 0u ? ~1u : ~3u));
+    pipelineFlushed_ = true;
     return;
   }
 
