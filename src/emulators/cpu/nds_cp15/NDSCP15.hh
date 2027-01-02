@@ -20,14 +20,17 @@ class NDSCP15 {
   using WriteBufferDrain = std::function<void()>;
   using CacheMaintenance = std::function<void(uint8_t, uint8_t, uint32_t)>;
   using WaitForInterrupt = std::function<void()>;
+  using ResetMemoryState = std::function<void()>;
 
   NDSCP15();
   void reset();
   void setWriteBufferDrain(WriteBufferDrain callback) { drainWriteBuffer_ = std::move(callback); }
   void setCacheMaintenance(CacheMaintenance callback) { cacheMaintenance_ = std::move(callback); }
   void setWaitForInterrupt(WaitForInterrupt callback) { waitForInterrupt_ = std::move(callback); }
+  void setResetMemoryState(ResetMemoryState callback) { resetMemoryState_ = std::move(callback); }
   bool dataCacheable(uint32_t address) const;
   bool instructionCacheable(uint32_t address) const;
+  bool roundRobinReplacement() const { return (control_ & (1u << 14u)) != 0u; }
   bool bufferable(uint32_t address) const;
   uint32_t dataCacheConfiguration() const { return dataCacheConfiguration_; }
   uint32_t instructionCacheConfiguration() const { return instructionCacheConfiguration_; }
@@ -75,6 +78,7 @@ class NDSCP15 {
   WriteBufferDrain drainWriteBuffer_{};
   CacheMaintenance cacheMaintenance_{};
   WaitForInterrupt waitForInterrupt_{};
+  ResetMemoryState resetMemoryState_{};
   uint32_t itcmRegion_ = 0;
   uint32_t dtcmRegion_ = 0;
   uint32_t dataAccessPermissions_ = 0xFFFFFFFFu;

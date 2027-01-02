@@ -16,6 +16,7 @@ NDSARM9Memory::NDSARM9Memory(NDSBus& bus, NDSCP15& cp15)
 NDSARM9Memory::~NDSARM9Memory() {
   cp15_.setWriteBufferDrain({});
   cp15_.setCacheMaintenance({});
+  cp15_.setResetMemoryState({});
 }
 
 void NDSARM9Memory::enqueueWrite(uint32_t address, uint32_t value, uint8_t size) {
@@ -36,60 +37,101 @@ void NDSARM9Memory::drainWriteBuffer() {
   writeBufferSize_ = 0;
 }
 
+void NDSARM9Memory::reset() {
+  instructionCache_.fill({});
+  dataCache_.fill({});
+  writeBuffer_.fill({});
+  writeBufferHead_ = 0;
+  writeBufferSize_ = 0;
+  dataReplacement_.fill(0);
+  instructionReplacement_.fill(0);
+  replacementLfsr_ = 0x1ACEB00Du;
+}
+
 NDSARM9Memory::CacheLine& NDSARM9Memory::getCacheLine(
     CacheLine* cache, std::size_t setCount, uint32_t address,
-    bool instruction, bool privileged) const {
-  constexpr std::size_t kWays = 4u;
+    bool instruction, bool privileged) {
   const uint32_t lineAddress = address & ~31u;
   const std::size_t set = (lineAddress >> 5u) % setCount;
-  const uint32_t tag = static_cast<uint32_t>(lineAddress / (32u * setCount));
-  CacheLine* first = cache + set * kWays;
+  const uint32_t tag = lineAddress / (32u * setCount);
+  CacheLine* first = cache + set * 4u;
+  const uint32_t lockdown =
+      instruction ? cp15_.instructionLockdown() : cp15_.dataLockdown();
+  const bool loadSegment = (lockdown & 0x80000000u) != 0u;
+  const std::size_t firstWay = lockdown & 3u;
   CacheLine* selected = nullptr;
-  for (std::size_t way = 0; way < kWays; ++way) {
+  for (std::size_t way = 0; way < 4u; ++way) {
     if (first[way].valid && first[way].tag == tag) {
       selected = &first[way];
       break;
     }
   }
   if (selected == nullptr) {
-    const uint32_t lockdown = instruction
-        ? cp15_.instructionLockdown() : cp15_.dataLockdown();
-    const bool loadSegment = (lockdown & 0x80000000u) != 0u;
-    const std::size_t firstWay = lockdown & 3u;
-    const std::size_t lastWay = loadSegment ? firstWay : kWays - 1u;
-    for (std::size_t way = firstWay; way <= lastWay; ++way) {
-      if (!first[way].valid) {
-        selected = &first[way];
-        break;
+    if (loadSegment) {
+      selected = &first[firstWay];
+    } else {
+      for (std::size_t way = firstWay; way < 4u; ++way) {
+        if (!first[way].valid) {
+          selected = &first[way];
+          break;
+        }
       }
-      if (selected == nullptr || first[way].age < selected->age)
-        selected = &first[way];
+      if (selected == nullptr) {
+        std::size_t candidate = firstWay;
+        if (cp15_.roundRobinReplacement()) {
+          auto& next = instruction ? instructionReplacement_[set]
+                                   : dataReplacement_[set];
+          if (next < firstWay || next > 3u) next = static_cast<uint8_t>(firstWay);
+          candidate = next;
+          next = static_cast<uint8_t>(candidate == 3u ? firstWay : candidate + 1u);
+        } else {
+          // The ARM946E-S default is pseudo-random replacement. A small
+          // deterministic xorshift generator keeps emulator runs repeatable.
+          replacementLfsr_ ^= replacementLfsr_ << 13u;
+          replacementLfsr_ ^= replacementLfsr_ >> 17u;
+          replacementLfsr_ ^= replacementLfsr_ << 5u;
+          const std::size_t available = 4u - firstWay;
+          candidate = firstWay + (replacementLfsr_ % available);
+        }
+        selected = &first[candidate];
+      }
+      if (cp15_.roundRobinReplacement()) {
+        auto& next = instruction ? instructionReplacement_[set]
+                                 : dataReplacement_[set];
+        if (next < firstWay || next > 3u)
+          next = static_cast<uint8_t>(firstWay);
+        if (selected != nullptr && selected->valid) {
+          const std::size_t way = static_cast<std::size_t>(selected - first);
+          next = static_cast<uint8_t>(way == 3u ? firstWay : way + 1u);
+        } else if (selected != nullptr) {
+          const std::size_t way = static_cast<std::size_t>(selected - first);
+          next = static_cast<uint8_t>(way == 3u ? firstWay : way + 1u);
+        }
+      }
     }
-  }
-  if (!selected->valid || selected->tag != tag) {
-    if (selected->valid && selected->dirtyHalves != 0u && !instruction) {
-      const uint32_t oldLine = (selected->tag * static_cast<uint32_t>(setCount) +
-                                static_cast<uint32_t>(set)) * 32u;
-      const_cast<NDSARM9Memory*>(this)->writeBack(*selected, oldLine);
+    if (selected != nullptr && selected->valid && selected->dirtyHalves != 0u &&
+        !instruction) {
+      const uint32_t victimAddress =
+          (selected->tag * static_cast<uint32_t>(setCount) +
+           static_cast<uint32_t>(set)) * 32u;
+      writeBack(*selected, victimAddress);
     }
-    if (!instruction)
-      const_cast<NDSARM9Memory*>(this)->drainWriteBuffer();
-    for (unsigned i = 0; i < 32u; ++i) {
-      uint8_t byte = 0;
-      const uint32_t current = lineAddress + i;
+    if (!instruction) drainWriteBuffer();
+    selected->valid = true;
+    selected->tag = tag;
+    selected->dirtyHalves = 0u;
+    for (unsigned offset = 0; offset < 32u; ++offset) {
+      const uint32_t current = lineAddress + offset;
       if (!cp15_.checkAccess(current, false, instruction, privileged))
         throw NDSARM9MemoryFault(current, instruction, false);
+      uint8_t value = 0;
       const bool mapped = instruction
-          ? cp15_.readInstruction8(current, byte)
-          : cp15_.readData8(current, byte);
-      if (!mapped) byte = bus_.read8(NDSBus::Cpu::Arm9, current);
-      selected->bytes[i] = byte;
+                              ? cp15_.readInstruction8(current, value)
+                              : cp15_.readData8(current, value);
+      if (!mapped) value = bus_.read8(NDSBus::Cpu::Arm9, current);
+      selected->bytes[offset] = value;
     }
-    selected->tag = tag;
-    selected->valid = true;
-    selected->dirtyHalves = 0u;
   }
-  selected->age = ++cacheAge_;
   return *selected;
 }
 

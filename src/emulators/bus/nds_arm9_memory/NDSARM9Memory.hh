@@ -44,7 +44,6 @@ class NDSARM9Memory {
   struct CacheLine {
     std::array<uint8_t, 32> bytes{};
     uint32_t tag = 0;
-    uint64_t age = 0;
     bool valid = false;
     uint8_t dirtyHalves = 0;
   };

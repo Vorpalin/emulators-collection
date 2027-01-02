@@ -21,6 +21,7 @@ void NDSCP15::reset() {
   dataAccessPermissions_ = 0;
   instructionAccessPermissions_ = 0;
   protectionRegions_.fill(0);
+  if (resetMemoryState_) resetMemoryState_();
 }
 
 uint64_t NDSCP15::configuredSize(uint32_t region) {
