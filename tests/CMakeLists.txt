@@ -295,6 +295,11 @@ add_executable(nds_math_unit nds/math.cc)
 target_link_libraries(nds_math_unit PRIVATE nds)
 add_test(NAME nds.math COMMAND nds_math_unit)
 
+# Nintendo DS real-time clock serial protocol.
+add_executable(nds_rtc_unit nds/rtc.cc)
+target_link_libraries(nds_rtc_unit PRIVATE nds)
+add_test(NAME nds.rtc COMMAND nds_rtc_unit)
+
 # Nintendo DS cartridge backup memory over the AUXSPI registers.
 add_executable(nds_backup_unit nds/backup.cc)
 target_link_libraries(nds_backup_unit PRIVATE nds)

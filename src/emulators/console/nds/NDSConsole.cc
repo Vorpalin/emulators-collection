@@ -108,6 +108,7 @@ void NDSConsole::reset() {
   apu_.reset();
   math_.reset();
   backup_.reset();
+  rtc_.reset();
   video_.reset();
   audio_.clear();
   frame_.fill(0xFF000000u);
@@ -337,6 +338,12 @@ bool NDSConsole::readIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
     return (raw >> shift) & mask;
   };
 
+  // The real-time clock is wired to the ARM7 only.
+  if (busCpu == NDSBus::Cpu::Arm7 && address == NDSRTC::kAddress) {
+    value = rtc_.read();
+    return true;
+  }
+
   if (busCpu == NDSBus::Cpu::Arm9 && address >= NDSMath::kBase &&
       address < NDSMath::kBase + NDSMath::kSize) {
     value = 0;
@@ -446,6 +453,11 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
     const uint32_t mask = byteMask << shift;
     return (oldValue & ~mask) | ((value << shift) & mask);
   };
+
+  if (busCpu == NDSBus::Cpu::Arm7 && address == NDSRTC::kAddress) {
+    rtc_.write(static_cast<uint8_t>(value));
+    return true;
+  }
 
   if (busCpu == NDSBus::Cpu::Arm9 && address >= NDSMath::kBase &&
       address < NDSMath::kBase + NDSMath::kSize) {

@@ -16,6 +16,7 @@
 #include "emulators/math/nds_math/NDSMath.hh"
 #include "emulators/cpu/nds_cp15/NDSCP15.hh"
 #include "emulators/ppu/nds_video/NDSVideo.hh"
+#include "emulators/rtc/nds_rtc/NDSRTC.hh"
 #include "emulators/scheduler/nds_scheduler/NDSScheduler.hh"
 
 /**
@@ -95,6 +96,7 @@ class NDSConsole : public Console {
   NDSAPU apu_;
   NDSMath math_;
   NDSBackup backup_;
+  NDSRTC rtc_;
   NDSVideo video_;
   NDSVideo::Frame frame_{};
   std::array<uint8_t, NDSVideo::kWidth * NDSVideo::kFrameHeight * 4> rgba_{};

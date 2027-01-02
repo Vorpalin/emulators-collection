@@ -216,6 +216,7 @@ target_link_libraries(nds_arm9 PUBLIC emulator_options nds_arm9_state nds_cp15 n
 # Nintendo DS machine integration (direct boot, no BIOS).
 add_library(nds STATIC
     src/emulators/console/nds/NDSConsole.cc
+    src/emulators/rtc/nds_rtc/NDSRTC.cc
 )
 target_link_libraries(nds PUBLIC emulator_options nds_apu nds_arm7 nds_arm9
                       nds_scheduler nds_video nds_math nds_backup nds_hle nds_dma nds_ipc nds_interrupt_controller)
