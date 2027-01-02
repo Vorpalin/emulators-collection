@@ -1466,9 +1466,14 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
     const uint32_t a = registers_[(instruction >> 3u) & 7u] +
                        (((instruction >> 6u) & 31u) << 1u),
                    rd = instruction & 7u;
+    if ((a & 1u) != 0u) {
+      // The ARM7TDMI data sheet defines odd-address halfword accesses as
+      // Unpredictable; do not silently align the address down.
+      undefinedInstruction();
+      return;
+    }
     if (load)
-      registers_[rd] =
-          std::rotr(uint32_t{read16(a & ~1u)}, static_cast<int>((a & 1u) * 8u));
+      registers_[rd] = read16(a);
     else
       write16(a, static_cast<uint16_t>(registers_[rd]));
     registers_[kPc] = next;
