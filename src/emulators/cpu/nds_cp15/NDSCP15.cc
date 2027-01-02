@@ -43,9 +43,23 @@ uint32_t NDSCP15::readRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
       return (5u << 18u) | (6u << 6u);  // 16 KiB DTCM, 32 KiB ITCM.
   }
   if (crn == 1 && crm == 0 && opcode2 == 0) return control_;
-  if (crn == 5 && crm == 0 && opcode2 == 0)
+  if (crn == 5 && crm == 0 && opcode2 == 0) {
+    uint32_t standard = 0;
+    for (unsigned region = 0; region < 8; ++region)
+      standard |= ((dataAccessPermissions_ >> (region * 4u)) & 3u)
+                  << (region * 2u);
+    return standard;
+  }
+  if (crn == 5 && crm == 0 && opcode2 == 1) {
+    uint32_t standard = 0;
+    for (unsigned region = 0; region < 8; ++region)
+      standard |= ((instructionAccessPermissions_ >> (region * 4u)) & 3u)
+                  << (region * 2u);
+    return standard;
+  }
+  if (crn == 5 && crm == 0 && opcode2 == 2)
     return dataAccessPermissions_;
-  if (crn == 5 && crm == 0 && opcode2 == 1)
+  if (crn == 5 && crm == 0 && opcode2 == 3)
     return instructionAccessPermissions_;
   if (crn == 6 && opcode2 == 0 && crm < protectionRegions_.size())
     return protectionRegions_[crm];
@@ -135,8 +149,19 @@ void NDSCP15::writeRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
     return;
   }
   if (crn == 5 && crm == 0) {
-    if (opcode2 == 0) dataAccessPermissions_ = value;
-    if (opcode2 == 1) instructionAccessPermissions_ = value;
+    if (opcode2 == 0 || opcode2 == 1) {
+      uint32_t extended = 0;
+      for (unsigned region = 0; region < 8; ++region) {
+        const uint32_t permission = (value >> (region * 2u)) & 3u;
+        extended |= permission << (region * 4u);
+      }
+      if (opcode2 == 0) dataAccessPermissions_ = extended;
+      else instructionAccessPermissions_ = extended;
+    } else if (opcode2 == 2) {
+      dataAccessPermissions_ = value;
+    } else if (opcode2 == 3) {
+      instructionAccessPermissions_ = value;
+    }
     return;
   }
   if (crn == 6 && opcode2 == 0 && crm < protectionRegions_.size()) {
@@ -167,11 +192,15 @@ bool NDSCP15::checkAccess(uint32_t address, bool write,
     if (!contains(address, base, size)) continue;
 
     const unsigned access =
-        (permissions >> (static_cast<unsigned>(region) * 2u)) & 3u;
-    if (access == 0u) return false;
-    if (!privileged && access == 1u) return false;
-    if (!privileged && write && access == 2u) return false;
-    return true;
+        (permissions >> (static_cast<unsigned>(region) * 4u)) & 0xFu;
+    // Standard encodings 0-3 and extended read-only encodings 5-6.
+    if (access == 0u || access == 4u || access == 7u ||
+        access >= 8u)
+      return false;
+    if (privileged)
+      return access <= 3u || (!write && (access == 5u || access == 6u));
+    if (write) return access == 3u;
+    return access == 2u || access == 3u || access == 6u;
   }
   // An enabled MPU denies addresses that do not belong to an enabled region.
   return false;
