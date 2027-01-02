@@ -304,3 +304,8 @@ add_test(NAME nds.backup COMMAND nds_backup_unit)
 add_executable(nds_gx_texture_unit nds/gx_texture.cc)
 target_link_libraries(nds_gx_texture_unit PRIVATE nds)
 add_test(NAME nds.gx_texture COMMAND nds_gx_texture_unit)
+
+# Nintendo DS geometry status, interrupt, DMA and matrix stacks.
+add_executable(nds_gx_status_unit nds/gx_status.cc)
+target_link_libraries(nds_gx_status_unit PRIVATE nds)
+add_test(NAME nds.gx_status COMMAND nds_gx_status_unit)

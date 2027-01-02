@@ -97,5 +97,6 @@ class NDSConsole : public Console {
   bool readIo(NDSBus::Cpu cpu, uint32_t address, unsigned width,
               uint32_t& value);
   bool writeIo(NDSBus::Cpu cpu, uint32_t address, unsigned width, uint32_t value);
+  void requestGeometryIrq();
   void triggerDma(uint8_t arm9Timing, uint8_t arm7Timing = 0xFFu);
 };

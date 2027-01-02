@@ -252,6 +252,14 @@ bool NDSConsole::readIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
     return true;
   }
 
+  if (busCpu == NDSBus::Cpu::Arm9 && address >= 0x04000600u &&
+      address < 0x040006A4u) {
+    const uint32_t word = video_.threeD().readRegister(address & ~3u);
+    value = word >> ((address & 3u) * 8u);
+    if (width < 4u) value &= (1u << (width * 8u)) - 1u;
+    return true;
+  }
+
   if (address >= kDisplayStatus && address < kDisplayStatus + 4u) {
     const std::size_t index = cpu == NDSInterruptController::Cpu::Arm9 ? 0u : 1u;
     const uint32_t raw = static_cast<uint32_t>(displayStatus_[index]) |
@@ -346,8 +354,18 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
   }
 
   if (busCpu == NDSBus::Cpu::Arm9 && width == 4u &&
-      video_.threeD().writePort(address, value))
+      video_.threeD().writePort(address, value)) {
+    requestGeometryIrq();
     return true;
+  }
+  if (busCpu == NDSBus::Cpu::Arm9 && address >= 0x04000600u &&
+      address < 0x04000604u) {
+    const unsigned shift = (address & 3u) * 8u;
+    const uint32_t bytes = width >= 4u ? 0xFFFFFFFFu : (1u << (width * 8u)) - 1u;
+    video_.threeD().writeStatus(value << shift, bytes << shift);
+    requestGeometryIrq();
+    return true;
+  }
 
   // Ascending byte order applies the control bits before the data byte.
   if (address >= NDSBackup::kControlAddress &&
@@ -386,6 +404,8 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
     if (reg == NDSInterruptController::kIfAddress) {
       const unsigned shift = static_cast<unsigned>((address - reg) * 8u);
       interrupts_.writeRegister(cpu, reg, (value & byteMask) << shift);
+      // The geometry FIFO interrupt is level-triggered.
+      requestGeometryIrq();
       return true;
     }
   }
@@ -432,6 +452,9 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
                                  ? static_cast<uint8_t>((newControl >> 11u) & 7u)
                                  : static_cast<uint8_t>((newControl >> 12u) & 3u);
       if (timing == 0u) triggerDma(0u, 0u);
+      // The geometry FIFO is always empty, so its DMA can start at once.
+      if (timing == 7u && cpu == NDSInterruptController::Cpu::Arm9)
+        requestDmaEvent(DmaEvent::GeometryFifo);
     }
     return true;
   }
@@ -457,6 +480,11 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
     return true;
   }
   return false;
+}
+
+void NDSConsole::requestGeometryIrq() {
+  if (video_.threeD().fifoIrqPending())
+    interrupts_.request(NDSInterruptController::Cpu::Arm9, 1u << 21u);
 }
 
 void NDSConsole::requestDmaEvent(DmaEvent event) {

@@ -62,7 +62,10 @@ float edge(const ScreenVertex&a,const ScreenVertex&b,float x,float y) {
 }
 void NDS3DEngine::reset() {
   for(auto& m:matrices_) m=identity();
-  for(auto& s:matrixStacks_) s.clear();
+  positionStack_.fill(identity()); vectorStack_.fill(identity());
+  projectionStack_=identity(); textureStack_=identity();
+  positionPointer_=0; projectionPointer_=0; texturePointer_=0;
+  stackError_=false; irqMode_=0;
   gxFifo_.clear(); primitives_.clear(); vertices_.clear();
   primitiveOpen_=false; currentColor_=0xFFFFFFFFu; polygonAttribute_=31u<<16u;
   lastObjectVertex_={}; viewport_=0xBFFF0000u;
@@ -73,14 +76,137 @@ void NDS3DEngine::reset() {
 void NDS3DEngine::beginFrame(uint32_t clear) {
   primitives_.clear(); framebuffer_.fill(clear); depth_.fill(1.0F);
 }
-NDS3DEngine::Matrix& NDS3DEngine::activeMatrix() {
-  return matrices_[static_cast<unsigned>(matrixMode_)];
+void NDS3DEngine::load(const Matrix& value) {
+  const auto mode = static_cast<unsigned>(matrixMode_);
+  matrices_[mode] = value;
+  // Mode 2 addresses the position and vector matrices together.
+  if (matrixMode_ == MatrixMode::PositionVector) matrices_[1] = value;
 }
-void NDS3DEngine::multiply(const Matrix& rhs) {
-  const Matrix lhs=activeMatrix(); Matrix out{};
-  for(unsigned r=0;r<4;++r) for(unsigned c=0;c<4;++c)
-    for(unsigned k=0;k<4;++k) out[r*4+c]+=lhs[r*4+k]*rhs[k*4+c];
-  activeMatrix()=out;
+void NDS3DEngine::multiply(const Matrix& rhs, bool includeVector) {
+  const auto apply = [this, &rhs](unsigned index) {
+    const Matrix lhs = matrices_[index];
+    Matrix out{};
+    for (unsigned r = 0; r < 4; ++r)
+      for (unsigned c = 0; c < 4; ++c)
+        for (unsigned k = 0; k < 4; ++k)
+          out[r * 4 + c] += lhs[r * 4 + k] * rhs[k * 4 + c];
+    matrices_[index] = out;
+  };
+  if (matrixMode_ == MatrixMode::PositionVector) {
+    apply(1u);
+    if (includeVector) apply(2u);
+  } else {
+    apply(static_cast<unsigned>(matrixMode_));
+  }
+}
+void NDS3DEngine::pushMatrix() {
+  if (matrixMode_ == MatrixMode::Projection ||
+      matrixMode_ == MatrixMode::Texture) {
+    const bool projection = matrixMode_ == MatrixMode::Projection;
+    unsigned& pointer = projection ? projectionPointer_ : texturePointer_;
+    if (pointer != 0u) {
+      stackError_ = true;
+      return;
+    }
+    (projection ? projectionStack_ : textureStack_) =
+        matrices_[projection ? 0u : 3u];
+    pointer = 1u;
+    return;
+  }
+  if (positionPointer_ >= kStackDepth) {
+    stackError_ = true;
+    return;
+  }
+  positionStack_[positionPointer_] = matrices_[1];
+  vectorStack_[positionPointer_] = matrices_[2];
+  ++positionPointer_;
+}
+void NDS3DEngine::popMatrix(uint32_t parameter) {
+  if (matrixMode_ == MatrixMode::Projection ||
+      matrixMode_ == MatrixMode::Texture) {
+    const bool projection = matrixMode_ == MatrixMode::Projection;
+    unsigned& pointer = projection ? projectionPointer_ : texturePointer_;
+    if (pointer == 0u) {
+      stackError_ = true;
+      return;
+    }
+    matrices_[projection ? 0u : 3u] =
+        projection ? projectionStack_ : textureStack_;
+    pointer = 0u;
+    return;
+  }
+  // The position stack takes a signed 6-bit level count.
+  const int target = static_cast<int>(positionPointer_) -
+                     signExtend(parameter & 0x3Fu, 6u);
+  if (target < 0 || target >= static_cast<int>(kStackDepth)) {
+    stackError_ = true;
+    return;
+  }
+  positionPointer_ = static_cast<unsigned>(target);
+  matrices_[1] = positionStack_[positionPointer_];
+  matrices_[2] = vectorStack_[positionPointer_];
+}
+void NDS3DEngine::storeMatrix(uint32_t parameter, bool restore) {
+  if (matrixMode_ == MatrixMode::Projection ||
+      matrixMode_ == MatrixMode::Texture) {
+    const bool projection = matrixMode_ == MatrixMode::Projection;
+    Matrix& saved = projection ? projectionStack_ : textureStack_;
+    Matrix& current = matrices_[projection ? 0u : 3u];
+    (restore ? current : saved) = restore ? saved : current;
+    return;
+  }
+  const unsigned index = parameter & 31u;
+  if (index >= kStackDepth) {
+    stackError_ = true;
+    return;
+  }
+  if (restore) {
+    matrices_[1] = positionStack_[index];
+    matrices_[2] = vectorStack_[index];
+  } else {
+    positionStack_[index] = matrices_[1];
+    vectorStack_[index] = matrices_[2];
+  }
+}
+uint32_t NDS3DEngine::readRegister(uint32_t address) const {
+  const auto fixed = [](float value) {
+    return static_cast<uint32_t>(
+        static_cast<int64_t>(std::lround(value * 4096.0F)));
+  };
+  if (address == 0x04000600u) {
+    // FIFO empty (bit 26) and less than half full (bit 25).
+    return ((positionPointer_ & 31u) << 8u) | (projectionPointer_ << 13u) |
+           (stackError_ ? 1u << 15u : 0u) | (3u << 25u) | (irqMode_ << 30u);
+  }
+  if (address == 0x04000604u) {
+    const auto polygons = static_cast<uint32_t>(
+        std::min<std::size_t>(primitives_.size(), 2048u));
+    return polygons | (std::min(polygons * 3u, 6144u) << 16u);
+  }
+  // Results are read in the row-vector layout used by the load commands.
+  if (address >= 0x04000640u && address < 0x04000680u) {
+    const unsigned i = (address - 0x04000640u) / 4u;
+    const unsigned row = i % 4u, column = i / 4u;
+    float value = 0.0F;
+    for (unsigned k = 0; k < 4u; ++k)
+      value += matrices_[0][row * 4u + k] * matrices_[1][k * 4u + column];
+    return fixed(value);
+  }
+  if (address >= 0x04000680u && address < 0x040006A4u) {
+    const unsigned i = (address - 0x04000680u) / 4u;
+    return fixed(matrices_[2][(i % 3u) * 4u + i / 3u]);
+  }
+  return 0u;
+}
+void NDS3DEngine::writeStatus(uint32_t value, uint32_t mask) {
+  // Writing 1 to bit 15 clears the error and resets the projection stack.
+  if ((value & mask & (1u << 15u)) != 0u) {
+    stackError_ = false;
+    projectionPointer_ = 0;
+    texturePointer_ = 0;
+  }
+  const uint32_t irqMask = mask >> 30u;
+  irqMode_ = (irqMode_ & ~irqMask) | ((value >> 30u) & irqMask);
 }
 NDS3DEngine::Vertex NDS3DEngine::transform(const Vertex& v) const {
   const Matrix& model=matrices_[static_cast<unsigned>(MatrixMode::Position)];
@@ -117,16 +243,11 @@ void NDS3DEngine::execute(const GxEntry& e) {
   const uint32_t p=e.parameter;
   switch(e.command) {
     case 0x10: matrixMode_=static_cast<MatrixMode>(p&3u); break;
-    case 0x11: {
-      auto& stack = matrixStacks_[static_cast<unsigned>(matrixMode_)];
-      const std::size_t limit =
-          matrixMode_ == MatrixMode::Projection ? 1u : 31u;
-      if (stack.size() < limit) stack.push_back(activeMatrix());
-      break;
-    }
-    case 0x12: { auto& s=matrixStacks_[static_cast<unsigned>(matrixMode_)];
-      if(!s.empty()) { activeMatrix()=s.back(); s.pop_back(); } break; }
-    case 0x15: activeMatrix()=identity(); break;
+    case 0x11: pushMatrix(); break;
+    case 0x12: popMatrix(p); break;
+    case 0x13: storeMatrix(p, false); break;
+    case 0x14: storeMatrix(p, true); break;
+    case 0x15: load(identity()); break;
     case 0x16: case 0x17: case 0x18: case 0x19: case 0x1A: {
       const std::size_t count = e.command == 0x16u || e.command == 0x18u
                                     ? 16u
@@ -146,7 +267,7 @@ void NDS3DEngine::execute(const GxEntry& e) {
       for (std::size_t i = 0u; i < count; ++i)
         matrix[(i % columns) * 4u + i / columns] = values[i];
       if (e.command == 0x16u || e.command == 0x17u)
-        activeMatrix() = matrix;
+        load(matrix);
       else
         multiply(matrix);
       break;
@@ -159,7 +280,7 @@ void NDS3DEngine::execute(const GxEntry& e) {
       if(!gxFifo_.empty() && gxFifo_.front().command==0x1B) {
         m[10]=static_cast<int32_t>(gxFifo_.front().parameter)/4096.0F; gxFifo_.pop_front();
       }
-      multiply(m); break; }
+      multiply(m, false); break; }
     case 0x1C: { Matrix m=identity(); m[3]=static_cast<int32_t>(p)/4096.0F;
       if(!gxFifo_.empty()&&gxFifo_.front().command==0x1C){m[7]=static_cast<int32_t>(gxFifo_.front().parameter)/4096.0F;gxFifo_.pop_front();}
       if(!gxFifo_.empty()&&gxFifo_.front().command==0x1C){m[11]=static_cast<int32_t>(gxFifo_.front().parameter)/4096.0F;gxFifo_.pop_front();}

@@ -32,6 +32,11 @@ class NDS3DEngine {
   void attach(const NDSBus* bus) { bus_ = bus; }
   /// ARM9 write to the geometry FIFO (04000400h) or a command port.
   bool writePort(uint32_t address, uint32_t value);
+  /// GXSTAT, RAM_COUNT and matrix result registers (04000600h-040006A3h).
+  uint32_t readRegister(uint32_t address) const;
+  void writeStatus(uint32_t value, uint32_t mask);
+  /// Commands run immediately, so both FIFO interrupt conditions always hold.
+  bool fifoIrqPending() const { return irqMode_ == 1u || irqMode_ == 2u; }
   const Frame& framebuffer() const { return framebuffer_; }
 
  private:
@@ -56,7 +61,16 @@ class NDS3DEngine {
   Frame framebuffer_{};
   std::array<float,kWidth*kHeight> depth_{};
   std::array<Matrix,4> matrices_{};
-  std::array<std::vector<Matrix>,4> matrixStacks_{};
+  static constexpr unsigned kStackDepth = 31u;
+  std::array<Matrix,kStackDepth> positionStack_{};
+  std::array<Matrix,kStackDepth> vectorStack_{};
+  Matrix projectionStack_{};
+  Matrix textureStack_{};
+  unsigned positionPointer_ = 0;
+  unsigned projectionPointer_ = 0;
+  unsigned texturePointer_ = 0;
+  bool stackError_ = false;
+  uint32_t irqMode_ = 0;
   MatrixMode matrixMode_=MatrixMode::Position;
   uint32_t currentColor_=0xFFFFFFFFu;
   uint32_t polygonAttribute_=31u<<16u;
@@ -66,8 +80,12 @@ class NDS3DEngine {
   std::vector<Vertex> vertices_;
   Vertex lastObjectVertex_{};
 
-  Matrix& activeMatrix();
-  void multiply(const Matrix& rhs);
+  /// Apply an operation to the matrices selected by MTX_MODE.
+  void load(const Matrix& value);
+  void multiply(const Matrix& rhs, bool includeVector = true);
+  void pushMatrix();
+  void popMatrix(uint32_t parameter);
+  void storeMatrix(uint32_t parameter, bool restore);
   Vertex transform(const Vertex& vertex) const;
   void execute(const GxEntry& entry);
   void drainPackedCommands();

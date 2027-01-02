@@ -100,9 +100,11 @@ validation.
 - [x] Geometry FIFO and command ports, SWAP_BUFFERS, GBATEK fixed-point and
   matrix layouts.
 - [x] Texture formats 1-4, 6 and 7 with perspective correction and modulation.
+- [x] GXSTAT, geometry FIFO IRQ and DMA, matrix stacks (store/restore,
+  position+vector mode), RAM_COUNT and matrix result registers. FIFO timing is
+  not modelled: commands complete immediately.
 - [ ] 3D: 4x4 compressed textures, texcoord modes 2/3, decal/toon/shadow
-  modes, translucent blending, lighting, matrix restore/store, VBlank-timed
-  swap and GX status/IRQ registers.
+  modes, translucent blending, lighting and VBlank-timed swap.
 
 ## Phase 2 — hardware completion
 
