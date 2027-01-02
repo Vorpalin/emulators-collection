@@ -85,26 +85,16 @@ int main() {
   assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x2C0u) != 0xDEADC0DEu);
   assert(memory.read32(ram + 0x2C0u) != 0xDEADC0DEu);
 
-  // Write-through cache hits update the cached copy and queue the bus
-  // write; misses do not allocate and are visible after a later linefill.
+  // Write-through (C=1, B=0) cache hits update the cached copy and
+  // reach external memory immediately. A write miss still does not allocate.
   cp15.writeRegister(0, 3, 0, 0, 0u); // Cd=1, Bd=0: write-through
   memory.write32(ram + 0x200u, 0x0BADF00Du);
   assert(memory.read32(ram + 0x200u) == 0x0BADF00Du);
-  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x200u) == 0xCAFEBABEu);
-  cp15.writeRegister(0, 7, 10, 4, 0u);
   assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x200u) == 0x0BADF00Du);
   memory.write32(ram + 0x240u, 0x10203040u); // write miss: no allocation
-  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x240u) != 0x10203040u);
-  assert(memory.read32(ram + 0x240u) == 0x10203040u); // linefill drains
   assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x240u) == 0x10203040u);
-  cp15.writeRegister(0, 3, 0, 0, 1u); // restore write-back mode
-
-  // Write-through, non-bufferable cache hits must reach the bus immediately.
-  cp15.writeRegister(0, 3, 0, 0, 0u); // disable bufferability
-  memory.write32(ram + 0x200u, 0xA1B2C3D4u);
-  assert(memory.read32(ram + 0x200u) == 0xA1B2C3D4u);
-  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x200u) == 0xA1B2C3D4u);
-  cp15.writeRegister(0, 3, 0, 0, 1u); // restore bufferable write-through
+  assert(memory.read32(ram + 0x240u) == 0x10203040u);
+  cp15.writeRegister(0, 3, 0, 0, 1u); // restore bufferable write-back mode
 
   // Cache lockdown pins a selected segment against replacement. Fill
   // segment zero, lock it, then churn four addresses mapping to the same set.
