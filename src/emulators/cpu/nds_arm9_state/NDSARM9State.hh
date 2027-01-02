@@ -25,6 +25,9 @@ class NDSARM9State {
   void reset();
   uint32_t reg(unsigned index) const;
   void setReg(unsigned index, uint32_t value);
+  /// Access the User/System register bank without changing the current mode.
+  uint32_t userReg(unsigned index) const;
+  void setUserReg(unsigned index, uint32_t value);
   uint32_t cpsr() const { return cpsr_; }
   bool setCpsr(uint32_t value);
   Mode mode() const;
