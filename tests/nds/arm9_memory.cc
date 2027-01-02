@@ -151,15 +151,6 @@ int main() {
   (void)memory.read32(replacementBase + 4u * 0x400u);
   assert(memory.read32(replacementBase) == 0x13579BDFu);
 
-  // Reset disables and invalidates the caches and discards dirty cache state.
-  const uint32_t resetAddress = ram + 0x2000u;
-  (void)memory.read32(resetAddress);
-  memory.write32(resetAddress, 0xFACEB00Cu);
-  assert(bus.read32(NDSBus::Cpu::Arm9, resetAddress) != 0xFACEB00Cu);
-  cp15.reset();
-  assert(bus.read32(NDSBus::Cpu::Arm9, resetAddress) != 0xFACEB00Cu);
-  assert(memory.read32(resetAddress) != 0xFACEB00Cu);
-
   // The 16-entry hardware FIFO holds eight address/data transfer pairs.
   // The ninth queued word forces an ordered drain of the first eight.
   cp15.writeRegister(0, 2, 0, 0, 0u); // non-cacheable area 0
@@ -183,4 +174,15 @@ int main() {
   // Data TCM does not replace the ordinary instruction-fetch bus.
   assert(memory.fetch32(0x027C0000u) ==
          bus.read32(NDSBus::Cpu::Arm9, 0x027C0000u));
+
+  // Reset disables and invalidates the caches and discards dirty cache state.
+  cp15.writeRegister(0, 2, 0, 0, 1u);
+  cp15.writeRegister(0, 3, 0, 0, 1u);
+  const uint32_t resetAddress = ram + 0x2000u;
+  (void)memory.read32(resetAddress);
+  memory.write32(resetAddress, 0xFACEB00Cu);
+  assert(bus.read32(NDSBus::Cpu::Arm9, resetAddress) != 0xFACEB00Cu);
+  cp15.reset();
+  assert(bus.read32(NDSBus::Cpu::Arm9, resetAddress) != 0xFACEB00Cu);
+  assert(memory.read32(resetAddress) != 0xFACEB00Cu);
 }
