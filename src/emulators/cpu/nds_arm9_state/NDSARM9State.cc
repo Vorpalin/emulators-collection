@@ -80,6 +80,28 @@ void NDSARM9State::setReg(unsigned index, uint32_t value) {
   }
 }
 
+uint32_t NDSARM9State::userReg(unsigned index) const {
+  if (index >= regs_.size()) return 0u;
+  if (index >= 8u && index <= 12u && mode() == Mode::Fiq)
+    return userR8R12_[index - 8u];
+  if ((index == 13u || index == 14u) && bankIndex(mode()) >= 0)
+    return userR13R14_[index - 13u];
+  return regs_[index];
+}
+
+void NDSARM9State::setUserReg(unsigned index, uint32_t value) {
+  if (index >= regs_.size()) return;
+  if (index >= 8u && index <= 12u && mode() == Mode::Fiq) {
+    userR8R12_[index - 8u] = value;
+    return;
+  }
+  if ((index == 13u || index == 14u) && bankIndex(mode()) >= 0) {
+    userR13R14_[index - 13u] = value;
+    return;
+  }
+  setReg(index, value);
+}
+
 bool NDSARM9State::setCpsr(uint32_t value) {
   if (!validMode(value)) return false;
   switchMode(static_cast<Mode>(value & kModeMask));
