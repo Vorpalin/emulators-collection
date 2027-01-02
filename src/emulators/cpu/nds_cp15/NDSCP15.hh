@@ -29,6 +29,8 @@ class NDSCP15 {
   uint32_t dataCacheConfiguration() const { return dataCacheConfiguration_; }
   uint32_t instructionCacheConfiguration() const { return instructionCacheConfiguration_; }
   uint32_t writeBufferConfiguration() const { return writeBufferConfiguration_; }
+  uint32_t dataLockdown() const { return dataLockdown_; }
+  uint32_t instructionLockdown() const { return instructionLockdown_; }
 
   uint32_t readRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
                         uint8_t opcode2) const;

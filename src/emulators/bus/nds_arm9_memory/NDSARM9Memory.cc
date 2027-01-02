@@ -50,9 +50,21 @@ NDSARM9Memory::CacheLine& NDSARM9Memory::getCacheLine(
       selected = &first[way];
       break;
     }
-    if (selected == nullptr || !first[way].valid ||
-        (selected->valid && first[way].age < selected->age))
-      selected = &first[way];
+  }
+  if (selected == nullptr) {
+    const uint32_t lockdown = instruction
+        ? cp15_.instructionLockdown() : cp15_.dataLockdown();
+    const bool loadSegment = (lockdown & 0x80000000u) != 0u;
+    const std::size_t firstWay = lockdown & 3u;
+    const std::size_t lastWay = loadSegment ? firstWay : kWays - 1u;
+    for (std::size_t way = firstWay; way <= lastWay; ++way) {
+      if (!first[way].valid) {
+        selected = &first[way];
+        break;
+      }
+      if (selected == nullptr || first[way].age < selected->age)
+        selected = &first[way];
+    }
   }
   if (!selected->valid || selected->tag != tag) {
     if (selected->valid && selected->dirty && !instruction) {
