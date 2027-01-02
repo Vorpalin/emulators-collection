@@ -138,6 +138,28 @@ int main() {
   cp15.writeRegister(0, 7, 10, 4, 0u);
   assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x300u) == 0x13579BDFu);
 
+  // Round-robin replacement is selected by CP15 control bit 14. Four
+  // colliding fills occupy the four ways; the fifth replaces way zero.
+  cp15.writeRegister(0, 9, 0, 0, 0u); // unlock D-cache
+  cp15.writeRegister(0, 2, 0, 0, 1u); // cacheable area 0
+  cp15.writeRegister(0, 3, 0, 0, 1u); // write-back
+  cp15.writeRegister(0, 1, 0, 0, cp15.control() | (1u << 14u));
+  const uint32_t replacementBase = ram + 0x1000u;
+  for (unsigned way = 0; way < 4u; ++way)
+    (void)memory.read32(replacementBase + way * 0x400u);
+  bus.write32(NDSBus::Cpu::Arm9, replacementBase, 0x13579BDFu);
+  (void)memory.read32(replacementBase + 4u * 0x400u);
+  assert(memory.read32(replacementBase) == 0x13579BDFu);
+
+  // Reset disables and invalidates the caches and discards dirty cache state.
+  const uint32_t resetAddress = ram + 0x2000u;
+  (void)memory.read32(resetAddress);
+  memory.write32(resetAddress, 0xFACEB00Cu);
+  assert(bus.read32(NDSBus::Cpu::Arm9, resetAddress) != 0xFACEB00Cu);
+  cp15.reset();
+  assert(bus.read32(NDSBus::Cpu::Arm9, resetAddress) != 0xFACEB00Cu);
+  assert(memory.read32(resetAddress) != 0xFACEB00Cu);
+
   // The 16-entry hardware FIFO holds eight address/data transfer pairs.
   // The ninth queued word forces an ordered drain of the first eight.
   cp15.writeRegister(0, 2, 0, 0, 0u); // non-cacheable area 0

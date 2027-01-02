@@ -137,7 +137,10 @@ int main() {
   assert(cp15.readRegister(0, 9, 0, 0) == 0x80000003u);
   assert(cp15.readRegister(0, 9, 0, 1) == 0x80000001u);
 
+  cp15.writeRegister(0, 1, 0, 0, 1u << 14u);
+  assert(cp15.roundRobinReplacement());
   cp15.reset();
+  assert(!cp15.roundRobinReplacement());
   assert(!cp15.itcmEnabled() && !cp15.dtcmEnabled());
   assert(!cp15.readData8(0x027C0000u, value));
 }
