@@ -361,8 +361,12 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
       {{{16u, 8u}, {32u, 8u}, {32u, 16u}, {64u, 32u}}},
       {{{8u, 16u}, {8u, 32u}, {16u, 32u}, {32u, 64u}}}}};
   const std::size_t oamBase = engineB_ ? 0x400u : 0u;
-  const uint32_t objBase = engineB_ ? NDSBus::kObjVramBBase
-                                    : NDSBus::kObjVramBase;
+  const unsigned bgMode = displayControl & 7u;
+  const uint32_t objModeOffset =
+      bgMode >= 3u && bgMode <= 5u ? 0x4000u : 0u;
+  const uint32_t objBase =
+      (engineB_ ? NDSBus::kObjVramBBase : NDSBus::kObjVramBase) +
+      objModeOffset;
   const bool oneDimensional = (displayControl & (1u << 4u)) != 0u;
   const uint16_t mosaic = bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x4Cu);
   const unsigned objectMosaicWidth = ((mosaic >> 8u) & 0xFu) + 1u;
@@ -439,6 +443,8 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
     const bool isBitmapObject = objectMode == 3u;
     const bool color256 = (attr0 & (1u << 13u)) != 0u;
     const unsigned tileIndex = attr2 & 0x03FFu;
+    const unsigned tileAddressIndex =
+        !isBitmapObject && color256 ? (tileIndex & ~1u) : tileIndex;
     const unsigned tileSize = color256 ? 64u : 32u;
     const unsigned pixelX = !affine && (attr1 & (1u << 12u)) != 0u
                                 ? width - 1u - static_cast<unsigned>(sourceX)
@@ -476,7 +482,10 @@ bool NDS2DEngine::sampleObject(const NDSBus& bus, unsigned line,
       const unsigned tileY = pixelY / 8u;
       const unsigned inTileX = pixelX & 7u;
       const unsigned inTileY = pixelY & 7u;
-      const uint32_t base = tileIndex * 32u;
+      const unsigned mappingBoundary =
+          32u << ((displayControl >> 20u) & 3u);
+      const uint32_t base = tileAddressIndex *
+          (oneDimensional ? mappingBoundary : 32u);
       uint32_t tileOffset = 0u;
       if (oneDimensional) {
         const unsigned tilesPerRow = width / 8u;
@@ -658,7 +667,12 @@ void NDS2DEngine::renderScanline(
       if ((windowMask & (1u << bg)) == 0u) continue;
       const uint16_t bgControl = bus.read16(
           NDSBus::Cpu::Arm9, ioBase + 0x08u + bg * 2u);
-      const bool mosaicEnabled = (bgControl & (1u << 6u)) != 0u;
+      const bool bg0ThreeD =
+          bg == 0u && !engineB_ &&
+          (((displayControl & (1u << 3u)) != 0u) || bgMode == 6u);
+      // The 3D layer does not support BG mosaic or vertical scrolling.
+      const bool mosaicEnabled =
+          (bgControl & (1u << 6u)) != 0u && !bg0ThreeD;
       const unsigned sampleX =
           mosaicEnabled ? x - (x % bgMosaicWidth) : x;
       const unsigned sampleLine =
@@ -667,8 +681,13 @@ void NDS2DEngine::renderScanline(
       if (bg == 0u && !engineB_ &&
           ((displayControl & (1u << 3u)) != 0u || bgMode == 6u)) {
         if (threeDLine != nullptr) {
-          color = (*threeDLine)[sampleX];
-          visible = (color >> 24u) != 0u;
+          const unsigned scrollX =
+              bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x10u) & 0x01FFu;
+          const unsigned sourceX = (x + scrollX) & 0x01FFu;
+          if (sourceX < kScreenWidth) {
+            color = (*threeDLine)[sourceX];
+            visible = (color >> 24u) != 0u;
+          }
         }
       } else if (bgMode == 6u && bg == 2u) {
         visible = sampleLargeBitmapBackground(
@@ -707,9 +726,11 @@ void NDS2DEngine::renderScanline(
 
     // Resolve the two foremost visible layers before applying effects. OBJ
     // priority is interleaved with BG priority; the backdrop is always last.
+    // At equal BG priority, an OBJ is in front of the BG. BG/BG ties are
+    // resolved by BG number earlier when the layer list is sorted.
     const bool objectWins = (windowMask & (1u << 4u)) != 0u &&
                             objectVisible &&
-                            objectPriority < backgroundPriority;
+                            objectPriority <= backgroundPriority;
     const bool semiTransparent = objectWins && (objectColor >> 24u) < 0xFFu;
     const unsigned effect = (blendControl >> 6u) & 3u;
     uint32_t firstColor = objectWins ? objectColor : backgroundColor;
@@ -721,7 +742,7 @@ void NDS2DEngine::renderScanline(
       secondTarget = backgroundLayer;
     } else if (objectVisible && objectPriority > backgroundPriority &&
                (!haveSecondBackground ||
-                objectPriority < secondBackgroundPriority)) {
+                objectPriority <= secondBackgroundPriority)) {
       secondColor = objectColor;
       secondTarget = 4u;
     } else if (haveSecondBackground) {
@@ -733,15 +754,25 @@ void NDS2DEngine::renderScanline(
         (blendControl & (1u << secondTarget)) != 0u;
     const bool firstTargetEnabled = firstTarget < 6u &&
         (blendControl & (1u << firstTarget)) != 0u;
+    const bool effectsEnabled = (windowMask & (1u << 5u)) != 0u;
     uint32_t composed = firstColor;
     const bool forcedObjAlpha = objectWins && semiTransparent;
+    const bool forced3DAlpha =
+        !objectWins && !engineB_ && backgroundLayer == 0u && bg0ThreeD &&
+        ((backgroundColor >> 24u) & 0xFFu) < 0xFFu;
     if (secondTargetEnabled &&
-        ((forcedObjAlpha) || (firstTargetEnabled && effect == 1u))) {
+        (forcedObjAlpha || forced3DAlpha ||
+         (effectsEnabled && firstTargetEnabled && effect == 1u))) {
       unsigned objectEva = eva;
       unsigned objectEvb = evb;
       if (objectWins && objectBitmap) {
         objectEva = std::min(
             16u, (((objectColor >> 24u) & 0xFFu) * 16u + 127u) / 255u);
+        objectEvb = 16u - objectEva;
+      } else if (forced3DAlpha) {
+        objectEva = std::min(
+            16u, (((backgroundColor >> 24u) & 0xFFu) * 16u + 127u) /
+                     255u);
         objectEvb = 16u - objectEva;
       }
       composed = alphaBlend(firstColor, secondColor, objectEva, objectEvb);
@@ -753,8 +784,8 @@ void NDS2DEngine::renderScanline(
 
     // Brightness operates on the resolved top layer only. Alpha blending
     // takes precedence, as on hardware.
-    if (!forcedObjAlpha && firstTargetEnabled &&
-        (effect == 2u || effect == 3u)) {
+    if (!forcedObjAlpha && !forced3DAlpha && effectsEnabled &&
+        firstTargetEnabled && (effect == 2u || effect == 3u)) {
       const unsigned factor =
           std::min(16u, bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x54u) & 31u);
       composed = adjustBrightness(composed, factor, effect == 2u);

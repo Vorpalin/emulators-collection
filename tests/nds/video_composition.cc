@@ -45,6 +45,11 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   assert(frame[1] == 0xFF0000FFu);
+  // When OBJ and BG0 have equal priority, OBJ is drawn in front.
+  bus.write8(NDSBus::Cpu::Arm9, 0x06000020u, 0x11u);
+  video.renderFrame(bus, frame);
+  assert(frame[1] == 0xFF0000FFu);
+  bus.write8(NDSBus::Cpu::Arm9, 0x06000020u, 0x01u);
   assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
          0xFF00FF00u);
 
@@ -201,6 +206,14 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF0000FFu);
 
+  // BG0's 3D source scrolls horizontally across a 512-pixel domain;
+  // source coordinates 256-511 are transparent and BG0 ignores mosaic.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000008u, 1u << 6u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000010u, 256u);
+  video.renderFrame(bus, frame);
+  assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF000000u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000010u, 0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000008u, 0u);
   // A triangle crossing the left clip plane must keep its visible portion.
   video.threeD().beginFrame();
   video.threeD().submitTriangle(
