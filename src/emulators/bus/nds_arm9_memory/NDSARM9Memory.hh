@@ -28,6 +28,7 @@ class NDSARM9Memory {
  public:
   NDSARM9Memory(NDSBus& bus, NDSCP15& cp15);
   ~NDSARM9Memory();
+  void reset();
   NDSARM9Memory(const NDSARM9Memory&) = delete;
   NDSARM9Memory& operator=(const NDSARM9Memory&) = delete;
 
@@ -55,7 +56,9 @@ class NDSARM9Memory {
   std::array<BufferedWrite, kWriteBufferFifoEntries / 2u> writeBuffer_{};
   mutable std::array<CacheLine, 128> dataCache_{}; // 4 KiB, 4-way, 32-byte lines
   mutable std::array<CacheLine, 256> instructionCache_{}; // 8 KiB, 4-way
-  mutable uint64_t cacheAge_ = 0;
+  std::array<uint8_t, 32> dataReplacement_{};
+  std::array<uint8_t, 64> instructionReplacement_{};
+  uint32_t replacementLfsr_ = 0x1ACEB00Du;
   std::size_t writeBufferSize_ = 0;
   void enqueueWrite(uint32_t address, uint32_t value, uint8_t size);
   void drainWriteBuffer();

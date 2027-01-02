@@ -11,6 +11,8 @@ NDSARM9Memory::NDSARM9Memory(NDSBus& bus, NDSCP15& cp15)
   cp15_.setCacheMaintenance([this](uint8_t crm, uint8_t opcode2, uint32_t address) {
     cacheMaintenance(crm, opcode2, address);
   });
+  cp15_.setResetMemoryState([this] { reset(); });
+  reset();
 }
 
 NDSARM9Memory::~NDSARM9Memory() {
@@ -41,7 +43,6 @@ void NDSARM9Memory::reset() {
   instructionCache_.fill({});
   dataCache_.fill({});
   writeBuffer_.fill({});
-  writeBufferHead_ = 0;
   writeBufferSize_ = 0;
   dataReplacement_.fill(0);
   instructionReplacement_.fill(0);
