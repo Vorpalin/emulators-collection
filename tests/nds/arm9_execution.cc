@@ -586,6 +586,31 @@ int main() {
   assert(cpu.state().reg(15) == 0x1234u);
   assert(cpu.lastStepFlushedPipeline());
 
+  // ARMv5T load-to-PC interworking applies to LDR, LDM and Thumb POP.
+  cpu.reset();
+  memory[0] = 0x00000201u;
+  cpu.state().setReg(1, 0x100u);
+  cpu.executeArmInstruction(0xE591F000u); // LDR pc, [r1]
+  assert(cpu.state().thumbState());
+  assert(cpu.state().reg(15) == 0x200u);
+
+  cpu.reset();
+  memory[0] = 0x00000301u;
+  cpu.state().setReg(0, 0x100u);
+  cpu.executeArmInstruction(0xE8B08000u); // LDMIA r0!, {pc}
+  assert(cpu.state().thumbState());
+  assert(cpu.state().reg(15) == 0x300u);
+  assert(cpu.state().reg(0) == 0x104u);
+
+  cpu.reset();
+  assert(cpu.state().setCpsr(cpu.state().cpsr() | NDSARM9State::kThumb));
+  memory[0] = 0x00000401u;
+  cpu.state().setReg(13, 0x100u);
+  cpu.executeThumbInstruction(0xBD00u); // POP {pc}
+  assert(cpu.state().thumbState());
+  assert(cpu.state().reg(15) == 0x400u);
+  assert(cpu.state().reg(13) == 0x104u);
+
   // ARMv5TE signed halfword multiply: SMULBB multiplies the low
   // signed halfwords; SMLATT multiplies the high halfwords and accumulates.
   biosCpu.reset();
