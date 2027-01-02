@@ -38,6 +38,9 @@ class NDSCP15 {
   bool readInstruction8(uint32_t address, uint8_t& value) const;
   bool readData8(uint32_t address, uint8_t& value) const;
   bool writeData8(uint32_t address, uint8_t value);
+  /// Check ARM946E-S MPU permissions. Instruction fetches are read accesses.
+  bool checkAccess(uint32_t address, bool write, bool instruction,
+                   bool privileged) const;
 
   uint32_t control() const { return control_; }
   uint32_t itcmRegion() const { return itcmRegion_; }
@@ -49,6 +52,9 @@ class NDSCP15 {
   uint32_t control_ = 0;
   uint32_t itcmRegion_ = 0;
   uint32_t dtcmRegion_ = 0;
+  uint32_t dataAccessPermissions_ = 0xFFFFFFFFu;
+  uint32_t instructionAccessPermissions_ = 0xFFFFFFFFu;
+  std::array<uint32_t, 8> protectionRegions_{};
   std::array<uint8_t, kITCMPhysicalSize> itcm_{};
   std::array<uint8_t, kDTCMPhysicalSize> dtcm_{};
 
