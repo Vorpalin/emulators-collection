@@ -549,4 +549,40 @@ int main() {
   assert(biosCpu.step() == 1u);
   assert(biosCpu.state().reg(0) == 42u);
   assert(biosCpu.state().reg(15) == 0xFFFF0004u);
+
+  // LDM/STM with S=1 use the User register bank without switching modes.
+  cpu.reset();
+  cpu.state().setUserReg(13, 0x13572468u);
+  cpu.state().setUserReg(14, 0x24681357u);
+  cpu.state().setReg(0, 0x100u);
+  cpu.executeArmInstruction(0xE8E06100u); // STMIA r0!, {r8, r13, r14}^
+  assert(memory[0] == cpu.state().userReg(8));
+  assert(memory[1] == 0x13572468u);
+  assert(memory[2] == 0x24681357u);
+  assert(cpu.state().reg(0) == 0x10Cu);
+
+  cpu.state().setUserReg(13, 0u);
+  cpu.state().setUserReg(14, 0u);
+  cpu.state().setReg(0, 0x100u);
+  cpu.executeArmInstruction(0xE8F06100u); // LDMIA r0!, {r8, r13, r14}^
+  assert(cpu.state().userReg(13) == 0x13572468u);
+  assert(cpu.state().userReg(14) == 0x24681357u);
+  assert(cpu.state().reg(0) == 0x10Cu);
+
+  // LDM^ including PC restores CPSR from SPSR and returns to Thumb state.
+  assert(cpu.state().setCpsr(
+      (cpu.state().cpsr() & ~NDSARM9State::kModeMask) |
+      static_cast<uint32_t>(NDSARM9State::Mode::Irq)));
+  assert(cpu.state().setSpsr(
+      static_cast<uint32_t>(NDSARM9State::Mode::User) |
+      NDSARM9State::kThumb));
+  memory[0] = 0xCAFEBABEu; // loaded r8
+  memory[1] = 0x00001235u; // loaded PC; bit zero is ignored after SPSR restore
+  cpu.state().setReg(0, 0x100u);
+  cpu.executeArmInstruction(0xE8F08100u); // LDMIA r0!, {r8, pc}^
+  assert(cpu.state().mode() == NDSARM9State::Mode::User);
+  assert((cpu.state().cpsr() & NDSARM9State::kThumb) != 0u);
+  assert(cpu.state().reg(8) == 0xCAFEBABEu);
+  assert(cpu.state().reg(15) == 0x1234u);
+  assert(cpu.lastStepFlushedPipeline());
 }
