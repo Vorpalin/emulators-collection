@@ -75,4 +75,5 @@ class NDSARM9 {
   bool pipelineFlushed_ = false;
   bool irqLine_ = false;
   bool fiqLine_ = false;
+  bool forceUserAccess_ = false;
 };
