@@ -54,10 +54,10 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] ARM9 `LDM^`/`STM^` User-bank transfers and `LDM^` exception return (SPSR-to-CPSR restore, ARM/Thumb PC alignment), with synthetic regressions for User r13/r14 banking and return to Thumb.
 - [x] ARM9 Undefined Instruction entry now uses the configured high-vector base and records the correct ARM/Thumb return address; FIQ entry also honors the configured vector base (synthetic high-vector tests).
 - [x] ARMv5TE signed halfword multiply subset: SMULxy and SMLAxy, including signed halfword selection, accumulator addition and sticky CPSR.Q on signed overflow (synthetic tests; SMLAWy/SMULWy/SMLALxy and hardware timing remain outstanding).
-- [x] ARM946E-S MPU region descriptors (8 regions), independent instruction/data access permissions, region priority and user/privileged read/write checks; memory violations now enter Prefetch Abort or Data Abort (synthetic integration tests).
+- [x] ARM946E-S MPU region descriptors (8 regions), independent standard and extended instruction/data access permissions (including read-only modes), region priority and user/privileged read/write checks; memory violations now enter Prefetch Abort or Data Abort (synthetic integration tests).
 - [x] ARM946E-S abort entry vectors and architectural LR offsets; ARMv5T BLX and LDR/LDM/POP-to-PC interworking (synthetic tests).
 - [ ] Complete ARM946E-S cache/data-cache/write-buffer behavior, cache maintenance operations, remaining architectural edge cases, precise hardware abort status/address registers and bus/cycle timing.
-- [x] ARM7TDMI core connected to the DS bus with IRQ wiring, ARM/Thumb execution, banked exception state, User-bank block transfers, SPSR-restoring `LDM^` and explicit Data/Prefetch Abort entry APIs (synthetic tests).
+- [x] ARM7TDMI core connected to the DS bus with IRQ wiring, ARM/Thumb execution, banked exception state, User-bank block transfers, SPSR-restoring `LDM^` and explicit Data/Prefetch Abort entry APIs, reserved ARM/Thumb Undefined traps and User-mode SPSR privilege traps (synthetic tests).
 - [ ] Complete ARM7TDMI exhaustive ARMv4T instruction audit, exact exception LR/return semantics for all fault classes, per-access bus wait-state accounting and BIOS-driven retail boot traces.
 - [x] CPU-local IME/IE/IF interrupt controller with pending requests, masking, master enable and write-one-to-clear acknowledgement (unit-tested).
 - [x] Four timer channels per CPU with prescalers, reload/counter registers, overflow IRQs and cascade chaining (unit-tested).
