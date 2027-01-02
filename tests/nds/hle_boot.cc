@@ -40,11 +40,11 @@ int main() {
            0xE3A02090u,  // mov r2, #0x90      immediate with bits 4 and 7
            0xE3A00064u,  // mov r0, #100
            0xE3A01007u,  // mov r1, #7
-           0xEF090000u,  // swi Div
+           0xEF060000u,  // swi Div
            0xE3A04402u,  // mov r4, #0x02000000
            0xE5840300u,  // str r0, [r4, #0x300]
            0xE5842304u,  // str r2, [r4, #0x304]
-           0xEF060000u,  // swi Halt
+           0xEF020000u,  // swi Halt
            0xEAFFFFFEu,  // b .
        });
   code(rom, 0x400u, {0xEAFFFFFEu});
@@ -60,6 +60,6 @@ int main() {
   assert(bus.read32(kArm9, 0x027FFE20u) == 0x200u);
   const auto report = console.report(kArm9);
   assert(report.undefinedCount == 0u && report.halted);
-  assert(report.biosCalls[0x09] == 1u && report.biosCalls[0x06] == 1u);
+  assert(report.biosCalls[0x06] == 1u && report.biosCalls[0x02] == 1u);
   return 0;
 }

@@ -199,11 +199,21 @@ void NDSHleBios::call(uint32_t number, const Cpu& cpu, State& state) {
       }
       waitForInterrupt(cpu, state);
       break;
-    case 0x06u:  // Halt
+    case 0x02u:  // Halt
       state.halted = true;
       break;
-    case 0x09u:
+    case 0x06u:  // Div: signed R0 / R1
       divide(cpu);
+      break;
+    case 0x07u: {  // DivArm: signed R1 / R0
+      const uint32_t numerator = cpu.reg(0);
+      cpu.setReg(0, cpu.reg(1));
+      cpu.setReg(1, numerator);
+      divide(cpu);
+      break;
+    }
+    case 0x08u:
+      squareRoot(cpu);
       break;
     case 0x0Bu:
       copy(cpu, false);
@@ -211,11 +221,8 @@ void NDSHleBios::call(uint32_t number, const Cpu& cpu, State& state) {
     case 0x0Cu:
       copy(cpu, true);
       break;
-    case 0x0Du:
-      squareRoot(cpu);
-      break;
-    case 0x0Eu:
-      crc16(cpu);
+    case 0x0Du:  // GetBiosChecksum (replacement BIOS signature)
+      cpu.setReg(0, 0xBAAE187Fu);
       break;
     case 0x0Fu:  // IsDebugger
       cpu.setReg(0, 0u);
