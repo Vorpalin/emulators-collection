@@ -17,12 +17,17 @@ int main() {
   assert(bus.read16(Cpu::Arm9, NDSBus::kSharedWramBase + 0x20u) == 0xABCDu);
   assert(bus.read16(Cpu::Arm7, NDSBus::kSharedWramBase + 0x20u) == 0xFFFFu);
 
-  // WRAMCNT=1 splits the banks: lower 16 KiB ARM9, upper 16 KiB ARM7.
+  // WRAMCNT=1 maps the first 16 KiB to ARM9 and the second to ARM7.
   bus.write8(Cpu::Arm9, 0x04000247u, 1u);
-  bus.write8(Cpu::Arm9, NDSBus::kSharedWramBase, 0x11u);
-  bus.write8(Cpu::Arm7, NDSBus::kSharedWramBase, 0x22u);
-  assert(bus.read8(Cpu::Arm9, NDSBus::kSharedWramBase) == 0x11u);
-  assert(bus.read8(Cpu::Arm7, NDSBus::kSharedWramBase) == 0x22u);
+  bus.write8(Cpu::Arm9, NDSBus::kSharedWramBase + 0x20u, 0x11u);
+  bus.write8(Cpu::Arm7, NDSBus::kSharedWramBase + 0x4020u, 0x22u);
+  assert(bus.read8(Cpu::Arm9, NDSBus::kSharedWramBase + 0x20u) == 0x11u);
+  assert(bus.read8(Cpu::Arm7, NDSBus::kSharedWramBase + 0x4020u) == 0x22u);
+  assert(bus.read8(Cpu::Arm7, NDSBus::kSharedWramBase + 0x20u) == 0xFFu);
+  assert(bus.read8(Cpu::Arm9, NDSBus::kSharedWramBase + 0x4020u) == 0xFFu);
+  assert(bus.read8(Cpu::Arm9, 0x04000247u) == 1u);
+  // ARM7 cannot reconfigure WRAMCNT.
+  bus.write8(Cpu::Arm7, 0x04000247u, 2u);
   assert(bus.read8(Cpu::Arm9, 0x04000247u) == 1u);
 
   // WRAMCNT=2 assigns all shared WRAM to ARM7.
@@ -30,6 +35,13 @@ int main() {
   bus.write8(Cpu::Arm7, NDSBus::kSharedWramBase + 0x30u, 0x5Au);
   assert(bus.read8(Cpu::Arm7, NDSBus::kSharedWramBase + 0x30u) == 0x5Au);
   assert(bus.read8(Cpu::Arm9, NDSBus::kSharedWramBase + 0x30u) == 0xFFu);
+
+  // WRAMCNT=3 reverses the split: ARM7 lower, ARM9 upper.
+  bus.setSharedWramControl(3u);
+  bus.write8(Cpu::Arm7, NDSBus::kSharedWramBase + 0x40u, 0x63u);
+  bus.write8(Cpu::Arm9, NDSBus::kSharedWramBase + 0x4040u, 0x74u);
+  assert(bus.read8(Cpu::Arm7, NDSBus::kSharedWramBase + 0x40u) == 0x63u);
+  assert(bus.read8(Cpu::Arm9, NDSBus::kSharedWramBase + 0x4040u) == 0x74u);
 
   // ARM7 private WRAM is not visible through the ARM9 bus.
   bus.write8(Cpu::Arm7, NDSBus::kArm7WramBase, 0xA5u);

@@ -434,13 +434,19 @@ uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
         if (cpu == Cpu::Arm9) return sharedWram_[wramOffset & 0x7FFFu];
         break;
       case 1:
-      case 3: {
-        if (wramOffset >= 0x4000u) break;
-        const uint32_t physical = sharedWramControl_ == 1u
-                                      ? (cpu == Cpu::Arm9 ? 0u : 0x4000u)
-                                      : (cpu == Cpu::Arm9 ? 0x4000u : 0u);
-        return sharedWram_[physical + (wramOffset & 0x3FFFu)];
-      }
+        if (cpu == Cpu::Arm9 && wramOffset < 0x4000u)
+          return sharedWram_[wramOffset];
+        if (cpu == Cpu::Arm7 && wramOffset >= 0x4000u &&
+            wramOffset < 0x8000u)
+          return sharedWram_[wramOffset];
+        break;
+      case 3:
+        if (cpu == Cpu::Arm7 && wramOffset < 0x4000u)
+          return sharedWram_[wramOffset];
+        if (cpu == Cpu::Arm9 && wramOffset >= 0x4000u &&
+            wramOffset < 0x8000u)
+          return sharedWram_[wramOffset];
+        break;
       case 2:
         if (cpu == Cpu::Arm7) return sharedWram_[wramOffset & 0x7FFFu];
         break;
@@ -522,13 +528,16 @@ void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
         if (cpu == Cpu::Arm9) sharedWram_[wramOffset & 0x7FFFu] = value;
         break;
       case 1:
+        if ((cpu == Cpu::Arm9 && wramOffset < 0x4000u) ||
+            (cpu == Cpu::Arm7 && wramOffset >= 0x4000u &&
+             wramOffset < 0x8000u))
+          sharedWram_[wramOffset] = value;
+        break;
       case 3:
-        if (wramOffset < 0x4000u) {
-          const uint32_t physical = sharedWramControl_ == 1u
-                                        ? (cpu == Cpu::Arm9 ? 0u : 0x4000u)
-                                        : (cpu == Cpu::Arm9 ? 0x4000u : 0u);
-          sharedWram_[physical + (wramOffset & 0x3FFFu)] = value;
-        }
+        if ((cpu == Cpu::Arm7 && wramOffset < 0x4000u) ||
+            (cpu == Cpu::Arm9 && wramOffset >= 0x4000u &&
+             wramOffset < 0x8000u))
+          sharedWram_[wramOffset] = value;
         break;
       case 2:
         if (cpu == Cpu::Arm7) sharedWram_[wramOffset & 0x7FFFu] = value;
@@ -576,8 +585,10 @@ void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
         }
       }
     } else if (address == 0x04000247u) {
-      sharedWramControl_ = value & 0x3u;
-      io_[address - kIoBase] = sharedWramControl_;
+      if (cpu == Cpu::Arm9) {
+        sharedWramControl_ = value & 0x3u;
+        io_[address - kIoBase] = sharedWramControl_;
+      }
     } else if (address == 0x04000240u && cpu == Cpu::Arm7) {
       // VRAMSTAT is read-only to ARM7; ARM9 sees VRAMCNT_A at this address.
     } else if (address >= 0x04000240u && address <= 0x04000246u) {
