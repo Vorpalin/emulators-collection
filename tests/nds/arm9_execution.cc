@@ -586,6 +586,29 @@ int main() {
   assert(cpu.state().reg(15) == 0x1234u);
   assert(cpu.lastStepFlushedPipeline());
 
+  // ARMv5TE signed halfword multiply: SMULBB multiplies the low
+  // signed halfwords; SMLATT multiplies the high halfwords and accumulates.
+  biosCpu.reset();
+  biosCpu.state().setReg(1, 0x0000FFFEu); // -2
+  biosCpu.state().setReg(2, 0x00000003u); // +3
+  biosCpu.executeArmInstruction(0xE1030281u); // SMULBB r3, r1, r2
+  assert(biosCpu.state().reg(3) == 0xFFFFFFFAu);
+  biosCpu.state().setReg(1, 0xFFFE0004u); // high=-2, low=4
+  biosCpu.state().setReg(2, 0x00050006u); // high=5, low=6
+  biosCpu.state().setReg(4, 7u);
+  biosCpu.executeArmInstruction(0xE1034281u); // SMLATT r3, r1, r2, r4
+  assert(biosCpu.state().reg(3) == 0xFFFFFFF1u); // (-2 * 5) + 7
+
+  // SMLAxy sets sticky Q on signed accumulator overflow without changing
+  // the arithmetic NZCV flags.
+  biosCpu.state().setReg(1, 0x00007FFFu);
+  biosCpu.state().setReg(2, 0x00007FFFu);
+  biosCpu.state().setReg(4, 0x7FFFFFFFu);
+  biosCpu.state().setCpsr(biosCpu.state().cpsr() & ~(1u << 27u));
+  biosCpu.executeArmInstruction(0xE1034281u); // SMLABB r3, r1, r2, r4
+  assert(biosCpu.state().reg(3) == 0x7FFFFFFFu);
+  assert((biosCpu.state().cpsr() & (1u << 27u)) != 0u);
+
   // Undefined exceptions use the ARM9 high-vector base and state-sized LR.
   biosCpu.setExceptionBase(0xFFFF0000u);
   biosCpu.state().setReg(15, 0x200u);
