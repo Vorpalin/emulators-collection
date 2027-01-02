@@ -117,5 +117,55 @@ int main() {
   assert((shadowed >> 24u) == 255u);
   assert(((shadowed >> 16u) & 0xFFu) < 140u);
   assert((shadowed & 0xFFu) == 0u);
+
+  // Fog density is interpolated between adjacent table boundaries. At the
+  // midpoint between 0 and 128, green geometry blends to half red fog.
+  console.threeD().reset();
+  bus.write16(kArm9, 0x04000060u, 1u << 7u);
+  bus.write32(kArm9, 0x04000358u, 31u | (31u << 16u)); // red, opaque fog
+  bus.write16(kArm9, 0x0400035Cu, 0u);
+  for (unsigned i = 0u; i < 32u; ++i)
+    bus.write8(kArm9, 0x04000360u + i, 0u);
+  bus.write8(kArm9, 0x04000360u + 14u, 0u);
+  bus.write8(kArm9, 0x04000360u + 15u, 128u);
+  port(bus, 0x10u, 0u); port(bus, 0x15u, 0u);
+  port(bus, 0x10u, 1u); port(bus, 0x15u, 0u);
+  port(bus, 0x20u, 0x03E0u); // green
+  port(bus, 0x29u, (1u << 15u) | (31u << 16u));
+  port(bus, 0x40u, 0u);
+  vertex(bus, -3072, -3072, -128);
+  vertex(bus, 3072, -3072, -128);
+  vertex(bus, 0, 3072, -128);
+  port(bus, 0x41u, 0u);
+  port(bus, 0x50u, 0u);
+  console.threeD().advanceCycles(100000u);
+  console.threeD().onVBlank();
+  const uint32_t fogged = frame[kCentre];
+  assert(((fogged >> 16u) & 0xFFu) >= 120u &&
+         ((fogged >> 16u) & 0xFFu) <= 135u);
+  assert(((fogged >> 8u) & 0xFFu) >= 120u &&
+         ((fogged >> 8u) & 0xFFu) <= 135u);
+
+  // Four-sample coverage gives partially transparent edge pixels only when
+  // the hardware anti-aliasing control is enabled; polygon interiors remain
+  // fully opaque.
+  console.threeD().reset();
+  bus.write16(kArm9, 0x04000060u, 1u << 4u);
+  port(bus, 0x10u, 0u); port(bus, 0x15u, 0u);
+  port(bus, 0x10u, 1u); port(bus, 0x15u, 0u);
+  port(bus, 0x20u, 0x7FFFu);
+  port(bus, 0x29u, 31u << 16u);
+  port(bus, 0x40u, 0u);
+  vertex(bus, -3000, -3000, 0);
+  vertex(bus, 3000, -3000, 0);
+  vertex(bus, 1000, 3000, 0);
+  port(bus, 0x41u, 0u);
+  port(bus, 0x50u, 0u);
+  console.threeD().advanceCycles(100000u);
+  console.threeD().onVBlank();
+  unsigned partialAlpha = 0u;
+  for (const uint32_t pixel : frame)
+    if ((pixel >> 24u) > 0u && (pixel >> 24u) < 255u) ++partialAlpha;
+  assert(partialAlpha != 0u);
   return 0;
 }

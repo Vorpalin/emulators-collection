@@ -244,3 +244,9 @@ keys, or commercial ROMs. Required system files must be supplied by the user.
 - GXSTAT FIFO occupancy, empty/half-full flags and geometry-busy now distinguish the four-entry pipe from the 256-entry FIFO. Invalid command indices are ignored rather than consuming a phantom parameter.
 - ARM9 scheduler peripheral ticks advance the geometry engine. A swap command waits for the VBlank hand-off and blocks subsequent geometry execution; issuing SWAP_BUFFERS inside BEGIN/END locks the geometry engine, matching the documented unrecoverable hardware lock-up.
 - Added a timing regression for the 19-cycle MTX_IDENTITY command. This is a cycle-accounted command pipeline; bus-level wait-state integration for a full FIFO remains limited by the current synchronous IO callback interface and still needs further validation.
+
+
+### GX fog interpolation and anti-aliasing
+- Fog density is now interpolated linearly between the 32 programmed depth boundaries, including the zero-step boundary case and alpha-only mode. Depth selection follows the Z/W swap flag.
+- Added four-sample edge coverage for opaque polygon pixels when DISP3DCNT anti-aliasing is enabled. The sample barycentrics are averaged for perspective-correct interpolation; only partially covered edge pixels receive fractional alpha, while translucent polygons remain un-antialiased.
+- Added framebuffer regressions for a midpoint fog density and partially covered opaque edges.

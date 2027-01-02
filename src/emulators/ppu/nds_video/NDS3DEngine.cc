@@ -1001,14 +1001,39 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
       (bus_->read16(NDSBus::Cpu::Arm9, 0x04000060u) & 8u) != 0u;
   const uint32_t vertexAlpha = (((p.attribute >> 16u) & 31u) * 255u / 31u)
                                << 24u;
+  const uint32_t displayControl = bus_ == nullptr ? 0u :
+      bus_->read16(NDSBus::Cpu::Arm9, 0x04000060u);
+  const bool antialias = (displayControl & (1u << 4u)) != 0u &&
+                         ((p.attribute >> 16u) & 31u) == 31u;
   for (int y = minY; y <= maxY; ++y) {
     for (int x = minX; x <= maxX; ++x) {
       const float sx = static_cast<float>(x) + 0.5F;
       const float sy = static_cast<float>(y) + 0.5F;
-      const float wa = edge(b, c, sx, sy) / area;
-      const float wb = edge(c, a, sx, sy) / area;
-      const float wc = edge(a, b, sx, sy) / area;
-      if (wa < 0.0F || wb < 0.0F || wc < 0.0F) continue;
+      float wa = 0.0F, wb = 0.0F, wc = 0.0F;
+      unsigned coverage = 0u;
+      if (antialias) {
+        constexpr std::array<float, 2> offsets{0.25F, 0.75F};
+        for (const float oy : offsets) {
+          for (const float ox : offsets) {
+            const float sampleX = static_cast<float>(x) + ox;
+            const float sampleY = static_cast<float>(y) + oy;
+            const float sa = edge(b, c, sampleX, sampleY) / area;
+            const float sb = edge(c, a, sampleX, sampleY) / area;
+            const float sc = edge(a, b, sampleX, sampleY) / area;
+            if (sa < 0.0F || sb < 0.0F || sc < 0.0F) continue;
+            wa += sa; wb += sb; wc += sc; ++coverage;
+          }
+        }
+        if (coverage == 0u) continue;
+        const float invCoverage = 1.0F / static_cast<float>(coverage);
+        wa *= invCoverage; wb *= invCoverage; wc *= invCoverage;
+      } else {
+        wa = edge(b, c, sx, sy) / area;
+        wb = edge(c, a, sx, sy) / area;
+        wc = edge(a, b, sx, sy) / area;
+        if (wa < 0.0F || wb < 0.0F || wc < 0.0F) continue;
+        coverage = 4u;
+      }
       const float z = wa * a.z + wb * b.z + wc * c.z;
       const float wDepth = 1.0F /
           std::max(1.0e-8F, wa * a.iw + wb * b.iw + wc * c.iw);
@@ -1090,7 +1115,9 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
         else
           color = (color & 0x00FFFFFFu) |
                   (std::max(color >> 24u, framebuffer_[index] >> 24u) << 24u);
-        if ((displayControl & (1u << 7u)) != 0u && shadowFog) {
+        if (bus_ != nullptr &&
+            (bus_->read16(NDSBus::Cpu::Arm9, 0x04000060u) & (1u << 7u)) != 0u &&
+            shadowFog) {
           // Shadow fog is gated by both the target's stored fog flag and the
           // shadow polygon's fog flag, as on the hardware.
           fogFlags_[index] = 1u;
@@ -1101,8 +1128,10 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
         continue;
       }
       if ((color >> 24u) == 0u) continue;
-      const uint32_t displayControl =
-          bus_ == nullptr ? 0u : bus_->read16(NDSBus::Cpu::Arm9, 0x04000060u);
+      if (antialias && coverage < 4u && (color >> 24u) == 255u) {
+        const unsigned alpha = (coverage * 255u + 2u) / 4u;
+        color = (color & 0x00FFFFFFu) | (alpha << 24u);
+      }
       const unsigned alphaReference = bus_ == nullptr ? 0u :
           (bus_->read16(NDSBus::Cpu::Arm9, 0x04000340u) & 31u);
       const unsigned alpha5 = ((color >> 24u) * 31u) / 255u;
@@ -1122,23 +1151,46 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
         const unsigned shift = (displayControl >> 8u) & 15u;
         const unsigned step = 0x400u >> shift;
         const unsigned depthValue = static_cast<unsigned>(
-            std::clamp((z * 0.5F + 0.5F) * 32767.0F, 0.0F, 32767.0F));
+            std::clamp((fragmentDepth * 0.5F + 0.5F) * 32767.0F,
+                       0.0F, 32767.0F));
         const unsigned fogOffset =
             bus_->read16(NDSBus::Cpu::Arm9, 0x0400035Cu) & 0x7FFFu;
-        const unsigned interval = depthValue <= fogOffset || step == 0u
-            ? 0u : std::min(31u, (depthValue - fogOffset - 1u) / step);
-        const unsigned density = bus_->read8(
-            NDSBus::Cpu::Arm9, 0x04000360u + interval);
+        float densityValue = 0.0F;
+        if (step == 0u) {
+          densityValue = depthValue <= fogOffset
+              ? static_cast<float>(bus_->read8(NDSBus::Cpu::Arm9, 0x04000360u) & 0x7Fu)
+              : static_cast<float>(bus_->read8(NDSBus::Cpu::Arm9, 0x0400037Fu) & 0x7Fu);
+        } else {
+          const float position =
+              (static_cast<float>(depthValue) - static_cast<float>(fogOffset)) /
+                  static_cast<float>(step) - 1.0F;
+          if (position <= 0.0F) {
+            densityValue = static_cast<float>(
+                bus_->read8(NDSBus::Cpu::Arm9, 0x04000360u) & 0x7Fu);
+          } else if (position >= 31.0F) {
+            densityValue = static_cast<float>(
+                bus_->read8(NDSBus::Cpu::Arm9, 0x0400037Fu) & 0x7Fu);
+          } else {
+            const unsigned lower = static_cast<unsigned>(std::floor(position));
+            const float fraction = position - static_cast<float>(lower);
+            const float aDensity = static_cast<float>(
+                bus_->read8(NDSBus::Cpu::Arm9, 0x04000360u + lower) & 0x7Fu);
+            const float bDensity = static_cast<float>(
+                bus_->read8(NDSBus::Cpu::Arm9, 0x04000361u + lower) & 0x7Fu);
+            densityValue = aDensity + (bDensity - aDensity) * fraction;
+          }
+        }
         const uint32_t fog = bus_->read32(NDSBus::Cpu::Arm9, 0x04000358u);
-        const unsigned factor = std::min(128u, density);
+        const unsigned factor = std::min(
+            128u, static_cast<unsigned>(std::lround(densityValue)));
         if ((displayControl & (1u << 6u)) == 0u) {
           const uint32_t fogRgb = rgb555(static_cast<uint16_t>(fog), 255u);
-          for (unsigned shift = 0u; shift < 24u; shift += 8u) {
-            const unsigned source = (color >> shift) & 0xFFu;
-            const unsigned target = (fogRgb >> shift) & 0xFFu;
+          for (unsigned channelShift = 0u; channelShift < 24u; channelShift += 8u) {
+            const unsigned source = (color >> channelShift) & 0xFFu;
+            const unsigned target = (fogRgb >> channelShift) & 0xFFu;
             const unsigned mixed = (source * (128u - factor) +
                                     target * factor) / 128u;
-            color = (color & ~(0xFFu << shift)) | (mixed << shift);
+            color = (color & ~(0xFFu << channelShift)) | (mixed << channelShift);
           }
         }
         const unsigned alpha = (color >> 24u) & 0xFFu;
