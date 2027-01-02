@@ -13,6 +13,9 @@ void NDSCP15::reset() {
   dtcmRegion_ = (5u << 1u);
   itcm_.fill(0);
   dtcm_.fill(0);
+  dataAccessPermissions_ = 0;
+  instructionAccessPermissions_ = 0;
+  protectionRegions_.fill(0);
 }
 
 uint64_t NDSCP15::configuredSize(uint32_t region) {
@@ -40,6 +43,21 @@ uint32_t NDSCP15::readRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
       return (5u << 18u) | (6u << 6u);  // 16 KiB DTCM, 32 KiB ITCM.
   }
   if (crn == 1 && crm == 0 && opcode2 == 0) return control_;
+  if (crn == 5 && crm == 0 && opcode2 == 0)
+    return dataAccessPermissions_;
+  if (crn == 5 && crm == 0 && opcode2 == 1)
+    return instructionAccessPermissions_;
+  if (crn == 6 && opcode2 == 0 && crm < protectionRegions_.size())
+    return protectionRegions_[crm];
+  if (crn == 5 && crm == 0) {
+    if (opcode2 == 0) dataAccessPermissions_ = value;
+    if (opcode2 == 1) instructionAccessPermissions_ = value;
+    return;
+  }
+  if (crn == 6 && opcode2 == 0 && crm < protectionRegions_.size()) {
+    protectionRegions_[crm] = value & 0xFFFFF03Fu;
+    return;
+  }
   if (crn == 9 && crm == 1) {
     if (opcode2 == 0) return dtcmRegion_;
     if (opcode2 == 1) return itcmRegion_;
@@ -129,6 +147,34 @@ void NDSCP15::writeRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
     if (opcode2 == 0) dtcmRegion_ = value & 0xFFFFF03Eu;
     if (opcode2 == 1) itcmRegion_ = value & 0x0000003Eu;
   }
+}
+
+bool NDSCP15::checkAccess(uint32_t address, bool write,
+                           bool instruction, bool privileged) const {
+  // With the MPU disabled, the ARM946E-S imposes no region permissions.
+  if ((control_ & 1u) == 0u) return true;
+
+  const uint32_t permissions =
+      instruction ? instructionAccessPermissions_ : dataAccessPermissions_;
+  // Region 7 has the highest priority when regions overlap.
+  for (int region = 7; region >= 0; --region) {
+    const uint32_t descriptor = protectionRegions_[static_cast<unsigned>(region)];
+    if ((descriptor & 1u) == 0u) continue;
+    const unsigned sizeEncoding = (descriptor >> 1u) & 0x1Fu;
+    if (sizeEncoding < 11u) continue;  // Reserved encodings never match.
+    const uint64_t size = uint64_t{4096} << (sizeEncoding - 11u);
+    const uint32_t base = descriptor & 0xFFFFF000u;
+    if (!contains(address, base, size)) continue;
+
+    const unsigned access =
+        (permissions >> (static_cast<unsigned>(region) * 2u)) & 3u;
+    if (access == 0u) return false;
+    if (!privileged && access == 1u) return false;
+    if (!privileged && write && access == 2u) return false;
+    return true;
+  }
+  // An enabled MPU denies addresses that do not belong to an enabled region.
+  return false;
 }
 
 bool NDSCP15::readInstruction8(uint32_t address, uint8_t& value) const {
