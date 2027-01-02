@@ -79,6 +79,7 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm7, dmaBase + 8u, 1u);
   bus.write16(NDSBus::Cpu::Arm7, dmaBase + 10u, 0xA000u);
   console->requestDmaEvent(NDSConsole::DmaEvent::GameCard);
+  console->stepFrame(); // service the queued game-card DMA request
   assert(bus.read32(NDSBus::Cpu::Arm9, NDSBus::kMainRamBase + 0x224u) ==
          0x1234ABCDu);
   assert(bus.read16(NDSBus::Cpu::Arm7, NDSBus::kMainRamBase + 0x232u) ==
@@ -97,6 +98,7 @@ int main() {
   bus.write8(NDSBus::Cpu::Arm9, 0x040001ABu, 1u);
   bus.write8(NDSBus::Cpu::Arm9, 0x040001ACu, 0u);
   bus.write32(NDSBus::Cpu::Arm9, 0x040001A4u, 0x81000000u);
+  console->stepFrame(); // CARD_DATA readiness queues DMA for the next bus slots
   assert(bus.read32(NDSBus::Cpu::Arm9, NDSBus::kMainRamBase + 0x240u) ==
          0xC0DEC0DEu);
 
@@ -112,6 +114,7 @@ int main() {
   bus.write32(NDSBus::Cpu::Arm9, dmaBase + 32u, (0xBC00u << 16u) | 1u);
   console->requestDmaEvent(NDSConsole::DmaEvent::SoundFifo);
   console->requestDmaEvent(NDSConsole::DmaEvent::GeometryFifo);
+  console->stepFrame(); // both peripheral requests are serviced asynchronously
   assert(bus.read16(NDSBus::Cpu::Arm7, NDSBus::kMainRamBase + 0x234u) ==
          0xBEEFu);
   assert(bus.read32(NDSBus::Cpu::Arm9, NDSBus::kMainRamBase + 0x228u) ==

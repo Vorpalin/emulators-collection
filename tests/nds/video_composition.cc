@@ -489,7 +489,7 @@ int main() {
   // targets the backdrop; half strength over black yields half-intensity red.
   bus.write16(NDSBus::Cpu::Arm9, 0x07000004u, 8u << 12u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u,
-              (1u << 6u) | (1u << 4u) | (1u << 5u));
+              (1u << 6u) | (1u << 4u) | (1u << 13u));
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF7F0000u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u, 0u);
