@@ -647,13 +647,15 @@ void NDS2DEngine::renderScanline(
     uint32_t backgroundColor = backdrop;
     unsigned backgroundPriority = 4u;
     unsigned backgroundLayer = 5u; // Backdrop is BLDCNT target bit 5.
+    uint32_t secondBackgroundColor = backdrop;
+    unsigned secondBackgroundPriority = 4u;
+    unsigned secondBackgroundLayer = 5u;
+    bool haveBackground = false;
+    bool haveSecondBackground = false;
     for (unsigned layer = 0; layer < layerCount; ++layer) {
       uint32_t color = backdrop;
       const unsigned bg = layers[layer].index;
       if ((windowMask & (1u << bg)) == 0u) continue;
-      // MOSAIC applies per BG layer. Sample the upper-left pixel of each
-      // configured block in screen space before applying BG scroll/affine
-      // transforms, matching the hardware's screen-space mosaic grouping.
       const uint16_t bgControl = bus.read16(
           NDSBus::Cpu::Arm9, ioBase + 0x08u + bg * 2u);
       const bool mosaicEnabled = (bgControl & (1u << 6u)) != 0u;
@@ -688,42 +690,71 @@ void NDS2DEngine::renderScanline(
           visible = sampleTextBackground(bus, bg, sampleLine, sampleX, color);
         }
       }
-      if (visible) {
+      if (!visible) continue;
+      if (!haveBackground) {
         backgroundColor = color;
         backgroundPriority = layers[layer].priority;
         backgroundLayer = bg;
+        haveBackground = true;
+      } else if (!haveSecondBackground) {
+        secondBackgroundColor = color;
+        secondBackgroundPriority = layers[layer].priority;
+        secondBackgroundLayer = bg;
+        haveSecondBackground = true;
         break;
       }
     }
+
+    // Resolve the two foremost visible layers before applying effects. OBJ
+    // priority is interleaved with BG priority; the backdrop is always last.
     const bool objectWins = (windowMask & (1u << 4u)) != 0u &&
                             objectVisible &&
                             objectPriority < backgroundPriority;
     const bool semiTransparent = objectWins && (objectColor >> 24u) < 0xFFu;
     const unsigned effect = (blendControl >> 6u) & 3u;
-    const bool secondTarget = objectWins
-        ? (blendControl & (1u << 13u)) != 0u
-        : (blendControl & (1u << backgroundLayer)) != 0u;
-    uint32_t composed = backgroundColor;
-    unsigned firstTarget = backgroundLayer;
+    uint32_t firstColor = objectWins ? objectColor : backgroundColor;
+    unsigned firstTarget = objectWins ? 4u : backgroundLayer;
+    uint32_t secondColor = backdrop;
+    unsigned secondTarget = 5u;
     if (objectWins) {
-      firstTarget = 4u;
-      if (semiTransparent && secondTarget && effect == 1u) {
-        const unsigned objectEva = objectBitmap
-            ? std::min(16u, (((objectColor >> 24u) & 0xFFu) * 16u + 127u) / 255u)
-            : eva;
-        const unsigned objectEvb = objectBitmap ? 16u - objectEva : evb;
-        composed = alphaBlend(objectColor, backgroundColor,
-                               objectEva, objectEvb);
-        firstTarget = 6u; // Alpha result is already composed; do not reapply.
-      } else {
-        composed = (objectColor & 0x00FFFFFFu) | 0xFF000000u;
-      }
+      secondColor = backgroundColor;
+      secondTarget = backgroundLayer;
+    } else if (objectVisible && objectPriority > backgroundPriority &&
+               (!haveSecondBackground ||
+                objectPriority < secondBackgroundPriority)) {
+      secondColor = objectColor;
+      secondTarget = 4u;
+    } else if (haveSecondBackground) {
+      secondColor = secondBackgroundColor;
+      secondTarget = secondBackgroundLayer;
     }
-    // Brightness effects operate only on the selected first target. The
-    // backdrop is target 5; OBJ is target 4; BG layers use their BG index.
-    const bool firstTargetEnabled =
-        firstTarget < 6u && (blendControl & (1u << firstTarget)) != 0u;
-    if (firstTargetEnabled && (effect == 2u || effect == 3u)) {
+
+    const bool secondTargetEnabled =
+        (blendControl & (1u << secondTarget)) != 0u;
+    const bool firstTargetEnabled = firstTarget < 6u &&
+        (blendControl & (1u << firstTarget)) != 0u;
+    uint32_t composed = firstColor;
+    const bool forcedObjAlpha = objectWins && semiTransparent;
+    if (secondTargetEnabled &&
+        ((forcedObjAlpha) || (firstTargetEnabled && effect == 1u))) {
+      unsigned objectEva = eva;
+      unsigned objectEvb = evb;
+      if (objectWins && objectBitmap) {
+        objectEva = std::min(
+            16u, (((objectColor >> 24u) & 0xFFu) * 16u + 127u) / 255u);
+        objectEvb = 16u - objectEva;
+      }
+      composed = alphaBlend(firstColor, secondColor, objectEva, objectEvb);
+    } else if (objectWins) {
+      // Sprite alpha is not a general framebuffer alpha channel. If the
+      // second target is unavailable, the sprite is displayed opaque.
+      composed = (objectColor & 0x00FFFFFFu) | 0xFF000000u;
+    }
+
+    // Brightness operates on the resolved top layer only. Alpha blending
+    // takes precedence, as on hardware.
+    if (!forcedObjAlpha && firstTargetEnabled &&
+        (effect == 2u || effect == 3u)) {
       const unsigned factor =
           std::min(16u, bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x54u) & 31u);
       composed = adjustBrightness(composed, factor, effect == 2u);

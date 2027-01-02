@@ -417,7 +417,7 @@ int main() {
   // targets the backdrop; half strength over black yields half-intensity red.
   bus.write16(NDSBus::Cpu::Arm9, 0x07000004u, 8u << 12u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u,
-              (1u << 6u) | (1u << 4u) | (1u << 13u));
+              (1u << 6u) | (1u << 4u) | (1u << 5u));
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF7F0000u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u, 0u);
@@ -472,6 +472,26 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[(NDSVideo::kFrameHeight - 1u) * NDSVideo::kWidth + 255u] ==
          0xFF000000u);
+
+  // Alpha blending uses the immediately underlying visible BG as the
+  // second target, not an arbitrary enabled BLDCNT bit.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x81u); // A -> engine A BG
+  bus.write16(NDSBus::Cpu::Arm9, 0x05000002u, 0x001Fu); // BG0 palette 1 red
+  bus.write16(NDSBus::Cpu::Arm9, 0x05000022u, 0x7C00u); // BG1 bank 1 blue
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000008u, 1u << 8u); // BG0 map +0x800
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Au,
+              (1u << 8u) | 1u); // BG1 map +0x800, priority 1
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000800u, 1u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06001000u, (1u << 12u) | 1u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x06000020u, 0x01u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000000u,
+              1u | (1u << 8u) | (1u << 9u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000050u,
+              (1u << 6u) | 1u | (1u << 9u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000052u, 8u | (8u << 8u));
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF7F007Fu);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000050u, 0u);
 
   return 0;
 }

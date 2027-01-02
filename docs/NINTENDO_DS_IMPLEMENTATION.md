@@ -201,3 +201,7 @@ keys, or commercial ROMs. Required system files must be supplied by the user.
 
 ### Phase 3 — extended 2D background boundary follow-up
 - Added explicit engine-B extended direct-color bitmap address-window checks. The renderer now rejects pixels outside the engine-B 128 KiB BG window rather than allowing a larger bitmap layout to alias beyond the physical engine address space. Regression coverage exercises a valid 256x256 direct-color pixel and an out-of-window 512x512 coordinate. This covers the tested boundary, not the complete mode-by-mode hardware reference matrix.
+
+
+### Phase 3 — layer ordering and blending follow-up
+- The per-pixel compositor now retains the two foremost visible BG layers, interleaves the selected OBJ by priority, and resolves alpha blending against the actual immediately underlying layer (including backdrop), rather than treating a set BLDCNT target bit as permission to blend against an unrelated layer. Semi-transparent OBJ and bitmap OBJ alpha use the underlying layer's target bit; brightness effects are applied only to the selected first target and do not override alpha composition. Added BG0/BG1 two-layer blending and corrected the OBJ-over-backdrop fixture to enable backdrop as the second target.
