@@ -41,11 +41,26 @@ class NDSARM9Memory {
 
  private:
   struct BufferedWrite { uint32_t address; uint32_t value; uint8_t size; };
+  struct CacheLine {
+    std::array<uint8_t, 32> bytes{};
+    uint32_t tag = 0;
+    uint64_t age = 0;
+    bool valid = false;
+    bool dirty = false;
+  };
   NDSBus& bus_;
   NDSCP15& cp15_;
   std::array<BufferedWrite, 16> writeBuffer_{};
+  mutable std::array<CacheLine, 128> dataCache_{}; // 4 KiB, 4-way, 32-byte lines
+  mutable std::array<CacheLine, 256> instructionCache_{}; // 8 KiB, 4-way
+  mutable uint64_t cacheAge_ = 0;
   std::size_t writeBufferSize_ = 0;
   void enqueueWrite(uint32_t address, uint32_t value, uint8_t size);
   void drainWriteBuffer();
   void cacheMaintenance(uint8_t crm, uint8_t opcode2, uint32_t address);
+  CacheLine& getCacheLine(CacheLine* cache, std::size_t setCount,
+                          uint32_t address, bool instruction) const;
+  uint8_t readCachedByte(uint32_t address, bool instruction) const;
+  void writeCachedByte(uint32_t address, uint8_t value);
+  void writeBack(CacheLine& line, uint32_t lineAddress);
 };
