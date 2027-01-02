@@ -680,6 +680,24 @@ int main() {
   assert(mpuCpu.state().reg(14) == mpuProgram + 4u);
   assert(mpuCpu.state().reg(15) == 0x0Cu);
 
+  // LDRT performs a User-permission data access even while the core
+  // executes in Supervisor mode; region 0 therefore causes Data Abort.
+  mpu.reset();
+  mpuBus.write32(NDSBus::Cpu::Arm9, mpuProgram, 0xE4B10000u); // LDRT r0,[r1]
+  mpu.writeRegister(0, 6, 0, 0, mpuProgram | 0x17u);
+  mpu.writeRegister(0, 5, 0, 0, 0x1u);
+  mpu.writeRegister(0, 5, 0, 1, 0x3u);
+  mpu.writeRegister(0, 1, 0, 0, 0x1u);
+  mpuCpu.reset();
+  mpuCpu.attachMemory(mpuMemory);
+  mpuCpu.state().setReg(1, mpuProgram + 0x100u);
+  mpuCpu.state().setReg(15, mpuProgram);
+  assert(mpuCpu.state().mode() == NDSARM9State::Mode::Supervisor);
+  assert(mpuCpu.step() == 3u);
+  assert(mpuCpu.state().mode() == NDSARM9State::Mode::Abort);
+  assert(mpuCpu.state().reg(14) == mpuProgram + 8u);
+  assert(mpuCpu.state().reg(15) == 0x10u);
+
   // Extended ARM946E-S AP encodings add privileged/user read-only
   // permissions. Standard-register reads expose their low two-bit form.
   mpu.reset();
