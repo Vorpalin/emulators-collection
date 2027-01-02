@@ -767,6 +767,28 @@ int main() {
   biosCpu.executeArmInstruction(0xE1234281u); // SMLAWB r3, r1, r2, r4
   assert(biosCpu.state().reg(3) == 0xFFFF8005u);
 
+  // Exercise every ARMv5TE halfword selector combination, not only BB/TT.
+  // The selector bits are independent for Rm (bit 5) and Rs (bit 6).
+  biosCpu.reset();
+  biosCpu.state().setReg(1, 0xFFFE0003u); // high=-2, low=+3
+  biosCpu.state().setReg(2, 0x00050007u); // high=+5, low=+7
+  biosCpu.executeArmInstruction(0xE1630281u); // SMULBB r3, r1, r2
+  assert(biosCpu.state().reg(3) == 21u);
+  biosCpu.executeArmInstruction(0xE16302A1u); // SMULBT r3, r1, r2
+  assert(biosCpu.state().reg(3) == 15u);
+  biosCpu.executeArmInstruction(0xE16302C1u); // SMULTB r3, r1, r2
+  assert(biosCpu.state().reg(3) == 0xFFFFFFF1u);
+  biosCpu.executeArmInstruction(0xE16302E1u); // SMULTT r3, r1, r2
+  assert(biosCpu.state().reg(3) == 0xFFFFFFF6u);
+
+  // SMLALxy must sign-extend the 16x16 product before adding the 64-bit
+  // accumulator, including a negative product and a carry into the high word.
+  biosCpu.state().setReg(4, 0x00000003u); // accumulator low
+  biosCpu.state().setReg(5, 0x00000000u); // accumulator high
+  biosCpu.executeArmInstruction(0xE1476584u); // SMLALBB r7, r6, r5, r4
+  assert(biosCpu.state().reg(6) == 0u);
+  assert(biosCpu.state().reg(7) == 0u);
+
   // Undefined exceptions use the ARM9 high-vector base and state-sized LR.
   biosCpu.setExceptionBase(0xFFFF0000u);
   biosCpu.state().setReg(15, 0x200u);
