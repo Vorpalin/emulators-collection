@@ -121,8 +121,6 @@ NDSARM9::ShifterResult NDSARM9::operand2(uint32_t instruction) const {
   unsigned amount = registerShift
       ? (state_.reg((instruction >> 8u) & 0xFu) & 0xFFu)
       : ((instruction >> 7u) & 0x1Fu);
-  if (registerShift && ((instruction >> 8u) & 0xFu) == kPc)
-    throw std::invalid_argument("ARM register-shift amount cannot use PC");
 
   if (registerShift && amount == 0u) return {value, oldCarry};
   if (!registerShift && amount == 0u) {
@@ -1122,6 +1120,11 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     const unsigned rn = (instruction >> 16u) & 0xFu;
     const unsigned rd = (instruction >> 12u) & 0xFu;
     const uint32_t lhs = rn == kPc ? pc + 8u : state_.reg(rn);
+    if ((instruction & (1u << 4u)) != 0u &&
+        ((instruction >> 8u) & 0xFu) == kPc) {
+      undefinedInstruction();
+      return;
+    }
     const ShifterResult shifted = operand2(instruction);
     const uint32_t rhs = shifted.value;
     uint32_t result = 0;
