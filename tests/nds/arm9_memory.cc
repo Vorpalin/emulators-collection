@@ -120,6 +120,21 @@ int main() {
   cp15.writeRegister(0, 7, 10, 4, 0u);
   assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x300u) == 0x13579BDFu);
 
+  // The 16-entry hardware FIFO holds eight address/data transfer pairs.
+  // The ninth queued word forces an ordered drain of the first eight.
+  cp15.writeRegister(0, 2, 0, 0, 0u); // non-cacheable area 0
+  for (unsigned i = 0; i < 8u; ++i)
+    memory.write32(ram + 0x400u + i * 4u, 0xB0000000u | i);
+  for (unsigned i = 0; i < 8u; ++i)
+    assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x400u + i * 4u) == 0u);
+  memory.write32(ram + 0x420u, 0xB0000008u);
+  for (unsigned i = 0; i < 8u; ++i)
+    assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x400u + i * 4u) ==
+           (0xB0000000u | i));
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x420u) == 0u);
+  cp15.writeRegister(0, 7, 10, 4, 0u);
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x420u) == 0xB0000008u);
+
   // A bufferable read drains earlier writes before returning external data.
   memory.write32(ram + 0x304u, 0x2468ACE0u);
   assert(memory.read32(ram + 0x304u) == 0x2468ACE0u);

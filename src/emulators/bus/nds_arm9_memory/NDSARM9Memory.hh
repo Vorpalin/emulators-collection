@@ -50,7 +50,10 @@ class NDSARM9Memory {
   };
   NDSBus& bus_;
   NDSCP15& cp15_;
-  std::array<BufferedWrite, 16> writeBuffer_{};
+  // The hardware FIFO has 16 address/data entries; each buffered transfer
+  // consumes one address entry and one data entry.
+  static constexpr std::size_t kWriteBufferFifoEntries = 16u;
+  std::array<BufferedWrite, kWriteBufferFifoEntries / 2u> writeBuffer_{};
   mutable std::array<CacheLine, 128> dataCache_{}; // 4 KiB, 4-way, 32-byte lines
   mutable std::array<CacheLine, 256> instructionCache_{}; // 8 KiB, 4-way
   mutable uint64_t cacheAge_ = 0;
