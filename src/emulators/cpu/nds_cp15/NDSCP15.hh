@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <utility>
 
 /// ARM946E-S CP15 control subset and physical tightly-coupled memories.
 ///
