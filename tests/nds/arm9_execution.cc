@@ -627,6 +627,46 @@ int main() {
   assert(cpu.state().reg(15) == 0x400u);
   assert(cpu.state().reg(13) == 0x104u);
 
+  // ARM946E-S MPU: region 0 covers main RAM. Instruction and data
+  // permissions are independent, and a denied user data read enters DAbort.
+  NDSBus mpuBus;
+  NDSCP15 mpu;
+  NDSARM9Memory mpuMemory(mpuBus, mpu);
+  NDSARM9 mpuCpu;
+  mpuCpu.attachMemory(mpuMemory);
+  constexpr uint32_t mpuProgram = NDSBus::kMainRamBase;
+  mpuBus.write32(NDSBus::Cpu::Arm9, mpuProgram, 0xE5910000u); // LDR r0,[r1]
+  mpu.writeRegister(0, 6, 0, 0, mpuProgram | 0x17u); // 4 KiB, enabled
+  mpu.writeRegister(0, 5, 0, 0, 0x1u); // data: privileged RW, user denied
+  mpu.writeRegister(0, 5, 0, 1, 0x3u); // instruction: user RW
+  mpu.writeRegister(0, 1, 0, 0, 0x1u); // enable MPU
+  mpuCpu.state().setReg(1, mpuProgram + 0x100u);
+  mpuCpu.state().setReg(15, mpuProgram);
+  assert(mpuCpu.state().setCpsr(
+      (mpuCpu.state().cpsr() & ~NDSARM9State::kModeMask) |
+      static_cast<uint32_t>(NDSARM9State::Mode::User)));
+  assert(mpuCpu.step() == 3u);
+  assert(mpuCpu.state().mode() == NDSARM9State::Mode::Abort);
+  assert(mpuCpu.state().reg(14) == mpuProgram + 8u);
+  assert(mpuCpu.state().reg(15) == 0x10u);
+
+  // A denied instruction fetch takes Prefetch Abort with PC+4 in LR.
+  mpu.reset();
+  mpu.writeRegister(0, 6, 0, 0, mpuProgram | 0x17u);
+  mpu.writeRegister(0, 5, 0, 0, 0x3u); // data: user RW
+  mpu.writeRegister(0, 5, 0, 1, 0x1u); // instruction: user denied
+  mpu.writeRegister(0, 1, 0, 0, 0x1u);
+  mpuCpu.reset();
+  mpuCpu.attachMemory(mpuMemory);
+  mpuCpu.state().setReg(15, mpuProgram);
+  assert(mpuCpu.state().setCpsr(
+      (mpuCpu.state().cpsr() & ~NDSARM9State::kModeMask) |
+      static_cast<uint32_t>(NDSARM9State::Mode::User)));
+  assert(mpuCpu.step() == 3u);
+  assert(mpuCpu.state().mode() == NDSARM9State::Mode::Abort);
+  assert(mpuCpu.state().reg(14) == mpuProgram + 4u);
+  assert(mpuCpu.state().reg(15) == 0x0Cu);
+
   // ARMv5TE signed halfword multiply: SMULBB multiplies the low
   // signed halfwords; SMLATT multiplies the high halfwords and accumulates.
   biosCpu.reset();
