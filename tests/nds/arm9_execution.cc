@@ -735,6 +735,16 @@ int main() {
   assert(biosCpu.state().reg(14) == 0x302u);
   assert(biosCpu.state().reg(15) == 0xFFFF0004u);
 
+  // Unallocated unconditional ARM encodings are Undefined; BLX was
+  // decoded earlier and remains a valid ARMv5T cond=1111 instruction.
+  biosCpu.reset();
+  biosCpu.setExceptionBase(0xFFFF0000u);
+  biosCpu.state().setReg(15, 0x600u);
+  biosCpu.executeArmInstruction(0xF3A00001u);
+  assert(biosCpu.state().mode() == NDSARM9State::Mode::Undefined);
+  assert(biosCpu.state().reg(14) == 0x604u);
+  assert(biosCpu.state().reg(15) == 0xFFFF0004u);
+
   // ARM946E-S abort entry uses separate prefetch/data vectors and LR offsets.
   biosCpu.reset();
   biosCpu.setExceptionBase(0xFFFF0000u);
