@@ -24,6 +24,9 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 0u); // OBJ 0: y=0, square
   bus.write16(NDSBus::Cpu::Arm9, 0x07000002u, 1u); // x=1, 8x8
   bus.write16(NDSBus::Cpu::Arm9, 0x07000004u, 0u); // tile 0, priority 0
+  // OAM powers up as visible zeroed 8x8 sprites; keep only OBJ 0 active.
+  for (uint32_t i = 1u; i < 128u; ++i)
+    bus.write16(NDSBus::Cpu::Arm9, 0x07000000u + i * 8u, 0x0200u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               (1u << 12u) | (1u << 8u) | (1u << 4u)); // BG0 + OBJ, 1D
 
