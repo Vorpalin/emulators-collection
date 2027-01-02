@@ -462,6 +462,30 @@ void testArmLoadStore() {
 }
 
 void testThumbExecution() {
+  // Thumb LDRH/STRH also require an even effective address.
+  {
+    ARM7TDMI alignmentCpu;
+    alignmentCpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
+                         ARM7TDMI::kFlagT);
+    alignmentCpu.setReg(ARM7TDMI::kPc, 0x08006000u);
+    alignmentCpu.setReg(1, 0x41u);
+    alignmentCpu.executeThumbInstruction(0x8808u); // LDRH r0,[r1,#0]
+    require(alignmentCpu.mode() == ARM7TDMI::Mode::kUndefined &&
+                !alignmentCpu.thumbState() &&
+                alignmentCpu.reg(ARM7TDMI::kPc) == 0x04u,
+            "odd Thumb LDRH traps instead of silently aligning down");
+  }
+  {
+    ARM7TDMI alignmentCpu;
+    alignmentCpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
+                         ARM7TDMI::kFlagT);
+    alignmentCpu.setReg(ARM7TDMI::kPc, 0x08006020u);
+    alignmentCpu.setReg(1, 0x41u);
+    alignmentCpu.executeThumbInstruction(0x8008u); // STRH r0,[r1,#0]
+    require(alignmentCpu.mode() == ARM7TDMI::Mode::kUndefined &&
+                !alignmentCpu.thumbState(),
+            "odd Thumb STRH traps as an unpredictable alignment case");
+  }
   ARM7TDMI cpu;
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
               ARM7TDMI::kFlagT);
