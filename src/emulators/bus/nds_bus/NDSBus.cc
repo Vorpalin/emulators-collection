@@ -5,6 +5,41 @@
 
 NDSBus::NDSBus() { reset(); }
 
+void NDSBus::setAccessObserver(AccessObserver observer) {
+  accessObserver_ = std::move(observer);
+}
+
+unsigned NDSBus::accessWaitCycles(Cpu cpu, uint32_t address, unsigned width,
+                                  bool write) {
+  (void)write;
+  const unsigned index = cpu == Cpu::Arm9 ? 0u : 1u;
+  uint8_t region = 0xFFu;
+  unsigned nonSequential = 1u;
+  unsigned sequential = 1u;
+  if (address >= kMainRamBase && address < 0x03000000u) {
+    region = 0u; nonSequential = cpu == Cpu::Arm9 ? 6u : 6u; sequential = 1u;
+  } else if (address >= kSharedWramBase && address < 0x03800000u) {
+    region = 1u; nonSequential = 1u; sequential = 1u;
+  } else if (address >= kArm7WramBase && address < 0x04000000u) {
+    region = 2u; nonSequential = 1u; sequential = 1u;
+  } else if (address >= kIoBase && address < 0x04002000u) {
+    region = 3u; nonSequential = 1u; sequential = 1u;
+  } else if (address >= 0x05000000u && address < 0x07000000u) {
+    region = 4u; nonSequential = 2u; sequential = 1u;
+  } else if ((cpu == Cpu::Arm7 && address < 0x4000u) ||
+             (cpu == Cpu::Arm9 && address >= 0xFFFF0000u && address < 0xFFFF8000u)) {
+    region = 5u; nonSequential = 1u; sequential = 1u;
+  } else if (address >= 0x08000000u && address < 0x0A000000u) {
+    region = 6u; nonSequential = 8u; sequential = 5u;
+  }
+  const bool sequentialAccess = lastAccessValid_[index] &&
+      lastAccessRegion_[index] == region && lastAccessEnd_[index] == address;
+  lastAccessValid_[index] = region != 0xFFu;
+  lastAccessRegion_[index] = region;
+  lastAccessEnd_[index] = address + width;
+  return sequentialAccess ? sequential : nonSequential;
+}
+
 void NDSBus::setIoCallbacks(IoRead read, IoWrite write) {
   ioRead_ = std::move(read);
   ioWrite_ = std::move(write);
@@ -55,6 +90,9 @@ void NDSBus::reset() {
   cardCommand_ = 0u;
   cardDataRemaining_ = 0u;
   displayFifo_.clear();
+  lastAccessEnd_.fill(0u);
+  lastAccessRegion_.fill(0xFFu);
+  lastAccessValid_.fill(false);
 }
 
 void NDSBus::setKeyState(unsigned key, bool pressed) {
@@ -618,6 +656,8 @@ void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
 }
 
 uint8_t NDSBus::read8(Cpu cpu, uint32_t address) const {
+  if (accessObserver_) accessObserver_(cpu, address, 1u, false,
+                                       const_cast<NDSBus*>(this)->accessWaitCycles(cpu, address, 1u, false));
   uint32_t value = 0;
   if (ioRead_ && ioRead_(cpu, address, 1u, value))
     return static_cast<uint8_t>(value);
@@ -626,6 +666,8 @@ uint8_t NDSBus::read8(Cpu cpu, uint32_t address) const {
 
 uint16_t NDSBus::read16(Cpu cpu, uint32_t address) const {
   const uint32_t aligned = address & ~1u;
+  if (accessObserver_) accessObserver_(cpu, aligned, 2u, false,
+                                       const_cast<NDSBus*>(this)->accessWaitCycles(cpu, aligned, 2u, false));
   uint32_t value = 0;
   if (ioRead_ && ioRead_(cpu, aligned, 2u, value))
     return static_cast<uint16_t>(value);
@@ -635,6 +677,8 @@ uint16_t NDSBus::read16(Cpu cpu, uint32_t address) const {
 
 uint32_t NDSBus::read32(Cpu cpu, uint32_t address) const {
   const uint32_t aligned = address & ~3u;
+  if (accessObserver_) accessObserver_(cpu, aligned, 4u, false,
+                                       const_cast<NDSBus*>(this)->accessWaitCycles(cpu, aligned, 4u, false));
   uint32_t value = 0;
   if (ioRead_ && ioRead_(cpu, aligned, 4u, value)) return value;
   return static_cast<uint32_t>(readMapped8(cpu, aligned)) |
@@ -644,12 +688,14 @@ uint32_t NDSBus::read32(Cpu cpu, uint32_t address) const {
 }
 
 void NDSBus::write8(Cpu cpu, uint32_t address, uint8_t value) {
+  if (accessObserver_) accessObserver_(cpu, address, 1u, true, accessWaitCycles(cpu, address, 1u, true));
   if (ioWrite_ && ioWrite_(cpu, address, 1u, value)) return;
   writeMapped8(cpu, address, value);
 }
 
 void NDSBus::write16(Cpu cpu, uint32_t address, uint16_t value) {
   const uint32_t aligned = address & ~1u;
+  if (accessObserver_) accessObserver_(cpu, aligned, 2u, true, accessWaitCycles(cpu, aligned, 2u, true));
   if (ioWrite_ && ioWrite_(cpu, aligned, 2u, value)) return;
   if (cpu == Cpu::Arm9 && aligned >= 0x05000000u &&
       aligned + 1u < 0x05000800u) {
@@ -671,6 +717,7 @@ void NDSBus::write16(Cpu cpu, uint32_t address, uint16_t value) {
 
 void NDSBus::write32(Cpu cpu, uint32_t address, uint32_t value) {
   const uint32_t aligned = address & ~3u;
+  if (accessObserver_) accessObserver_(cpu, aligned, 4u, true, accessWaitCycles(cpu, aligned, 4u, true));
   if (cpu == Cpu::Arm9 && aligned == 0x04000068u) {
     displayFifo_.push_back(static_cast<uint16_t>(value));
     displayFifo_.push_back(static_cast<uint16_t>(value >> 16u));

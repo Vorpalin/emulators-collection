@@ -64,6 +64,9 @@ NDSConsole::NDSConsole() {
   arm7_.attachInterruptController(interrupts_);
   bus_.setKeyIrqCallback([this] { interrupts_.request(NDSInterruptController::Cpu::Arm7, 1u << 12u); });
   bus_.setGameCardReadCallback([this] { requestDmaEvent(DmaEvent::GameCard); });
+  bus_.setAccessObserver([this](NDSBus::Cpu cpu, uint32_t, unsigned, bool, unsigned wait) {
+    busWaitCycles_[cpu == NDSBus::Cpu::Arm9 ? 0u : 1u] += wait;
+  });
   bus_.setIoCallbacks(
       [this](NDSBus::Cpu cpu, uint32_t address, unsigned width, uint32_t& value) { return readIo(cpu, address, width, value); },
       [this](NDSBus::Cpu cpu, uint32_t address, unsigned width, uint32_t value) { return writeIo(cpu, address, width, value); });
@@ -238,6 +241,8 @@ void NDSConsole::attachBiosHandlers() {
 
 unsigned NDSConsole::stepCpu(NDSBus::Cpu cpu) {
   const bool arm9 = cpu == NDSBus::Cpu::Arm9;
+  const unsigned busIndex = arm9 ? 0u : 1u;
+  const unsigned waitBefore = busWaitCycles_[busIndex];
   auto& state = arm9 ? hle9_ : hle7_;
   if (state.halted) {
     const auto irqCpu = arm9 ? NDSInterruptController::Cpu::Arm9
@@ -249,7 +254,9 @@ unsigned NDSConsole::stepCpu(NDSBus::Cpu cpu) {
     if (pending == 0u) return 1u;
     state.halted = false;
   }
-  return arm9 ? arm9_.step() : arm7_.step();
+  const unsigned cycles = arm9 ? arm9_.step() : arm7_.step();
+  const unsigned busCycles = busWaitCycles_[busIndex] - waitBefore;
+  return cycles + busCycles;
 }
 
 NDSConsole::CpuReport NDSConsole::report(NDSBus::Cpu cpu) {

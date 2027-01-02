@@ -7,6 +7,21 @@ int main() {
   NDSBus bus;
   using Cpu = NDSBus::Cpu;
 
+  // The shared bus reports non-sequential and sequential wait-state costs.
+  unsigned observedWait = 0u;
+  bus.setAccessObserver([&](Cpu, uint32_t, unsigned, bool, unsigned wait) {
+    observedWait = wait;
+  });
+  (void)bus.read32(Cpu::Arm9, NDSBus::kMainRamBase + 0x10u);
+  assert(observedWait == 6u);
+  (void)bus.read32(Cpu::Arm9, NDSBus::kMainRamBase + 0x14u);
+  assert(observedWait == 1u);
+  (void)bus.read32(Cpu::Arm9, NDSBus::kSharedWramBase);
+  assert(observedWait == 1u);
+  (void)bus.read32(Cpu::Arm9, 0x08000000u);
+  assert(observedWait == 8u);
+  bus.setAccessObserver({});
+
   // Main RAM is visible to both processors and supports little-endian access.
   bus.write32(Cpu::Arm9, NDSBus::kMainRamBase + 0x10u, 0x12345678u);
   assert(bus.read32(Cpu::Arm7, NDSBus::kMainRamBase + 0x10u) == 0x12345678u);

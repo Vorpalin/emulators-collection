@@ -43,9 +43,11 @@ class NDSBus {
   static constexpr uint32_t kObjVramBBase = 0x06600000u;
   static constexpr uint32_t kArm7VramBase = 0x06000000u;
 
+  using AccessObserver = std::function<void(Cpu, uint32_t, unsigned, bool, unsigned)>;
   using IoRead = std::function<bool(Cpu, uint32_t, unsigned, uint32_t&)>;
   using IoWrite = std::function<bool(Cpu, uint32_t, unsigned, uint32_t)>;
   void setIoCallbacks(IoRead read, IoWrite write);
+  void setAccessObserver(AccessObserver observer);
 
   NDSBus();
 
@@ -115,7 +117,12 @@ class NDSBus {
   uint8_t sharedWramControl_ = 0;
   uint8_t vramStatus_ = 0;
 
+  AccessObserver accessObserver_{};
+  std::array<uint32_t, 2> lastAccessEnd_{};
+  std::array<uint8_t, 2> lastAccessRegion_{};
+  std::array<bool, 2> lastAccessValid_{};
   IoRead ioRead_{};
+  unsigned accessWaitCycles(Cpu cpu, uint32_t address, unsigned width, bool write);
   IoWrite ioWrite_{};
   uint8_t readMapped8(Cpu cpu, uint32_t address) const;
   void writeMapped8(Cpu cpu, uint32_t address, uint8_t value);

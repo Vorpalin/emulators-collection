@@ -104,6 +104,7 @@ class NDSConsole : public Console {
   std::vector<float> audio_;
   int sampleRate_ = 48000;
   std::array<uint16_t, 2> displayStatus_{};
+  std::array<unsigned, 2> busWaitCycles_{};
   std::array<uint16_t, 2> displayVCount_{};
 
   void convertFrame();
