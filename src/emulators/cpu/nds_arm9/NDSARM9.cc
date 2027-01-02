@@ -213,6 +213,20 @@ void NDSARM9::undefinedInstruction() {
   pipelineFlushed_ = true;
 }
 
+void NDSARM9::enterPrefetchAbort(uint32_t faultInstructionAddress) {
+  // ARM946E-S prefetch-abort return sequence is SUBS pc, lr, #4.
+  state_.enterPrefetchAbort(faultInstructionAddress + 4u);
+  state_.setReg(kPc, exceptionBase_ + 0x0Cu);
+  pipelineFlushed_ = true;
+}
+
+void NDSARM9::enterDataAbort(uint32_t faultInstructionAddress) {
+  // ARM946E-S data-abort return sequence is SUBS pc, lr, #8.
+  state_.enterDataAbort(faultInstructionAddress + 8u);
+  state_.setReg(kPc, exceptionBase_ + 0x10u);
+  pipelineFlushed_ = true;
+}
+
 unsigned NDSARM9::step() {
   if (!read32_)
     throw std::logic_error("NDSARM9 instruction bus is not attached");
