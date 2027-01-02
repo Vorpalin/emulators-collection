@@ -67,6 +67,24 @@ int main() {
   cp15.writeRegister(0, 7, 10, 4, 0u); // drain 16-entry write buffer
   assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x200u) == 0xCAFEBABEu);
 
+  // Clean+flush by address writes dirty data back, queues it, then
+  // invalidates the line; a subsequent access must refill from memory.
+  (void)memory.read32(ram + 0x280u);
+  memory.write32(ram + 0x280u, 0x55AA33CCu);
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x280u) != 0x55AA33CCu);
+  cp15.writeRegister(0, 7, 14, 1, ram + 0x280u); // clean+flush D-cache line
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x280u) != 0x55AA33CCu);
+  cp15.writeRegister(0, 7, 10, 4, 0u);
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x280u) == 0x55AA33CCu);
+  assert(memory.read32(ram + 0x280u) == 0x55AA33CCu);
+
+  // Plain D-cache invalidation discards dirty data without a writeback.
+  (void)memory.read32(ram + 0x2C0u);
+  memory.write32(ram + 0x2C0u, 0xDEADC0DEu);
+  cp15.writeRegister(0, 7, 6, 1, ram + 0x2C0u); // invalidate only
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x2C0u) != 0xDEADC0DEu);
+  assert(memory.read32(ram + 0x2C0u) != 0xDEADC0DEu);
+
   // Write-through cache hits update the cached copy and queue the bus
   // write; misses do not allocate and are visible after a later linefill.
   cp15.writeRegister(0, 3, 0, 0, 0u); // Cd=1, Bd=0: write-through
