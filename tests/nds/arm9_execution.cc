@@ -1015,6 +1015,52 @@ int main() {
     assert(blockCpu.lastAbortInfo().address == blockBase + 8u);
   }
 
+  // A denied store must be reported as a write Data Abort, with the
+  // precise failing address retained independently from the exception LR.
+  {
+    NDSBus storeBus;
+    NDSCP15 storeCp15;
+    NDSARM9Memory storeMemory(storeBus, storeCp15);
+    NDSARM9 storeCpu;
+    storeCpu.attachCP15(storeCp15);
+    storeCpu.attachMemory(storeMemory);
+    constexpr uint32_t storeCode = NDSBus::kMainRamBase + 0x400u;
+    constexpr uint32_t deniedStore = NDSBus::kMainRamBase + 0x1000u;
+    storeBus.write32(NDSBus::Cpu::Arm9, storeCode, 0xE5810000u); // STR r0,[r1]
+    storeCp15.writeRegister(0, 6, 0, 0,
+                            NDSBus::kMainRamBase | (11u << 1u) | 1u);
+    storeCp15.writeRegister(0, 5, 0, 2, 0x3u);
+    storeCp15.writeRegister(0, 5, 0, 3, 0x3u);
+    storeCp15.writeRegister(0, 1, 0, 0, 1u);
+    storeCpu.state().setReg(0, 0xDEADBEEFu);
+    storeCpu.state().setReg(1, deniedStore);
+    storeCpu.state().setReg(15, storeCode);
+    assert(storeCpu.step() == 3u);
+    const auto storeAbort = storeCpu.lastAbortInfo();
+    assert(storeCpu.state().mode() == NDSARM9State::Mode::Abort);
+    assert(storeAbort.valid && storeAbort.address == deniedStore);
+    assert(!storeAbort.instructionFetch && storeAbort.write);
+    assert(storeCpu.state().reg(14) == storeCode + 8u);
+    assert(storeBus.read32(NDSBus::Cpu::Arm9, deniedStore) == 0u);
+  }
+
+  // SUBS pc,lr,#8 must restore a Thumb SPSR as well as an ARM SPSR.
+  {
+    NDSARM9 returnCpu;
+    returnCpu.setExceptionBase(0xFFFF0000u);
+    assert(returnCpu.state().setCpsr(
+        static_cast<uint32_t>(NDSARM9State::Mode::Supervisor) |
+        NDSARM9State::kThumb));
+    returnCpu.state().setReg(15, 0x1236u);
+    returnCpu.enterDataAbort(0x1236u);
+    assert(returnCpu.state().mode() == NDSARM9State::Mode::Abort);
+    assert((returnCpu.state().cpsr() & NDSARM9State::kThumb) == 0u);
+    returnCpu.executeArmInstruction(0xE25EF008u); // SUBS pc,lr,#8
+    assert(returnCpu.state().mode() == NDSARM9State::Mode::Supervisor);
+    assert((returnCpu.state().cpsr() & NDSARM9State::kThumb) != 0u);
+    assert(returnCpu.state().reg(15) == 0x1236u);
+  }
+
   // CP15 WFI stalls fetch until an interrupt line arrives, then normal
   // exception sampling takes over without losing the sequential PC.
   NDSBus wfiBus;
