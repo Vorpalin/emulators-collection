@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <exception>
 #include <utility>
 
 /**
@@ -72,6 +73,31 @@ class ARM7TDMI {
   static constexpr uint32_t kFlagT = 1u << 5;
   static constexpr uint32_t kModeMask = 0x1Fu;
 
+  class MemoryAccessFault : public std::exception {
+   public:
+    MemoryAccessFault(uint32_t address, bool instructionFetch, bool writeAccess)
+        : address_(address), instructionFetch_(instructionFetch),
+          writeAccess_(writeAccess) {}
+    uint32_t address() const { return address_; }
+    bool instructionFetch() const { return instructionFetch_; }
+    bool writeAccess() const { return writeAccess_; }
+    const char* what() const noexcept override {
+      return "ARM7TDMI memory access aborted";
+    }
+
+   private:
+    uint32_t address_;
+    bool instructionFetch_;
+    bool writeAccess_;
+  };
+
+  struct AbortInfo {
+    uint32_t address = 0;
+    bool instructionFetch = false;
+    bool write = false;
+    bool valid = false;
+  };
+
   struct AddResult {
     uint32_t value;
     bool carry;
@@ -93,6 +119,7 @@ class ARM7TDMI {
 
   ARM7TDMI();
   void reset();
+  AbortInfo lastAbortInfo() const { return lastAbortInfo_; }
 
   uint32_t reg(std::size_t index) const;
   void setReg(std::size_t index, uint32_t value);
@@ -187,4 +214,8 @@ class ARM7TDMI {
   InternalCycleCallback internalCycleCallback_{};
   bool irqLine_ = false;
   bool fiqLine_ = false;
+  bool pendingAbortWritebackValid_ = false;
+  std::size_t pendingAbortWritebackRegister_ = 0;
+  uint32_t pendingAbortWritebackValue_ = 0;
+  AbortInfo lastAbortInfo_{};
 };

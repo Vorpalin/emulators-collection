@@ -84,6 +84,10 @@ void ARM7TDMI::reset() {
   exceptionBanks_.fill({});
   irqLine_ = false;
   fiqLine_ = false;
+  pendingAbortWritebackValid_ = false;
+  pendingAbortWritebackRegister_ = 0;
+  pendingAbortWritebackValue_ = 0;
+  lastAbortInfo_ = {};
   lastStepCycles_ = 1;
   lastStepFlushedPipeline_ = false;
   cpsr_ = static_cast<uint32_t>(Mode::kSupervisor) | kFlagI | kFlagF;
@@ -327,16 +331,11 @@ ARM7TDMI::AddResult ARM7TDMI::addWithCarry(uint32_t lhs, uint32_t rhs,
 
 void ARM7TDMI::step() {
   lastStepFlushedPipeline_ = false;
+  pendingAbortWritebackValid_ = false;
   const bool thumb = thumbState();
   const uint32_t instructionAddress = registers_[kPc];
   lastStepCycles_ =
       1;  // Internal execute cycle; bus fetch/data waits are external.
-  // ARM7TDMI samples asynchronous interrupt lines at instruction boundaries.
-  // The return address is the next instruction plus the architectural IRQ/FIQ
-  // pipeline offset; exception entry also flushes the fetch pipeline.
-  // ARM state has a four-byte instruction width and Thumb state a
-  // two-byte width. Exception LR points beyond the next instruction by one
-  // additional instruction width (ARM7TDMI IRQ/FIQ return convention).
   const uint32_t exceptionReturnAddress =
       instructionAddress + (thumb ? 4u : 8u);
   if (fiqLine_ && (cpsr_ & kFlagF) == 0) {
@@ -353,30 +352,41 @@ void ARM7TDMI::step() {
     if (internalCycleCallback_) internalCycleCallback_(lastStepCycles_);
     return;
   }
-  if (thumb) {
-    if (!read16_)
-      throw std::logic_error(
-          "Thumb instruction fetch requires memory callbacks");
-    const uint16_t opcode = read16_(instructionAddress & ~1u);
-    if (internalCycleCallback_) internalCycleCallback_(1u);
-    executeThumbInstruction(opcode);
-    if (lastStepFlushedPipeline_) {
-      lastStepCycles_ += 2u;
-      if (internalCycleCallback_) internalCycleCallback_(2u);
+  try {
+    if (thumb) {
+      if (!read16_)
+        throw std::logic_error(
+            "Thumb instruction fetch requires memory callbacks");
+      const uint16_t opcode = read16_(instructionAddress & ~1u);
+      if (internalCycleCallback_) internalCycleCallback_(1u);
+      executeThumbInstruction(opcode);
+    } else {
+      if (!read32_)
+        throw std::logic_error("ARM instruction fetch requires memory callbacks");
+      const uint32_t opcode = read32_(instructionAddress & ~3u);
+      if (internalCycleCallback_) internalCycleCallback_(1u);
+      executeArmInstruction(opcode);
     }
-    return;
+    pendingAbortWritebackValid_ = false;
+  } catch (const MemoryAccessFault& fault) {
+    lastAbortInfo_ = {fault.address(), fault.instructionFetch(),
+                      fault.writeAccess(), true};
+    if (!fault.instructionFetch() && pendingAbortWritebackValid_)
+      registers_[pendingAbortWritebackRegister_] = pendingAbortWritebackValue_;
+    pendingAbortWritebackValid_ = false;
+    lastStepFlushedPipeline_ = true;
+    if (fault.instructionFetch())
+      enterPrefetchAbort(instructionAddress);
+    else
+      enterDataAbort(instructionAddress);
+    lastStepCycles_ = 3u;
+    if (internalCycleCallback_) internalCycleCallback_(lastStepCycles_);
   }
-  if (!read32_)
-    throw std::logic_error("ARM instruction fetch requires memory callbacks");
-  const uint32_t opcode = read32_(instructionAddress & ~3u);
-  if (internalCycleCallback_) internalCycleCallback_(1u);
-  executeArmInstruction(opcode);
-  if (lastStepFlushedPipeline_) {
+  if (lastStepFlushedPipeline_ && lastStepCycles_ == 1u) {
     lastStepCycles_ += 2u;
     if (internalCycleCallback_) internalCycleCallback_(2u);
   }
 }
-
 void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
   if (thumbState()) {
     throw std::logic_error(
