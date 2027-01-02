@@ -808,6 +808,30 @@ void testMemoryAbortSignals() {
   }
   {
     ARM7TDMI cpu;
+    constexpr uint32_t opcode = 0xE8900003u; // LDMIA r0,{r0,r1}
+    cpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [=](uint32_t address) -> uint32_t {
+          if (address == instructionAddress) return opcode;
+          if (address == 0x380u) return 0xDEADBEEFu;
+          if (address == 0x384u)
+            throw ARM7TDMI::MemoryAccessFault(address, false, false);
+          return 0u;
+        },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {});
+    cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+    cpu.setReg(ARM7TDMI::kPc, instructionAddress);
+    cpu.setReg(0, 0x380u);
+    cpu.setReg(1, 0x11111111u);
+    cpu.step();
+    require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+                cpu.reg(0) == 0x388u &&
+                cpu.reg(1) == 0x11111111u,
+            "aborted ARM LDM restores the modified base even when Rn is loaded");
+  }
+  {
+    ARM7TDMI cpu;
     uint32_t firstStoreAddress = 0;
     uint32_t lastStoreAddress = 0;
     unsigned successfulStores = 0;
