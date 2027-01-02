@@ -172,16 +172,22 @@ void NDSCP15::writeRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
     if (opcode2 == 1) instructionLockdown_ = value & 0x80000003u;
     return;
   }
+  if (crn == 7 && crm == 0 && opcode2 == 4) {
+    if (drainWriteBuffer_) drainWriteBuffer_();
+    if (waitForInterrupt_) waitForInterrupt_();
+    return;
+  }
+  // ARM946E-S Rev 1 also accepts the legacy c15,c8,2 WFI encoding.
+  if (crn == 15 && crm == 8 && opcode2 == 2) {
+    if (drainWriteBuffer_) drainWriteBuffer_();
+    if (waitForInterrupt_) waitForInterrupt_();
+    return;
+  }
   if (crn == 7) {
-    // ARM946E-S cache maintenance operations are MCR-only. c7,c10,4
-    // drains the 16-entry write buffer; other supported operations are
-    // forwarded to the memory-side cache model.
+    // c7,c10,4 drains the 16-entry write buffer; other supported operations
+    // are forwarded to the memory-side cache model.
     if (opcode2 == 4 && crm == 10) {
       if (drainWriteBuffer_) drainWriteBuffer_();
-      return;
-    }
-    if (crm == 8 && opcode2 == 2) {
-      if (waitForInterrupt_) waitForInterrupt_();
       return;
     }
     const bool supported =

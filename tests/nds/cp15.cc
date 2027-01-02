@@ -122,7 +122,7 @@ int main() {
   assert(drains == 1u && maintenance == 2u);
   unsigned waitRequests = 0;
   cp15.setWaitForInterrupt([&] { ++waitRequests; });
-  cp15.writeRegister(0, 7, 8, 2, 0u); // WFI
+  cp15.writeRegister(0, 7, 0, 4, 0u); // WFI
   assert(waitRequests == 1u);
   cp15.setWaitForInterrupt({});
 

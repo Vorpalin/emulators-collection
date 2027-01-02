@@ -945,7 +945,7 @@ int main() {
   wfiCpu.attachCP15(wfiCp15);
   wfiCpu.attachMemory(wfiMemory);
   constexpr uint32_t wfiAddress = NDSBus::kMainRamBase + 0x100u;
-  wfiBus.write32(NDSBus::Cpu::Arm9, wfiAddress, 0xEE070F58u); // MCR p15,c7,c8,2
+  wfiBus.write32(NDSBus::Cpu::Arm9, wfiAddress, 0xEE070F90u); // MCR p15,c7,c0,4
   wfiCpu.state().setCpsr(
       static_cast<uint32_t>(NDSARM9State::Mode::Supervisor));
   wfiCpu.state().setReg(15, wfiAddress);
