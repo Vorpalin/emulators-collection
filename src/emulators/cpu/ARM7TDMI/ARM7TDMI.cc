@@ -1276,8 +1276,10 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
                extra = (instruction & (1u << 8u)) != 0;
     uint32_t list = instruction & 0xFFu;
     if (extra) list |= 1u << (pop ? kPc : kLr);
-    if (list == 0)
-      throw std::invalid_argument("Empty Thumb PUSH/POP register list");
+    if (list == 0) {
+      undefinedInstruction();
+      return;
+    }
     uint32_t address = registers_[kSp];
     if (!pop) {
       const uint32_t count = std::popcount(list);
