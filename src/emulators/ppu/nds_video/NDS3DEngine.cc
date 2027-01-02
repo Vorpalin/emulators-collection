@@ -452,7 +452,8 @@ uint32_t NDS3DEngine::sampleTexture(const Primitive& primitive, float s,
   };
   // 4-color palettes use 8-byte base units, every other format 16.
   const std::size_t palette =
-      primitive.paletteBase * (format == 2u ? 8u : 16u);
+      static_cast<std::size_t>(primitive.paletteBase) *
+      (format == 2u ? 8u : 16u);
   const auto color = [this, palette](unsigned index, uint32_t alpha) {
     const std::size_t address = palette + index * 2u;
     const auto byte = [this](std::size_t where) {
