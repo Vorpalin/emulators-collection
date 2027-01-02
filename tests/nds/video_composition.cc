@@ -332,16 +332,13 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF0000FFu);
 
-  // Mode 3 exposes BG2 as an extended affine tiled layer as well as BG3.
-  // Its map uses 16-bit entries, including tile flips and the palette slot.
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u, 3u | (1u << 10u));
-  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 1u << 8u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x06004000u, 1u);
+  // In mode 3 BG2 remains a text layer (BG3 is extended affine).
+  // Exercise its independent map, 8bpp tile and palette path.
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000000u, 3u | (1u << 10u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu,
+              (1u << 8u) | (1u << 7u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x06000800u, 1u);
   bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 3u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000020u, 0x0100u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x04000026u, 0x0100u);
-  bus.write32(NDSBus::Cpu::Arm9, 0x04000028u, 0u);
-  bus.write32(NDSBus::Cpu::Arm9, 0x0400002Cu, 0u);
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF0000FFu);
 
@@ -530,15 +527,12 @@ int main() {
   assert(frame[(NDSVideo::kFrameHeight - 1u) * NDSVideo::kWidth + 255u] ==
          0xFF000000u);
 
-  // Engine B mode 3 BG2 uses the same extended tiled map format as
-  // engine A, including the horizontal-flip bit in its 16-bit map entry.
-  bus.write16(NDSBus::Cpu::Arm9, 0x04001020u, 0x0100u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x04001026u, 0x0100u);
-  bus.write32(NDSBus::Cpu::Arm9, 0x04001028u, 0u);
-  bus.write32(NDSBus::Cpu::Arm9, 0x0400102Cu, 0u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x0400100Cu, 1u << 8u);
-  bus.write16(NDSBus::Cpu::Arm9, 0x06204000u, 1u | (1u << 10u));
-  bus.write8(NDSBus::Cpu::Arm9, 0x06200047u, 3u);
+  // Engine B mode 3 BG2 is also a text layer, with independent VRAM
+  // and palette routing (it is not an extended-affine BG in this mode).
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400100Cu,
+              (1u << 8u) | (1u << 7u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x06200800u, 1u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x06200040u, 3u);
   bus.write16(NDSBus::Cpu::Arm9, 0x05000406u, 0x7C00u);
   bus.write32(NDSBus::Cpu::Arm9, 0x04001000u, 3u | (1u << 10u));
   video.renderFrame(bus, frame);
