@@ -119,8 +119,7 @@ void NDSARM9Memory::writeBack(CacheLine& line, uint32_t lineAddress) {
   line.dirtyHalves = 0u;
 }
 
-void NDSARM9Memory::writeCachedByte(uint32_t address, uint8_t value,
-                                    bool privileged) {
+void NDSARM9Memory::writeCachedByte(uint32_t address, uint8_t value) {
   constexpr std::size_t kDataSets = 32u;
   const uint32_t lineAddress = address & ~31u;
   const std::size_t set = (lineAddress >> 5u) % kDataSets;

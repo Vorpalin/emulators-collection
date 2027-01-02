@@ -58,6 +58,7 @@ int main() {
   assert(memory.fetch32(ram + 0x100u) == 0xE3A00022u);
 
   // D-cache write-back keeps dirty data private until clean + buffer drain.
+  (void)memory.read32(ram + 0x200u); // allocate the line on a read miss
   memory.write32(ram + 0x200u, 0xCAFEBABEu);
   assert(memory.read32(ram + 0x200u) == 0xCAFEBABEu);
   assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x200u) != 0xCAFEBABEu);
