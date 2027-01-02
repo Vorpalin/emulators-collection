@@ -182,7 +182,6 @@ void NDSARM9Memory::writeCachedTransfer(uint32_t address, uint32_t value,
         line.dirtyHalves |=
             static_cast<uint8_t>(1u << ((current >> 4u) & 1u));
     }
-    line.age = ++cacheAge_;
     if (!cp15_.bufferable(address))
       enqueueWrite(address, value, size); // write-through cache hit
     return;
