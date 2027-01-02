@@ -586,6 +586,19 @@ int main() {
   assert(cpu.state().reg(15) == 0x1234u);
   assert(cpu.lastStepFlushedPipeline());
 
+  // ARMv5TE LDRD/STRD transfer an aligned pair of consecutive words.
+  cpu.reset();
+  memory[0] = 0x11223344u;
+  memory[1] = 0x55667788u;
+  cpu.state().setReg(2, 0x100u);
+  cpu.executeArmInstruction(0xE1C200D0u); // LDRD r0, r1, [r2]
+  assert(cpu.state().reg(0) == 0x11223344u);
+  assert(cpu.state().reg(1) == 0x55667788u);
+  cpu.state().setReg(2, 0x108u);
+  cpu.executeArmInstruction(0xE1C200F0u); // STRD r0, r1, [r2]
+  assert(memory[2] == 0x11223344u);
+  assert(memory[3] == 0x55667788u);
+
   // ARMv5T BLX register and immediate exchange to Thumb and set LR.
   cpu.reset();
   cpu.state().setReg(0, 0x501u);
