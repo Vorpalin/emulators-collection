@@ -937,26 +937,28 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
       address += 4u;
     }
 
-    if (writeback) {
-      const uint32_t updatedBase = addOffset ? base + byteCount
-                                               : base - byteCount;
-      state_.setReg(rn, updatedBase);
-    }
+    const auto writeBackBase = [this, writeback, addOffset, base,
+                                 byteCount, rn]() {
+      if (!writeback) return;
+      state_.setReg(rn, addOffset ? base + byteCount : base - byteCount);
+    };
     if (exceptionReturn) {
       // LDM^ including PC is the architectural exception-return form:
       // restore CPSR from the current mode's SPSR before aligning the PC.
+      writeBackBase();
       const uint32_t savedStatus = state_.spsr();
       if (!state_.setCpsr(savedStatus)) {
         undefinedInstruction();
         return;
       }
-      // Alignment follows the instruction set restored from SPSR.
       state_.setReg(kPc, loadedPcValue &
           ((state_.cpsr() & kT) != 0u ? ~1u : ~3u));
       pipelineFlushed_ = true;
     } else if (loadedPc) {
       if (!loadWritePc(loadedPcValue)) return;
+      writeBackBase();
     } else {
+      writeBackBase();
       state_.setReg(kPc, sequentialPc);
     }
     return;
