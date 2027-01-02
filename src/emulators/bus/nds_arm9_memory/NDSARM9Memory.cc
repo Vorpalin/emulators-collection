@@ -65,6 +65,8 @@ NDSARM9Memory::CacheLine& NDSARM9Memory::getCacheLine(
     for (unsigned i = 0; i < 32u; ++i) {
       uint8_t byte = 0;
       const uint32_t current = lineAddress + i;
+      if (!cp15_.checkAccess(current, false, instruction, true))
+        throw NDSARM9MemoryFault(current, instruction, false);
       const bool mapped = instruction
           ? cp15_.readInstruction8(current, byte)
           : cp15_.readData8(current, byte);

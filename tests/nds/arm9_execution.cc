@@ -522,6 +522,30 @@ int main() {
   assert(cpu.state().reg(15) == 0x1Cu);
   assert(cpu.state().reg(14) == 0x1Cu);
 
+  // ARM9E-S IRQ entry from Thumb uses LR=instruction+4, clears T in the
+  // handler, and SUBS pc,lr,#4 restores the original Thumb state and address.
+  cpu.setFiqLine(false);
+  cpu.setIrqLine(false);
+  const uint32_t thumbSupervisor =
+      (cpu.state().cpsr() & ~(NDSARM9State::kModeMask |
+                              NDSARM9State::kFlagI |
+                              NDSARM9State::kFlagF)) |
+      static_cast<uint32_t>(NDSARM9State::Mode::Supervisor) |
+      NDSARM9State::kThumb;
+  assert(cpu.state().setCpsr(thumbSupervisor));
+  cpu.state().setReg(15, 0x300u);
+  cpu.setIrqLine(true);
+  assert(cpu.step() == 3u);
+  assert(cpu.state().mode() == NDSARM9State::Mode::Irq);
+  assert(cpu.state().reg(14) == 0x304u);
+  assert((cpu.state().cpsr() & NDSARM9State::kThumb) == 0u);
+  assert((cpu.state().spsr() & NDSARM9State::kThumb) != 0u);
+  cpu.setIrqLine(false);
+  cpu.executeArmInstruction(0xE25EF004u); // SUBS pc,lr,#4
+  assert(cpu.state().mode() == NDSARM9State::Mode::Supervisor);
+  assert((cpu.state().cpsr() & NDSARM9State::kThumb) != 0u);
+  assert(cpu.state().reg(15) == 0x300u);
+
   // The core can consume the ARM9-local interrupt controller's IRQ line.
   NDSInterruptController interrupts;
   cpu.reset();
@@ -863,4 +887,15 @@ int main() {
   assert(biosCpu.state().reg(14) == 0x508u);
   assert(biosCpu.state().reg(15) == 0xFFFF0010u);
   assert(biosCpu.lastStepFlushedPipeline());
+  // Abort returns restore CPSR from SPSR and use the architected offsets.
+  biosCpu.executeArmInstruction(0xE25EF008u); // DABT: SUBS pc,lr,#8
+  assert(biosCpu.state().mode() == NDSARM9State::Mode::Supervisor);
+  assert(biosCpu.state().reg(15) == 0x500u);
+
+  biosCpu.reset();
+  biosCpu.setExceptionBase(0xFFFF0000u);
+  biosCpu.enterPrefetchAbort(0x400u);
+  biosCpu.executeArmInstruction(0xE25EF004u); // PABT: SUBS pc,lr,#4
+  assert(biosCpu.state().mode() == NDSARM9State::Mode::Supervisor);
+  assert(biosCpu.state().reg(15) == 0x400u);
 }
