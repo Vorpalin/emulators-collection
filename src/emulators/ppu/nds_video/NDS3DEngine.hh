@@ -87,6 +87,7 @@ class NDS3DEngine {
   /// Lighting state, in the hardware's 0-31 color range.
   using Vector = std::array<float, 3>;
   using Color = std::array<float, 3>;
+  Vector lastNormal_{};
   struct Light {
     Vector direction{};
     Color color{};

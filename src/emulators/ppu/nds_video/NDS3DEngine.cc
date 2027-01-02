@@ -100,6 +100,7 @@ void NDS3DEngine::reset() {
   lastObjectVertex_={}; viewport_=0xBFFF0000u;
   packedCommands_.clear(); packedParameters_.clear();
   textureParameter_=0; paletteBase_=0; texcoordS_=0; texcoordT_=0;
+  lastNormal_ = {};
   matrixMode_=MatrixMode::Position; beginFrame();
 }
 void NDS3DEngine::beginFrame(uint32_t clear) {
@@ -325,7 +326,18 @@ void NDS3DEngine::execute(const GxEntry& e) {
     case 0x20: { const unsigned r=p&31u,g=(p>>5u)&31u,b=(p>>10u)&31u;
       currentColor_=0xFF000000u|((r*255u/31u)<<16u)|((g*255u/31u)<<8u)|(b*255u/31u); break; }
     case 0x29: pendingAttribute_=p; break;
-    case 0x21: shade(p); break;
+    case 0x21: {
+      lastNormal_ = transformDirection(p);
+      if ((textureParameter_ >> 30u) == 2u) {
+        const Matrix& m = matrices_[static_cast<unsigned>(MatrixMode::Texture)];
+        texcoordS_ = lastNormal_[0] * m[0] + lastNormal_[1] * m[4] +
+                     lastNormal_[2] * m[8] + texcoordS_ * m[12];
+        texcoordT_ = lastNormal_[0] * m[1] + lastNormal_[1] * m[5] +
+                     lastNormal_[2] * m[9] + texcoordT_ * m[13];
+      }
+      shade(p);
+      break;
+    }
     case 0x30:  // DIF_AMB; bit 15 also sets the vertex color.
       diffuse_ = components(p);
       ambient_ = components(p >> 16u);
@@ -352,10 +364,17 @@ void NDS3DEngine::execute(const GxEntry& e) {
       break;
     }
     case 0x60: viewport_=p; break;
-    case 0x22:  // TEXCOORD: signed 12.4 texels.
+    case 0x22: {  // TEXCOORD: signed 12.4 texels.
       texcoordS_ = static_cast<float>(signExtend(p & 0xFFFFu, 16u)) / 16.0F;
       texcoordT_ = static_cast<float>(signExtend(p >> 16u, 16u)) / 16.0F;
+      if ((textureParameter_ >> 30u) == 1u) {
+        const Matrix& m = matrices_[static_cast<unsigned>(MatrixMode::Texture)];
+        const float s = texcoordS_, t = texcoordT_;
+        texcoordS_ = s * m[0] + t * m[4] + (m[8] + m[12]) / 16.0F;
+        texcoordT_ = s * m[1] + t * m[5] + (m[9] + m[13]) / 16.0F;
+      }
       break;
+    }
     case 0x2A: textureParameter_ = p; break;
     case 0x2B: paletteBase_ = p & 0x1FFFu; break;
     case 0x50: if (bus_ != nullptr) swapBuffers(); break;
@@ -411,11 +430,11 @@ void NDS3DEngine::appendVertex(const Vertex& source) {
   vertex.color = currentColor_;
   vertex.s = texcoordS_;
   vertex.t = texcoordT_;
-  // Transformation mode 1 runs the texture coordinate through its matrix.
-  if ((textureParameter_ >> 30u) == 1u) {
+  // Mode 3 generates coordinates from the untransformed vertex position.
+  if ((textureParameter_ >> 30u) == 3u) {
     const Matrix& m = matrices_[static_cast<unsigned>(MatrixMode::Texture)];
-    vertex.s = texcoordS_ * m[0] + texcoordT_ * m[1] + (m[2] + m[3]) / 16.0F;
-    vertex.t = texcoordS_ * m[4] + texcoordT_ * m[5] + (m[6] + m[7]) / 16.0F;
+    vertex.s = source.x * m[0] + source.y * m[4] + source.z * m[8] + m[12];
+    vertex.t = source.x * m[1] + source.y * m[5] + source.z * m[9] + m[13];
   }
   vertices_.push_back(vertex);
   if (primitiveMode_ == 0u && vertices_.size() >= 3u) {
@@ -615,8 +634,73 @@ uint32_t NDS3DEngine::sampleTexture(const Primitive& primitive, float s,
           (textureByte(base + texel * 2u + 1u) << 8u));
       return rgb555(value, (value & 0x8000u) != 0u ? 255u : 0u);
     }
-    default:  // 4x4 block compression is not implemented yet.
-      return 0xFFFFFFFFu;
+    case 5u: {  // 4x4 compressed blocks, with per-block palette metadata.
+      const std::size_t blocksPerRow = static_cast<std::size_t>(width / 4);
+      const std::size_t block = static_cast<std::size_t>(v / 4) * blocksPerRow +
+                                static_cast<std::size_t>(u / 4);
+      const std::size_t blockAddress = base + block * 4u;
+      const uint32_t texels = textureByte(blockAddress) |
+          (static_cast<uint32_t>(textureByte(blockAddress + 1u)) << 8u) |
+          (static_cast<uint32_t>(textureByte(blockAddress + 2u)) << 16u) |
+          (static_cast<uint32_t>(textureByte(blockAddress + 3u)) << 24u);
+      const unsigned local = static_cast<unsigned>(v & 3) * 4u +
+                             static_cast<unsigned>(u & 3);
+      const unsigned texelIndex = (texels >> (local * 2u)) & 3u;
+
+      // The index stream for texture slot 0 is mirrored into slot 1 at
+      // half the byte offset; slot 2 uses the upper 64 KiB of slot 1.
+      const unsigned textureSlot = static_cast<unsigned>(blockAddress >> 17u);
+      const std::size_t textureOffset = blockAddress & 0x1FFFFu;
+      const std::size_t indexOffset =
+          (textureSlot == 2u ? 0x10000u : 0u) + textureOffset / 2u;
+      const uint16_t metadata = static_cast<uint16_t>(
+          bus_->readTextureVramByte(1u, indexOffset) |
+          (static_cast<uint16_t>(
+               bus_->readTextureVramByte(1u, indexOffset + 1u)) << 8u));
+      const unsigned mode = metadata >> 14u;
+      const std::size_t paletteAddress =
+          static_cast<std::size_t>(primitive.paletteBase) * 16u +
+          static_cast<std::size_t>(metadata & 0x3FFFu) * 4u;
+      const auto readPaletteColor = [&](std::size_t address) {
+        return static_cast<uint16_t>(
+            bus_->readTexturePaletteByte(
+                static_cast<unsigned>(address >> 14u), address & 0x3FFFu) |
+            (static_cast<uint16_t>(bus_->readTexturePaletteByte(
+                 static_cast<unsigned>((address + 1u) >> 14u),
+                 (address + 1u) & 0x3FFFu)) << 8u));
+      };
+      const uint16_t c0 = readPaletteColor(paletteAddress);
+      const uint16_t c1 = readPaletteColor(paletteAddress + 2u);
+      const auto interpolate = [](uint16_t a, uint16_t b, unsigned wa,
+                                  unsigned wb, unsigned divisor) {
+        const unsigned r = (((a & 31u) * wa) + ((b & 31u) * wb)) / divisor;
+        const unsigned g = ((((a >> 5u) & 31u) * wa) +
+                            (((b >> 5u) & 31u) * wb)) / divisor;
+        const unsigned blue = ((((a >> 10u) & 31u) * wa) +
+                               (((b >> 10u) & 31u) * wb)) / divisor;
+        return static_cast<uint16_t>(r | (g << 5u) | (blue << 10u));
+      };
+      uint16_t selected = 0u;
+      bool transparent = false;
+      switch (texelIndex) {
+        case 0u: selected = c0; break;
+        case 1u: selected = c1; break;
+        case 2u:
+          if (mode == 0u) selected = interpolate(c0, c1, 5u, 3u, 8u);
+          else if (mode == 1u) selected = interpolate(c0, c1, 1u, 1u, 2u);
+          else if (mode == 2u) selected = readPaletteColor(paletteAddress + 4u);
+          else selected = interpolate(c0, c1, 5u, 3u, 8u);
+          break;
+        default:
+          if (mode == 0u || mode == 1u) transparent = true;
+          else if (mode == 2u) selected = readPaletteColor(paletteAddress + 6u);
+          else selected = interpolate(c0, c1, 3u, 5u, 8u);
+          break;
+      }
+      return transparent ? 0u : rgb555(selected, 255u);
+    }
+    default:
+      return 0u;
   }
 }
 void NDS3DEngine::rasterize(const Primitive& primitive) {
