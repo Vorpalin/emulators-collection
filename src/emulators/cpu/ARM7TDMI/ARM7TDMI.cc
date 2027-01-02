@@ -577,7 +577,8 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const uint32_t rn = (instruction >> 12u) & 0xFu;
     const uint32_t rs = (instruction >> 8u) & 0xFu;
     const uint32_t rm = instruction & 0xFu;
-    if (rd == kPc || rs == kPc || rm == kPc || (accumulate && rn == kPc)) {
+    if (rd == kPc || rs == kPc || rm == kPc || rd == rm ||
+        (accumulate && rn == kPc)) {
       throw std::invalid_argument(
           "ARM7TDMI multiply instruction uses an unpredictable register "
           "encoding");
