@@ -53,7 +53,8 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] ARM9 IRQ/FIQ line sampling at instruction boundaries, banked exception entry and connection to the CPU-local interrupt controller (synthetic tests; exception-return corner cases and priority/timing accuracy remain outstanding).
 - [x] ARM9 `LDM^`/`STM^` User-bank transfers and `LDM^` exception return (SPSR-to-CPSR restore, ARM/Thumb PC alignment), with synthetic regressions for User r13/r14 banking and return to Thumb.
 - [x] ARM9 Undefined Instruction entry now uses the configured high-vector base and records the correct ARM/Thumb return address; FIQ entry also honors the configured vector base (synthetic high-vector tests).
-- [ ] Complete remaining ARM946E-S execution: DSP multiply variants, remaining architecture edge cases, cache/protection behavior, precise abort/exception semantics and hardware cycle timing.
+- [x] ARMv5TE signed halfword multiply subset: SMULxy and SMLAxy, including signed halfword selection, accumulator addition and sticky CPSR.Q on signed overflow (synthetic tests; SMLAWy/SMULWy/SMLALxy and hardware timing remain outstanding).
+- [ ] Complete remaining ARM946E-S execution: remaining DSP multiply variants, remaining architecture edge cases, cache/protection behavior, precise abort/exception semantics and hardware cycle timing.
 - [x] ARM7TDMI core connected to the DS bus with ARM7 interrupt-controller IRQ line, ARM/Thumb execution, banked exception state, User-bank block transfers and SPSR-restoring `LDM^` exception return; synthetic DS integration tests cover BIOS mapping and ARM7 return to Thumb.
 - [ ] Complete ARM7TDMI hardware validation: remaining instruction edge cases, abort behaviour, bus wait states and BIOS-driven retail boot traces.
 - [x] CPU-local IME/IE/IF interrupt controller with pending requests, masking, master enable and write-one-to-clear acknowledgement (unit-tested).
