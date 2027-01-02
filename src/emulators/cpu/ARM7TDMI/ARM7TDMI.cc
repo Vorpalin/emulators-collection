@@ -12,15 +12,30 @@ constexpr uint32_t busAddress(uint32_t address, uint32_t alignment) {
   return (address >> 25u) == 7u ? address : address & ~(alignment - 1u);
 }
 
-unsigned multiplyInternalCycles(uint32_t value, bool accumulate) {
+unsigned multiplyInternalCycles(uint32_t value, bool accumulate,
+                               bool longMultiply = false,
+                               bool signedMultiplier = true) {
   unsigned cycles = 4;
-  if ((value & 0xFFFFFF00u) == 0u || (value & 0xFFFFFF00u) == 0xFFFFFF00u)
+  const auto upperBitsAreZero = [value](uint32_t mask) {
+    return (value & mask) == 0u;
+  };
+  const auto upperBitsAreOnes = [value](uint32_t mask) {
+    return (value & mask) == mask;
+  };
+  if (upperBitsAreZero(0xFFFFFF00u) ||
+      (signedMultiplier && upperBitsAreOnes(0xFFFFFF00u))) {
     cycles = 1;
-  else if ((value & 0xFFFF0000u) == 0u || (value & 0xFFFF0000u) == 0xFFFF0000u)
+  } else if (upperBitsAreZero(0xFFFF0000u) ||
+             (signedMultiplier && upperBitsAreOnes(0xFFFF0000u))) {
     cycles = 2;
-  else if ((value & 0xFF000000u) == 0u || (value & 0xFF000000u) == 0xFF000000u)
+  } else if (upperBitsAreZero(0xFF000000u) ||
+             (signedMultiplier && upperBitsAreOnes(0xFF000000u))) {
     cycles = 3;
-  return cycles + (accumulate ? 1u : 0u);
+  }
+  // MUL/MLA use m/(m+1) internal cycles. Long multiply adds one extra
+  // cycle for the 64-bit result path; long accumulate adds another.
+  return cycles + (longMultiply ? 1u : 0u) +
+         (accumulate ? 1u : 0u);
 }
 }  // namespace
 
@@ -428,7 +443,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
       return;
     }
     const unsigned multiplyCycles =
-        multiplyInternalCycles(registers_[rs], accumulate);
+        multiplyInternalCycles(registers_[rs], accumulate, true, signedMultiply);
     if (multiplyCycles > lastStepCycles_ && internalCycleCallback_)
       internalCycleCallback_(multiplyCycles - lastStepCycles_);
     lastStepCycles_ = multiplyCycles;

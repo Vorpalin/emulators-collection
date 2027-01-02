@@ -331,6 +331,48 @@ void testArmMultiply() {
   cpu.executeArmInstruction(0xE0810392u);  // UMULL r0,r1,r2,r3
   require(cpu.reg(0) == 0xFFFFFFFEu && cpu.reg(1) == 1u,
           "UMULL writes the full 64-bit product to RdHi:RdLo");
+
+  // ARM7TDMI long multiplies use one more internal cycle than MUL/MLA.
+  // Unsigned early termination accepts only zero extension; signed forms
+  // also terminate early on sign extension of ones.
+  {
+    ARM7TDMI timed;
+    uint32_t opcode = 0xE0810392u; // UMULL r0,r1,r2,r3
+    unsigned internalCycles = 0;
+    timed.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [&opcode](uint32_t) { return opcode; },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {});
+    timed.setInternalCycleCallback(
+        [&internalCycles](unsigned cycles) { internalCycles += cycles; });
+    timed.setReg(ARM7TDMI::kPc, 0x08005100u);
+    timed.setReg(2, 2u);
+    timed.setReg(3, 0xFFFFFFFFu);
+    timed.step();
+    require(internalCycles == 5u,
+            "UMULL uses four multiplier cycles plus its long-result cycle");
+
+    timed.reset();
+    internalCycles = 0;
+    opcode = 0xE0C10392u; // SMULL r0,r1,r2,r3
+    timed.setReg(ARM7TDMI::kPc, 0x08005100u);
+    timed.setReg(2, 2u);
+    timed.setReg(3, 0xFFFFFFFFu);
+    timed.step();
+    require(internalCycles == 2u,
+            "SMULL sign-extends -1 and terminates after one plus one cycle");
+
+    timed.reset();
+    internalCycles = 0;
+    opcode = 0xE0A10392u; // UMLAL r0,r1,r2,r3
+    timed.setReg(ARM7TDMI::kPc, 0x08005100u);
+    timed.setReg(2, 2u);
+    timed.setReg(3, 0xFFFFFFFFu);
+    timed.step();
+    require(internalCycles == 6u,
+            "UMLAL adds the accumulator cycle to unsigned long multiply");
+  }
   cpu.setReg(ARM7TDMI::kPc, 0x08005000u);
   cpu.executeArmInstruction(0x00000291u);  // EQ MUL, Z is clear
   require(cpu.reg(ARM7TDMI::kPc) == 0x08005004u && cpu.reg(0) == 0xFFFFFFFEu,
