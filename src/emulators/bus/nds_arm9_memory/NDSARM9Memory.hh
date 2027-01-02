@@ -59,8 +59,8 @@ class NDSARM9Memory {
   void drainWriteBuffer();
   void cacheMaintenance(uint8_t crm, uint8_t opcode2, uint32_t address);
   CacheLine& getCacheLine(CacheLine* cache, std::size_t setCount,
-                          uint32_t address, bool instruction) const;
-  uint8_t readCachedByte(uint32_t address, bool instruction) const;
-  void writeCachedByte(uint32_t address, uint8_t value);
+                          uint32_t address, bool instruction, bool privileged) const;
+  uint8_t readCachedByte(uint32_t address, bool instruction, bool privileged = true) const;
+  void writeCachedByte(uint32_t address, uint8_t value, bool privileged);
   void writeBack(CacheLine& line, uint32_t lineAddress);
 };

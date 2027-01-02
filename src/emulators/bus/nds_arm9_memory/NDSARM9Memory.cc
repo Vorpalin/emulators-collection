@@ -38,7 +38,7 @@ void NDSARM9Memory::drainWriteBuffer() {
 
 NDSARM9Memory::CacheLine& NDSARM9Memory::getCacheLine(
     CacheLine* cache, std::size_t setCount, uint32_t address,
-    bool instruction) const {
+    bool instruction, bool privileged) const {
   constexpr std::size_t kWays = 4u;
   const uint32_t lineAddress = address & ~31u;
   const std::size_t set = (lineAddress >> 5u) % setCount;
@@ -65,7 +65,7 @@ NDSARM9Memory::CacheLine& NDSARM9Memory::getCacheLine(
     for (unsigned i = 0; i < 32u; ++i) {
       uint8_t byte = 0;
       const uint32_t current = lineAddress + i;
-      if (!cp15_.checkAccess(current, false, instruction, true))
+      if (!cp15_.checkAccess(current, false, instruction, privileged))
         throw NDSARM9MemoryFault(current, instruction, false);
       const bool mapped = instruction
           ? cp15_.readInstruction8(current, byte)
@@ -81,13 +81,13 @@ NDSARM9Memory::CacheLine& NDSARM9Memory::getCacheLine(
   return *selected;
 }
 
-uint8_t NDSARM9Memory::readCachedByte(uint32_t address, bool instruction) const {
+uint8_t NDSARM9Memory::readCachedByte(uint32_t address, bool instruction, bool privileged) const {
   constexpr std::size_t kInstructionSets = 64u;
   constexpr std::size_t kDataSets = 32u;
   auto* self = const_cast<NDSARM9Memory*>(this);
   CacheLine& line = self->getCacheLine(
       instruction ? self->instructionCache_.data() : self->dataCache_.data(),
-      instruction ? kInstructionSets : kDataSets, address, instruction);
+      instruction ? kInstructionSets : kDataSets, address, instruction, privileged);
   return line.bytes[address & 31u];
 }
 
@@ -103,9 +103,9 @@ void NDSARM9Memory::writeBack(CacheLine& line, uint32_t lineAddress) {
   line.dirty = false;
 }
 
-void NDSARM9Memory::writeCachedByte(uint32_t address, uint8_t value) {
+void NDSARM9Memory::writeCachedByte(uint32_t address, uint8_t value, bool privileged) {
   constexpr std::size_t kDataSets = 32u;
-  CacheLine& line = getCacheLine(dataCache_.data(), kDataSets, address, false);
+  CacheLine& line = getCacheLine(dataCache_.data(), kDataSets, address, false, privileged);
   line.bytes[address & 31u] = value;
   if (cp15_.bufferable(address)) {
     line.dirty = true; // write-back mode (Cd=1, Bd=1)
@@ -178,7 +178,7 @@ uint8_t NDSARM9Memory::read8(uint32_t address, bool privileged) const {
     throw NDSARM9MemoryFault(address, false, false);
   uint8_t value = 0;
   if (cp15_.readData8(address, value)) return value;
-  if (cp15_.dataCacheable(address)) return readCachedByte(address, false);
+  if (cp15_.dataCacheable(address)) return readCachedByte(address, false, privileged);
   if (cp15_.bufferable(address)) const_cast<NDSARM9Memory*>(this)->drainWriteBuffer();
   return bus_.read8(NDSBus::Cpu::Arm9, address);
 }
@@ -193,7 +193,7 @@ uint16_t NDSARM9Memory::read16(uint32_t address, bool privileged) const {
   const bool secondMapped = cp15_.readData8(address + 1u, second);
   if (!firstMapped && !secondMapped && cp15_.dataCacheable(address))
     return static_cast<uint16_t>(readCachedByte(address, false) |
-        (uint16_t{readCachedByte(address + 1u, false)} << 8u));
+        (uint16_t{readCachedByte(address + 1u, false, privileged)} << 8u));
   if (!firstMapped && !secondMapped) {
     if (cp15_.bufferable(address)) const_cast<NDSARM9Memory*>(this)->drainWriteBuffer();
     return bus_.read16(NDSBus::Cpu::Arm9, address);
@@ -216,7 +216,7 @@ uint32_t NDSARM9Memory::read32(uint32_t address, bool privileged) const {
   if (!anyMapped && cp15_.dataCacheable(address)) {
     uint32_t cached = 0;
     for (unsigned i = 0; i < 4; ++i)
-      cached |= uint32_t{readCachedByte(address + i, false)} << (i * 8u);
+      cached |= uint32_t{readCachedByte(address + i, false, privileged)} << (i * 8u);
     return cached;
   }
   if (!anyMapped) {
@@ -254,7 +254,7 @@ uint32_t NDSARM9Memory::fetch32(uint32_t address, bool privileged) const {
   if (cp15_.instructionCacheable(address)) {
     uint32_t cached = 0;
     for (unsigned i = 0; i < 4; ++i)
-      cached |= uint32_t{readCachedByte(address + i, true)} << (i * 8u);
+      cached |= uint32_t{readCachedByte(address + i, true, privileged)} << (i * 8u);
     return cached;
   }
   return bus_.read32(NDSBus::Cpu::Arm9, address);
