@@ -135,6 +135,12 @@ add_library(nds_apu STATIC
 target_link_libraries(nds_apu PUBLIC emulator_options nds_bus)
 
 # Nintendo DS dual 2D-engine tiled-background renderer and dual-screen compositor.
+add_library(nds_backup STATIC
+    src/emulators/cartridge/nds_backup/NDSBackup.cc
+)
+target_include_directories(nds_backup PUBLIC src)
+target_link_libraries(nds_backup PUBLIC emulator_options)
+
 add_library(nds_math STATIC
     src/emulators/math/nds_math/NDSMath.cc
 )
@@ -206,7 +212,7 @@ add_library(nds STATIC
     src/emulators/console/nds/NDSConsole.cc
 )
 target_link_libraries(nds PUBLIC emulator_options nds_apu nds_arm7 nds_arm9
-                      nds_scheduler nds_video nds_math nds_dma nds_ipc nds_interrupt_controller)
+                      nds_scheduler nds_video nds_math nds_backup nds_dma nds_ipc nds_interrupt_controller)
 
 # ============================================================
 # Atari 2600

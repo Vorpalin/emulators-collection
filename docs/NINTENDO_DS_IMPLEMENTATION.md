@@ -92,6 +92,10 @@ validation.
 - [x] DISPCNT is read as 32 bits: extended palettes and engine-A character/screen base offsets now take effect.
 - [x] Master brightness on both engines (applied per frame, not per scanline).
 - [x] ARM9 divider and square-root unit (calculation latency not modelled).
+- [x] Cartridge backup over AUXSPI (EEPROM and FLASH), persisted through the
+  console battery-RAM interface. Chip size is not auto-detected (64 KiB EEPROM
+  by default, otherwise taken from an imported `.sav`); AUXSPI is accessible to
+  both CPUs regardless of EXMEMCNT.
 
 ## Phase 2 — hardware completion
 

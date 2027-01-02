@@ -294,3 +294,8 @@ add_test(NAME wasm.console_factory COMMAND wasm_console_factory)
 add_executable(nds_math_unit nds/math.cc)
 target_link_libraries(nds_math_unit PRIVATE nds)
 add_test(NAME nds.math COMMAND nds_math_unit)
+
+# Nintendo DS cartridge backup memory over the AUXSPI registers.
+add_executable(nds_backup_unit nds/backup.cc)
+target_link_libraries(nds_backup_unit PRIVATE nds)
+add_test(NAME nds.backup COMMAND nds_backup_unit)

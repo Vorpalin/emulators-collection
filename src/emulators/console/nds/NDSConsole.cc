@@ -84,6 +84,7 @@ bool NDSConsole::loadProgram(const uint8_t* data, std::size_t size) {
     return false;
   if (!bus_.loadCartridgeRom(data, size)) return false;
   rom_.assign(data, data + size);
+  backup_.erase();
   reset();
   return true;
 }
@@ -104,6 +105,7 @@ void NDSConsole::reset() {
   ipc_.reset();
   apu_.reset();
   math_.reset();
+  backup_.reset();
   video_.reset();
   audio_.clear();
   frame_.fill(0xFF000000u);
@@ -241,6 +243,14 @@ bool NDSConsole::readIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
     return true;
   }
 
+  if (address >= NDSBackup::kControlAddress &&
+      address <= NDSBackup::kDataAddress + 1u) {
+    value = 0;
+    for (unsigned i = 0; i < width; ++i)
+      value |= uint32_t{backup_.read8(address + i)} << (i * 8u);
+    return true;
+  }
+
   if (address >= kDisplayStatus && address < kDisplayStatus + 4u) {
     const std::size_t index = cpu == NDSInterruptController::Cpu::Arm9 ? 0u : 1u;
     const uint32_t raw = static_cast<uint32_t>(displayStatus_[index]) |
@@ -331,6 +341,14 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
       address < NDSMath::kBase + NDSMath::kSize) {
     for (unsigned i = 0; i < width; ++i)
       math_.write8(address + i, static_cast<uint8_t>(value >> (i * 8u)));
+    return true;
+  }
+
+  // Ascending byte order applies the control bits before the data byte.
+  if (address >= NDSBackup::kControlAddress &&
+      address <= NDSBackup::kDataAddress + 1u) {
+    for (unsigned i = 0; i < width; ++i)
+      backup_.write8(address + i, static_cast<uint8_t>(value >> (i * 8u)));
     return true;
   }
 

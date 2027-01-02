@@ -6,6 +6,7 @@
 #include "emulators/audio/nds_apu/NDSAPU.hh"
 #include "emulators/bus/nds_arm9_memory/NDSARM9Memory.hh"
 #include "emulators/bus/nds_bus/NDSBus.hh"
+#include "emulators/cartridge/nds_backup/NDSBackup.hh"
 #include "emulators/console/Console.hh"
 #include "emulators/cpu/nds_arm7/NDSARM7.hh"
 #include "emulators/cpu/nds_arm9/NDSARM9.hh"
@@ -56,6 +57,13 @@ class NDSConsole : public Console {
   std::string saveState() const override { return {}; }
   bool loadState(const std::string&) override { return false; }
 
+  bool hasBattery() const override { return true; }
+  std::vector<uint8_t> saveRam() const override { return backup_.data(); }
+  bool loadRam(const uint8_t* data, std::size_t size) override {
+    return backup_.load(data, size);
+  }
+  bool consumeRamDirty() override { return backup_.consumeDirty(); }
+
   NDSBus& bus() { return bus_; }
   const NDSBus& bus() const { return bus_; }
 
@@ -74,6 +82,7 @@ class NDSConsole : public Console {
   NDSScheduler scheduler_{arm9Timers_, arm7Timers_};
   NDSAPU apu_;
   NDSMath math_;
+  NDSBackup backup_;
   NDSVideo video_;
   NDSVideo::Frame frame_{};
   std::array<uint8_t, NDSVideo::kWidth * NDSVideo::kFrameHeight * 4> rgba_{};
