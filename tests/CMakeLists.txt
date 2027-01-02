@@ -1,7 +1,97 @@
+# Keep assert-based test checks active even when the project is configured
+# with CMAKE_BUILD_TYPE=Release (which otherwise defines NDEBUG).
+add_compile_options("$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-UNDEBUG>")
+
 # Backward-compatible multi-display and optional pointer-input defaults.
 add_executable(console_display_api console_display_api.cc)
 target_link_libraries(console_display_api PRIVATE emulator_options)
 add_test(NAME console.display_api COMMAND console_display_api)
+
+# Nintendo DS separate user-supplied ARM9/ARM7 BIOS images and read-only boot maps.
+add_executable(nds_bios_mapping nds/bios_mapping.cc)
+target_link_libraries(nds_bios_mapping PRIVATE nds_bus)
+add_test(NAME nds.bios_mapping COMMAND nds_bios_mapping)
+
+# Nintendo DS PCM8/PCM16 channel playback, pan, looping and master control.
+add_executable(nds_audio_pcm nds/audio_pcm.cc)
+target_link_libraries(nds_audio_pcm PRIVATE nds_apu)
+add_test(NAME nds.audio_pcm COMMAND nds_audio_pcm)
+
+# Nintendo DS active-low ten-button KEYINPUT register and host key injection.
+add_executable(nds_key_input nds/key_input.cc)
+target_link_libraries(nds_key_input PRIVATE nds_bus)
+add_test(NAME nds.key_input COMMAND nds_key_input)
+
+# Nintendo DS memory-mapped peripheral callback dispatch and fallback.
+add_executable(nds_io_dispatch nds/io_dispatch.cc)
+target_link_libraries(nds_io_dispatch PRIVATE nds_bus)
+add_test(NAME nds.io_dispatch COMMAND nds_io_dispatch)
+
+# Nintendo DS initial memory bus: shared/main/private RAM and access widths.
+add_executable(nds_bus_core nds/nds_bus.cc)
+target_link_libraries(nds_bus_core PRIVATE nds_bus)
+add_test(NAME nds.bus COMMAND nds_bus_core)
+
+# Nintendo DS user-supplied slot-1 ROM storage and read-only bus window.
+add_executable(nds_cartridge_rom nds/cartridge_rom.cc)
+target_link_libraries(nds_cartridge_rom PRIVATE nds_bus)
+add_test(NAME nds.cartridge_rom COMMAND nds_cartridge_rom)
+
+# Nintendo DS engine-A/engine-B text BG rendering and screen composition.
+add_executable(nds_video_composition nds/video_composition.cc)
+target_link_libraries(nds_video_composition PRIVATE nds_video)
+add_test(NAME nds.video_composition COMMAND nds_video_composition)
+
+# Nintendo DS CPU-local IME/IE/IF interrupt controller.
+add_executable(nds_interrupt_controller_core nds/interrupt_controller.cc)
+target_link_libraries(nds_interrupt_controller_core PRIVATE nds_interrupt_controller)
+add_test(NAME nds.interrupt_controller COMMAND nds_interrupt_controller_core)
+
+# Nintendo DS timers: prescalers, overflow IRQs and cascade mode.
+add_executable(nds_timer_core nds/timer.cc)
+target_link_libraries(nds_timer_core PRIVATE nds_timer)
+add_test(NAME nds.timer COMMAND nds_timer_core)
+
+# Nintendo DS DMA channels: immediate/timed transfers and IRQ signalling.
+add_executable(nds_dma_core nds/dma.cc)
+target_link_libraries(nds_dma_core PRIVATE nds_dma)
+add_test(NAME nds.dma COMMAND nds_dma_core)
+
+# Nintendo DS IPC synchronization and bidirectional FIFO.
+add_executable(nds_ipc_core nds/ipc.cc)
+target_link_libraries(nds_ipc_core PRIVATE nds_ipc)
+add_test(NAME nds.ipc COMMAND nds_ipc_core)
+
+# Nintendo DS deterministic ARM9/ARM7 instruction-boundary scheduling.
+add_executable(nds_scheduler_core nds/scheduler.cc)
+target_link_libraries(nds_scheduler_core PRIVATE nds_scheduler)
+add_test(NAME nds.scheduler COMMAND nds_scheduler_core)
+
+# ARM946E-S CP15 control registers and ITCM/DTCM overlays.
+add_executable(nds_cp15_core nds/cp15.cc)
+target_link_libraries(nds_cp15_core PRIVATE nds_cp15)
+add_test(NAME nds.cp15 COMMAND nds_cp15_core)
+
+# Nintendo DS ARM7TDMI core connected to the DS bus and executing a synthetic
+# program from main RAM (BIOS mapping and IRQ wiring are not part of this slice).
+add_executable(nds_arm7_integration nds/arm7_integration.cc)
+target_link_libraries(nds_arm7_integration PRIVATE nds_arm7)
+add_test(NAME nds.arm7_integration COMMAND nds_arm7_integration)
+
+# ARM9 data/instruction memory path with CP15 ITCM/DTCM overlays.
+add_executable(nds_arm9_memory_test nds/arm9_memory.cc)
+target_link_libraries(nds_arm9_memory_test PRIVATE nds_arm9_memory)
+add_test(NAME nds.arm9_memory COMMAND nds_arm9_memory_test)
+
+# ARM946E-S banked registers, SPSRs and exception-entry state.
+add_executable(nds_arm9_state_core nds/arm9_state.cc)
+target_link_libraries(nds_arm9_state_core PRIVATE nds_arm9_state)
+add_test(NAME nds.arm9_state COMMAND nds_arm9_state_core)
+
+# Initial ARM946E-S ARM-state data-processing, branch and BX execution.
+add_executable(nds_arm9_execution nds/arm9_execution.cc)
+target_link_libraries(nds_arm9_execution PRIVATE nds_arm9)
+add_test(NAME nds.arm9_execution COMMAND nds_arm9_execution)
 
 # Native test runners. ROMs are not stored in the repository: point
 # TEST_ROMS_DIR at a directory created by tests/fetch_roms.sh (default:
@@ -196,6 +286,46 @@ include(${CMAKE_CURRENT_LIST_DIR}/M68000Tests.cmake)
 
 # WebAssembly system registration factory (native construction contract).
 add_executable(wasm_console_factory wasm/console_factory.cc ../src/wasm/console_factory.cc)
-target_link_libraries(wasm_console_factory PRIVATE chip8 atari2600 gameboy gba mastersystem megadrive nes)
+target_link_libraries(wasm_console_factory PRIVATE chip8 atari2600 gameboy gba mastersystem megadrive nes nds)
 target_include_directories(wasm_console_factory PRIVATE ../src/wasm)
 add_test(NAME wasm.console_factory COMMAND wasm_console_factory)
+
+# Nintendo DS ARM9 divider and square-root unit.
+add_executable(nds_math_unit nds/math.cc)
+target_link_libraries(nds_math_unit PRIVATE nds)
+add_test(NAME nds.math COMMAND nds_math_unit)
+
+# Nintendo DS real-time clock serial protocol.
+add_executable(nds_rtc_unit nds/rtc.cc)
+target_link_libraries(nds_rtc_unit PRIVATE nds)
+add_test(NAME nds.rtc COMMAND nds_rtc_unit)
+
+# Nintendo DS firmware flash over SPI.
+add_executable(nds_firmware_unit nds/firmware.cc)
+target_link_libraries(nds_firmware_unit PRIVATE nds)
+add_test(NAME nds.firmware COMMAND nds_firmware_unit)
+
+# Nintendo DS cartridge backup memory over the AUXSPI registers.
+add_executable(nds_backup_unit nds/backup.cc)
+target_link_libraries(nds_backup_unit PRIVATE nds)
+add_test(NAME nds.backup COMMAND nds_backup_unit)
+
+# Nintendo DS geometry ports, SWAP_BUFFERS and texture mapping.
+add_executable(nds_gx_texture_unit nds/gx_texture.cc)
+target_link_libraries(nds_gx_texture_unit PRIVATE nds)
+add_test(NAME nds.gx_texture COMMAND nds_gx_texture_unit)
+
+# Nintendo DS geometry status, interrupt, DMA and matrix stacks.
+add_executable(nds_gx_status_unit nds/gx_status.cc)
+target_link_libraries(nds_gx_status_unit PRIVATE nds)
+add_test(NAME nds.gx_status COMMAND nds_gx_status_unit)
+
+# Nintendo DS lighting, vertex colors and translucent blending.
+add_executable(nds_gx_lighting_unit nds/gx_lighting.cc)
+target_link_libraries(nds_gx_lighting_unit PRIVATE nds)
+add_test(NAME nds.gx_lighting COMMAND nds_gx_lighting_unit)
+
+# Nintendo DS direct boot with the replacement BIOS.
+add_executable(nds_hle_boot_unit nds/hle_boot.cc)
+target_link_libraries(nds_hle_boot_unit PRIVATE nds)
+add_test(NAME nds.hle_boot COMMAND nds_hle_boot_unit)

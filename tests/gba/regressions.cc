@@ -915,7 +915,10 @@ void testArmHardwareQuirks() {
   cpu.setReg(1, 5);
   cpu.setReg(4, 1);
   cpu.executeArmInstruction(0xE0240194u);  // mla r4, r4, r1, r0
-  require(cpu.reg(4) == 8, "MLA accepts Rd == Rm");
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
+              cpu.reg(ARM7TDMI::kPc) == 0x04u,
+          "MLA rejects the architecturally prohibited Rd == Rm alias");
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
 
   cpu.setReg(2, 0x02000000u);
   cpu.executeArmInstruction(0xE8B20000u);  // ldmia r2!, {}
@@ -923,8 +926,12 @@ void testArmHardwareQuirks() {
 
   m.bus.write16(0x02000100u, 0x1234u);
   cpu.setReg(2, 0x02000101u);
+  cpu.setReg(3, 0xA5A5A5A5u);
   cpu.executeArmInstruction(0xE1D230B0u);  // ldrh r3, [r2]
-  require(cpu.reg(3) == 0x34000012u, "a misaligned LDRH rotates");
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
+              cpu.reg(ARM7TDMI::kPc) == 0x04u &&
+              cpu.reg(3) == 0xA5A5A5A5u,
+          "an odd-address ARM LDRH takes the deterministic Undefined path");
 }
 
 void testCartridgeRamBus() {

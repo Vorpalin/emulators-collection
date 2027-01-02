@@ -119,6 +119,110 @@ add_library(gba STATIC
 target_link_libraries(gba PUBLIC emulator_options gba_bus nlohmann_json::nlohmann_json)
 
 # ============================================================
+# Nintendo DS memory bus (initial hardware slice)
+# ============================================================
+
+add_library(nds_bus STATIC
+    src/emulators/bus/nds_bus/NDSBus.cc
+    src/emulators/firmware/nds_firmware/NDSFirmware.cc
+)
+
+target_link_libraries(nds_bus PUBLIC emulator_options)
+
+# Nintendo DS 16-channel timer-driven PCM audio engine.
+add_library(nds_apu STATIC
+    src/emulators/audio/nds_apu/NDSAPU.cc
+)
+target_link_libraries(nds_apu PUBLIC emulator_options nds_bus)
+
+# Nintendo DS dual 2D-engine tiled-background renderer and dual-screen compositor.
+add_library(nds_hle STATIC
+    src/emulators/bios/nds_hle/NDSHleBios.cc
+)
+target_include_directories(nds_hle PUBLIC src)
+target_link_libraries(nds_hle PUBLIC emulator_options nds_bus)
+
+add_library(nds_backup STATIC
+    src/emulators/cartridge/nds_backup/NDSBackup.cc
+)
+target_include_directories(nds_backup PUBLIC src)
+target_link_libraries(nds_backup PUBLIC emulator_options)
+
+add_library(nds_math STATIC
+    src/emulators/math/nds_math/NDSMath.cc
+)
+target_include_directories(nds_math PUBLIC src)
+target_link_libraries(nds_math PUBLIC emulator_options)
+
+add_library(nds_video STATIC
+    src/emulators/ppu/nds_video/NDS2DEngine.cc
+    src/emulators/ppu/nds_video/NDS3DEngine.cc
+    src/emulators/ppu/nds_video/NDSVideo.cc
+)
+target_link_libraries(nds_video PUBLIC emulator_options nds_bus)
+
+add_library(nds_interrupt_controller STATIC
+    src/emulators/interrupt_controller/nds_interrupt_controller/NDSInterruptController.cc
+)
+target_link_libraries(nds_interrupt_controller PUBLIC emulator_options)
+
+add_library(nds_timer STATIC
+    src/emulators/timer/nds_timer/NDSTimer.cc
+)
+target_link_libraries(nds_timer PUBLIC emulator_options nds_interrupt_controller)
+
+add_library(nds_dma STATIC
+    src/emulators/dma/nds_dma/NDSDMA.cc
+)
+target_link_libraries(nds_dma PUBLIC emulator_options nds_interrupt_controller)
+
+add_library(nds_ipc STATIC
+    src/emulators/ipc/nds_ipc/NDSIPC.cc
+)
+target_link_libraries(nds_ipc PUBLIC emulator_options nds_interrupt_controller)
+
+add_library(nds_scheduler STATIC
+    src/emulators/scheduler/nds_scheduler/NDSScheduler.cc
+)
+target_link_libraries(nds_scheduler PUBLIC emulator_options nds_timer)
+
+add_library(nds_cp15 STATIC
+    src/emulators/cpu/nds_cp15/NDSCP15.cc
+)
+target_link_libraries(nds_cp15 PUBLIC emulator_options)
+
+add_library(nds_arm7 STATIC
+    src/emulators/cpu/nds_arm7/NDSARM7.cc
+)
+target_link_libraries(nds_arm7 PUBLIC emulator_options nds_bus arm7tdmi nds_interrupt_controller)
+
+add_library(nds_arm9_memory STATIC
+    src/emulators/bus/nds_arm9_memory/NDSARM9Memory.cc
+)
+target_link_libraries(nds_arm9_memory PUBLIC emulator_options nds_bus nds_cp15)
+
+# ARM946E-S architectural register banking and exception-entry state.
+add_library(nds_arm9_state STATIC
+    src/emulators/cpu/nds_arm9_state/NDSARM9State.cc
+)
+target_link_libraries(nds_arm9_state PUBLIC emulator_options)
+
+# ARM946E-S instruction execution core (initial ARM-state subset).
+add_library(nds_arm9 STATIC
+    src/emulators/cpu/nds_arm9/NDSARM9.cc
+)
+target_link_libraries(nds_arm9 PUBLIC emulator_options nds_arm9_state nds_cp15 nds_arm9_memory
+                      nds_interrupt_controller)
+
+# Nintendo DS machine integration (direct boot, no BIOS).
+add_library(nds STATIC
+    src/emulators/console/nds/NDSConsole.cc
+    src/emulators/rtc/nds_rtc/NDSRTC.cc
+)
+target_link_libraries(nds PUBLIC emulator_options nds_apu nds_arm7 nds_arm9
+                      nds_scheduler nds_video nds_math nds_backup nds_hle nds_dma nds_ipc nds_interrupt_controller)
+
+# ============================================================
 # Atari 2600
 # ============================================================
 
@@ -311,6 +415,9 @@ option(BUILD_TESTS "Build the test ROM runners and register the CTest suite" OFF
 if(BUILD_TESTS AND NOT EMSCRIPTEN)
     enable_testing()
     add_subdirectory(tests)
+    add_executable(nds_console_core tests/nds/console.cc)
+    target_link_libraries(nds_console_core PRIVATE nds)
+    add_test(NAME nds.console COMMAND nds_console_core)
 endif()
 
 # ============================================================
@@ -334,6 +441,7 @@ if(EMSCRIPTEN)
             mastersystem
             megadrive
             nes
+            nds
     )
 
     target_link_options(emulators
@@ -346,4 +454,10 @@ if(EMSCRIPTEN)
             -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPF32
     )
 
+endif()
+
+# Headless Nintendo DS boot diagnostic (native builds only).
+if(NOT EMSCRIPTEN)
+    add_executable(nds_diag tools/nds_diag.cc)
+    target_link_libraries(nds_diag PRIVATE nds)
 endif()

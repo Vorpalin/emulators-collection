@@ -9,6 +9,7 @@ int main() {
       "atari2600",
       "gameboy",
       "gba",
+      "nds",
       "nes",
       "mastersystem",
       "gamegear",

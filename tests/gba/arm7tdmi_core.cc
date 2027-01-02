@@ -201,6 +201,29 @@ void testExceptionEntryAndReturn() {
   require(cpu.reg(ARM7TDMI::kPc) == 0x08001008u,
           "Thumb exception return aligns an odd or unaligned LR");
 
+  // Abort vectors use distinct LR offsets and the canonical SUBS return
+  // sequences must restore the pre-abort CPSR and resume the faulting PC.
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+  cpu.enterDataAbort(0x08002000u);
+  require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+              cpu.reg(ARM7TDMI::kPc) == 0x10u &&
+              cpu.reg(ARM7TDMI::kLr) == 0x08002008u,
+          "Data Abort records fault PC plus eight and enters vector 0x10");
+  cpu.executeArmInstruction(0xE25EF008u); // SUBS pc,lr,#8
+  require(cpu.mode() == ARM7TDMI::Mode::kSystem &&
+              cpu.reg(ARM7TDMI::kPc) == 0x08002000u,
+          "Data Abort return restores CPSR and retries the faulting instruction");
+
+  cpu.enterPrefetchAbort(0x08002100u);
+  require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+              cpu.reg(ARM7TDMI::kPc) == 0x0Cu &&
+              cpu.reg(ARM7TDMI::kLr) == 0x08002104u,
+          "Prefetch Abort records fault PC plus four and enters vector 0x0C");
+  cpu.executeArmInstruction(0xE25EF004u); // SUBS pc,lr,#4
+  require(cpu.mode() == ARM7TDMI::Mode::kSystem &&
+              cpu.reg(ARM7TDMI::kPc) == 0x08002100u,
+          "Prefetch Abort return restores CPSR and retries the faulting fetch");
+
   bool invalidTargetThrew = false;
   try {
     cpu.enterException(ARM7TDMI::Mode::kUser, 0, 0);
@@ -331,18 +354,76 @@ void testArmMultiply() {
   cpu.executeArmInstruction(0xE0810392u);  // UMULL r0,r1,r2,r3
   require(cpu.reg(0) == 0xFFFFFFFEu && cpu.reg(1) == 1u,
           "UMULL writes the full 64-bit product to RdHi:RdLo");
+
+  // ARM7TDMI long multiplies use one more internal cycle than MUL/MLA.
+  // Unsigned early termination accepts only zero extension; signed forms
+  // also terminate early on sign extension of ones.
+  {
+    ARM7TDMI timed;
+    uint32_t opcode = 0xE0810392u; // UMULL r0,r1,r2,r3
+    unsigned internalCycles = 0;
+    timed.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [&opcode](uint32_t) { return opcode; },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {});
+    timed.setInternalCycleCallback(
+        [&internalCycles](unsigned cycles) { internalCycles += cycles; });
+    timed.setReg(ARM7TDMI::kPc, 0x08005100u);
+    timed.setReg(2, 2u);
+    timed.setReg(3, 0xFFFFFFFFu);
+    timed.step();
+    require(internalCycles == 5u,
+            "UMULL uses four multiplier cycles plus its long-result cycle");
+
+    timed.reset();
+    internalCycles = 0;
+    opcode = 0xE0C10392u; // SMULL r0,r1,r2,r3
+    timed.setReg(ARM7TDMI::kPc, 0x08005100u);
+    timed.setReg(2, 2u);
+    timed.setReg(3, 0xFFFFFFFFu);
+    timed.step();
+    require(internalCycles == 2u,
+            "SMULL sign-extends -1 and terminates after one plus one cycle");
+
+    timed.reset();
+    internalCycles = 0;
+    opcode = 0xE0A10392u; // UMLAL r0,r1,r2,r3
+    timed.setReg(ARM7TDMI::kPc, 0x08005100u);
+    timed.setReg(2, 2u);
+    timed.setReg(3, 0xFFFFFFFFu);
+    timed.step();
+    require(internalCycles == 6u,
+            "UMLAL adds the accumulator cycle to unsigned long multiply");
+  }
   cpu.setReg(ARM7TDMI::kPc, 0x08005000u);
   cpu.executeArmInstruction(0x00000291u);  // EQ MUL, Z is clear
   require(cpu.reg(ARM7TDMI::kPc) == 0x08005004u && cpu.reg(0) == 0xFFFFFFFEu,
           "a failed multiply condition skips the operation");
-  bool invalidDestinationRejected = false;
-  try {
-    cpu.executeArmInstruction(0xE00F0291u);  // MUL pc, r1, r2
-  } catch (const std::invalid_argument&) {
-    invalidDestinationRejected = true;
-  }
-  require(invalidDestinationRejected,
-          "MUL rejects PC as a destination register");
+  cpu.executeArmInstruction(0xE00F0291u);  // MUL pc, r1, r2
+  require(cpu.reg(ARM7TDMI::kPc) == 0x04u,
+          "MUL with PC as destination traps as undefined");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08005200u);
+  cpu.executeArmInstruction(0xE0010291u); // MUL r1,r1,r2 (Rd == Rm)
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
+              cpu.reg(ARM7TDMI::kPc) == 0x04u,
+          "MUL rejects the architecturally prohibited Rd == Rm alias");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08005220u);
+  cpu.executeArmInstruction(0xE0820392u); // UMULL r0,r2,r2,r3
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
+              cpu.reg(ARM7TDMI::kPc) == 0x04u,
+          "long multiply rejects RdHi == Rm");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08005240u);
+  cpu.executeArmInstruction(0xE0812392u); // UMULL r2,r1,r2,r3
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
+              cpu.reg(ARM7TDMI::kPc) == 0x04u,
+          "long multiply rejects RdLo == Rm");
 }
 
 void testArmLoadStore() {
@@ -404,6 +485,40 @@ void testArmLoadStore() {
 }
 
 void testThumbExecution() {
+  // Thumb LDRH/STRH also require an even effective address.
+  {
+    ARM7TDMI alignmentCpu;
+    alignmentCpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [](uint32_t) { return uint32_t{0}; },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {});
+    alignmentCpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
+                         ARM7TDMI::kFlagT);
+    alignmentCpu.setReg(ARM7TDMI::kPc, 0x08006000u);
+    alignmentCpu.setReg(1, 0x41u);
+    alignmentCpu.executeThumbInstruction(0x8808u); // LDRH r0,[r1,#0]
+    require(alignmentCpu.mode() == ARM7TDMI::Mode::kUndefined &&
+                !alignmentCpu.thumbState() &&
+                alignmentCpu.reg(ARM7TDMI::kPc) == 0x04u,
+            "odd Thumb LDRH traps instead of silently aligning down");
+  }
+  {
+    ARM7TDMI alignmentCpu;
+    alignmentCpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [](uint32_t) { return uint32_t{0}; },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {});
+    alignmentCpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
+                         ARM7TDMI::kFlagT);
+    alignmentCpu.setReg(ARM7TDMI::kPc, 0x08006020u);
+    alignmentCpu.setReg(1, 0x41u);
+    alignmentCpu.executeThumbInstruction(0x8008u); // STRH r0,[r1,#0]
+    require(alignmentCpu.mode() == ARM7TDMI::Mode::kUndefined &&
+                !alignmentCpu.thumbState(),
+            "odd Thumb STRH traps as an unpredictable alignment case");
+  }
   ARM7TDMI cpu;
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
               ARM7TDMI::kFlagT);
@@ -449,6 +564,61 @@ void testArmSystemInstructions() {
       "ARM SWI enters Supervisor mode at vector 0x08");
   require(cpu.reg(ARM7TDMI::kLr) == 0x0800800Cu,
           "ARM SWI stores the sequential return address in LR");
+
+  // MSR CPSR_c must not force a change to the ARM7TDMI T state bit.
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08008100u);
+  cpu.setReg(0, ARM7TDMI::kFlagT);
+  cpu.executeArmInstruction(0xE121F000u); // MSR CPSR_c, r0
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
+              !cpu.thumbState() && cpu.reg(ARM7TDMI::kPc) == 0x04u,
+          "MSR CPSR_c cannot switch ARM7TDMI execution state");
+
+  cpu.setMemoryCallbacks(
+      [](uint32_t) { return uint8_t{0}; },
+      [](uint32_t) { return uint32_t{0}; },
+      [](uint32_t, uint8_t) {},
+      [](uint32_t, uint32_t) {});
+  // ARM7TDMI halfword transfers require halfword alignment. Odd addresses
+  // are architecturally Unpredictable; this core traps deterministically.
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08004F00u);
+  cpu.setReg(1, 0x41u);
+  cpu.executeArmInstruction(0xE1D100B0u); // LDRH r0,[r1]
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
+              cpu.reg(ARM7TDMI::kPc) == 0x04u,
+          "odd ARM LDRH traps as an unpredictable alignment case");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08004F20u);
+  cpu.setReg(1, 0x41u);
+  cpu.executeArmInstruction(0xE1D100F0u); // LDRSH r0,[r1]
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined,
+          "odd ARM LDRSH does not silently become LDRSB");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08004F40u);
+  cpu.setReg(1, 0x41u);
+  cpu.executeArmInstruction(0xE1C100B0u); // STRH r0,[r1]
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined,
+          "odd ARM STRH traps as an unpredictable alignment case");
+
+  uint16_t storedPcHalfword = 0;
+  cpu.setMemoryCallbacks(
+      [](uint32_t) { return uint8_t{0}; },
+      [](uint32_t) { return uint32_t{0}; },
+      [](uint32_t, uint8_t) {},
+      [](uint32_t, uint32_t) {},
+      [](uint32_t) { return uint16_t{0}; },
+      [&storedPcHalfword](uint32_t, uint16_t value) {
+        storedPcHalfword = value;
+      });
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08004F60u);
+  cpu.setReg(1, 0x40u);
+  cpu.executeArmInstruction(0xE1C1F0B0u); // STRH pc,[r1]
+  require(storedPcHalfword == 0x4F6Cu,
+          "STRH pc stores instruction address plus twelve");
 }
 
 void testArmBlockTransfers() {
@@ -577,6 +747,198 @@ void testThumbStackAndHighRegisters() {
           "Thumb BX branches and preserves Thumb state for an odd target");
 }
 
+void testOddThumbHalfwordTransferIsUndefined() {
+  ARM7TDMI cpu;
+  unsigned dataReads = 0;
+  cpu.setMemoryCallbacks(
+      [](uint32_t) { return uint8_t{0}; },
+      [](uint32_t) { return uint32_t{0}; },
+      [](uint32_t, uint8_t) {},
+      [](uint32_t, uint32_t) {},
+      [&](uint32_t address) {
+        if (address == 0x200u) ++dataReads;
+        return uint16_t{0xBEEFu};
+      });
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
+              ARM7TDMI::kFlagT);
+  cpu.setReg(ARM7TDMI::kPc, 0x08000000u);
+  cpu.setReg(0, 0xA5A5A5A5u);
+  cpu.setReg(1, 0x201u);
+  cpu.executeThumbInstruction(0x8808u); // LDRH r0,[r1,#0]
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
+              cpu.reg(ARM7TDMI::kPc) == 0x04u &&
+              cpu.reg(0) == 0xA5A5A5A5u && dataReads == 0u,
+          "odd Thumb LDRH traps before issuing a data bus access");
+}
+
+void testMemoryAbortSignals() {
+  constexpr uint32_t instructionAddress = 0x08001000u;
+  {
+    ARM7TDMI cpu;
+    constexpr uint32_t opcode = 0xE6910002u; // LDR r0,[r1],r2
+    cpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [=](uint32_t address) -> uint32_t {
+          if (address == instructionAddress) return opcode;
+          if (address == 0x200u)
+            throw ARM7TDMI::MemoryAccessFault(address, false, false);
+          return 0u;
+        },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {});
+    cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+    cpu.setReg(ARM7TDMI::kPc, instructionAddress);
+    cpu.setReg(0, 0xDEADBEEFu);
+    cpu.setReg(1, 0x200u);
+    cpu.setReg(2, 4u);
+    cpu.step();
+    require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+                cpu.reg(ARM7TDMI::kPc) == 0x10u &&
+                cpu.reg(ARM7TDMI::kLr) == instructionAddress + 8u,
+            "data access fault enters ARM7 Data Abort with LR=PC+8");
+    require(cpu.reg(1) == 0x204u && cpu.reg(0) == 0xDEADBEEFu,
+            "single post-index LDR applies base writeback but suppresses Rd");
+    const auto abort = cpu.lastAbortInfo();
+    require(abort.valid && abort.address == 0x200u &&
+                !abort.instructionFetch && !abort.write,
+            "ARM7 Data Abort retains the faulting data access details");
+  }
+  {
+    ARM7TDMI cpu;
+    constexpr uint32_t opcode = 0xE8B00006u; // LDMIA r0!,{r1,r2}
+    cpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [=](uint32_t address) -> uint32_t {
+          if (address == instructionAddress) return opcode;
+          if (address == 0x300u) return 0xAABBCCDDu;
+          if (address == 0x304u)
+            throw ARM7TDMI::MemoryAccessFault(address, false, false);
+          return 0u;
+        },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {});
+    cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+    cpu.setReg(ARM7TDMI::kPc, instructionAddress);
+    cpu.setReg(0, 0x300u);
+    cpu.setReg(1, 0x11111111u);
+    cpu.setReg(2, 0x22222222u);
+    cpu.step();
+    require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+                cpu.reg(0) == 0x308u,
+            "aborted ARM LDM applies the full base writeback");
+    require(cpu.reg(1) == 0xAABBCCDDu &&
+                cpu.reg(2) == 0x22222222u,
+            "aborted ARM LDM keeps earlier loads and suppresses later loads");
+  }
+  {
+    ARM7TDMI cpu;
+    constexpr uint32_t opcode = 0xE8900003u; // LDMIA r0,{r0,r1}
+    cpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [=](uint32_t address) -> uint32_t {
+          if (address == instructionAddress) return opcode;
+          if (address == 0x380u) return 0xDEADBEEFu;
+          if (address == 0x384u)
+            throw ARM7TDMI::MemoryAccessFault(address, false, false);
+          return 0u;
+        },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {});
+    cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+    cpu.setReg(ARM7TDMI::kPc, instructionAddress);
+    cpu.setReg(0, 0x380u);
+    cpu.setReg(1, 0x11111111u);
+    cpu.step();
+    require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+                cpu.reg(0) == 0x388u &&
+                cpu.reg(1) == 0x11111111u,
+            "aborted ARM LDM restores the modified base even when Rn is loaded");
+  }
+  {
+    ARM7TDMI cpu;
+    uint32_t firstStoreAddress = 0;
+    uint32_t lastStoreAddress = 0;
+    unsigned successfulStores = 0;
+    cpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [=](uint32_t address) -> uint32_t {
+          if (address == instructionAddress) return 0xE8A0000Eu; // STMIA r0!,{r1-r3}
+          return 0u;
+        },
+        [](uint32_t, uint8_t) {},
+        [&](uint32_t address, uint32_t) {
+          if (address == 0x404u)
+            throw ARM7TDMI::MemoryAccessFault(address, false, true);
+          if (successfulStores++ == 0) firstStoreAddress = address;
+          lastStoreAddress = address;
+        });
+    cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+    cpu.setReg(ARM7TDMI::kPc, instructionAddress);
+    cpu.setReg(0, 0x400u);
+    cpu.setReg(1, 0x11u);
+    cpu.setReg(2, 0x22u);
+    cpu.setReg(3, 0x33u);
+    cpu.step();
+    require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+                cpu.reg(0) == 0x40Cu,
+            "aborted ARM STM completes with the full base writeback");
+    require(successfulStores == 2u && firstStoreAddress == 0x400u &&
+                lastStoreAddress == 0x408u,
+            "ARM STM continues later stores after the first abort");
+    require(cpu.lastAbortInfo().write &&
+                cpu.lastAbortInfo().address == 0x404u,
+            "ARM STM records the failed write address");
+  }
+  {
+    ARM7TDMI cpu;
+    cpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [=](uint32_t address) -> uint32_t {
+          if (address == 0x500u) return 0x12345678u;
+          if (address == 0x504u)
+            throw ARM7TDMI::MemoryAccessFault(address, false, false);
+          if (address == 0x508u) return 0x87654321u;
+          return 0u;
+        },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {},
+        [](uint32_t) { return uint16_t{0xC806u}; }); // LDMIA r0!,{r1,r2}
+    cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
+                ARM7TDMI::kFlagT);
+    cpu.setReg(ARM7TDMI::kPc, instructionAddress);
+    cpu.setReg(0, 0x500u);
+    cpu.setReg(1, 0u);
+    cpu.setReg(2, 0x22222222u);
+    cpu.step();
+    require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+                cpu.reg(0) == 0x508u &&
+                cpu.reg(1) == 0x12345678u &&
+                cpu.reg(2) == 0x22222222u,
+            "aborted Thumb LDM updates base and suppresses post-abort loads");
+  }
+  {
+    ARM7TDMI cpu;
+    cpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [=](uint32_t address) -> uint32_t {
+          throw ARM7TDMI::MemoryAccessFault(address, true, false);
+        },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {});
+    cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+    cpu.setReg(ARM7TDMI::kPc, instructionAddress);
+    cpu.step();
+    require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+                cpu.reg(ARM7TDMI::kPc) == 0x0Cu &&
+                cpu.reg(ARM7TDMI::kLr) == instructionAddress + 4u,
+            "instruction fetch fault enters Prefetch Abort with LR=PC+4");
+    const auto abort = cpu.lastAbortInfo();
+    require(abort.valid && abort.address == instructionAddress &&
+                abort.instructionFetch && !abort.write,
+            "ARM7 Prefetch Abort retains the failed fetch address");
+  }
+}
+
 void testCpuStepFetch() {
   ARM7TDMI cpu;
   std::array<uint8_t, 16> memory{};
@@ -625,6 +987,11 @@ void testThumbInterruptReturnAddress() {
   require(cpu.mode() == ARM7TDMI::Mode::kIrq, "Thumb IRQ enters IRQ mode");
   require(cpu.reg(ARM7TDMI::kLr) == 0x08001004u,
           "Thumb IRQ LR is the next instruction plus four");
+  cpu.setIrqLine(false);
+  cpu.executeArmInstruction(0xE25EF004u); // SUBS pc,lr,#4
+  require(cpu.mode() == ARM7TDMI::Mode::kSystem && cpu.thumbState() &&
+              cpu.reg(ARM7TDMI::kPc) == 0x08001000u,
+          "Thumb IRQ return restores T and retries the interrupted instruction");
 }
 
 void testInterruptSampling() {
@@ -640,6 +1007,10 @@ void testInterruptSampling() {
           "unmasked IRQ is sampled before the next instruction");
   require(cpu.reg(ARM7TDMI::kLr) == 0x08001008u,
           "ARM IRQ saves the instruction address plus eight");
+  cpu.executeArmInstruction(0xE25EF004u); // SUBS pc,lr,#4
+  require(cpu.mode() == ARM7TDMI::Mode::kSystem &&
+              cpu.reg(ARM7TDMI::kPc) == 0x08001004u,
+          "ARM IRQ return restores CPSR and resumes the next instruction");
 
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
               ARM7TDMI::kFlagI);
@@ -781,6 +1152,8 @@ int main() {
   testAddWithCarry();
   testInterruptSampling();
   testThumbInterruptReturnAddress();
+  testOddThumbHalfwordTransferIsUndefined();
+  testMemoryAbortSignals();
   std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;
 }

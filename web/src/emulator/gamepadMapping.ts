@@ -25,6 +25,10 @@ export const GAMEPAD_MAPPINGS: Record<SystemId, PadMapping> = {
     directions: GB_LIKE_DIRECTIONS,
     buttons: { A: [1, 3], B: [0, 2], SELECT: [8], START: [9] },
   },
+  nds: {
+    directions: GB_LIKE_DIRECTIONS,
+    buttons: { A: [1, 3], B: [0, 2], SELECT: [8], START: [9], L: [4], R: [5] },
+  },
   nes: {
     directions: GB_LIKE_DIRECTIONS,
     buttons: { A: [1, 3], B: [0, 2], SELECT: [8], START: [9] },
