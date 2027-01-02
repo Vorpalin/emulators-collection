@@ -34,6 +34,7 @@ void NDSARM9::reset() {
   irqLine_ = false;
   fiqLine_ = false;
   forceUserAccess_ = false;
+  lastAbortInfo_ = {};
 }
 
 void NDSARM9::attachInterruptController(
@@ -275,6 +276,8 @@ unsigned NDSARM9::step() {
     executeArmInstruction(fetch32_(pc & ~3u));
     return 1u;
   } catch (const NDSARM9MemoryFault& fault) {
+    lastAbortInfo_ = {fault.address(), fault.instructionFetch(),
+                      fault.writeAccess(), true};
     if (fault.instructionFetch())
       enterPrefetchAbort(pc);
     else

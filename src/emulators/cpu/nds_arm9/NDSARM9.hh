@@ -9,7 +9,7 @@
 #include <functional>
 
 /// ARM/Thumb execution core for the DS ARM946E-S (ARMv5TE subset).
-/// Remaining instruction edge cases, hardware timing and cache behavior are incomplete.
+/// Cache, bus timing and a few implementation-specific edge cases remain subject to hardware validation.
 class NDSARM9 {
  public:
   using Read8 = std::function<uint8_t(uint32_t)>;
@@ -18,8 +18,16 @@ class NDSARM9 {
   using Write32 = std::function<void(uint32_t, uint32_t)>;
   using Fetch32 = std::function<uint32_t(uint32_t)>;
 
+  struct AbortInfo {
+    uint32_t address = 0;
+    bool instructionFetch = false;
+    bool write = false;
+    bool valid = false;
+  };
+
   NDSARM9();
   void reset();
+  AbortInfo lastAbortInfo() const { return lastAbortInfo_; }
   NDSARM9State& state() { return state_; }
   const NDSARM9State& state() const { return state_; }
   void setMemoryCallbacks(Read8 read8, Read32 read32,
@@ -76,4 +84,5 @@ class NDSARM9 {
   bool irqLine_ = false;
   bool fiqLine_ = false;
   bool forceUserAccess_ = false;
+  AbortInfo lastAbortInfo_{};
 };

@@ -908,4 +908,31 @@ int main() {
   biosCpu.executeArmInstruction(0xE25EF004u); // PABT: SUBS pc,lr,#4
   assert(biosCpu.state().mode() == NDSARM9State::Mode::Supervisor);
   assert(biosCpu.state().reg(15) == 0x400u);
+
+  // The MPU fault path records the exact faulting data address and access
+  // class for diagnostics while taking the ARM946E-S Data Abort vector.
+  NDSBus faultBus;
+  NDSCP15 faultCp15;
+  NDSARM9Memory faultMemory(faultBus, faultCp15);
+  NDSARM9 faultCpu;
+  faultCpu.attachCP15(faultCp15);
+  faultCpu.attachMemory(faultMemory);
+  constexpr uint32_t codeAddress = NDSBus::kMainRamBase;
+  constexpr uint32_t deniedDataAddress = codeAddress + 0x1000u;
+  faultBus.write32(NDSBus::Cpu::Arm9, codeAddress, 0xE5910000u); // LDR r0,[r1]
+  faultCp15.writeRegister(0, 6, 0, 0,
+                          codeAddress | (11u << 1u) | 1u); // 4 KiB region 0
+  faultCp15.writeRegister(0, 5, 0, 2, 0x3u); // data AP=11
+  faultCp15.writeRegister(0, 5, 0, 3, 0x3u); // instruction AP=11
+  faultCp15.writeRegister(0, 1, 0, 0, 1u);   // enable MPU
+  faultCpu.state().setReg(1, deniedDataAddress);
+  faultCpu.state().setReg(15, codeAddress);
+  assert(faultCpu.step() == 3u);
+  assert(faultCpu.state().mode() == NDSARM9State::Mode::Abort);
+  assert(faultCpu.state().reg(14) == codeAddress + 8u);
+  assert(faultCpu.state().reg(15) == 0x10u);
+  const auto abort = faultCpu.lastAbortInfo();
+  assert(abort.valid && abort.address == deniedDataAddress);
+  assert(!abort.instructionFetch && !abort.write);
+  assert(faultCpu.state().reg(1) == deniedDataAddress); // base restored
 }
