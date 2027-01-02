@@ -231,3 +231,9 @@ keys, or commercial ROMs. Required system files must be supplied by the user.
 - Matrix mode 2 now updates the directional matrix using the inverse-transpose of the position transform's upper-left 3x3, excluding translation. This correctly handles non-uniform scale and shear for normals, light vectors and VEC_TEST.
 - Singular transforms use a deterministic identity directional fallback instead of propagating NaN/Inf through lighting.
 - Added a non-uniform-scale VEC_TEST regression (2x, 4x, 1x must produce 1/2, 1/4, 1).
+
+
+### GX shadow-volume follow-up
+- Replaced the previous per-pixel darkening shortcut with the two-pass shadow-volume protocol: ID 0 back-face polygons write the depth-qualified stencil mask without touching color/depth; nonzero-ID polygons shade only unmasked pixels whose receiver polygon ID differs, then consume the mask.
+- Shadow shading uses the polygon alpha and normal framebuffer blend path. Fog eligibility is the conjunction of the receiver's stored fog flag and the shadow polygon fog flag.
+- Added a synthetic receiver + rear/front shadow-volume scene exercising manual ordering and ID rejection.

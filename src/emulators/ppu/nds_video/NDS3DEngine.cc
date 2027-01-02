@@ -25,9 +25,11 @@ Matrix inverseTranspose3x3(const Matrix& source) {
   if (std::abs(determinant) < 1.0e-8F) return result;
   const float inv=1.0F/determinant;
   // Cofactor matrix is the inverse-transpose of the source 3x3.
-  result[0]=A*inv; result[1]=(c*h-b*i)*inv; result[2]=(b*f-c*e)*inv;
-  result[4]=B*inv; result[5]=(a*i-c*g)*inv; result[6]=(c*d-a*f)*inv;
-  result[8]=C*inv; result[9]=(b*g-a*h)*inv; result[10]=(a*e-b*d)*inv;
+  result[0]=A*inv; result[1]=B*inv; result[2]=C*inv;
+  result[4]=(c*h-b*i)*inv; result[5]=(a*i-c*g)*inv;
+  result[6]=(b*g-a*h)*inv;
+  result[8]=(b*f-c*e)*inv; result[9]=(c*d-a*f)*inv;
+  result[10]=(a*e-b*d)*inv;
   return result;
 }
 int32_t signExtend(uint32_t value,unsigned bits) {
@@ -992,13 +994,39 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
         color = (toonColor & 0x00FFFFFFu) | (vertexAlpha & 0xFF000000u);
       }
       if (polygonMode == 3u) {
-        shadowMask_[index] = 1u;
+        const unsigned shadowId = (p.attribute >> 24u) & 63u;
+        const unsigned alpha = (p.attribute >> 16u) & 31u;
+        if (shadowId == 0u) {
+          // First shadow-volume pass: render back faces only (selected by
+          // POLYGON_ATTR culling bits) into the stencil mask when the rear
+          // volume face is in front of the current depth buffer.
+          if (alpha != 0u && alpha != 31u)
+            shadowMask_[index] = 1u;
+          continue;
+        }
+        // Second pass: front/back faces shade only pixels whose stencil bits
+        // are zero and whose stored opaque polygon ID differs. The mask is
+        // consumed even when the ID test rejects the pixel.
+        const bool unmasked = shadowMask_[index] == 0u;
+        const bool differentObject = polygonIds_[index] != shadowId;
+        shadowMask_[index] = 0u;
+        if (!unmasked || !differentObject || alpha == 0u) continue;
+        const bool shadowFog = fogFlags_[index] != 0u &&
+                               (p.attribute & (1u << 15u)) != 0u;
+        if (blending && (framebuffer_[index] >> 24u) != 0u)
+          color = blend(color, framebuffer_[index]);
+        else
+          color = (color & 0x00FFFFFFu) |
+                  (std::max(color >> 24u, framebuffer_[index] >> 24u) << 24u);
+        if ((displayControl & (1u << 7u)) != 0u && shadowFog) {
+          // Shadow fog is gated by both the target's stored fog flag and the
+          // shadow polygon's fog flag, as on the hardware.
+          fogFlags_[index] = 1u;
+        } else {
+          fogFlags_[index] = 0u;
+        }
+        framebuffer_[index] = color;
         continue;
-      }
-      if (shadowMask_[index] != 0u) {
-        for (unsigned shift = 0u; shift < 24u; shift += 8u)
-          color = (color & ~(0xFFu << shift)) |
-                  ((((color >> shift) & 0xFFu) * 3u / 5u) << shift);
       }
       if ((color >> 24u) == 0u) continue;
       const uint32_t displayControl =
