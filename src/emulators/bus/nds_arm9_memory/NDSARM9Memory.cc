@@ -118,10 +118,13 @@ NDSARM9Memory::CacheLine& NDSARM9Memory::getCacheLine(
       writeBack(*selected, victimAddress);
     }
     if (!instruction) drainWriteBuffer();
-    selected->valid = true;
-    selected->tag = tag;
-    selected->dirtyHalves = 0u;
-    for (unsigned offset = 0; offset < 32u; ++offset) {
+    // Fill transactionally: an MPU fault part-way through a line must
+    // never leave a valid cache entry containing a mixture of old and new
+    // bytes. The victim has already been written back, so invalidate it
+    // until every byte of the replacement line has passed protection checks.
+    selected->valid = false;
+    std::array<uint8_t, 32> refill{};
+    for (unsigned offset = 0; offset < refill.size(); ++offset) {
       const uint32_t current = lineAddress + offset;
       if (!cp15_.checkAccess(current, false, instruction, privileged))
         throw NDSARM9MemoryFault(current, instruction, false);
@@ -130,8 +133,12 @@ NDSARM9Memory::CacheLine& NDSARM9Memory::getCacheLine(
                               ? cp15_.readInstruction8(current, value)
                               : cp15_.readData8(current, value);
       if (!mapped) value = bus_.read8(NDSBus::Cpu::Arm9, current);
-      selected->bytes[offset] = value;
+      refill[offset] = value;
     }
+    selected->bytes = refill;
+    selected->tag = tag;
+    selected->dirtyHalves = 0u;
+    selected->valid = true;
   }
   return *selected;
 }
