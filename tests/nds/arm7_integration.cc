@@ -98,4 +98,16 @@ int main() {
   assert(core.reg(ARM7TDMI::kPc) == 0x0Cu);
   assert(core.reg(ARM7TDMI::kLr) == 0x204u);
   assert(core.lastStepFlushedPipeline());
+
+  // Reserved Thumb conditional encoding raises Undefined instead of escaping
+  // the emulation loop as a host-side decoder exception.
+  core.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor) |
+               ARM7TDMI::kFlagT);
+  core.setReg(ARM7TDMI::kPc, 0x300u);
+  core.executeThumbInstruction(0xDE00u);
+  assert(core.mode() == ARM7TDMI::Mode::kUndefined);
+  assert(!core.thumbState());
+  assert(core.reg(ARM7TDMI::kPc) == 0x04u);
+  assert(core.reg(ARM7TDMI::kLr) == 0x302u);
+  assert(core.lastStepFlushedPipeline());
 }
