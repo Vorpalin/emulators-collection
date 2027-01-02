@@ -374,6 +374,10 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
   const auto readRegister = [this, pipelinePc](uint32_t index) {
     return index == kPc ? pipelinePc : registers_[index];
   };
+  const auto undefinedInstruction = [this, sequentialPc]() {
+    lastStepFlushedPipeline_ = true;
+    enterException(Mode::kUndefined, 0x04u, sequentialPc);
+  };
 
   const auto condition = static_cast<Condition>((instruction >> 28u) & 0xFu);
   if (condition == kNV) {
@@ -393,8 +397,10 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const bool byte = (instruction & (1u << 22u)) != 0;
     const uint32_t rn = (instruction >> 16u) & 15u,
                    rd = (instruction >> 12u) & 15u, rm = instruction & 15u;
-    if (rn == kPc || rd == kPc || rm == kPc)
-      throw std::invalid_argument("SWP cannot use PC");
+    if (rn == kPc || rd == kPc || rm == kPc) {
+      undefinedInstruction();
+      return;
+    }
     const uint32_t address = registers_[rn], source = registers_[rm];
     const uint32_t old = byte
                              ? read8_(address)
@@ -417,9 +423,10 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const uint32_t rdHi = (instruction >> 16u) & 15u,
                    rdLo = (instruction >> 12u) & 15u;
     const uint32_t rs = (instruction >> 8u) & 15u, rm = instruction & 15u;
-    if (rdHi == kPc || rdLo == kPc || rs == kPc || rm == kPc || rdHi == rdLo)
-      throw std::invalid_argument(
-          "Invalid ARM long multiply register encoding");
+    if (rdHi == kPc || rdLo == kPc || rs == kPc || rm == kPc || rdHi == rdLo) {
+      undefinedInstruction();
+      return;
+    }
     const unsigned multiplyCycles =
         multiplyInternalCycles(registers_[rs], accumulate);
     if (multiplyCycles > lastStepCycles_ && internalCycleCallback_)
@@ -526,9 +533,10 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
                    encodedList = instruction & 0xFFFFu;
     // An empty list transfers PC and moves the base by 16 words.
     const uint32_t list = encodedList == 0 ? 1u << kPc : encodedList;
-    if (writeBack && rn == kPc)
-      throw std::invalid_argument(
-          "Invalid ARM block transfer register list/base");
+    if (writeBack && rn == kPc) {
+      undefinedInstruction();
+      return;
+    }
     const uint32_t count = encodedList == 0 ? 16u : std::popcount(list),
                    base = readRegister(rn);
     const uint32_t finalBase = up ? base + 4u * count : base - 4u * count;
@@ -594,9 +602,8 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const uint32_t rm = instruction & 0xFu;
     if (rd == kPc || rs == kPc || rm == kPc || rd == rm ||
         (accumulate && rn == kPc)) {
-      throw std::invalid_argument(
-          "ARM7TDMI multiply instruction uses an unpredictable register "
-          "encoding");
+      undefinedInstruction();
+      return;
     }
     const unsigned multiplyCycles =
         multiplyInternalCycles(registers_[rs], accumulate);
@@ -627,11 +634,10 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const uint32_t rn = (instruction >> 16u) & 15u,
                    rd = (instruction >> 12u) & 15u;
     const uint32_t sh = (instruction >> 5u) & 3u;
-    if (!load && sh != 1u)
-      throw std::invalid_argument("Invalid ARM signed store encoding");
-    if (writeBack && rn == kPc)
-      throw std::invalid_argument(
-          "Unpredictable ARM halfword transfer writeback");
+    if ((!load && sh != 1u) || (writeBack && rn == kPc) || rd == kPc) {
+      undefinedInstruction();
+      return;
+    }
     const uint32_t base = readRegister(rn);
     const uint32_t offset =
         immediate ? (((instruction >> 8u) & 15u) << 4u) | (instruction & 15u)
@@ -681,12 +687,10 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const bool load = (instruction & (1u << 20u)) != 0;
     const uint32_t rn = (instruction >> 16u) & 0xFu;
     const uint32_t rd = (instruction >> 12u) & 0xFu;
-    if (registerOffset && (instruction & (1u << 4u)) != 0) {
-      throw std::invalid_argument(
-          "ARM7TDMI load/store register shift encoding is invalid");
-    }
-    if (writeBack && rn == kPc) {
-      throw std::invalid_argument("ARM7TDMI load/store cannot write back PC");
+    if ((registerOffset && (instruction & (1u << 4u)) != 0) ||
+        (writeBack && rn == kPc) || (byteTransfer && rd == kPc)) {
+      undefinedInstruction();
+      return;
     }
     const uint32_t base = readRegister(rn);
     uint32_t offset = instruction & 0xFFFu;
@@ -794,8 +798,8 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
 
     if (registerShift) {
       if ((instruction & (1u << 7u)) != 0) {
-        throw std::invalid_argument(
-            "ARM7TDMI register-shift encoding has bit 7 set");
+        undefinedInstruction();
+        return;
       }
       const uint32_t rs = (instruction >> 8u) & 0xFu;
       amount = readRegister(rs) & 0xFFu;
@@ -963,8 +967,8 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
 
   const bool testOperation = opcode >= 0x8u && opcode <= 0xBu;
   if (testOperation && !setFlags) {
-    throw std::invalid_argument(
-        "ARM7TDMI test/compare instructions must set flags");
+    undefinedInstruction();
+    return;
   }
 
   if (writesResult && rd == kPc && setFlags && !hasSpsr()) {
