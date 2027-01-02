@@ -990,7 +990,11 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
         return;
       }
       const unsigned rm = instruction & 0xFu;
-      offset = rm == kPc ? pc + 8u : state_.reg(rm);
+      if (rm == kPc) {
+        undefinedInstruction();
+        return;
+      }
+      offset = state_.reg(rm);
     }
     const uint32_t base = rn == kPc ? pc + 8u : state_.reg(rn);
     const uint32_t adjusted = addOffset ? base + offset : base - offset;
