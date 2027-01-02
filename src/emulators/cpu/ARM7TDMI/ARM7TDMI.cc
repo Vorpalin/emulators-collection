@@ -1445,16 +1445,31 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
     pendingAbortWritebackRegister_ = rb;
     pendingAbortWritebackValue_ = finalBase;
     uint32_t address = base;
-    for (uint32_t r = 0; r < 8; r++)
-      if (list & (1u << r)) {
-        if (load)
-          registers_[r] = read32_(address & ~3u);
-        else
-          write32_(address & ~3u, r == rb && (list & ((1u << rb) - 1u)) != 0
-                                      ? finalBase
-                                      : registers_[r]);
-        address += 4u;
+    std::exception_ptr dataAbort;
+    for (uint32_t r = 0; r < 8; r++) {
+      if ((list & (1u << r)) == 0) continue;
+      if (load) {
+        uint32_t value = 0;
+        try {
+          value = read32_(address & ~3u);
+        } catch (const MemoryAccessFault&) {
+          if (!dataAbort) dataAbort = std::current_exception();
+        }
+        if (!dataAbort) registers_[r] = value;
+      } else {
+        const uint32_t value =
+            r == rb && (list & ((1u << rb) - 1u)) != 0
+                ? finalBase
+                : registers_[r];
+        try {
+          write32_(address & ~3u, value);
+        } catch (const MemoryAccessFault&) {
+          if (!dataAbort) dataAbort = std::current_exception();
+        }
       }
+      address += 4u;
+    }
+    if (dataAbort) std::rethrow_exception(dataAbort);
     if (!load || (list & (1u << rb)) == 0)
       registers_[rb] = finalBase;
     pendingAbortWritebackValid_ = false;
