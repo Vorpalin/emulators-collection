@@ -64,6 +64,23 @@ int main() {
   assert(cp15.writeData8(0x00010000u, 0x77u));
   assert(cp15.readInstruction8(0x00010000u, value) && value == 0x77u);
 
+  // TCM load mode redirects reads to external memory/cache while writes
+  // continue to populate the selected TCM for firmware image initialization.
+  cp15.writeRegister(0, 1, 0, 0,
+                     NDSCP15::kControlITCMEnable | (1u << 19u));
+  assert(!cp15.readInstruction8(0x00000000u, value));
+  assert(!cp15.readData8(0x00000000u, value));
+  assert(cp15.writeData8(0x00000000u, 0x3Cu));
+  cp15.writeRegister(0, 1, 0, 0, NDSCP15::kControlITCMEnable);
+  assert(cp15.readInstruction8(0x00000000u, value) && value == 0x3Cu);
+
+  cp15.writeRegister(0, 1, 0, 0,
+                     NDSCP15::kControlDTCMEnable | (1u << 17u));
+  assert(!cp15.readData8(0x027C0000u, value));
+  assert(cp15.writeData8(0x027C0000u, 0x69u));
+  cp15.writeRegister(0, 1, 0, 0, NDSCP15::kControlDTCMEnable);
+  assert(cp15.readData8(0x027C0000u, value) && value == 0x69u);
+
   // The largest legal region encoding must not overflow a 32-bit shift.
   cp15.writeRegister(0, 9, 1, 1, (0x1Fu << 1u));
   assert(cp15.readInstruction8(0xFFFF'FFFFu, value));

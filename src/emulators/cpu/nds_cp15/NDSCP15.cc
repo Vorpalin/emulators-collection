@@ -260,7 +260,7 @@ bool NDSCP15::checkAccess(uint32_t address, bool write,
 }
 
 bool NDSCP15::readInstruction8(uint32_t address, uint8_t& value) const {
-  if (!itcmEnabled()) return false;
+  if (!itcmEnabled() || itcmLoadMode()) return false;
   const uint64_t size = configuredSize(itcmRegion_);
   if (!contains(address, 0, size)) return false;
   value = itcm_[address % itcm_.size()];
@@ -269,14 +269,14 @@ bool NDSCP15::readInstruction8(uint32_t address, uint8_t& value) const {
 
 bool NDSCP15::readData8(uint32_t address, uint8_t& value) const {
   // The ARM946E-S gives ITCM priority when the two visible regions overlap.
-  if (itcmEnabled()) {
+  if (itcmEnabled() && !itcmLoadMode()) {
     const uint64_t size = configuredSize(itcmRegion_);
     if (contains(address, 0, size)) {
       value = itcm_[address % itcm_.size()];
       return true;
     }
   }
-  if (dtcmEnabled()) {
+  if (dtcmEnabled() && !dtcmLoadMode()) {
     const uint64_t size = configuredSize(dtcmRegion_);
     const uint32_t base = dtcmRegion_ & 0xFFFFF000u;
     if (contains(address, base, size)) {

@@ -66,6 +66,8 @@ class NDSCP15 {
   uint32_t itcmRegion() const { return itcmRegion_; }
   uint32_t dtcmRegion() const { return dtcmRegion_; }
   bool itcmEnabled() const { return (control_ & kControlITCMEnable) != 0; }
+  bool itcmLoadMode() const { return (control_ & (1u << 19u)) != 0; }
+  bool dtcmLoadMode() const { return (control_ & (1u << 17u)) != 0; }
   bool dtcmEnabled() const { return (control_ & kControlDTCMEnable) != 0; }
 
  private:
