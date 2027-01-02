@@ -135,6 +135,12 @@ add_library(nds_apu STATIC
 target_link_libraries(nds_apu PUBLIC emulator_options nds_bus)
 
 # Nintendo DS dual 2D-engine tiled-background renderer and dual-screen compositor.
+add_library(nds_hle STATIC
+    src/emulators/bios/nds_hle/NDSHleBios.cc
+)
+target_include_directories(nds_hle PUBLIC src)
+target_link_libraries(nds_hle PUBLIC emulator_options nds_bus)
+
 add_library(nds_backup STATIC
     src/emulators/cartridge/nds_backup/NDSBackup.cc
 )
@@ -212,7 +218,7 @@ add_library(nds STATIC
     src/emulators/console/nds/NDSConsole.cc
 )
 target_link_libraries(nds PUBLIC emulator_options nds_apu nds_arm7 nds_arm9
-                      nds_scheduler nds_video nds_math nds_backup nds_dma nds_ipc nds_interrupt_controller)
+                      nds_scheduler nds_video nds_math nds_backup nds_hle nds_dma nds_ipc nds_interrupt_controller)
 
 # ============================================================
 # Atari 2600
@@ -446,4 +452,10 @@ if(EMSCRIPTEN)
             -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPF32
     )
 
+endif()
+
+# Headless Nintendo DS boot diagnostic (native builds only).
+if(NOT EMSCRIPTEN)
+    add_executable(nds_diag tools/nds_diag.cc)
+    target_link_libraries(nds_diag PRIVATE nds)
 endif()

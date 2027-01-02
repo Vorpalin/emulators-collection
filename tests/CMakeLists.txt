@@ -314,3 +314,8 @@ add_test(NAME nds.gx_status COMMAND nds_gx_status_unit)
 add_executable(nds_gx_lighting_unit nds/gx_lighting.cc)
 target_link_libraries(nds_gx_lighting_unit PRIVATE nds)
 add_test(NAME nds.gx_lighting COMMAND nds_gx_lighting_unit)
+
+# Nintendo DS direct boot with the replacement BIOS.
+add_executable(nds_hle_boot_unit nds/hle_boot.cc)
+target_link_libraries(nds_hle_boot_unit PRIVATE nds)
+add_test(NAME nds.hle_boot COMMAND nds_hle_boot_unit)

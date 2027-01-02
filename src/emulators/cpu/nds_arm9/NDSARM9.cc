@@ -26,6 +26,9 @@ uint32_t arithmeticShiftRight(uint32_t value, unsigned amount) {
 NDSARM9::NDSARM9() { reset(); }
 
 void NDSARM9::reset() {
+  undefinedCount_ = 0;
+  firstUndefinedPc_ = 0;
+  exceptionBase_ = 0;
   state_.reset();
   pipelineFlushed_ = false;
   irqLine_ = false;
@@ -50,7 +53,20 @@ void NDSARM9::setMemoryCallbacks(Read8 read8, Read32 read32,
   fetch32_ = fetch32 ? std::move(fetch32) : read32_;
 }
 
+void NDSARM9::storeHalf(uint32_t address, uint16_t value) {
+  // Video memory ignores byte writes, so halfwords must stay halfwords.
+  if (write16_) {
+    write16_(address & ~1u, value);
+    return;
+  }
+  write8_(address, static_cast<uint8_t>(value));
+  write8_(address + 1u, static_cast<uint8_t>(value >> 8u));
+}
+
 void NDSARM9::attachMemory(NDSARM9Memory& memory) {
+  write16_ = [&memory](uint32_t address, uint16_t value) {
+    memory.write16(address, value);
+  };
   setMemoryCallbacks(
       [&memory](uint32_t address) { return memory.read8(address); },
       [&memory](uint32_t address) { return memory.read32(address); },
@@ -180,7 +196,16 @@ void NDSARM9::writeResult(uint32_t rd, uint32_t value, bool setFlags,
     throw std::logic_error("internal ARM9 CPSR mode became invalid");
 }
 
+void NDSARM9::softwareInterrupt(uint32_t number, uint32_t returnAddress) {
+  state_.setReg(kPc, returnAddress);
+  if (swiHandler_ && swiHandler_(number)) return;
+  state_.enterSoftwareInterrupt(returnAddress);
+  state_.setReg(kPc, exceptionBase_ + 0x08u);
+  pipelineFlushed_ = true;
+}
+
 void NDSARM9::undefinedInstruction() {
+  if (undefinedCount_++ == 0u) firstUndefinedPc_ = state_.reg(kPc);
   state_.enterUndefined(state_.reg(kPc) + 4u);
   pipelineFlushed_ = true;
 }
@@ -200,6 +225,7 @@ unsigned NDSARM9::step() {
   }
   if (irqLine_ && (cpsr & (1u << 7u)) == 0u) {
     state_.enterIrq(pc + 4u);
+    state_.setReg(kPc, exceptionBase_ + 0x18u);
     pipelineFlushed_ = true;
     return 3u;
   }
@@ -333,8 +359,7 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
         break;
       case 1u: { // STRH
         const uint32_t value=state_.reg(rd);
-        write8_(address,static_cast<uint8_t>(value));
-        write8_(address+1u,static_cast<uint8_t>(value>>8u));
+        storeHalf(address,static_cast<uint16_t>(value));
         break;
       }
       case 2u: // STRB
@@ -370,7 +395,7 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
     else if(byte)write8_(a,static_cast<uint8_t>(state_.reg(rd)));else write32_(a&~3u,state_.reg(rd));
     state_.setReg(kPc,nextPc);return;
   }
-  if((instruction&0xF000u)==0x8000u){const bool load=(instruction&(1u<<11u))!=0u;const unsigned rb=(instruction>>3u)&7u,rd=instruction&7u;const uint32_t a=state_.reg(rb)+(((instruction>>6u)&31u)<<1u);if(load)state_.setReg(rd,read16(a&~1u));else{const uint32_t v=state_.reg(rd);write8_(a,static_cast<uint8_t>(v));write8_(a+1u,static_cast<uint8_t>(v>>8u));}state_.setReg(kPc,nextPc);return;}
+  if((instruction&0xF000u)==0x8000u){const bool load=(instruction&(1u<<11u))!=0u;const unsigned rb=(instruction>>3u)&7u,rd=instruction&7u;const uint32_t a=state_.reg(rb)+(((instruction>>6u)&31u)<<1u);if(load)state_.setReg(rd,read16(a&~1u));else{const uint32_t v=state_.reg(rd);storeHalf(a,static_cast<uint16_t>(v));}state_.setReg(kPc,nextPc);return;}
   if((instruction&0xF000u)==0x9000u){const bool load=(instruction&(1u<<11u))!=0u;const unsigned rd=(instruction>>8u)&7u;const uint32_t a=state_.reg(13)+((instruction&255u)<<2u);if(load)state_.setReg(rd,read32_(a));else write32_(a,state_.reg(rd));state_.setReg(kPc,nextPc);return;}
   if((instruction&0xF000u)==0xA000u){const unsigned rd=(instruction>>8u)&7u;const uint32_t base=(instruction&(1u<<11u))?state_.reg(13):((pc+4u)&~3u);state_.setReg(rd,base+((instruction&255u)<<2u));state_.setReg(kPc,nextPc);return;}
   if((instruction&0xFF00u)==0xB000u){const uint32_t off=(instruction&127u)<<2u;state_.setReg(13,(instruction&(1u<<7u))?state_.reg(13)-off:state_.reg(13)+off);state_.setReg(kPc,nextPc);return;}
@@ -398,7 +423,7 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
     return;
   }
   if((instruction&0xF000u)==0xD000u){
-    const unsigned cond=(instruction>>8u)&15u;if(cond==15u){state_.enterSoftwareInterrupt(nextPc);pipelineFlushed_=true;return;}if(cond==14u){state_.enterUndefined(nextPc);pipelineFlushed_=true;return;}
+    const unsigned cond=(instruction>>8u)&15u;if(cond==15u){softwareInterrupt(instruction&255u,nextPc);return;}if(cond==14u){state_.enterUndefined(nextPc);pipelineFlushed_=true;return;}
     if(conditionPassed(cond)){const int32_t off=static_cast<int8_t>(instruction&255u);branch(pc+4u+static_cast<uint32_t>(off*2));}else state_.setReg(kPc,nextPc);return;
   }
   // Thumb BL is encoded as a signed high-offset prefix followed by a
@@ -786,8 +811,7 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
 
     if (!load) {
       const uint32_t value = state_.reg(rd);
-      write8_(address, static_cast<uint8_t>(value));
-      write8_(address + 1u, static_cast<uint8_t>(value >> 8u));
+      storeHalf(address, static_cast<uint16_t>(value));
     } else {
       uint32_t value = 0u;
       if (operation == 1u) { // unsigned halfword
@@ -897,7 +921,8 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
 
   // ARM data-processing instructions (logical, arithmetic, compare and test).
   if ((instruction & 0x0C000000u) == 0u &&
-      (instruction & 0x00000090u) != 0x00000090u) {
+      ((instruction & (1u << 25u)) != 0u ||
+       (instruction & 0x00000090u) != 0x00000090u)) {
     const unsigned opcode = (instruction >> 21u) & 0xFu;
     const bool setFlags = (instruction & (1u << 20u)) != 0u;
     const unsigned rn = (instruction >> 16u) & 0xFu;
@@ -995,6 +1020,11 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
       state_.setCpsr(cpsr);
     }
     if (!pipelineFlushed_) state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
+  if ((instruction & 0x0F000000u) == 0x0F000000u) {
+    softwareInterrupt((instruction >> 16u) & 0xFFu, sequentialPc);
     return;
   }
 

@@ -109,6 +109,15 @@ validation.
   blending. The specular term is approximated; same-ID translucent rejection
   is not modelled.
 
+## Commercial ROM boot
+
+- [x] ARM9 immediate operands, halfword stores, ARM-state SWI and high vectors.
+- [x] Replacement BIOS (IRQ trampolines, Halt/IntrWait, copy, math, CRC and
+  decompression calls) used when no BIOS dumps are loaded.
+- [x] `nds_diag <rom.nds> [frames]` headless boot report.
+- [ ] Still required by retail games: RTC and firmware SPI, cartridge commands
+  beyond B7, ARM7 sound driver paths, LDM exception return on ARM9.
+
 ## Phase 2 — hardware completion
 
 Phase 2 starts after the initial machine integration milestone. Work is ordered

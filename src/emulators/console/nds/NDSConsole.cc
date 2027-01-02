@@ -57,6 +57,7 @@ bool inArm7Wram(uint32_t address, uint32_t size) {
 
 NDSConsole::NDSConsole() {
   video_.threeD().attach(&bus_);
+  attachBiosHandlers();
   arm9_.attachMemory(arm9Memory_);
   arm9_.attachCP15(cp15_);
   arm9_.attachInterruptController(interrupts_);
@@ -113,17 +114,26 @@ void NDSConsole::reset() {
   convertFrame();
   // Direct boot powers both 2D engines, with engine A on the top screen.
   bus_.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0x8003u);
+  hle9_ = {};
+  hle7_ = {};
+  hleActive_ = false;
   if (rom_.empty()) return;
+  arm9_.setExceptionBase(0xFFFF0000u);
 
   // When both user-supplied BIOS images are present, enter their hardware
   // reset vectors and let the BIOS perform the boot sequence. Without both
   // images, retain the development direct-boot path used by homebrew tests.
   if (bus_.biosSize(NDSBus::Cpu::Arm9) == 32u * 1024u &&
-      bus_.biosSize(NDSBus::Cpu::Arm7) == 16u * 1024u) {
+      bus_.biosSize(NDSBus::Cpu::Arm7) == 16u * 1024u &&
+      !NDSHleBios::installed(bus_)) {
     arm9_.state().setReg(15, 0xFFFF0000u);
     arm7_.core().setReg(ARM7TDMI::kPc, 0x00000000u);
     return;
   }
+
+  NDSHleBios::install(bus_);
+  hleActive_ = NDSHleBios::installed(bus_);
+  directBootMemory();
 
   const Image arm9 = readImage(rom_.data() + 0x20);
   const Image arm7 = readImage(rom_.data() + 0x30);
@@ -156,6 +166,97 @@ void NDSConsole::setPointer(std::size_t displayId, int x, int y,
   }
   bus_.setTouchState(static_cast<unsigned>(x) << 4u,
                      static_cast<unsigned>(y) << 4u, true);
+}
+
+void NDSConsole::directBootMemory() {
+  // State the firmware leaves behind: header copy and cartridge chip IDs.
+  for (uint32_t i = 0; i < 0x170u && i < rom_.size(); ++i)
+    bus_.write8(NDSBus::Cpu::Arm9, 0x027FFE00u + i, rom_[i]);
+  for (const uint32_t address : {0x027FF800u, 0x027FF804u, 0x027FFC00u,
+                                 0x027FFC04u})
+    bus_.write32(NDSBus::Cpu::Arm9, address, 0x00000FC2u);
+  bus_.write16(NDSBus::Cpu::Arm9, 0x027FFC40u, 1u);  // booted from slot 1
+}
+
+void NDSConsole::attachBiosHandlers() {
+  arm9_.setSoftwareInterruptHandler([this](uint32_t number) {
+    if (!hleActive_) return false;
+    auto& state = arm9_.state();
+    NDSHleBios::Cpu cpu;
+    cpu.reg = [&state](unsigned i) { return state.reg(i); };
+    cpu.setReg = [&state](unsigned i, uint32_t v) { state.setReg(i, v); };
+    cpu.read8 = [this](uint32_t a) { return arm9Memory_.read8(a); };
+    cpu.read16 = [this](uint32_t a) { return arm9Memory_.read16(a); };
+    cpu.read32 = [this](uint32_t a) { return arm9Memory_.read32(a); };
+    cpu.write8 = [this](uint32_t a, uint8_t v) { arm9Memory_.write8(a, v); };
+    cpu.write16 = [this](uint32_t a, uint16_t v) { arm9Memory_.write16(a, v); };
+    cpu.write32 = [this](uint32_t a, uint32_t v) { arm9Memory_.write32(a, v); };
+    cpu.interruptFlagsAddress = [this] {
+      return (cp15_.dtcmRegion() & 0xFFFFF000u) + 0x3FF8u;
+    };
+    cpu.enableInterrupts = [this] {
+      bus_.write32(NDSBus::Cpu::Arm9, NDSInterruptController::kImeAddress, 1u);
+    };
+    cpu.repeatCall = [&state] {
+      const bool thumb = (state.cpsr() & NDSARM9State::kThumb) != 0u;
+      state.setReg(15, state.reg(15) - (thumb ? 2u : 4u));
+    };
+    NDSHleBios::call(number, cpu, hle9_);
+    return true;
+  });
+  arm7_.core().setSoftwareInterruptHandler([this](uint32_t number) {
+    if (!hleActive_) return false;
+    auto& core = arm7_.core();
+    constexpr auto kArm7 = NDSBus::Cpu::Arm7;
+    NDSHleBios::Cpu cpu;
+    cpu.reg = [&core](unsigned i) { return core.reg(i); };
+    cpu.setReg = [&core](unsigned i, uint32_t v) { core.setReg(i, v); };
+    cpu.read8 = [this](uint32_t a) { return bus_.read8(kArm7, a); };
+    cpu.read16 = [this](uint32_t a) { return bus_.read16(kArm7, a); };
+    cpu.read32 = [this](uint32_t a) { return bus_.read32(kArm7, a); };
+    cpu.write8 = [this](uint32_t a, uint8_t v) { bus_.write8(kArm7, a, v); };
+    cpu.write16 = [this](uint32_t a, uint16_t v) { bus_.write16(kArm7, a, v); };
+    cpu.write32 = [this](uint32_t a, uint32_t v) { bus_.write32(kArm7, a, v); };
+    cpu.interruptFlagsAddress = [] { return 0x0380FFF8u; };
+    cpu.enableInterrupts = [this] {
+      bus_.write32(kArm7, NDSInterruptController::kImeAddress, 1u);
+    };
+    cpu.repeatCall = [&core] {
+      const bool thumb = (core.cpsr() & 0x20u) != 0u;
+      core.setReg(ARM7TDMI::kPc,
+                  core.reg(ARM7TDMI::kPc) - (thumb ? 2u : 4u));
+    };
+    NDSHleBios::call(number, cpu, hle7_);
+    return true;
+  });
+}
+
+unsigned NDSConsole::stepCpu(NDSBus::Cpu cpu) {
+  const bool arm9 = cpu == NDSBus::Cpu::Arm9;
+  auto& state = arm9 ? hle9_ : hle7_;
+  if (state.halted) {
+    const auto irqCpu = arm9 ? NDSInterruptController::Cpu::Arm9
+                             : NDSInterruptController::Cpu::Arm7;
+    const uint32_t pending =
+        interrupts_.readRegister(irqCpu,
+                                 NDSInterruptController::kIeAddress) &
+        interrupts_.readRegister(irqCpu, NDSInterruptController::kIfAddress);
+    if (pending == 0u) return 1u;
+    state.halted = false;
+  }
+  return arm9 ? arm9_.step() : arm7_.step();
+}
+
+NDSConsole::CpuReport NDSConsole::report(NDSBus::Cpu cpu) {
+  const bool arm9 = cpu == NDSBus::Cpu::Arm9;
+  const auto& state = arm9 ? hle9_ : hle7_;
+  CpuReport out;
+  out.pc = arm9 ? arm9_.state().reg(15) : arm7_.core().reg(ARM7TDMI::kPc);
+  out.halted = state.halted;
+  out.undefinedCount = arm9 ? arm9_.undefinedCount() : 0u;
+  out.firstUndefinedPc = arm9 ? arm9_.firstUndefinedPc() : 0u;
+  out.biosCalls = state.calls;
+  return out;
 }
 
 void NDSConsole::stepFrame() {
@@ -200,8 +301,8 @@ void NDSConsole::stepFrame() {
     if (line == kVisibleLines) video_.renderFrame(bus_, frame_);
 
     scheduler_.runFor(
-        kVisibleDots * kArm9CyclesPerDot, [this] { return arm9_.step(); },
-        [this] { return arm7_.step(); });
+        kVisibleDots * kArm9CyclesPerDot, [this] { return stepCpu(NDSBus::Cpu::Arm9); },
+        [this] { return stepCpu(NDSBus::Cpu::Arm7); });
 
     displayStatus_[0] = static_cast<uint16_t>(activeStatus | (1u << 1u));
     displayStatus_[1] = static_cast<uint16_t>(arm7ActiveStatus | (1u << 1u));
@@ -212,8 +313,8 @@ void NDSConsole::stepFrame() {
     requestDmaEvent(DmaEvent::HBlank);
 
     scheduler_.runFor(
-        kHBlankDots * kArm9CyclesPerDot, [this] { return arm9_.step(); },
-        [this] { return arm7_.step(); });
+        kHBlankDots * kArm9CyclesPerDot, [this] { return stepCpu(NDSBus::Cpu::Arm9); },
+        [this] { return stepCpu(NDSBus::Cpu::Arm7); });
     apu_.process(bus_, kArm7CyclesPerLine, sampleRate_, audio_);
   }
 

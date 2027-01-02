@@ -5,6 +5,7 @@
 
 #include "emulators/audio/nds_apu/NDSAPU.hh"
 #include "emulators/bus/nds_arm9_memory/NDSARM9Memory.hh"
+#include "emulators/bios/nds_hle/NDSHleBios.hh"
 #include "emulators/bus/nds_bus/NDSBus.hh"
 #include "emulators/cartridge/nds_backup/NDSBackup.hh"
 #include "emulators/console/Console.hh"
@@ -64,6 +65,16 @@ class NDSConsole : public Console {
   }
   bool consumeRamDirty() override { return backup_.consumeDirty(); }
 
+  /// Boot state for diagnostic tools.
+  struct CpuReport {
+    uint32_t pc = 0;
+    bool halted = false;
+    uint32_t undefinedCount = 0;
+    uint32_t firstUndefinedPc = 0;
+    std::array<uint32_t, 32> biosCalls{};
+  };
+  CpuReport report(NDSBus::Cpu cpu);
+
   NDS3DEngine& threeD() { return video_.threeD(); }
   NDSBus& bus() { return bus_; }
   const NDSBus& bus() const { return bus_; }
@@ -98,5 +109,11 @@ class NDSConsole : public Console {
               uint32_t& value);
   bool writeIo(NDSBus::Cpu cpu, uint32_t address, unsigned width, uint32_t value);
   void requestGeometryIrq();
+  NDSHleBios::State hle9_;
+  NDSHleBios::State hle7_;
+  bool hleActive_ = false;
+  void attachBiosHandlers();
+  void directBootMemory();
+  unsigned stepCpu(NDSBus::Cpu cpu);
   void triggerDma(uint8_t arm9Timing, uint8_t arm7Timing = 0xFFu);
 };

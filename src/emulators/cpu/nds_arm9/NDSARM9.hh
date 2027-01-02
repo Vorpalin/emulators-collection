@@ -29,6 +29,14 @@ class NDSARM9 {
   void attachCP15(NDSCP15& cp15) { cp15_ = &cp15; }
   void attachInterruptController(NDSInterruptController& interrupts);
   unsigned step();
+  /// Returning true means the call was serviced without an exception.
+  using SoftwareInterrupt = std::function<bool(uint32_t number)>;
+  void setSoftwareInterruptHandler(SoftwareInterrupt handler) {
+    swiHandler_ = std::move(handler);
+  }
+  void setExceptionBase(uint32_t base) { exceptionBase_ = base; }
+  uint32_t undefinedCount() const { return undefinedCount_; }
+  uint32_t firstUndefinedPc() const { return firstUndefinedPc_; }
   void setIrqLine(bool asserted) { irqLine_ = asserted; }
   void setFiqLine(bool asserted) { fiqLine_ = asserted; }
   void executeArmInstruction(uint32_t instruction);
@@ -43,7 +51,15 @@ class NDSARM9 {
                    bool carry, bool overflow, bool arithmetic);
   void undefinedInstruction();
 
+  void storeHalf(uint32_t address, uint16_t value);
+  void softwareInterrupt(uint32_t number, uint32_t returnAddress);
+
   NDSARM9State state_{};
+  std::function<void(uint32_t, uint16_t)> write16_{};
+  SoftwareInterrupt swiHandler_{};
+  uint32_t exceptionBase_ = 0;
+  uint32_t undefinedCount_ = 0;
+  uint32_t firstUndefinedPc_ = 0;
   NDSCP15* cp15_ = nullptr;
   NDSInterruptController* interrupts_ = nullptr;
   Read8 read8_{};
