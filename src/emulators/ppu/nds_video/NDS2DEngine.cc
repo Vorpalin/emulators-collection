@@ -241,6 +241,14 @@ bool NDS2DEngine::sampleExtendedAffineBackground(
   }
 
   if (bitmap) {
+    // Engine B has a 128 KiB BG address space; unlike engine A it cannot
+    // address the 256/512 KiB extended bitmap layouts. Reject pixels beyond
+    // the physical engine window instead of aliasing/wrapping them.
+    const std::size_t bytesPerPixel = directColor ? 2u : 1u;
+    const std::size_t bitmapByte = pixelIndex * bytesPerPixel;
+    const std::size_t engineVramSize = engineB_ ? 0x20000u : 0x80000u;
+    if (screenBase >= engineVramSize ||
+        bitmapByte >= engineVramSize - screenBase) return false;
     if (directColor) {
       const uint16_t pixel = bus.read16(
           NDSBus::Cpu::Arm9, vramBase + screenBase +

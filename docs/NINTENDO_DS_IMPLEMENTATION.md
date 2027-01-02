@@ -197,3 +197,7 @@ keys, or commercial ROMs. Required system files must be supplied by the user.
 - Exposed exact-size, user-supplied ARM9/ARM7 BIOS loading through NDSConsole.
 - When both BIOS images are available, loading a cartridge now starts ARM9 at its high BIOS reset mapping (0xFFFF0000) and ARM7 at 0x00000000. Without both images, the existing direct-boot path remains available for development/homebrew tests.
 - Added a console-level regression checking BIOS mapping and that the cartridge's direct-boot payload has not been copied into RAM in BIOS mode. This is reset-vector entry only: secure-area decryption, firmware settings hand-off, BIOS services and commercial-game boot compatibility are not claimed.
+
+
+### Phase 3 — extended 2D background boundary follow-up
+- Added explicit engine-B extended direct-color bitmap address-window checks. The renderer now rejects pixels outside the engine-B 128 KiB BG window rather than allowing a larger bitmap layout to alias beyond the physical engine address space. Regression coverage exercises a valid 256x256 direct-color pixel and an out-of-window 512x512 coordinate. This covers the tested boundary, not the complete mode-by-mode hardware reference matrix.

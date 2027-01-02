@@ -452,5 +452,26 @@ int main() {
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF000000u);
 
+  // Engine B extended direct-color BG3 supports the 256x256 bitmap
+  // layout, but must not wrap larger 512x512 coordinates into its 128 KiB
+  // BG address window.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000248u, 0x81u); // VRAM H -> engine B BG
+  bus.write16(NDSBus::Cpu::Arm9, 0x04001030u, 0x0100u); // BG3 PA
+  bus.write16(NDSBus::Cpu::Arm9, 0x04001036u, 0x0100u); // BG3 PD
+  bus.write32(NDSBus::Cpu::Arm9, 0x04001038u, 0u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x0400103Cu, 0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06200000u, 0x801Fu);
+  bus.write32(NDSBus::Cpu::Arm9, 0x04001000u, 3u | (1u << 11u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400100Eu,
+              (1u << 14u) | (1u << 7u) | (1u << 2u));
+  video.renderFrame(bus, frame);
+  assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
+         0xFFFF0000u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400100Eu,
+              (3u << 14u) | (1u << 7u) | (1u << 2u));
+  video.renderFrame(bus, frame);
+  assert(frame[(NDSVideo::kFrameHeight - 1u) * NDSVideo::kWidth + 255u] ==
+         0xFF000000u);
+
   return 0;
 }
