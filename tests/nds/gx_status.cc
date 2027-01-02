@@ -2,11 +2,32 @@
 
 #include <cassert>
 #include <cstdint>
+#include <vector>
 
 namespace {
 
 constexpr auto kArm9 = NDSBus::Cpu::Arm9;
 constexpr uint32_t kOne = 4096u;
+
+void putWord(std::vector<uint8_t>& rom, std::size_t offset, uint32_t value) {
+  for (unsigned i = 0; i < 4u; ++i)
+    rom[offset + i] = static_cast<uint8_t>(value >> (i * 8u));
+}
+
+std::vector<uint8_t> makeRom() {
+  std::vector<uint8_t> rom(0x400u, 0u);
+  putWord(rom, 0x20u, 0x200u);
+  putWord(rom, 0x24u, 0x02000000u);
+  putWord(rom, 0x28u, 0x02000000u);
+  putWord(rom, 0x2Cu, 4u);
+  putWord(rom, 0x30u, 0x300u);
+  putWord(rom, 0x34u, 0x03800000u);
+  putWord(rom, 0x38u, 0x03800000u);
+  putWord(rom, 0x3Cu, 4u);
+  putWord(rom, 0x200u, 0xEAFFFFFEu);
+  putWord(rom, 0x300u, 0xEAFFFFFEu);
+  return rom;
+}
 
 void port(NDSBus& bus, uint32_t command, uint32_t value) {
   bus.write32(kArm9, 0x04000400u + command * 4u, value);
@@ -23,6 +44,8 @@ void scale(NDSBus& bus, uint32_t factor) {
 
 int main() {
   NDSConsole console;
+  const auto rom = makeRom();
+  assert(console.loadProgram(rom.data(), rom.size()));
   NDSBus& bus = console.bus();
 
   // The FIFO reads as empty, less than half full and idle.
@@ -58,6 +81,7 @@ int main() {
   assert((bus.read32(kArm9, 0x04000214u) & (1u << 21u)) == 0u);
 
   // Immediate DMA feeds the geometry FIFO through the normal bus path.
+  // A valid looping ROM keeps the machine scheduler active for DMA service.
   bus.write32(kArm9, 0x02000000u, 0x00000015u);  // packed MTX_IDENTITY
   bus.write32(kArm9, 0x040000B0u, 0x02000000u);
   bus.write32(kArm9, 0x040000B4u, 0x04000400u);
