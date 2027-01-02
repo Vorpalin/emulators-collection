@@ -935,6 +935,20 @@ int main() {
   assert(abort.valid && abort.address == deniedDataAddress);
   assert(!abort.instructionFetch && !abort.write);
   assert(faultCpu.state().reg(1) == deniedDataAddress); // base restored
+  faultCpu.executeArmInstruction(0xE25EF008u); // SUBS pc,lr,#8
+  assert(faultCpu.state().mode() == NDSARM9State::Mode::Supervisor);
+  assert(faultCpu.state().reg(15) == codeAddress);
+
+  // Prefetch Abort has LR=PC+4 and returns with SUBS pc,lr,#4.
+  NDSARM9 prefetchCpu;
+  prefetchCpu.setExceptionBase(0xFFFF0000u);
+  prefetchCpu.enterPrefetchAbort(0x02001000u);
+  assert(prefetchCpu.state().mode() == NDSARM9State::Mode::Abort);
+  assert(prefetchCpu.state().reg(14) == 0x02001004u);
+  assert(prefetchCpu.state().reg(15) == 0xFFFF000Cu);
+  prefetchCpu.executeArmInstruction(0xE25EF004u); // SUBS pc,lr,#4
+  assert(prefetchCpu.state().mode() == NDSARM9State::Mode::Supervisor);
+  assert(prefetchCpu.state().reg(15) == 0x02001000u);
 
   // ARM946E-S uses the base-restored Data Abort model: if LDM has
   // already loaded Rn when a later beat aborts, Rn is restored.
