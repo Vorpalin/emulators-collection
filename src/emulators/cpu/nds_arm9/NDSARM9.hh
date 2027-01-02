@@ -39,6 +39,10 @@ class NDSARM9 {
   uint32_t firstUndefinedPc() const { return firstUndefinedPc_; }
   void setIrqLine(bool asserted) { irqLine_ = asserted; }
   void setFiqLine(bool asserted) { fiqLine_ = asserted; }
+  /// Enter an ARM946E-S abort for a faulting instruction address.
+  /// Prefetch abort LR is fault PC+4; data abort LR is fault PC+8.
+  void enterPrefetchAbort(uint32_t faultInstructionAddress);
+  void enterDataAbort(uint32_t faultInstructionAddress);
   void executeArmInstruction(uint32_t instruction);
   void executeThumbInstruction(uint16_t instruction);
   bool lastStepFlushedPipeline() const { return pipelineFlushed_; }
