@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 
 /// ARM946E-S CP15 control subset and physical tightly-coupled memories.
 ///
@@ -15,8 +16,19 @@ class NDSCP15 {
   static constexpr uint32_t kITCMPhysicalSize = 32u * 1024u;
   static constexpr uint32_t kDTCMPhysicalSize = 16u * 1024u;
 
+  using WriteBufferDrain = std::function<void()>;
+  using CacheMaintenance = std::function<void(uint8_t, uint8_t, uint32_t)>;
+
   NDSCP15();
   void reset();
+  void setWriteBufferDrain(WriteBufferDrain callback) { drainWriteBuffer_ = std::move(callback); }
+  void setCacheMaintenance(CacheMaintenance callback) { cacheMaintenance_ = std::move(callback); }
+  bool dataCacheable(uint32_t address) const;
+  bool instructionCacheable(uint32_t address) const;
+  bool bufferable(uint32_t address) const;
+  uint32_t dataCacheConfiguration() const { return dataCacheConfiguration_; }
+  uint32_t instructionCacheConfiguration() const { return instructionCacheConfiguration_; }
+  uint32_t writeBufferConfiguration() const { return writeBufferConfiguration_; }
 
   uint32_t readRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
                         uint8_t opcode2) const;
@@ -50,6 +62,13 @@ class NDSCP15 {
 
  private:
   uint32_t control_ = 0;
+  uint32_t dataCacheConfiguration_ = 0;
+  uint32_t instructionCacheConfiguration_ = 0;
+  uint32_t writeBufferConfiguration_ = 0;
+  uint32_t dataLockdown_ = 0;
+  uint32_t instructionLockdown_ = 0;
+  WriteBufferDrain drainWriteBuffer_{};
+  CacheMaintenance cacheMaintenance_{};
   uint32_t itcmRegion_ = 0;
   uint32_t dtcmRegion_ = 0;
   uint32_t dataAccessPermissions_ = 0xFFFFFFFFu;

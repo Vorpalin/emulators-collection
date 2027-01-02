@@ -6,6 +6,11 @@ NDSCP15::NDSCP15() { reset(); }
 
 void NDSCP15::reset() {
   control_ = 0;
+  dataCacheConfiguration_ = 0;
+  instructionCacheConfiguration_ = 0;
+  writeBufferConfiguration_ = 0;
+  dataLockdown_ = 0;
+  instructionLockdown_ = 0;
   // ARM946E-S reset descriptors encode 32 KiB ITCM and 16 KiB DTCM.
   // Both region bases reset to zero; firmware programs the DTCM base.
   // The descriptors are configured but disabled by the reset control value.
@@ -43,6 +48,11 @@ uint32_t NDSCP15::readRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
       return (5u << 18u) | (6u << 6u);  // 16 KiB DTCM, 32 KiB ITCM.
   }
   if (crn == 1 && crm == 0 && opcode2 == 0) return control_;
+  if (crn == 2 && crm == 0 && opcode2 == 0) return dataCacheConfiguration_;
+  if (crn == 2 && crm == 0 && opcode2 == 1) return instructionCacheConfiguration_;
+  if (crn == 3 && crm == 0 && opcode2 == 0) return writeBufferConfiguration_;
+  if (crn == 9 && crm == 0 && opcode2 == 0) return dataLockdown_;
+  if (crn == 9 && crm == 0 && opcode2 == 1) return instructionLockdown_;
   if (crn == 5 && crm == 0 && opcode2 == 0) {
     uint32_t standard = 0;
     for (unsigned region = 0; region < 8; ++region)
@@ -148,6 +158,37 @@ void NDSCP15::writeRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
     control_ = (value & modeledMask & ~(1u << 7u)) | (0xFu << 3u);
     return;
   }
+  if (crn == 2 && crm == 0) {
+    if (opcode2 == 0) dataCacheConfiguration_ = value & 0xFFu;
+    if (opcode2 == 1) instructionCacheConfiguration_ = value & 0xFFu;
+    return;
+  }
+  if (crn == 3 && crm == 0 && opcode2 == 0) {
+    writeBufferConfiguration_ = value & 0xFFu;
+    return;
+  }
+  if (crn == 9 && crm == 0) {
+    if (opcode2 == 0) dataLockdown_ = value;
+    if (opcode2 == 1) instructionLockdown_ = value;
+    return;
+  }
+  if (crn == 7) {
+    // ARM946E-S cache maintenance operations are MCR-only. c7,c10,4
+    // drains the 16-entry write buffer; other supported operations are
+    // forwarded to the memory-side cache model.
+    if (opcode2 == 4 && crm == 10) {
+      if (drainWriteBuffer_) drainWriteBuffer_();
+      return;
+    }
+    const bool supported =
+        (crm == 5 && (opcode2 == 0 || opcode2 == 1)) ||
+        (crm == 6 && (opcode2 == 0 || opcode2 == 1)) ||
+        (crm == 13 && opcode2 == 1) ||
+        (crm == 10 && opcode2 == 1);
+    if (supported && cacheMaintenance_)
+      cacheMaintenance_(crm, opcode2, value);
+    return;
+  }
   if (crn == 5 && crm == 0) {
     if (opcode2 == 0 || opcode2 == 1) {
       uint32_t extended = 0;
@@ -251,4 +292,20 @@ bool NDSCP15::writeData8(uint32_t address, uint8_t value) {
     }
   }
   return false;
+}
+
+
+bool NDSCP15::dataCacheable(uint32_t address) const {
+  if ((control_ & 1u) == 0u || (control_ & (1u << 2u)) == 0u) return false;
+  return (dataCacheConfiguration_ & (1u << (address >> 29u))) != 0u;
+}
+
+bool NDSCP15::instructionCacheable(uint32_t address) const {
+  if ((control_ & 1u) == 0u || (control_ & (1u << 12u)) == 0u) return false;
+  return (instructionCacheConfiguration_ & (1u << (address >> 29u))) != 0u;
+}
+
+bool NDSCP15::bufferable(uint32_t address) const {
+  if ((control_ & 1u) == 0u) return false;
+  return (writeBufferConfiguration_ & (1u << (address >> 29u))) != 0u;
 }

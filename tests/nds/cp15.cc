@@ -94,6 +94,37 @@ int main() {
   // Region 7 AP=00 denies access despite the permissive lower region.
   assert(!cp15.checkAccess(0x02000000u, false, false, true));
 
+  // ARM946E-S cacheability and bufferability are independently selected
+  // by address area (A[31:29]), gated by MPU and cache enable controls.
+  cp15.reset();
+  cp15.writeRegister(0, 2, 0, 0, 1u << 1u); // D-cacheable area 1
+  cp15.writeRegister(0, 2, 0, 1, 1u << 1u); // I-cacheable area 1
+  cp15.writeRegister(0, 3, 0, 0, 1u << 1u); // bufferable area 1
+  assert(!cp15.dataCacheable(0x20000000u));
+  assert(!cp15.instructionCacheable(0x20000000u));
+  assert(!cp15.bufferable(0x20000000u)); // MPU disabled
+  cp15.writeRegister(0, 1, 0, 0, 1u | (1u << 2u) | (1u << 12u));
+  assert(cp15.dataCacheable(0x20000000u));
+  assert(cp15.instructionCacheable(0x20000000u));
+  assert(cp15.bufferable(0x20000000u));
+  assert(!cp15.dataCacheable(0x40000000u));
+  assert(cp15.readRegister(0, 2, 0, 0) == (1u << 1u));
+  assert(cp15.readRegister(0, 2, 0, 1) == (1u << 1u));
+  assert(cp15.readRegister(0, 3, 0, 0) == (1u << 1u));
+
+  unsigned drains = 0;
+  unsigned maintenance = 0;
+  cp15.setWriteBufferDrain([&] { ++drains; });
+  cp15.setCacheMaintenance([&](uint8_t, uint8_t, uint32_t) { ++maintenance; });
+  cp15.writeRegister(0, 7, 10, 4, 0u); // drain write buffer
+  cp15.writeRegister(0, 7, 5, 0, 0u);  // flush I-cache
+  cp15.writeRegister(0, 7, 6, 1, 0x20000020u); // flush D-cache line
+  assert(drains == 1u && maintenance == 2u);
+  cp15.writeRegister(0, 9, 0, 0, 0x1234u);
+  cp15.writeRegister(0, 9, 0, 1, 0x5678u);
+  assert(cp15.readRegister(0, 9, 0, 0) == 0x1234u);
+  assert(cp15.readRegister(0, 9, 0, 1) == 0x5678u);
+
   cp15.reset();
   assert(!cp15.itcmEnabled() && !cp15.dtcmEnabled());
   assert(!cp15.readData8(0x027C0000u, value));

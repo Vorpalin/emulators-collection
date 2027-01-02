@@ -6,7 +6,44 @@ NDSARM9MemoryFault::NDSARM9MemoryFault(uint32_t address, bool instruction,
       address_(address), instruction_(instruction), write_(write) {}
 
 NDSARM9Memory::NDSARM9Memory(NDSBus& bus, NDSCP15& cp15)
-    : bus_(bus), cp15_(cp15) {}
+    : bus_(bus), cp15_(cp15) {
+  cp15_.setWriteBufferDrain([this] { drainWriteBuffer(); });
+  cp15_.setCacheMaintenance([this](uint8_t crm, uint8_t opcode2, uint32_t address) {
+    cacheMaintenance(crm, opcode2, address);
+  });
+}
+
+NDSARM9Memory::~NDSARM9Memory() {
+  cp15_.setWriteBufferDrain({});
+  cp15_.setCacheMaintenance({});
+}
+
+void NDSARM9Memory::enqueueWrite(uint32_t address, uint32_t value, uint8_t size) {
+  if (writeBufferSize_ == writeBuffer_.size()) drainWriteBuffer();
+  writeBuffer_[writeBufferSize_++] = {address, value, size};
+}
+
+void NDSARM9Memory::drainWriteBuffer() {
+  for (std::size_t i = 0; i < writeBufferSize_; ++i) {
+    const auto& write = writeBuffer_[i];
+    if (write.size == 1u)
+      bus_.write8(NDSBus::Cpu::Arm9, write.address, static_cast<uint8_t>(write.value));
+    else if (write.size == 2u)
+      bus_.write16(NDSBus::Cpu::Arm9, write.address, static_cast<uint16_t>(write.value));
+    else
+      bus_.write32(NDSBus::Cpu::Arm9, write.address, write.value);
+  }
+  writeBufferSize_ = 0;
+}
+
+void NDSARM9Memory::cacheMaintenance(uint8_t crm, uint8_t opcode2, uint32_t address) {
+  // Until the data/instruction cache arrays are integrated, maintenance still
+  // preserves the architecturally required ordering against buffered stores.
+  // D-cache clean/flush and instruction prefetch/flush are otherwise no-ops.
+  if (crm == 6u || crm == 10u) drainWriteBuffer();
+  (void)opcode2;
+  (void)address;
+}
 
 uint8_t NDSARM9Memory::read8(uint32_t address, bool privileged) const {
   if (!cp15_.checkAccess(address, false, false, privileged))
