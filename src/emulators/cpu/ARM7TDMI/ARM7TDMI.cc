@@ -217,6 +217,7 @@ void ARM7TDMI::enterDataAbort(uint32_t faultInstructionAddress) {
   lastStepFlushedPipeline_ = true;
   enterException(Mode::kAbort, 0x10u, faultInstructionAddress + 8u);
   lastStepCycles_ = 3u;
+  if (internalCycleCallback_) internalCycleCallback_(lastStepCycles_);
 }
 
 void ARM7TDMI::enterPrefetchAbort(uint32_t faultInstructionAddress) {
@@ -224,6 +225,7 @@ void ARM7TDMI::enterPrefetchAbort(uint32_t faultInstructionAddress) {
   lastStepFlushedPipeline_ = true;
   enterException(Mode::kAbort, 0x0Cu, faultInstructionAddress + 4u);
   lastStepCycles_ = 3u;
+  if (internalCycleCallback_) internalCycleCallback_(lastStepCycles_);
 }
 
 void ARM7TDMI::returnFromException() {
@@ -237,6 +239,7 @@ void ARM7TDMI::returnFromException() {
 
   const uint32_t alignmentMask = thumbState() ? ~1u : ~3u;
   registers_[kPc] = returnAddress & alignmentMask;
+  lastStepFlushedPipeline_ = true;
 }
 
 void ARM7TDMI::setNz(uint32_t value) {
