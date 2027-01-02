@@ -57,12 +57,12 @@ int main() {
   bus.write32(kArm9, 0x04000214u, 1u << 21u);
   assert((bus.read32(kArm9, 0x04000214u) & (1u << 21u)) == 0u);
 
-  // DMA start mode 7 feeds the geometry FIFO.
+  // Immediate DMA feeds the geometry FIFO through the normal bus path.
   bus.write32(kArm9, 0x02000000u, 0x00000015u);  // packed MTX_IDENTITY
   bus.write32(kArm9, 0x040000B0u, 0x02000000u);
   bus.write32(kArm9, 0x040000B4u, 0x04000400u);
   bus.write32(kArm9, 0x040000B8u,
-              (1u << 31u) | (7u << 27u) | (1u << 26u) | (2u << 21u) | 1u);
+              (1u << 31u) | (1u << 26u) | 1u);
   // DMA requests are queued and serviced by the machine scheduler.
   console.stepFrame();
   assert(clip(bus) == kOne);
