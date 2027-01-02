@@ -574,6 +574,11 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const uint32_t count = encodedList == 0 ? 16u : std::popcount(list),
                    base = readRegister(rn);
     const uint32_t finalBase = up ? base + 4u * count : base - 4u * count;
+    if (writeBack) {
+      pendingAbortWritebackValid_ = true;
+      pendingAbortWritebackRegister_ = rn;
+      pendingAbortWritebackValue_ = finalBase;
+    }
     uint32_t address =
         up ? base + (pre ? 4u : 0u) : base - 4u * count + (pre ? 0u : 4u);
     const bool restoreStatus = load && user && (list & (1u << kPc)) != 0;
@@ -620,7 +625,8 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
       address += 4u;
     }
     if (writeBack && !(load && (list & (1u << rn)) != 0))
-      registers_[rn] = up ? base + 4u * count : base - 4u * count;
+      registers_[rn] = finalBase;
+    pendingAbortWritebackValid_ = false;
     if (!(load && (list & (1u << kPc)))) registers_[kPc] = sequentialPc;
     return;
   }
@@ -681,6 +687,13 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
                   : readRegister(instruction & 15u);
     const uint32_t adjusted = up ? base + offset : base - offset,
                    address = pre ? adjusted : base;
+    const bool applyWriteBack =
+        (writeBack || !pre) && !(load && rn == rd);
+    if (applyWriteBack) {
+      pendingAbortWritebackValid_ = true;
+      pendingAbortWritebackRegister_ = rn;
+      pendingAbortWritebackValue_ = adjusted;
+    }
     uint32_t value = 0;
     if ((sh == 1u || sh == 3u || !load) && (address & 1u) != 0u) {
       // ARM7TDMI defines odd-address halfword transfers as Unpredictable.
@@ -702,7 +715,8 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
       if (rd == kPc) {
         lastStepFlushedPipeline_ = true;
         registers_[kPc] = value & ~3u;
-        if (writeBack || !pre) registers_[rn] = adjusted;
+        if (applyWriteBack) registers_[rn] = adjusted;
+        pendingAbortWritebackValid_ = false;
         return;
       }
       registers_[rd] = value;
@@ -710,7 +724,8 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
       const uint32_t source = readRegister(rd) + (rd == kPc ? 4u : 0u);
       write16_(busAddress(address, 2u), static_cast<uint16_t>(source));
     }
-    if ((writeBack || !pre) && !(load && rn == rd)) registers_[rn] = adjusted;
+    if (applyWriteBack) registers_[rn] = adjusted;
+    pendingAbortWritebackValid_ = false;
     registers_[kPc] = sequentialPc;
     return;
   }
@@ -764,6 +779,13 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     }
     const uint32_t adjusted = addOffset ? base + offset : base - offset;
     const uint32_t address = preIndex ? adjusted : base;
+    const bool applyWriteBack =
+        (writeBack || !preIndex) && !(load && rn == rd);
+    if (applyWriteBack) {
+      pendingAbortWritebackValid_ = true;
+      pendingAbortWritebackRegister_ = rn;
+      pendingAbortWritebackValue_ = adjusted;
+    }
     if (load) {
       const uint32_t value =
           byteTransfer ? static_cast<uint32_t>(read8_(address))
@@ -772,7 +794,8 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
       if (rd == kPc) {
         lastStepFlushedPipeline_ = true;
         registers_[kPc] = value & (thumbState() ? ~1u : ~3u);
-        if (writeBack || !preIndex) registers_[rn] = adjusted;
+        if (applyWriteBack) registers_[rn] = adjusted;
+        pendingAbortWritebackValid_ = false;
         return;
       }
       registers_[rd] = value;
@@ -782,8 +805,8 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
       write32_(busAddress(address, 4u),
                readRegister(rd) + (rd == kPc ? 4u : 0u));
     }
-    if ((writeBack || !preIndex) && !(load && rn == rd))
-      registers_[rn] = adjusted;
+    if (applyWriteBack) registers_[rn] = adjusted;
+    pendingAbortWritebackValid_ = false;
     registers_[kPc] = sequentialPc;
     return;
   }
@@ -1328,6 +1351,9 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
     if (!pop) {
       const uint32_t count = std::popcount(list);
       address -= count * 4u;
+      pendingAbortWritebackValid_ = true;
+      pendingAbortWritebackRegister_ = kSp;
+      pendingAbortWritebackValue_ = address;
       uint32_t cursor = address;
       for (uint32_t r = 0; r < 16; r++)
         if (list & (1u << r)) {
@@ -1335,8 +1361,13 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
           cursor += 4u;
         }
       registers_[kSp] = address;
+      pendingAbortWritebackValid_ = false;
       registers_[kPc] = next;
     } else {
+      pendingAbortWritebackValid_ = true;
+      pendingAbortWritebackRegister_ = kSp;
+      pendingAbortWritebackValue_ =
+          address + 4u * std::popcount(list);
       for (uint32_t r = 0; r < 16; r++)
         if (list & (1u << r)) {
           const uint32_t value = read32_(address);
@@ -1348,6 +1379,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
             registers_[r] = value;
         }
       registers_[kSp] = address;
+      pendingAbortWritebackValid_ = false;
       if (!(list & (1u << kPc))) registers_[kPc] = next;
     }
     return;
@@ -1362,6 +1394,9 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
     const uint32_t rb = (instruction >> 8u) & 7u, list = instruction & 0xFFu;
     const uint32_t base = registers_[rb];
     if (list == 0) {
+      pendingAbortWritebackValid_ = true;
+      pendingAbortWritebackRegister_ = rb;
+      pendingAbortWritebackValue_ = base + 0x40u;
       registers_[rb] = base + 0x40u;
       if (load) {
         lastStepFlushedPipeline_ = true;
@@ -1370,9 +1405,13 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
         write32_(base & ~3u, next + 4u);
         registers_[kPc] = next;
       }
+      pendingAbortWritebackValid_ = false;
       return;
     }
     const uint32_t finalBase = base + 4u * std::popcount(list);
+    pendingAbortWritebackValid_ = true;
+    pendingAbortWritebackRegister_ = rb;
+    pendingAbortWritebackValue_ = finalBase;
     uint32_t address = base;
     for (uint32_t r = 0; r < 8; r++)
       if (list & (1u << r)) {
@@ -1385,7 +1424,8 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
         address += 4u;
       }
     if (!load || (list & (1u << rb)) == 0)
-      registers_[rb] = base + 4u * std::popcount(list);
+      registers_[rb] = finalBase;
+    pendingAbortWritebackValid_ = false;
     registers_[kPc] = next;
     return;
   }
