@@ -99,6 +99,13 @@ int main() {
   assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x240u) == 0x10203040u);
   cp15.writeRegister(0, 3, 0, 0, 1u); // restore write-back mode
 
+  // Write-through, non-bufferable cache hits must reach the bus immediately.
+  cp15.writeRegister(0, 3, 0, 0, 0u); // disable bufferability
+  memory.write32(ram + 0x200u, 0xA1B2C3D4u);
+  assert(memory.read32(ram + 0x200u) == 0xA1B2C3D4u);
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x200u) == 0xA1B2C3D4u);
+  cp15.writeRegister(0, 3, 0, 0, 1u); // restore bufferable write-through
+
   // Cache lockdown pins a selected segment against replacement. Fill
   // segment zero, lock it, then churn four addresses mapping to the same set.
   constexpr uint32_t lockedAddress = ram + 0x800u;

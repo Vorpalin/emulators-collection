@@ -168,6 +168,15 @@ void NDSARM9Memory::writeCachedByte(uint32_t address, uint8_t value) {
 
 void NDSARM9Memory::writeCachedTransfer(uint32_t address, uint32_t value,
                                         uint8_t size) {
+  // A transfer crossing a cache-line boundary must be applied to both lines;
+  // never wrap its trailing bytes back to offset zero of the first line.
+  if ((address & 31u) + size > 32u) {
+    for (unsigned byte = 0; byte < size; ++byte)
+      writeCachedTransfer(address + byte,
+                          static_cast<uint8_t>(value >> (byte * 8u)), 1u);
+    return;
+  }
+
   constexpr std::size_t kDataSets = 32u;
   const uint32_t lineAddress = address & ~31u;
   const std::size_t set = (lineAddress >> 5u) % kDataSets;
@@ -183,8 +192,18 @@ void NDSARM9Memory::writeCachedTransfer(uint32_t address, uint32_t value,
         line.dirtyHalves |=
             static_cast<uint8_t>(1u << ((current >> 4u) & 1u));
     }
-    if (!cp15_.bufferable(address))
-      enqueueWrite(address, value, size); // write-through cache hit
+    if (cp15_.bufferable(address)) {
+      // Write-through + bufferable: update memory through the write buffer.
+      enqueueWrite(address, value, size);
+    } else {
+      // Write-through + non-bufferable: the external write is immediate.
+      if (size == 1u)
+        bus_.write8(NDSBus::Cpu::Arm9, address, static_cast<uint8_t>(value));
+      else if (size == 2u)
+        bus_.write16(NDSBus::Cpu::Arm9, address, static_cast<uint16_t>(value));
+      else
+        bus_.write32(NDSBus::Cpu::Arm9, address, value);
+    }
     return;
   }
   // ARM946E-S is allocate-on-read-miss: stores that miss the D-cache go
