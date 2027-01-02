@@ -936,6 +936,71 @@ int main() {
   assert(!abort.instructionFetch && !abort.write);
   assert(faultCpu.state().reg(1) == deniedDataAddress); // base restored
 
+  // ARM946E-S uses the base-restored Data Abort model: if LDM has
+  // already loaded Rn when a later beat aborts, Rn is restored.
+  {
+    NDSBus blockBus;
+    NDSCP15 blockCp15;
+    NDSARM9Memory blockMemory(blockBus, blockCp15);
+    NDSARM9 blockCpu;
+    blockCpu.attachCP15(blockCp15);
+    blockCpu.attachMemory(blockMemory);
+    constexpr uint32_t blockCode = NDSBus::kMainRamBase + 0x200u;
+    constexpr uint32_t blockBase = NDSBus::kMainRamBase + 0x0FF8u;
+    blockBus.write32(NDSBus::Cpu::Arm9, blockCode, 0xE8900007u); // LDMIA r0,{r0-r2}
+    blockBus.write32(NDSBus::Cpu::Arm9, blockBase, 0x11111111u);
+    blockBus.write32(NDSBus::Cpu::Arm9, blockBase + 4u, 0x22222222u);
+    blockCp15.writeRegister(0, 6, 0, 0,
+                            NDSBus::kMainRamBase | (11u << 1u) | 1u);
+    blockCp15.writeRegister(0, 5, 0, 2, 0x3u);
+    blockCp15.writeRegister(0, 5, 0, 3, 0x3u);
+    blockCp15.writeRegister(0, 1, 0, 0, 1u);
+    blockCpu.state().setReg(0, blockBase);
+    blockCpu.state().setReg(1, 0u);
+    blockCpu.state().setReg(2, 0x33333333u);
+    blockCpu.state().setReg(15, blockCode);
+    assert(blockCpu.step() == 3u);
+    assert(blockCpu.state().mode() == NDSARM9State::Mode::Abort);
+    assert(blockCpu.state().reg(0) == blockBase);
+    assert(blockCpu.state().reg(1) == 0x22222222u);
+    assert(blockCpu.state().reg(2) == 0x33333333u);
+    assert(blockCpu.lastAbortInfo().address == blockBase + 8u);
+  }
+
+  // The same base-restored rule applies to Thumb LDMIA when its base is
+  // present in the register list.
+  {
+    NDSBus blockBus;
+    NDSCP15 blockCp15;
+    NDSARM9Memory blockMemory(blockBus, blockCp15);
+    NDSARM9 blockCpu;
+    blockCpu.attachCP15(blockCp15);
+    blockCpu.attachMemory(blockMemory);
+    constexpr uint32_t blockCode = NDSBus::kMainRamBase + 0x300u;
+    constexpr uint32_t blockBase = NDSBus::kMainRamBase + 0x0FF8u;
+    blockBus.write32(NDSBus::Cpu::Arm9, blockCode, 0x0000C807u); // LDMIA r0!,{r0-r2}
+    blockBus.write32(NDSBus::Cpu::Arm9, blockBase, 0x44444444u);
+    blockBus.write32(NDSBus::Cpu::Arm9, blockBase + 4u, 0x55555555u);
+    blockCp15.writeRegister(0, 6, 0, 0,
+                            NDSBus::kMainRamBase | (11u << 1u) | 1u);
+    blockCp15.writeRegister(0, 5, 0, 2, 0x3u);
+    blockCp15.writeRegister(0, 5, 0, 3, 0x3u);
+    blockCp15.writeRegister(0, 1, 0, 0, 1u);
+    blockCpu.state().setCpsr(
+        static_cast<uint32_t>(NDSARM9State::Mode::Supervisor) |
+        NDSARM9State::kThumb);
+    blockCpu.state().setReg(0, blockBase);
+    blockCpu.state().setReg(1, 0u);
+    blockCpu.state().setReg(2, 0x66666666u);
+    blockCpu.state().setReg(15, blockCode);
+    assert(blockCpu.step() == 3u);
+    assert(blockCpu.state().mode() == NDSARM9State::Mode::Abort);
+    assert(blockCpu.state().reg(0) == blockBase);
+    assert(blockCpu.state().reg(1) == 0x55555555u);
+    assert(blockCpu.state().reg(2) == 0x66666666u);
+    assert(blockCpu.lastAbortInfo().address == blockBase + 8u);
+  }
+
   // CP15 WFI stalls fetch until an interrupt line arrives, then normal
   // exception sampling takes over without losing the sequential PC.
   NDSBus wfiBus;
