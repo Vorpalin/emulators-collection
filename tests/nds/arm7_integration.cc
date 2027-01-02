@@ -75,4 +75,27 @@ int main() {
   assert(core.reg(8) == 0xCAFEBABEu);
   assert(core.reg(ARM7TDMI::kPc) == 0x1234u);
   assert(core.lastStepFlushedPipeline());
+
+  // Data and prefetch aborts enter Abort mode with distinct architectural
+  // return offsets and vectors. Exception return restores the saved T bit.
+  core.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  core.enterDataAbort(0x100u);
+  assert(core.mode() == ARM7TDMI::Mode::kAbort);
+  assert(core.reg(ARM7TDMI::kPc) == 0x10u);
+  assert(core.reg(ARM7TDMI::kLr) == 0x108u);
+  assert(core.lastStepFlushedPipeline());
+  core.setSpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kUser) |
+               ARM7TDMI::kFlagT);
+  core.setReg(ARM7TDMI::kLr, 0x205u);
+  core.returnFromException();
+  assert(core.mode() == ARM7TDMI::Mode::kUser);
+  assert(core.thumbState());
+  assert(core.reg(ARM7TDMI::kPc) == 0x204u);
+
+  core.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  core.enterPrefetchAbort(0x200u);
+  assert(core.mode() == ARM7TDMI::Mode::kAbort);
+  assert(core.reg(ARM7TDMI::kPc) == 0x0Cu);
+  assert(core.reg(ARM7TDMI::kLr) == 0x204u);
+  assert(core.lastStepFlushedPipeline());
 }
