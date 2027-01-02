@@ -138,17 +138,6 @@ void squareRoot(const NDSHleBios::Cpu& cpu) {
   cpu.setReg(0, root);
 }
 
-void crc16(const NDSHleBios::Cpu& cpu) {
-  uint32_t crc = cpu.reg(0) & 0xFFFFu;
-  const uint32_t source = cpu.reg(1);
-  const uint32_t size = cpu.reg(2) & 0xFFFFFFu;
-  for (uint32_t i = 0; i < size; ++i) {
-    crc ^= cpu.read8(source + i);
-    for (unsigned bit = 0; bit < 8u; ++bit)
-      crc = (crc >> 1u) ^ ((crc & 1u) != 0u ? 0xA001u : 0u);
-  }
-  cpu.setReg(0, crc);
-}
 
 void waitForInterrupt(const NDSHleBios::Cpu& cpu, NDSHleBios::State& state) {
   const uint32_t address = cpu.interruptFlagsAddress();

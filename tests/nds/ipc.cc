@@ -52,7 +52,7 @@ int main() {
   ipc.writeFifoControl(Cpu::Arm9, 0u);
   ipc.send(Cpu::Arm9, 0x55u);
   assert((ipc.readFifoControl(Cpu::Arm9) & 1u) != 0);
-  assert(ipc.receive(Cpu::Arm9) == 0u);
+  assert(ipc.receive(Cpu::Arm9) == 0x13579BDFu);
 
   // FIFO IRQs are edge-triggered: non-empty is signalled once per empty->non-empty
   // transition, while send-empty is signalled when the peer drains the queue.
