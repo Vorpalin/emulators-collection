@@ -262,15 +262,23 @@ unsigned NDSARM9::step() {
     pipelineFlushed_ = true;
     return 3u;
   }
-  if ((cpsr & kT) != 0u) {
-    const uint32_t word = fetch32_(pc & ~3u);
-    const uint16_t instruction =
-        static_cast<uint16_t>(word >> ((pc & 2u) * 8u));
-    executeThumbInstruction(instruction);
+  try {
+    if ((cpsr & kT) != 0u) {
+      const uint32_t word = fetch32_(pc & ~3u);
+      const uint16_t instruction =
+          static_cast<uint16_t>(word >> ((pc & 2u) * 8u));
+      executeThumbInstruction(instruction);
+      return 1u;
+    }
+    executeArmInstruction(fetch32_(pc & ~3u));
     return 1u;
+  } catch (const NDSARM9MemoryFault& fault) {
+    if (fault.instructionFetch())
+      enterPrefetchAbort(pc);
+    else
+      enterDataAbort(pc);
+    return 3u;
   }
-  executeArmInstruction(fetch32_(pc & ~3u));
-  return 1u;
 }
 
 
