@@ -65,5 +65,6 @@ class NDSARM9Memory {
                           uint32_t address, bool instruction, bool privileged) const;
   uint8_t readCachedByte(uint32_t address, bool instruction, bool privileged = true) const;
   void writeCachedByte(uint32_t address, uint8_t value);
+  void writeCachedTransfer(uint32_t address, uint32_t value, uint8_t size);
   void writeBack(CacheLine& line, uint32_t lineAddress);
 };

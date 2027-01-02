@@ -120,6 +120,11 @@ void NDSARM9Memory::writeBack(CacheLine& line, uint32_t lineAddress) {
 }
 
 void NDSARM9Memory::writeCachedByte(uint32_t address, uint8_t value) {
+  writeCachedTransfer(address, value, 1u);
+}
+
+void NDSARM9Memory::writeCachedTransfer(uint32_t address, uint32_t value,
+                                        uint8_t size) {
   constexpr std::size_t kDataSets = 32u;
   const uint32_t lineAddress = address & ~31u;
   const std::size_t set = (lineAddress >> 5u) % kDataSets;
@@ -127,19 +132,22 @@ void NDSARM9Memory::writeCachedByte(uint32_t address, uint8_t value) {
   for (std::size_t way = 0; way < 4u; ++way) {
     CacheLine& line = dataCache_[set * 4u + way];
     if (!line.valid || line.tag != tag) continue;
-    line.bytes[address & 31u] = value;
-    line.age = ++cacheAge_;
-    if (cp15_.bufferable(address)) {
-      line.dirtyHalves |= static_cast<uint8_t>(1u << ((address >> 4u) & 1u));
-    } else {
-      // Write-through hits update the cache and enqueue the external store.
-      enqueueWrite(address, value, 1u);
+    for (unsigned byte = 0; byte < size; ++byte) {
+      const uint32_t current = address + byte;
+      line.bytes[current & 31u] =
+          static_cast<uint8_t>(value >> (byte * 8u));
+      if (cp15_.bufferable(current))
+        line.dirtyHalves |=
+            static_cast<uint8_t>(1u << ((current >> 4u) & 1u));
     }
+    line.age = ++cacheAge_;
+    if (!cp15_.bufferable(address))
+      enqueueWrite(address, value, size); // write-through cache hit
     return;
   }
   // ARM946E-S is allocate-on-read-miss: stores that miss the D-cache go
   // through the write buffer instead of allocating a cache line.
-  enqueueWrite(address, value, 1u);
+  enqueueWrite(address, value, size);
 }
 
 void NDSARM9Memory::cacheMaintenance(uint8_t crm, uint8_t opcode2,
@@ -333,8 +341,7 @@ void NDSARM9Memory::write16(uint32_t address, uint16_t value, bool privileged) {
   const bool secondMapped = cp15_.readData8(address + 1u, ignored);
   if (!firstMapped && !secondMapped) {
     if (cp15_.dataCacheable(address)) {
-      writeCachedByte(address, static_cast<uint8_t>(value));
-      writeCachedByte(address + 1u, static_cast<uint8_t>(value >> 8u));
+      writeCachedTransfer(address, value, 2u);
     } else if (cp15_.bufferable(address)) {
       enqueueWrite(address, value, 2u);
     } else {
@@ -356,9 +363,7 @@ void NDSARM9Memory::write32(uint32_t address, uint32_t value, bool privileged) {
     anyMapped |= cp15_.readData8(address + i, ignored);
   if (!anyMapped) {
     if (cp15_.dataCacheable(address)) {
-      for (unsigned i = 0; i < 4; ++i)
-        writeCachedByte(address + i,
-                        static_cast<uint8_t>(value >> (i * 8u)));
+      writeCachedTransfer(address, value, 4u);
     } else if (cp15_.bufferable(address)) {
       enqueueWrite(address, value, 4u);
     } else {
