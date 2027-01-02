@@ -774,20 +774,22 @@ int main() {
   biosCpu.state().setReg(2, 0x00050007u); // high=+5, low=+7
   biosCpu.executeArmInstruction(0xE1630281u); // SMULBB r3, r1, r2
   assert(biosCpu.state().reg(3) == 21u);
-  biosCpu.executeArmInstruction(0xE16302A1u); // SMULBT r3, r1, r2
+  biosCpu.executeArmInstruction(0xE16302A1u); // SMULTB r3, r1, r2
+  assert(biosCpu.state().reg(3) == 0xFFFFFFF2u);
+  biosCpu.executeArmInstruction(0xE16302C1u); // SMULBT r3, r1, r2
   assert(biosCpu.state().reg(3) == 15u);
-  biosCpu.executeArmInstruction(0xE16302C1u); // SMULTB r3, r1, r2
-  assert(biosCpu.state().reg(3) == 0xFFFFFFF1u);
   biosCpu.executeArmInstruction(0xE16302E1u); // SMULTT r3, r1, r2
   assert(biosCpu.state().reg(3) == 0xFFFFFFF6u);
 
   // SMLALxy must sign-extend the 16x16 product before adding the 64-bit
   // accumulator, including a negative product and a carry into the high word.
-  biosCpu.state().setReg(4, 0x00000003u); // accumulator low
-  biosCpu.state().setReg(5, 0x00000000u); // accumulator high
+  biosCpu.state().setReg(4, 0x00000003u); // Rm low half = +3
+  biosCpu.state().setReg(5, 0x0000FFFEu); // Rs low half = -2
+  biosCpu.state().setReg(6, 0x00000002u); // accumulator low
+  biosCpu.state().setReg(7, 0x00000000u); // accumulator high
   biosCpu.executeArmInstruction(0xE1476584u); // SMLALBB r7, r6, r5, r4
-  assert(biosCpu.state().reg(6) == 0u);
-  assert(biosCpu.state().reg(7) == 0u);
+  assert(biosCpu.state().reg(6) == 0xFFFFFFFCu);
+  assert(biosCpu.state().reg(7) == 0xFFFFFFFFu);
 
   // Undefined exceptions use the ARM9 high-vector base and state-sized LR.
   biosCpu.setExceptionBase(0xFFFF0000u);
