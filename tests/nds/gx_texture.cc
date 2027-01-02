@@ -55,7 +55,7 @@ int main() {
   port(bus, 0x29u, 31u << 16u);
   port(bus, 0x2Au, 3u << 26u);  // 8x8, 16 colors
   port(bus, 0x2Bu, 0u);
-  drawTriangle(bus);
+  drawTriangle(console, bus);
   assert(frame[kCentre] == 0xFF00FF00u);
 
   // Nothing is redrawn without SWAP_BUFFERS.
@@ -65,7 +65,7 @@ int main() {
 
   // With texturing disabled the vertex color is used.
   bus.write16(kArm9, 0x04000060u, 0u);
-  drawTriangle(bus);
+  drawTriangle(console, bus);
   assert(frame[kCentre] == 0xFFFF0000u);
 
   // Packed commands through GXFIFO: COLOR then BEGIN_VTXS in one word.
