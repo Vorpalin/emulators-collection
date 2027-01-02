@@ -205,8 +205,11 @@ void NDSARM9::softwareInterrupt(uint32_t number, uint32_t returnAddress) {
 }
 
 void NDSARM9::undefinedInstruction() {
-  if (undefinedCount_++ == 0u) firstUndefinedPc_ = state_.reg(kPc);
-  state_.enterUndefined(state_.reg(kPc) + 4u);
+  const uint32_t pc = state_.reg(kPc);
+  const bool thumb = (state_.cpsr() & kT) != 0u;
+  if (undefinedCount_++ == 0u) firstUndefinedPc_ = pc;
+  state_.enterUndefined(pc + (thumb ? 2u : 4u));
+  state_.setReg(kPc, exceptionBase_ + 0x04u);
   pipelineFlushed_ = true;
 }
 
@@ -220,6 +223,7 @@ unsigned NDSARM9::step() {
   const uint32_t cpsr = state_.cpsr();
   if (fiqLine_ && (cpsr & (1u << 6u)) == 0u) {
     state_.enterFiq(pc + 4u);
+    state_.setReg(kPc, exceptionBase_ + 0x1Cu);
     pipelineFlushed_ = true;
     return 3u;
   }
