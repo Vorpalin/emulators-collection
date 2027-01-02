@@ -782,6 +782,25 @@ int main() {
   assert(biosCpu.state().reg(14) == 0x684u);
   assert(biosCpu.state().reg(15) == 0xFFFF0004u);
 
+  // ARMv5TE BKPT in both instruction sets enters Prefetch Abort.
+  biosCpu.reset();
+  biosCpu.setExceptionBase(0xFFFF0000u);
+  biosCpu.state().setReg(15, 0x680u);
+  biosCpu.executeArmInstruction(0xE1200070u); // BKPT #0
+  assert(biosCpu.state().mode() == NDSARM9State::Mode::Abort);
+  assert(biosCpu.state().reg(14) == 0x684u);
+  assert(biosCpu.state().reg(15) == 0xFFFF000Cu);
+
+  biosCpu.reset();
+  biosCpu.setExceptionBase(0xFFFF0000u);
+  assert(biosCpu.state().setCpsr(biosCpu.state().cpsr() |
+                                 NDSARM9State::kThumb));
+  biosCpu.state().setReg(15, 0x700u);
+  biosCpu.executeThumbInstruction(0xBE42u); // BKPT #0x42
+  assert(biosCpu.state().mode() == NDSARM9State::Mode::Abort);
+  assert(biosCpu.state().reg(14) == 0x704u);
+  assert(biosCpu.state().reg(15) == 0xFFFF000Cu);
+
   // ARM946E-S abort entry uses separate prefetch/data vectors and LR offsets.
   biosCpu.reset();
   biosCpu.setExceptionBase(0xFFFF0000u);
