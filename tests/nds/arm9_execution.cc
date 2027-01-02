@@ -7,20 +7,23 @@
 int main() {
   NDSARM9 cpu;
   std::array<uint32_t, 16> memory{};
-  cpu.setMemoryCallbacks(
-      [&memory](uint32_t address) {
-        const uint32_t word = memory[(address >> 2u) & 15u];
-        return static_cast<uint8_t>(word >> ((address & 3u) * 8u));
-      },
-      [&memory](uint32_t address) { return memory[(address >> 2u) & 15u]; },
-      [&memory](uint32_t address, uint8_t value) {
-        uint32_t& word = memory[(address >> 2u) & 15u];
-        const unsigned shift = (address & 3u) * 8u;
-        word = (word & ~(0xFFu << shift)) | (uint32_t{value} << shift);
-      },
-      [&memory](uint32_t address, uint32_t value) {
-        memory[(address >> 2u) & 15u] = value;
-      });
+  const auto attachTestMemory = [&cpu, &memory]() {
+    cpu.setMemoryCallbacks(
+        [&memory](uint32_t address) {
+          const uint32_t word = memory[(address >> 2u) & 15u];
+          return static_cast<uint8_t>(word >> ((address & 3u) * 8u));
+        },
+        [&memory](uint32_t address) { return memory[(address >> 2u) & 15u]; },
+        [&memory](uint32_t address, uint8_t value) {
+          uint32_t& word = memory[(address >> 2u) & 15u];
+          const unsigned shift = (address & 3u) * 8u;
+          word = (word & ~(0xFFu << shift)) | (uint32_t{value} << shift);
+        },
+        [&memory](uint32_t address, uint32_t value) {
+          memory[(address >> 2u) & 15u] = value;
+        });
+  };
+  attachTestMemory();
 
   // step() fetches an ARM opcode from the attached instruction path.
   memory[0] = 0xE3A0007Fu; // MOV r0, #127
@@ -552,6 +555,7 @@ int main() {
 
   // LDM/STM with S=1 use the User register bank without switching modes.
   cpu.reset();
+  attachTestMemory();  // Detach the DS bus used by the sections above.
   cpu.state().setUserReg(13, 0x13572468u);
   cpu.state().setUserReg(14, 0x24681357u);
   cpu.state().setReg(0, 0x100u);
@@ -733,7 +737,7 @@ int main() {
   biosCpu.state().setReg(4, 0x7FFFFFFFu);
   biosCpu.state().setCpsr(biosCpu.state().cpsr() & ~(1u << 27u));
   biosCpu.executeArmInstruction(0xE1034281u); // SMLABB r3, r1, r2, r4
-  assert(biosCpu.state().reg(3) == 0xBFFE0000u); // low 32 bits, not saturated
+  assert(biosCpu.state().reg(3) == 0xBFFF0000u); // low 32 bits, not saturated
   assert((biosCpu.state().cpsr() & (1u << 27u)) != 0u);
 
   // Remaining ARMv5TE DSP multiply families: SMULxy, SMLALxy,

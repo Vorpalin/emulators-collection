@@ -335,14 +335,9 @@ void testArmMultiply() {
   cpu.executeArmInstruction(0x00000291u);  // EQ MUL, Z is clear
   require(cpu.reg(ARM7TDMI::kPc) == 0x08005004u && cpu.reg(0) == 0xFFFFFFFEu,
           "a failed multiply condition skips the operation");
-  bool invalidDestinationRejected = false;
-  try {
-    cpu.executeArmInstruction(0xE00F0291u);  // MUL pc, r1, r2
-  } catch (const std::invalid_argument&) {
-    invalidDestinationRejected = true;
-  }
-  require(invalidDestinationRejected,
-          "MUL rejects PC as a destination register");
+  cpu.executeArmInstruction(0xE00F0291u);  // MUL pc, r1, r2
+  require(cpu.reg(ARM7TDMI::kPc) == 0x04u,
+          "MUL with PC as destination traps as undefined");
 }
 
 void testArmLoadStore() {

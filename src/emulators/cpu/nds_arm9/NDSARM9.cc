@@ -52,6 +52,8 @@ void NDSARM9::setMemoryCallbacks(Read8 read8, Read32 read32,
   write8_ = std::move(write8);
   write32_ = std::move(write32);
   fetch32_ = fetch32 ? std::move(fetch32) : read32_;
+  // Drop the halfword path of a previously attached memory.
+  write16_ = nullptr;
 }
 
 void NDSARM9::storeHalf(uint32_t address, uint16_t value) {
@@ -65,9 +67,6 @@ void NDSARM9::storeHalf(uint32_t address, uint16_t value) {
 }
 
 void NDSARM9::attachMemory(NDSARM9Memory& memory) {
-  write16_ = [this, &memory](uint32_t address, uint16_t value) {
-    memory.write16(address, value, (state_.mode() != NDSARM9State::Mode::User && !forceUserAccess_));
-  };
   setMemoryCallbacks(
       [this, &memory](uint32_t address) { return memory.read8(address, (state_.mode() != NDSARM9State::Mode::User && !forceUserAccess_)); },
       [this, &memory](uint32_t address) { return memory.read32(address, (state_.mode() != NDSARM9State::Mode::User && !forceUserAccess_)); },
@@ -78,6 +77,9 @@ void NDSARM9::attachMemory(NDSARM9Memory& memory) {
         memory.write32(address, value, (state_.mode() != NDSARM9State::Mode::User && !forceUserAccess_));
       },
       [this, &memory](uint32_t address) { return memory.fetch32(address, (state_.mode() != NDSARM9State::Mode::User && !forceUserAccess_)); });
+  write16_ = [this, &memory](uint32_t address, uint16_t value) {
+    memory.write16(address, value, (state_.mode() != NDSARM9State::Mode::User && !forceUserAccess_));
+  };
 }
 
 bool NDSARM9::conditionPassed(uint32_t condition) const {

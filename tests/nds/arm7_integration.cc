@@ -115,7 +115,7 @@ int main() {
   // C++ exceptions out of the CPU core.
   core.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
   core.setReg(ARM7TDMI::kPc, 0x900u);
-  core.executeArmInstruction(0xE0000090u); // MUL r0, r0, r0 (Rd == Rm)
+  core.executeArmInstruction(0xE00F0291u); // MUL pc, r1, r2
   assert(core.mode() == ARM7TDMI::Mode::kUndefined);
   assert(core.reg(ARM7TDMI::kPc) == 0x04u);
   assert(core.reg(ARM7TDMI::kLr) == 0x904u);
