@@ -66,6 +66,23 @@ int main() {
   cp15.writeRegister(0, 7, 10, 4, 0u); // drain 16-entry write buffer
   assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x200u) == 0xCAFEBABEu);
 
+  // Cache lockdown pins a selected segment against replacement. Fill
+  // segment zero, lock it, then churn four addresses mapping to the same set.
+  constexpr uint32_t lockedAddress = ram + 0x800u;
+  bus.write32(NDSBus::Cpu::Arm9, lockedAddress, 0x11112222u);
+  cp15.writeRegister(0, 9, 0, 0, 0x80000000u); // DL=1, Dindex=0
+  assert(memory.read32(lockedAddress) == 0x11112222u);
+  cp15.writeRegister(0, 9, 0, 0, 1u); // DL=0, segment zero locked
+  bus.write32(NDSBus::Cpu::Arm9, lockedAddress, 0x33334444u);
+  for (unsigned i = 1; i <= 4; ++i) {
+    const uint32_t conflict = lockedAddress + i * 0x400u;
+    bus.write32(NDSBus::Cpu::Arm9, conflict, 0xA0000000u | i);
+    assert(memory.read32(conflict) == (0xA0000000u | i));
+  }
+  assert(memory.read32(lockedAddress) == 0x11112222u);
+  cp15.writeRegister(0, 7, 6, 0, 0u); // flush D-cache before disabling it
+  cp15.writeRegister(0, 7, 10, 4, 0u);
+
   // Non-cacheable, bufferable stores are queued and become visible on drain.
   cp15.writeRegister(0, 2, 0, 0, 0u); // disable D-cacheability for area 0
   memory.write32(ram + 0x300u, 0x13579BDFu);
