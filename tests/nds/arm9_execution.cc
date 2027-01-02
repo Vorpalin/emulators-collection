@@ -596,8 +596,8 @@ int main() {
   biosCpu.state().setReg(1, 0xFFFE0004u); // high=-2, low=4
   biosCpu.state().setReg(2, 0x00050006u); // high=5, low=6
   biosCpu.state().setReg(4, 7u);
-  biosCpu.executeArmInstruction(0xE1034281u); // SMLATT r3, r1, r2, r4
-  assert(biosCpu.state().reg(3) == 0xFFFFFFF1u); // (-2 * 5) + 7
+  biosCpu.executeArmInstruction(0xE10342E1u); // SMLATT r3, r1, r2, r4
+  assert(biosCpu.state().reg(3) == 0xFFFFFFFDu); // (-2 * 5) + 7
 
   // SMLAxy sets sticky Q on signed accumulator overflow without changing
   // the arithmetic NZCV flags.
