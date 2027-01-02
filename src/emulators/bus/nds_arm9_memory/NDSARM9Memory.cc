@@ -290,6 +290,9 @@ void NDSARM9Memory::cacheMaintenance(uint8_t crm, uint8_t opcode2,
     if (crm == 14u) drainWriteBuffer(); // ARM946E-S clean/invalidate erratum workaround
     if (CacheLine* line = findDataLine(set, tag))
       cleanLine(*line, lineAddress, crm == 14u);
+    // Clean+invalidate is synchronous: do not expose an invalidated line
+    // while its dirty data is still waiting in the write buffer.
+    if (crm == 14u) drainWriteBuffer();
     return;
   }
 
@@ -306,6 +309,7 @@ void NDSARM9Memory::cacheMaintenance(uint8_t crm, uint8_t opcode2,
            static_cast<uint32_t>(set)) * 32u;
       cleanLine(line, lineAddress, crm == 14u);
     }
+    if (crm == 14u) drainWriteBuffer();
   }
 }
 
