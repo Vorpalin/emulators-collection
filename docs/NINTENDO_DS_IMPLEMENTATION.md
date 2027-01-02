@@ -47,6 +47,7 @@ This branch starts with a deliberately small, testable memory-bus slice:
 - [x] ARM9 core fetch/load-store callback integration with `NDSARM9Memory`, including ITCM instruction fetch and CP15 TCM overlays (integration-tested).
 - [x] Initial ARM-state LDM/STM increment/decrement addressing modes with register-list ordering and writeback (native synthetic tests; user-bank/exception-return variants remain unsupported).
 - [x] Initial ARM-state MRS/MSR CPSR/SPSR transfers with field masks, immediate/register operands, privileged control writes and User-mode flag-only CPSR writes (synthetic tests; full ARM946E-S validation remains outstanding).
+- [x] ARMv5TE PLD (immediate and register-offset encodings) accepted as an architecturally inert preload hint; no memory access or exception is generated when the optional preload optimization is not modeled.
 - [x] ARM-state MUL/MLA, long multiply, all ARMv5TE DSP multiply families (SMULxy, SMLAxy, SMLALxy, SMULWy, SMLAWy), LDRD/STRD, CLZ, BKPT-to-Prefetch-Abort and saturating Q arithmetic (synthetic instruction-level tests; hardware validation and cycle timing remain outstanding).
 - [x] Initial ARM-state SWP/SWPB read-modify-write exchange instructions with aligned word and byte-lane handling (synthetic tests; bus-level atomicity and hardware timing still require validation).
 - [x] ARM9 Thumb execution path with 16-bit fetch, ALU, memory transfers, stack operations, branches, BL/BLX, SWI, BX and ARMv5T PC-load interworking for POP {pc} (synthetic tests; timing and compatibility validation remain outstanding).

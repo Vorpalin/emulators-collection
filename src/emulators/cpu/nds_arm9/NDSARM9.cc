@@ -556,6 +556,15 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // ARMv5TE PLD (Preload Data) is an unconditional hint. The ARM946E-S
+  // model currently has no architecturally visible preload side effect, so
+  // execute it as a NOP rather than incorrectly taking Undefined Instruction.
+  // P=1, W=0 and Rd=PC identify the A1 PLD encoding; I/U and offset are free.
+  if ((instruction & 0x0D70F000u) == 0x0550F000u) {
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
   if ((instruction >> 28u) == 0xFu) {
     undefinedInstruction();
     return;

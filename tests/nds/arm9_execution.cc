@@ -624,6 +624,24 @@ int main() {
   assert(cpu.state().reg(15) == 0x1234u);
   assert(cpu.lastStepFlushedPipeline());
 
+  // ARMv5TE PLD is an unconditional hint and must not trap. Both
+  // immediate and register-offset encodings leave architectural registers
+  // untouched apart from advancing the PC.
+  cpu.reset();
+  cpu.state().setReg(0, 0x200u);
+  cpu.state().setReg(1, 0x24u);
+  cpu.state().setReg(15, 0x100u);
+  const uint32_t pldRegisterBefore = cpu.state().reg(1);
+  cpu.executeArmInstruction(0xF5D0F000u); // PLD [r0]
+  assert(cpu.state().reg(15) == 0x104u);
+  assert(cpu.state().reg(0) == 0x200u);
+  assert(cpu.state().reg(1) == pldRegisterBefore);
+  assert(cpu.undefinedCount() == 0u);
+  cpu.state().setReg(15, 0x200u);
+  cpu.executeArmInstruction(0xF7D0F001u); // PLD [r0, r1, LSL #0]
+  assert(cpu.state().reg(15) == 0x204u);
+  assert(cpu.undefinedCount() == 0u);
+
   // ARMv5TE LDRD/STRD transfer an aligned pair of consecutive words.
   cpu.reset();
   memory[0] = 0x11223344u;
