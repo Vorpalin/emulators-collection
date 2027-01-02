@@ -380,6 +380,27 @@ void testArmMultiply() {
   cpu.executeArmInstruction(0xE00F0291u);  // MUL pc, r1, r2
   require(cpu.reg(ARM7TDMI::kPc) == 0x04u,
           "MUL with PC as destination traps as undefined");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08005200u);
+  cpu.executeArmInstruction(0xE0010291u); // MUL r1,r1,r2 (Rd == Rm)
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
+              cpu.reg(ARM7TDMI::kPc) == 0x04u,
+          "MUL rejects the architecturally prohibited Rd == Rm alias");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08005220u);
+  cpu.executeArmInstruction(0xE0820392u); // UMULL r0,r2,r2,r3
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
+              cpu.reg(ARM7TDMI::kPc) == 0x04u,
+          "long multiply rejects RdHi == Rm");
+
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08005240u);
+  cpu.executeArmInstruction(0xE0812392u); // UMULL r2,r1,r2,r3
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
+              cpu.reg(ARM7TDMI::kPc) == 0x04u,
+          "long multiply rejects RdLo == Rm");
 }
 
 void testArmLoadStore() {

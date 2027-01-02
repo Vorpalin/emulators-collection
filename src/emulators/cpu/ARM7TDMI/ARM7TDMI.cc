@@ -438,7 +438,8 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const uint32_t rdHi = (instruction >> 16u) & 15u,
                    rdLo = (instruction >> 12u) & 15u;
     const uint32_t rs = (instruction >> 8u) & 15u, rm = instruction & 15u;
-    if (rdHi == kPc || rdLo == kPc || rs == kPc || rm == kPc || rdHi == rdLo) {
+    if (rdHi == kPc || rdLo == kPc || rs == kPc || rm == kPc ||
+        rdHi == rdLo || rdHi == rm || rdLo == rm) {
       undefinedInstruction();
       return;
     }
@@ -623,7 +624,7 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const uint32_t rn = (instruction >> 12u) & 0xFu;
     const uint32_t rs = (instruction >> 8u) & 0xFu;
     const uint32_t rm = instruction & 0xFu;
-    if (rd == kPc || rs == kPc || rm == kPc ||
+    if (rd == kPc || rs == kPc || rm == kPc || rd == rm ||
         (accumulate && rn == kPc)) {
       undefinedInstruction();
       return;
