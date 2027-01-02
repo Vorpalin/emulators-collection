@@ -722,9 +722,9 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     const uint32_t registerList = instruction & 0xFFFFu;
     const unsigned count = std::popcount(registerList);
 
-    // The ^ user-bank transfer and exception-return forms need banked-register
-    // transfer semantics; reject them until that architectural path is added.
-    if (userBank || count == 0u || rn == kPc ||
+    const bool exceptionReturn =
+        load && userBank && (registerList & (1u << kPc)) != 0u;
+    if (count == 0u || rn == kPc ||
         (writeback && (registerList & (1u << rn)) != 0u)) {
       undefinedInstruction();
       return;
@@ -739,18 +739,26 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
       address = base - byteCount + (preIndexed ? 0u : 4u);
 
     bool loadedPc = false;
+    uint32_t loadedPcValue = 0u;
     for (unsigned reg = 0; reg < 16u; ++reg) {
       if ((registerList & (1u << reg)) == 0u) continue;
       if (load) {
         const uint32_t value = read32_(address);
         if (reg == kPc) {
-          state_.setReg(kPc, value & ~3u);
+          loadedPcValue = value;
           loadedPc = true;
+        } else if (userBank && !exceptionReturn) {
+          // LDM^ without PC transfers the unbanked User register view.
+          state_.setUserReg(reg, value);
         } else {
           state_.setReg(reg, value);
         }
       } else {
-        const uint32_t value = reg == kPc ? pc + 12u : state_.reg(reg);
+        // STM^ always stores the User register view (except the architectural
+        // PC pipeline value), even when executing in a privileged mode.
+        const uint32_t value = reg == kPc
+            ? pc + 12u
+            : (userBank ? state_.userReg(reg) : state_.reg(reg));
         write32_(address, value);
       }
       address += 4u;
@@ -761,7 +769,21 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
                                                : base - byteCount;
       state_.setReg(rn, updatedBase);
     }
-    if (loadedPc) {
+    if (exceptionReturn) {
+      // LDM^ including PC is the architectural exception-return form:
+      // restore CPSR from the current mode's SPSR before aligning the PC.
+      const uint32_t savedStatus = state_.spsr();
+      if (!state_.setCpsr(savedStatus)) {
+        undefinedInstruction();
+        return;
+      }
+      state_.setReg(kPc, loadedPcValue |
+          0u);  // Alignment is selected by the restored ARM/Thumb state.
+      state_.setReg(kPc, state_.reg(kPc) &
+          ((state_.cpsr() & kT) != 0u ? ~1u : ~3u));
+      pipelineFlushed_ = true;
+    } else if (loadedPc) {
+      state_.setReg(kPc, loadedPcValue & ~3u);
       pipelineFlushed_ = true;
     } else {
       state_.setReg(kPc, sequentialPc);
