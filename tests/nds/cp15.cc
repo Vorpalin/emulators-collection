@@ -120,10 +120,10 @@ int main() {
   cp15.writeRegister(0, 7, 5, 0, 0u);  // flush I-cache
   cp15.writeRegister(0, 7, 6, 1, 0x20000020u); // flush D-cache line
   assert(drains == 1u && maintenance == 2u);
-  cp15.writeRegister(0, 9, 0, 0, 0x1234u);
-  cp15.writeRegister(0, 9, 0, 1, 0x5678u);
-  assert(cp15.readRegister(0, 9, 0, 0) == 0x1234u);
-  assert(cp15.readRegister(0, 9, 0, 1) == 0x5678u);
+  cp15.writeRegister(0, 9, 0, 0, 0xFFFFFFFFu);
+  cp15.writeRegister(0, 9, 0, 1, 0xA5A5A5A5u);
+  assert(cp15.readRegister(0, 9, 0, 0) == 0x80000003u);
+  assert(cp15.readRegister(0, 9, 0, 1) == 0x80000001u);
 
   cp15.reset();
   assert(!cp15.itcmEnabled() && !cp15.dtcmEnabled());

@@ -168,8 +168,8 @@ void NDSCP15::writeRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
     return;
   }
   if (crn == 9 && crm == 0) {
-    if (opcode2 == 0) dataLockdown_ = value;
-    if (opcode2 == 1) instructionLockdown_ = value;
+    if (opcode2 == 0) dataLockdown_ = value & 0x80000003u;
+    if (opcode2 == 1) instructionLockdown_ = value & 0x80000003u;
     return;
   }
   if (crn == 7) {
