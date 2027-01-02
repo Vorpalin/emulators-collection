@@ -83,6 +83,21 @@ int main() {
   cp15.writeRegister(0, 7, 6, 0, 0u); // flush D-cache before disabling it
   cp15.writeRegister(0, 7, 10, 4, 0u);
 
+  // Instruction-cache lockdown independently pins an I-cache segment.
+  constexpr uint32_t lockedCode = ram + 0x1000u;
+  bus.write32(NDSBus::Cpu::Arm9, lockedCode, 0xE3A00031u);
+  cp15.writeRegister(0, 9, 0, 1, 0x80000000u); // IL=1, Iindex=0
+  assert(memory.fetch32(lockedCode) == 0xE3A00031u);
+  cp15.writeRegister(0, 9, 0, 1, 1u); // IL=0, segment zero locked
+  bus.write32(NDSBus::Cpu::Arm9, lockedCode, 0xE3A00032u);
+  for (unsigned i = 1; i <= 4; ++i) {
+    const uint32_t conflict = lockedCode + i * 0x800u;
+    bus.write32(NDSBus::Cpu::Arm9, conflict, 0xE3A00040u + i);
+    assert(memory.fetch32(conflict) == 0xE3A00040u + i);
+  }
+  assert(memory.fetch32(lockedCode) == 0xE3A00031u);
+  cp15.writeRegister(0, 7, 5, 0, 0u); // flush I-cache
+
   // Non-cacheable, bufferable stores are queued and become visible on drain.
   cp15.writeRegister(0, 2, 0, 0, 0u); // disable D-cacheability for area 0
   memory.write32(ram + 0x300u, 0x13579BDFu);
