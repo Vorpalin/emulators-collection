@@ -49,15 +49,6 @@ uint32_t NDSCP15::readRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
     return instructionAccessPermissions_;
   if (crn == 6 && opcode2 == 0 && crm < protectionRegions_.size())
     return protectionRegions_[crm];
-  if (crn == 5 && crm == 0) {
-    if (opcode2 == 0) dataAccessPermissions_ = value;
-    if (opcode2 == 1) instructionAccessPermissions_ = value;
-    return;
-  }
-  if (crn == 6 && opcode2 == 0 && crm < protectionRegions_.size()) {
-    protectionRegions_[crm] = value & 0xFFFFF03Fu;
-    return;
-  }
   if (crn == 9 && crm == 1) {
     if (opcode2 == 0) return dtcmRegion_;
     if (opcode2 == 1) return itcmRegion_;
@@ -133,7 +124,7 @@ void NDSCP15::writeRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
   if (opcode1 != 0) return;
   if (crn == 1 && crm == 0 && opcode2 == 0) {
     // Preserve only modeled ARM946 control bits. The DS runs little-endian;
-    // MMU/cache/protection controls are retained as state but not implemented.
+    // MPU and cache control bits are retained; MPU regions are modeled below.
     constexpr uint32_t modeledMask =
         (1u << 0u) | (1u << 2u) | (0xFu << 3u) | (1u << 12u) |
         (1u << 13u) | (1u << 14u) | (1u << 15u) |
@@ -141,6 +132,15 @@ void NDSCP15::writeRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
         (1u << 19u) | (1u << 22u);
     // Reserved SBO bits 6:3 read as one; the DS is always little-endian.
     control_ = (value & modeledMask & ~(1u << 7u)) | (0xFu << 3u);
+    return;
+  }
+  if (crn == 5 && crm == 0) {
+    if (opcode2 == 0) dataAccessPermissions_ = value;
+    if (opcode2 == 1) instructionAccessPermissions_ = value;
+    return;
+  }
+  if (crn == 6 && opcode2 == 0 && crm < protectionRegions_.size()) {
+    protectionRegions_[crm] = value & 0xFFFFF03Fu;
     return;
   }
   if (crn == 9 && crm == 1) {
