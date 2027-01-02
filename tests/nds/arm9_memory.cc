@@ -36,6 +36,48 @@ int main() {
   assert(memory.read16(0x027C0002u) == 0xBEEFu);
   assert(bus.read16(NDSBus::Cpu::Arm9, 0x027C0002u) == 0u);
 
+  // Configure MPU region 1 for main RAM, with full privileged/user access.
+  // Cache and write-buffer attributes are independently selected by c2/c3.
+  cp15.writeRegister(0, 6, 1, 0, 0x02000000u | (0x15u << 1u) | 1u);
+  cp15.writeRegister(0, 5, 0, 2, 0x00000030u); // region 1 AP=11
+  cp15.writeRegister(0, 5, 0, 3, 0x00000030u);
+  cp15.writeRegister(0, 1, 0, 0,
+                     1u | NDSCP15::kControlITCMEnable |
+                         NDSCP15::kControlDTCMEnable |
+                         (1u << 2u) | (1u << 12u));
+  cp15.writeRegister(0, 2, 0, 0, 1u << 1u); // D-cacheable area 1
+  cp15.writeRegister(0, 2, 0, 1, 1u << 1u); // I-cacheable area 1
+  cp15.writeRegister(0, 3, 0, 0, 1u << 1u); // bufferable area 1
+
+  // I-cache holds a fetched line until the matching maintenance operation.
+  bus.write32(NDSBus::Cpu::Arm9, ram + 0x100u, 0xE3A00011u);
+  assert(memory.fetch32(ram + 0x100u) == 0xE3A00011u);
+  bus.write32(NDSBus::Cpu::Arm9, ram + 0x100u, 0xE3A00022u);
+  assert(memory.fetch32(ram + 0x100u) == 0xE3A00011u);
+  cp15.writeRegister(0, 7, 5, 1, ram + 0x100u); // invalidate I-cache line
+  assert(memory.fetch32(ram + 0x100u) == 0xE3A00022u);
+
+  // D-cache write-back keeps dirty data private until clean + buffer drain.
+  memory.write32(ram + 0x200u, 0xCAFEBABEu);
+  assert(memory.read32(ram + 0x200u) == 0xCAFEBABEu);
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x200u) != 0xCAFEBABEu);
+  cp15.writeRegister(0, 7, 10, 1, ram + 0x200u); // clean D-cache line
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x200u) != 0xCAFEBABEu);
+  cp15.writeRegister(0, 7, 10, 4, 0u); // drain 16-entry write buffer
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x200u) == 0xCAFEBABEu);
+
+  // Non-cacheable, bufferable stores are queued and become visible on drain.
+  cp15.writeRegister(0, 2, 0, 0, 0u); // disable D-cacheability for area 1
+  memory.write32(ram + 0x300u, 0x13579BDFu);
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x300u) != 0x13579BDFu);
+  cp15.writeRegister(0, 7, 10, 4, 0u);
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x300u) == 0x13579BDFu);
+
+  // A bufferable read drains earlier writes before returning external data.
+  memory.write32(ram + 0x304u, 0x2468ACE0u);
+  assert(memory.read32(ram + 0x304u) == 0x2468ACE0u);
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x304u) == 0x2468ACE0u);
+
   // Data TCM does not replace the ordinary instruction-fetch bus.
   assert(memory.fetch32(0x027C0000u) ==
          bus.read32(NDSBus::Cpu::Arm9, 0x027C0000u));
