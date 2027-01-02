@@ -8,8 +8,8 @@
 /// ARM946E-S CP15 control subset and physical tightly-coupled memories.
 ///
 /// This models the DS ARM9's fixed 32 KiB ITCM and 16 KiB DTCM storage,
-/// CP15 control, MPU region/access-permission registers, and TCM address
-/// overlays used by data and instruction accesses. Cache behavior is not modeled.
+/// CP15 control, MPU permissions, cacheability/bufferability attributes,
+/// cache lockdown and maintenance registers, and TCM address overlays.
 class NDSCP15 {
  public:
   static constexpr uint32_t kControlDTCMEnable = 1u << 16;

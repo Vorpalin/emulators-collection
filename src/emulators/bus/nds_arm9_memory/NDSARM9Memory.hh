@@ -22,8 +22,8 @@ class NDSARM9MemoryFault : public std::runtime_error {
   bool write_;
 };
 
-/// ARM9 memory-access path: CP15 MPU checks and ITCM/DTCM overlays precede
-/// the shared DS bus. This is a memory unit, not an instruction core.
+/// ARM9 memory path: MPU checks, ITCM/DTCM, I/D caches and the write buffer
+/// precede the shared DS bus. Bus-level burst timing is handled separately.
 class NDSARM9Memory {
  public:
   NDSARM9Memory(NDSBus& bus, NDSCP15& cp15);
