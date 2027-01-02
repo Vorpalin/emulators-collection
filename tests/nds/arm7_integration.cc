@@ -120,4 +120,27 @@ int main() {
   assert(core.reg(ARM7TDMI::kPc) == 0x04u);
   assert(core.reg(ARM7TDMI::kLr) == 0x504u);
   assert(core.lastStepFlushedPipeline());
+
+  // Privileged SPSR operations from User mode are architectural Undefined
+  // exceptions, not host-side logic errors.
+  core.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kUser));
+  core.setReg(ARM7TDMI::kPc, 0x600u);
+  core.executeArmInstruction(0xE14F1000u); // MRS r1, SPSR
+  assert(core.mode() == ARM7TDMI::Mode::kUndefined);
+  assert(core.reg(ARM7TDMI::kPc) == 0x04u);
+  assert(core.reg(ARM7TDMI::kLr) == 0x604u);
+
+  core.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kUser));
+  core.setReg(ARM7TDMI::kPc, 0x700u);
+  core.executeArmInstruction(0xE168F000u); // MSR SPSR_f, r0
+  assert(core.mode() == ARM7TDMI::Mode::kUndefined);
+  assert(core.reg(ARM7TDMI::kPc) == 0x04u);
+  assert(core.reg(ARM7TDMI::kLr) == 0x704u);
+
+  core.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kUser));
+  core.setReg(ARM7TDMI::kPc, 0x800u);
+  core.executeArmInstruction(0xE1B0F000u); // MOVS pc, r0
+  assert(core.mode() == ARM7TDMI::Mode::kUndefined);
+  assert(core.reg(ARM7TDMI::kPc) == 0x04u);
+  assert(core.reg(ARM7TDMI::kLr) == 0x804u);
 }
