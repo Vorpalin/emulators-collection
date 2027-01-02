@@ -69,6 +69,7 @@ int main() {
 
   // Clean+flush by address writes dirty data back, queues it, then
   // invalidates the line; a subsequent access must refill from memory.
+  bus.write32(NDSBus::Cpu::Arm9, ram + 0x280u, 0x11223344u);
   (void)memory.read32(ram + 0x280u);
   memory.write32(ram + 0x280u, 0x55AA33CCu);
   assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x280u) != 0x55AA33CCu);
