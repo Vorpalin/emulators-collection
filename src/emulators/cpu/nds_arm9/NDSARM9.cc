@@ -781,9 +781,8 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
         undefinedInstruction();
         return;
       }
-      state_.setReg(kPc, loadedPcValue |
-          0u);  // Alignment is selected by the restored ARM/Thumb state.
-      state_.setReg(kPc, state_.reg(kPc) &
+      // Alignment follows the instruction set restored from SPSR.
+      state_.setReg(kPc, loadedPcValue &
           ((state_.cpsr() & kT) != 0u ? ~1u : ~3u));
       pipelineFlushed_ = true;
     } else if (loadedPc) {
