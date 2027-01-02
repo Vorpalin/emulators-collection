@@ -67,12 +67,12 @@ NDSARM9Memory::CacheLine& NDSARM9Memory::getCacheLine(
     }
   }
   if (!selected->valid || selected->tag != tag) {
-    if (selected->valid && selected->dirty && !instruction) {
+    if (selected->valid && selected->dirtyHalves != 0u && !instruction) {
       const uint32_t oldLine = (selected->tag * static_cast<uint32_t>(setCount) +
                                 static_cast<uint32_t>(set)) * 32u;
       const_cast<NDSARM9Memory*>(this)->writeBack(*selected, oldLine);
     }
-    if (!instruction && cp15_.bufferable(lineAddress))
+    if (!instruction)
       const_cast<NDSARM9Memory*>(this)->drainWriteBuffer();
     for (unsigned i = 0; i < 32u; ++i) {
       uint8_t byte = 0;
@@ -87,7 +87,7 @@ NDSARM9Memory::CacheLine& NDSARM9Memory::getCacheLine(
     }
     selected->tag = tag;
     selected->valid = true;
-    selected->dirty = false;
+    selected->dirtyHalves = 0u;
   }
   selected->age = ++cacheAge_;
   return *selected;
@@ -104,26 +104,43 @@ uint8_t NDSARM9Memory::readCachedByte(uint32_t address, bool instruction, bool p
 }
 
 void NDSARM9Memory::writeBack(CacheLine& line, uint32_t lineAddress) {
-  for (unsigned word = 0; word < 8u; ++word) {
-    const unsigned offset = word * 4u;
-    const uint32_t value = uint32_t{line.bytes[offset]} |
-        (uint32_t{line.bytes[offset + 1u]} << 8u) |
-        (uint32_t{line.bytes[offset + 2u]} << 16u) |
-        (uint32_t{line.bytes[offset + 3u]} << 24u);
-    enqueueWrite(lineAddress + offset, value, 4u);
+  // ARM946E-S tracks dirty state independently for each 16-byte half-line.
+  for (unsigned half = 0; half < 2u; ++half) {
+    if ((line.dirtyHalves & (1u << half)) == 0u) continue;
+    for (unsigned word = 0; word < 4u; ++word) {
+      const unsigned offset = half * 16u + word * 4u;
+      const uint32_t value = uint32_t{line.bytes[offset]} |
+          (uint32_t{line.bytes[offset + 1u]} << 8u) |
+          (uint32_t{line.bytes[offset + 2u]} << 16u) |
+          (uint32_t{line.bytes[offset + 3u]} << 24u);
+      enqueueWrite(lineAddress + offset, value, 4u);
+    }
   }
-  line.dirty = false;
+  line.dirtyHalves = 0u;
 }
 
-void NDSARM9Memory::writeCachedByte(uint32_t address, uint8_t value, bool privileged) {
+void NDSARM9Memory::writeCachedByte(uint32_t address, uint8_t value,
+                                    bool privileged) {
   constexpr std::size_t kDataSets = 32u;
-  CacheLine& line = getCacheLine(dataCache_.data(), kDataSets, address, false, privileged);
-  line.bytes[address & 31u] = value;
-  if (cp15_.bufferable(address)) {
-    line.dirty = true; // write-back mode (Cd=1, Bd=1)
-  } else {
-    bus_.write8(NDSBus::Cpu::Arm9, address, value); // write-through (Cd=1, Bd=0)
+  const uint32_t lineAddress = address & ~31u;
+  const std::size_t set = (lineAddress >> 5u) % kDataSets;
+  const uint32_t tag = lineAddress / (32u * kDataSets);
+  for (std::size_t way = 0; way < 4u; ++way) {
+    CacheLine& line = dataCache_[set * 4u + way];
+    if (!line.valid || line.tag != tag) continue;
+    line.bytes[address & 31u] = value;
+    line.age = ++cacheAge_;
+    if (cp15_.bufferable(address)) {
+      line.dirtyHalves |= static_cast<uint8_t>(1u << ((address >> 4u) & 1u));
+    } else {
+      // Write-through hits update the cache and enqueue the external store.
+      enqueueWrite(address, value, 1u);
+    }
+    return;
   }
+  // ARM946E-S is allocate-on-read-miss: stores that miss the D-cache go
+  // through the write buffer instead of allocating a cache line.
+  enqueueWrite(address, value, 1u);
 }
 
 void NDSARM9Memory::cacheMaintenance(uint8_t crm, uint8_t opcode2,
@@ -150,7 +167,7 @@ void NDSARM9Memory::cacheMaintenance(uint8_t crm, uint8_t opcode2,
   if ((crm == 6u || crm == 10u) && opcode2 == 0u && crm == 6u) {
     for (auto& line : dataCache_) {
       if (!line.valid) continue;
-      if (line.dirty) {
+      if (line.dirtyHalves != 0u) {
         const std::size_t index = static_cast<std::size_t>(&line - dataCache_.data());
         const std::size_t set = index / 4u;
         const uint32_t lineAddress =
@@ -169,7 +186,7 @@ void NDSARM9Memory::cacheMaintenance(uint8_t crm, uint8_t opcode2,
       auto& line = dataCache_[set * 4u + way];
       if (!line.valid || line.tag != tag) continue;
       const uint32_t lineAddress = address & ~31u;
-      if (line.dirty) writeBack(line, lineAddress);
+      if (line.dirtyHalves != 0u) writeBack(line, lineAddress);
       line.valid = false;
     }
     return;
@@ -179,7 +196,7 @@ void NDSARM9Memory::cacheMaintenance(uint8_t crm, uint8_t opcode2,
     const uint32_t tag = (address & ~31u) / (32u * kDataSets);
     for (std::size_t way = 0; way < 4u; ++way) {
       auto& line = dataCache_[set * 4u + way];
-      if (line.valid && line.tag == tag && line.dirty)
+      if (line.valid && line.tag == tag && line.dirtyHalves != 0u)
         writeBack(line, address & ~31u);
     }
   }

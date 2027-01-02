@@ -46,7 +46,7 @@ class NDSARM9Memory {
     uint32_t tag = 0;
     uint64_t age = 0;
     bool valid = false;
-    bool dirty = false;
+    uint8_t dirtyHalves = 0;
   };
   NDSBus& bus_;
   NDSCP15& cp15_;
