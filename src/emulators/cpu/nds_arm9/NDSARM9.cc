@@ -604,6 +604,40 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  // ARMv5TE signed halfword multiply family: SMLAxy and SMULxy.
+  // x selects the high/low halfword of Rm; y selects the halfword of Rs.
+  // SMLAxy adds the signed 32-bit accumulator and sets sticky CPSR.Q
+  // when that addition overflows, while SMULxy leaves CPSR flags untouched.
+  if ((instruction & 0x0FF00090u) == 0x01000080u) {
+    const unsigned rd = (instruction >> 16u) & 0xFu;
+    const unsigned rn = (instruction >> 12u) & 0xFu;
+    const unsigned rs = (instruction >> 8u) & 0xFu;
+    const unsigned rm = instruction & 0xFu;
+    const bool x = (instruction & (1u << 5u)) != 0u;
+    const bool y = (instruction & (1u << 6u)) != 0u;
+    if (rd == kPc || rs == kPc || rm == kPc) {
+      undefinedInstruction();
+      return;
+    }
+    const auto half = [](uint32_t value, bool high) -> int32_t {
+      const uint16_t bits = static_cast<uint16_t>(
+          value >> (high ? 16u : 0u));
+      return static_cast<int16_t>(bits);
+    };
+    const int64_t product = int64_t{half(state_.reg(rm), x)} *
+                            half(state_.reg(rs), y);
+    const bool accumulate = rn != 0u;
+    const int64_t result = product +
+        (accumulate ? static_cast<int64_t>(
+            static_cast<int32_t>(state_.reg(rn))) : 0LL);
+    state_.setReg(rd, static_cast<uint32_t>(result));
+    if (accumulate &&
+        (result > 0x7FFFFFFFLL || result < -0x80000000LL))
+      state_.setCpsr(state_.cpsr() | (1u << 27u));
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
   // Long multiply: UMULL/UMLAL/SMULL/SMLAL.
   if ((instruction & 0x0F8000F0u) == 0x00800090u) {
     const bool signedMultiply = (instruction & (1u << 22u)) != 0u;
