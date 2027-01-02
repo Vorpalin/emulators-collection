@@ -15,6 +15,21 @@ NDS3DEngine::Vertex objectVertex(float x, float y, float z) {
 Matrix identity() {
   Matrix m{}; m[0]=m[5]=m[10]=m[15]=1.0F; return m;
 }
+Matrix inverseTranspose3x3(const Matrix& source) {
+  const float a=source[0], b=source[1], c=source[2];
+  const float d=source[4], e=source[5], f=source[6];
+  const float g=source[8], h=source[9], i=source[10];
+  const float A=e*i-f*h, B=f*g-d*i, C=d*h-e*g;
+  const float determinant=a*A+b*B+c*C;
+  Matrix result=identity();
+  if (std::abs(determinant) < 1.0e-8F) return result;
+  const float inv=1.0F/determinant;
+  // Cofactor matrix is the inverse-transpose of the source 3x3.
+  result[0]=A*inv; result[1]=(c*h-b*i)*inv; result[2]=(b*f-c*e)*inv;
+  result[4]=B*inv; result[5]=(a*i-c*g)*inv; result[6]=(c*d-a*f)*inv;
+  result[8]=C*inv; result[9]=(b*g-a*h)*inv; result[10]=(a*e-b*d)*inv;
+  return result;
+}
 int32_t signExtend(uint32_t value,unsigned bits) {
   const uint32_t sign=1u<<(bits-1u);
   return static_cast<int32_t>((value^sign)-sign);
@@ -114,8 +129,10 @@ void NDS3DEngine::beginFrame(uint32_t clear) {
 void NDS3DEngine::load(const Matrix& value) {
   const auto mode = static_cast<unsigned>(matrixMode_);
   matrices_[mode] = value;
-  // Mode 2 addresses the position and vector matrices together.
-  if (matrixMode_ == MatrixMode::PositionVector) matrices_[1] = value;
+  if (matrixMode_ == MatrixMode::PositionVector) {
+    matrices_[1] = value;
+    matrices_[2] = inverseTranspose3x3(value);
+  }
 }
 void NDS3DEngine::multiply(const Matrix& rhs, bool includeVector) {
   const auto apply = [this, &rhs](unsigned index) {
@@ -129,7 +146,16 @@ void NDS3DEngine::multiply(const Matrix& rhs, bool includeVector) {
   };
   if (matrixMode_ == MatrixMode::PositionVector) {
     apply(1u);
-    if (includeVector) apply(2u);
+    // Normals and light directions use the inverse-transpose of the
+    // position transform. Translation is discarded by the 3x3 helper.
+    const Matrix directional = inverseTranspose3x3(rhs);
+    const Matrix saved = matrices_[2];
+    Matrix out{};
+    for (unsigned r=0;r<4u;++r)
+      for (unsigned c=0;c<4u;++c)
+        for (unsigned k=0;k<4u;++k)
+          out[r*4u+c] += saved[r*4u+k] * directional[k*4u+c];
+    matrices_[2] = out;
   } else {
     apply(static_cast<unsigned>(matrixMode_));
   }

@@ -101,6 +101,18 @@ int main() {
   assert(bus.read32(kArm9, 0x04000630u) == (1024u | (2048u << 16u)));
   assert(bus.read16(kArm9, 0x04000634u) == 512u);
 
+  // A non-uniform scale transforms directions with the inverse-transpose
+  // matrix, preserving perpendicularity and normal magnitude semantics.
+  port(bus, 0x10u, 2u);
+  port(bus, 0x15u, 0u);
+  port(bus, 0x1Bu, 2u * kOne);
+  port(bus, 0x1Bu, 4u * kOne);
+  port(bus, 0x1Bu, kOne);
+  port(bus, 0x72u, 512u | (512u << 10u) | (512u << 20u));
+  assert(bus.read16(kArm9, 0x04000630u) == 2048u);
+  assert(bus.read16(kArm9, 0x04000632u) == 1024u);
+  assert(bus.read16(kArm9, 0x04000634u) == 4096u);
+
   // BOX_TEST checks all eight transformed corners against the six clip planes.
   port(bus, 0x29u, (31u << 16u) | (1u << 12u) | (1u << 13u));
   port(bus, 0x40u, 0u);

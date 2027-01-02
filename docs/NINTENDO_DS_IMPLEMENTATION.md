@@ -225,3 +225,9 @@ keys, or commercial ROMs. Required system files must be supplied by the user.
 - Corrected GXSTAT's FIFO IRQ encoding: mode 1 is the less-than-half-full level and mode 2 is the empty level. Added FIFO entry-count, test-busy and box-result status fields, plus regression coverage for all three test commands and both IRQ modes.
 - Corrected A3I5 alpha expansion to use the hardware's intermediate 5-bit expansion.
 - These command tests execute synchronously here; hardware command latency and exact BOX_TEST boundary behavior still need reference validation.
+
+
+### GX directional-matrix correction
+- Matrix mode 2 now updates the directional matrix using the inverse-transpose of the position transform's upper-left 3x3, excluding translation. This correctly handles non-uniform scale and shear for normals, light vectors and VEC_TEST.
+- Singular transforms use a deterministic identity directional fallback instead of propagating NaN/Inf through lighting.
+- Added a non-uniform-scale VEC_TEST regression (2x, 4x, 1x must produce 1/2, 1/4, 1).
