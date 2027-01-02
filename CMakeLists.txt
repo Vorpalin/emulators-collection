@@ -124,6 +124,7 @@ target_link_libraries(gba PUBLIC emulator_options gba_bus nlohmann_json::nlohman
 
 add_library(nds_bus STATIC
     src/emulators/bus/nds_bus/NDSBus.cc
+    src/emulators/firmware/nds_firmware/NDSFirmware.cc
 )
 
 target_link_libraries(nds_bus PUBLIC emulator_options)

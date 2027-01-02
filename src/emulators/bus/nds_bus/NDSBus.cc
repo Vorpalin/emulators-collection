@@ -45,6 +45,7 @@ void NDSBus::reset() {
   touchX_ = touchY_ = 0x0200u;
   touchPressed_ = false;
   spiData_ = 0xFFu;
+  firmware_.deselect();
   touchResponseLow_ = 0u;
   touchLowPending_ = false;
   keyConditionActive_ = false;
@@ -449,7 +450,10 @@ void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
     const uint16_t control = static_cast<uint16_t>(
         io_[0x1C0u] | (uint16_t{io_[0x1C1u]} << 8u));
     spiData_ = 0xFFu;
-    if ((control & 0x8000u) != 0u && ((control >> 8u) & 3u) == 2u) {
+    const unsigned device = (control >> 8u) & 3u;
+    if ((control & 0x8000u) != 0u && device == 1u)
+      spiData_ = firmware_.transfer(value, (control & 0x0800u) != 0u);
+    if ((control & 0x8000u) != 0u && device == 2u) {
       if (!touchLowPending_) {
         const unsigned channel = (value >> 4u) & 7u;
         unsigned sample = 0xFFFu;

@@ -300,6 +300,11 @@ add_executable(nds_rtc_unit nds/rtc.cc)
 target_link_libraries(nds_rtc_unit PRIVATE nds)
 add_test(NAME nds.rtc COMMAND nds_rtc_unit)
 
+# Nintendo DS firmware flash over SPI.
+add_executable(nds_firmware_unit nds/firmware.cc)
+target_link_libraries(nds_firmware_unit PRIVATE nds)
+add_test(NAME nds.firmware COMMAND nds_firmware_unit)
+
 # Nintendo DS cartridge backup memory over the AUXSPI registers.
 add_executable(nds_backup_unit nds/backup.cc)
 target_link_libraries(nds_backup_unit PRIVATE nds)

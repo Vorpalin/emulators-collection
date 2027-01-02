@@ -7,6 +7,8 @@
 #include <deque>
 #include <vector>
 
+#include "emulators/firmware/nds_firmware/NDSFirmware.hh"
+
 /// Fixed-size byte buffer kept on the heap, so that a bus (and the machine that
 /// owns it) can safely live on the stack.
 template <std::size_t Size>
@@ -100,6 +102,7 @@ class NDSBus {
   uint16_t touchY_ = 0x0200u;
   bool touchPressed_ = false;
   uint8_t spiData_ = 0xFFu;
+  NDSFirmware firmware_;
   uint8_t touchResponseLow_ = 0u;
   bool touchLowPending_ = false;
   bool keyConditionActive_ = false;

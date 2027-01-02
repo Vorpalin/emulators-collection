@@ -123,7 +123,9 @@ validation.
 - [x] `nds_diag <rom.nds> [frames]` headless boot report.
 - [x] ARM7 real-time clock serial port, following the host clock (alarm
   interrupts and date writes are not modelled).
-- [ ] Still required by retail games: firmware SPI, cartridge commands
+- [x] Read-only firmware flash over SPI with generated user settings, also
+  copied to main RAM on direct boot.
+- [ ] Still required by retail games: cartridge commands
   beyond B7, ARM7 sound driver paths, LDM exception return on ARM9.
 
 ## Phase 2 — hardware completion

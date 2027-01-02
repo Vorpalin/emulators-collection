@@ -177,6 +177,10 @@ void NDSConsole::directBootMemory() {
                                  0x027FFC04u})
     bus_.write32(NDSBus::Cpu::Arm9, address, 0x00000FC2u);
   bus_.write16(NDSBus::Cpu::Arm9, 0x027FFC40u, 1u);  // booted from slot 1
+  const NDSFirmware firmware;
+  for (uint32_t i = 0; i < 0x70u; ++i)
+    bus_.write8(NDSBus::Cpu::Arm9, 0x027FFC80u + i,
+                firmware.image()[NDSFirmware::kUserSettings + i]);
 }
 
 void NDSConsole::attachBiosHandlers() {
