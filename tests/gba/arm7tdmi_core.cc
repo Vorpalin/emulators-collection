@@ -754,7 +754,7 @@ void testMemoryAbortSignals() {
     constexpr uint32_t opcode = 0xE6910002u; // LDR r0,[r1],r2
     cpu.setMemoryCallbacks(
         [](uint32_t) { return uint8_t{0}; },
-        [](uint32_t address) -> uint32_t {
+        [=](uint32_t address) -> uint32_t {
           if (address == instructionAddress) return opcode;
           if (address == 0x200u)
             throw ARM7TDMI::MemoryAccessFault(address, false, false);
