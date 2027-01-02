@@ -205,3 +205,7 @@ keys, or commercial ROMs. Required system files must be supplied by the user.
 
 ### Phase 3 — layer ordering and blending follow-up
 - The per-pixel compositor now retains the two foremost visible BG layers, interleaves the selected OBJ by priority, and resolves alpha blending against the actual immediately underlying layer (including backdrop), rather than treating a set BLDCNT target bit as permission to blend against an unrelated layer. Semi-transparent OBJ and bitmap OBJ alpha use the underlying layer's target bit; brightness effects are applied only to the selected first target and do not override alpha composition. Added BG0/BG1 two-layer blending and corrected the OBJ-over-backdrop fixture to enable backdrop as the second target.
+
+
+### Phase 3 — display capture validation follow-up
+- Capture now distinguishes the three defined DISPCAPCNT source selections (A, B and A+B) from reserved source mode 3; reserved mode no longer falls through to A+B and overwrite VRAM. Source-B VRAM routing is required only when B participates, and the selected bank must be LCDC-mapped. Added coverage for 128x128 capture at the final legal 32 KiB offset, existing 256x64/256x128/256x192 paths, FIFO source capture, independent LCDC VRAM source/destination routing, A+B blending and reserved-mode non-write behaviour. Capture remains frame-batched in NDSVideo; exact dot-level capture start/end and FIFO-threshold DMA scheduling still require machine-scheduler integration and hardware-reference validation.

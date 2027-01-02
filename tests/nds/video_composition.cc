@@ -90,6 +90,47 @@ int main() {
                              << 8u));
   assert(blended == 0xBC0Fu);
 
+  // Capture size 0 is 128x128; with destination offset 3 the final
+  // pixel lands at the last halfword of a 128 KiB LCDC bank without wrapping.
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000064u,
+              (1u << 31u) | (2u << 16u) | (3u << 18u));
+  video.renderFrame(bus, frame);
+  const uint16_t capture128First =
+      static_cast<uint16_t>(bus.readVramBankByte(2u, 0x18000u) |
+          (uint16_t{bus.readVramBankByte(2u, 0x18001u)} << 8u));
+  const uint16_t capture128Last =
+      static_cast<uint16_t>(bus.readVramBankByte(2u, 0x1FFFEu) |
+          (uint16_t{bus.readVramBankByte(2u, 0x1FFFFu)} << 8u));
+  assert(capture128First == 0xFC00u);
+  assert(capture128Last == 0x8000u); // opaque backdrop at the far corner
+
+  // Source B can read an LCDC-mapped VRAM bank independently of the
+  // destination bank selected by DISPCAPCNT.
+  bus.write8(NDSBus::Cpu::Arm9, 0x04000243u, 0x80u); // bank D -> LCDC
+  bus.writeVramBankByte(2u, 0u, 0x1Fu);
+  bus.writeVramBankByte(2u, 1u, 0x00u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000000u,
+              (2u << 18u)); // source B bank C
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000064u,
+              (1u << 31u) | (1u << 29u) | (3u << 16u));
+  video.renderFrame(bus, frame);
+  const uint16_t routedSource =
+      static_cast<uint16_t>(bus.readVramBankByte(3u, 0u) |
+          (uint16_t{bus.readVramBankByte(3u, 1u)} << 8u));
+  assert(routedSource == 0x001Fu);
+
+  // Source mode 3 is reserved: it must not be interpreted as A+B or
+  // overwrite the destination bank.
+  bus.writeVramBankByte(2u, 0u, 0x34u);
+  bus.writeVramBankByte(2u, 1u, 0x12u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000064u,
+              (1u << 31u) | (3u << 29u) | (2u << 16u));
+  video.renderFrame(bus, frame);
+  assert(bus.readVramBankByte(2u, 0u) == 0x34u);
+  assert(bus.readVramBankByte(2u, 1u) == 0x12u);
+  assert((bus.read32(NDSBus::Cpu::Arm9, 0x04000064u) &
+          (1u << 31u)) == 0u);
+
   // OBJ mosaic repeats the first source pixel across each horizontal block.
   bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 1u << 12u);
   bus.write16(NDSBus::Cpu::Arm9, 0x0400004Cu, 1u << 8u); // OBJ 2x1
@@ -480,7 +521,7 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x05000022u, 0x7C00u); // BG1 bank 1 blue
   bus.write16(NDSBus::Cpu::Arm9, 0x04000008u, 1u << 8u); // BG0 map +0x800
   bus.write16(NDSBus::Cpu::Arm9, 0x0400000Au,
-              (1u << 8u) | 1u); // BG1 map +0x800, priority 1
+              (2u << 8u) | 1u); // BG1 map +0x1000, priority 1
   bus.write16(NDSBus::Cpu::Arm9, 0x06000800u, 1u);
   bus.write16(NDSBus::Cpu::Arm9, 0x06001000u, (1u << 12u) | 1u);
   bus.write8(NDSBus::Cpu::Arm9, 0x06000020u, 0x01u);

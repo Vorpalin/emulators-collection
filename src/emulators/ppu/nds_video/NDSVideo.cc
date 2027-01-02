@@ -118,11 +118,15 @@ void NDSVideo::renderFrame(NDSBus& bus, Frame& output) {
     const unsigned eva = std::min(16u, capture & 0x1Fu);
     const unsigned evb = std::min(16u, (capture >> 8u) & 0x1Fu);
     const bool destinationValid = (destinationControl & 0x87u) == 0x80u;
+    // DISPCAPCNT source values 0, 1 and 2 mean A, B and A+B. Value 3
+    // is reserved and must not silently behave like A+B.
+    const bool sourceModeValid = sourceMode <= 2u;
+    const bool sourceBRequired = sourceMode == 1u || sourceMode == 2u;
     const bool sourceVramValid =
-        sourceMode == 0u || sourceFifo ||
+        !sourceBRequired || sourceFifo ||
         (sourceControl & 0x87u) == 0x80u;
 
-    if (destinationValid && sourceVramValid) {
+    if (destinationValid && sourceModeValid && sourceVramValid) {
       for (unsigned y = 0; y < height; ++y) {
         for (unsigned x = 0; x < width; ++x) {
           // The source is always addressed as a 256-pixel-wide display;
