@@ -376,6 +376,11 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
   };
 
   const auto condition = static_cast<Condition>((instruction >> 28u) & 0xFu);
+  if (condition == kNV) {
+    lastStepFlushedPipeline_ = true;
+    enterException(Mode::kUndefined, 0x04u, sequentialPc);
+    return;
+  }
   if (!conditionPassed(condition)) {
     registers_[kPc] = sequentialPc;
     return;
@@ -744,8 +749,9 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
   }
 
   if (((instruction >> 26u) & 0x3u) != 0) {
-    throw std::invalid_argument(
-        "ARM7TDMI instruction is not a data-processing instruction");
+    lastStepFlushedPipeline_ = true;
+    enterException(Mode::kUndefined, 0x04u, sequentialPc);
+    return;
   }
 
   const bool immediateOperand = (instruction & (1u << 25u)) != 0;
