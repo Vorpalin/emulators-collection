@@ -515,6 +515,10 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
+  if ((instruction >> 28u) == 0xFu) {
+    undefinedInstruction();
+    return;
+  }
   if (!conditionPassed(instruction >> 28u)) {
     state_.setReg(kPc, sequentialPc);
     return;
