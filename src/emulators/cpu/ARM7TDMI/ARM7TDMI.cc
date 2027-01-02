@@ -1454,8 +1454,11 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
       enterException(Mode::kSupervisor, 0x08u, next);
       return;
     }
-    if (cond == 0xEu)
-      throw std::invalid_argument("Thumb condition 0xE is undefined");
+    if (cond == 0xEu) {
+      lastStepFlushedPipeline_ = true;
+      enterException(Mode::kUndefined, 0x04u, next);
+      return;
+    }
     if (conditionPassed(static_cast<Condition>(cond))) {
       lastStepFlushedPipeline_ = true;
       registers_[kPc] = pipeline + static_cast<uint32_t>(
@@ -1486,7 +1489,7 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
     return;
   }
 
-  // Remaining encodings are deliberately rejected rather than silently
-  // corrupting architectural state; they are added in subsequent CPU steps.
-  throw std::invalid_argument("Unsupported Thumb instruction encoding");
+  // Unallocated Thumb encodings raise the architectural Undefined exception.
+  lastStepFlushedPipeline_ = true;
+  enterException(Mode::kUndefined, 0x04u, next);
 }
