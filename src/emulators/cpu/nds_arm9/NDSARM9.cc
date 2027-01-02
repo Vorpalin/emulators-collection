@@ -490,6 +490,11 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
     pipelineFlushed_=true;
     return;
   }
+  // The Thumb BKPT encoding is also a Prefetch Abort on ARM946E-S.
+  if ((instruction & 0xFF00u) == 0xBE00u) {
+    enterPrefetchAbort(pc);
+    return;
+  }
   if((instruction&0xF800u)==0xE000u){int32_t off=instruction&0x7FFu;if(off&0x400)off-=0x800;branch(pc+4u+static_cast<uint32_t>(off*2));return;}
   state_.enterUndefined(nextPc);pipelineFlushed_=true;
 }
@@ -520,6 +525,12 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
   }
   if (!conditionPassed(instruction >> 28u)) {
     state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
+  // ARMv5T BKPT is reported through the Prefetch Abort vector.
+  if ((instruction & 0x0FF000F0u) == 0x01200070u) {
+    enterPrefetchAbort(pc);
     return;
   }
 
