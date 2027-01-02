@@ -623,7 +623,7 @@ int main() {
   memory[0] = 0x00000401u;
   cpu.state().setReg(13, 0x100u);
   cpu.executeThumbInstruction(0xBD00u); // POP {pc}
-  assert(cpu.state().thumbState());
+  assert(((cpu.state().cpsr() & NDSARM9State::kThumb) != 0u));
   assert(cpu.state().reg(15) == 0x400u);
   assert(cpu.state().reg(13) == 0x104u);
 
