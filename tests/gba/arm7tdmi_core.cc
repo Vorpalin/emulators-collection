@@ -747,6 +747,88 @@ void testThumbStackAndHighRegisters() {
           "Thumb BX branches and preserves Thumb state for an odd target");
 }
 
+void testMemoryAbortSignals() {
+  constexpr uint32_t instructionAddress = 0x08001000u;
+  {
+    ARM7TDMI cpu;
+    constexpr uint32_t opcode = 0xE6910002u; // LDR r0,[r1],r2
+    cpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [](uint32_t address) -> uint32_t {
+          if (address == instructionAddress) return opcode;
+          if (address == 0x200u)
+            throw ARM7TDMI::MemoryAccessFault(address, false, false);
+          return 0u;
+        },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {});
+    cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+    cpu.setReg(ARM7TDMI::kPc, instructionAddress);
+    cpu.setReg(0, 0xDEADBEEFu);
+    cpu.setReg(1, 0x200u);
+    cpu.setReg(2, 4u);
+    cpu.step();
+    require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+                cpu.reg(ARM7TDMI::kPc) == 0x10u &&
+                cpu.reg(ARM7TDMI::kLr) == instructionAddress + 8u,
+            "data access fault enters ARM7 Data Abort with LR=PC+8");
+    require(cpu.reg(1) == 0x204u && cpu.reg(0) == 0xDEADBEEFu,
+            "single post-index LDR applies base writeback but suppresses Rd");
+    const auto abort = cpu.lastAbortInfo();
+    require(abort.valid && abort.address == 0x200u &&
+                !abort.instructionFetch && !abort.write,
+            "ARM7 Data Abort retains the faulting data access details");
+  }
+  {
+    ARM7TDMI cpu;
+    constexpr uint32_t opcode = 0xE8B00006u; // LDMIA r0!,{r1,r2}
+    cpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [](uint32_t address) -> uint32_t {
+          if (address == instructionAddress) return opcode;
+          if (address == 0x300u) return 0xAABBCCDDu;
+          if (address == 0x304u)
+            throw ARM7TDMI::MemoryAccessFault(address, false, false);
+          return 0u;
+        },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {});
+    cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+    cpu.setReg(ARM7TDMI::kPc, instructionAddress);
+    cpu.setReg(0, 0x300u);
+    cpu.setReg(1, 0x11111111u);
+    cpu.setReg(2, 0x22222222u);
+    cpu.step();
+    require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+                cpu.reg(0) == 0x308u,
+            "aborted ARM LDM applies the full base writeback");
+    require(cpu.reg(1) == 0xAABBCCDDu &&
+                cpu.reg(2) == 0x22222222u,
+            "aborted ARM LDM keeps earlier loads and suppresses later loads");
+  }
+  {
+    ARM7TDMI cpu;
+    cpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [](uint32_t address) -> uint32_t {
+          throw ARM7TDMI::MemoryAccessFault(address, true, false);
+        },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {});
+    cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+    cpu.setReg(ARM7TDMI::kPc, instructionAddress);
+    cpu.step();
+    require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+                cpu.reg(ARM7TDMI::kPc) == 0x0Cu &&
+                cpu.reg(ARM7TDMI::kLr) == instructionAddress + 4u,
+            "instruction fetch fault enters Prefetch Abort with LR=PC+4");
+    const auto abort = cpu.lastAbortInfo();
+    require(abort.valid && abort.address == instructionAddress &&
+                abort.instructionFetch && !abort.write,
+            "ARM7 Prefetch Abort retains the failed fetch address");
+  }
+}
+
 void testCpuStepFetch() {
   ARM7TDMI cpu;
   std::array<uint8_t, 16> memory{};
@@ -960,6 +1042,7 @@ int main() {
   testAddWithCarry();
   testInterruptSampling();
   testThumbInterruptReturnAddress();
+  testMemoryAbortSignals();
   std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;
 }
