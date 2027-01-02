@@ -441,7 +441,7 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
     return;
   }
   if((instruction&0xF000u)==0xD000u){
-    const unsigned cond=(instruction>>8u)&15u;if(cond==15u){softwareInterrupt(instruction&255u,nextPc);return;}if(cond==14u){state_.enterUndefined(nextPc);pipelineFlushed_=true;return;}
+    const unsigned cond=(instruction>>8u)&15u;if(cond==15u){softwareInterrupt(instruction&255u,nextPc);return;}if(cond==14u){undefinedInstruction();return;}
     if(conditionPassed(cond)){const int32_t off=static_cast<int8_t>(instruction&255u);branch(pc+4u+static_cast<uint32_t>(off*2));}else state_.setReg(kPc,nextPc);return;
   }
   // Thumb BL is encoded as a signed high-offset prefix followed by a
