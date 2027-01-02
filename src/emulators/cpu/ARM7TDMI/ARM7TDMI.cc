@@ -1013,6 +1013,10 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
   const uint32_t address = registers_[kPc];
   const uint32_t next = address + 2u;
   const uint32_t pipeline = address + 4u;
+  const auto undefinedInstruction = [this, next]() {
+    lastStepFlushedPipeline_ = true;
+    enterException(Mode::kUndefined, 0x04u, next);
+  };
   const auto readReg = [this, pipeline](uint32_t index) {
     return index == kPc ? (pipeline & ~3u) : registers_[index];
   };
