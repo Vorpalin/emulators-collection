@@ -1371,11 +1371,17 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
       pendingAbortWritebackRegister_ = kSp;
       pendingAbortWritebackValue_ = address;
       uint32_t cursor = address;
-      for (uint32_t r = 0; r < 16; r++)
-        if (list & (1u << r)) {
+      std::exception_ptr dataAbort;
+      for (uint32_t r = 0; r < 16; r++) {
+        if ((list & (1u << r)) == 0) continue;
+        try {
           write32_(cursor, readReg(r));
-          cursor += 4u;
+        } catch (const MemoryAccessFault&) {
+          if (!dataAbort) dataAbort = std::current_exception();
         }
+        cursor += 4u;
+      }
+      if (dataAbort) std::rethrow_exception(dataAbort);
       registers_[kSp] = address;
       pendingAbortWritebackValid_ = false;
       registers_[kPc] = next;
@@ -1384,16 +1390,26 @@ void ARM7TDMI::executeThumbInstruction(uint16_t instruction) {
       pendingAbortWritebackRegister_ = kSp;
       pendingAbortWritebackValue_ =
           address + 4u * std::popcount(list);
-      for (uint32_t r = 0; r < 16; r++)
-        if (list & (1u << r)) {
-          const uint32_t value = read32_(address);
-          address += 4u;
+      std::exception_ptr dataAbort;
+      for (uint32_t r = 0; r < 16; r++) {
+        if ((list & (1u << r)) == 0) continue;
+        uint32_t value = 0;
+        try {
+          value = read32_(address);
+        } catch (const MemoryAccessFault&) {
+          if (!dataAbort) dataAbort = std::current_exception();
+        }
+        if (!dataAbort) {
           if (r == kPc) {
             lastStepFlushedPipeline_ = true;
             registers_[kPc] = value & ~1u;
-          } else
+          } else {
             registers_[r] = value;
+          }
         }
+        address += 4u;
+      }
+      if (dataAbort) std::rethrow_exception(dataAbort);
       registers_[kSp] = address;
       pendingAbortWritebackValid_ = false;
       if (!(list & (1u << kPc))) registers_[kPc] = next;
