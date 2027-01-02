@@ -47,6 +47,9 @@ void NDSARM9::reset() {
   forceUserAccess_ = false;
   lastAbortInfo_ = {};
   waitingForInterrupt_ = false;
+  pendingAbortBaseRestoreValid_ = false;
+  pendingAbortBaseRestoreRegister_ = 0;
+  pendingAbortBaseRestoreValue_ = 0;
 }
 
 void NDSARM9::attachInterruptController(
@@ -259,6 +262,7 @@ void NDSARM9::enterDataAbort(uint32_t faultInstructionAddress) {
 
 unsigned NDSARM9::step() {
   pipelineFlushed_ = false;
+  pendingAbortBaseRestoreValid_ = false;
   if (interrupts_ != nullptr)
     irqLine_ = interrupts_->irqLine(NDSInterruptController::Cpu::Arm9);
   if (waitingForInterrupt_) {
@@ -294,6 +298,10 @@ unsigned NDSARM9::step() {
   } catch (const NDSARM9MemoryFault& fault) {
     lastAbortInfo_ = {fault.address(), fault.instructionFetch(),
                       fault.writeAccess(), true};
+    if (!fault.instructionFetch() && pendingAbortBaseRestoreValid_)
+      state_.setReg(pendingAbortBaseRestoreRegister_,
+                    pendingAbortBaseRestoreValue_);
+    pendingAbortBaseRestoreValid_ = false;
     if (fault.instructionFetch())
       enterPrefetchAbort(pc);
     else
@@ -952,6 +960,14 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
 
     bool loadedPc = false;
     uint32_t loadedPcValue = 0u;
+    if (load && (registerList & (1u << rn)) != 0u) {
+      // ARM946E-S uses the base-restored Data Abort model. LDM may have
+      // loaded Rn before a later transfer aborts; restore its pre-instruction
+      // value in the step-level abort handler.
+      pendingAbortBaseRestoreValid_ = true;
+      pendingAbortBaseRestoreRegister_ = rn;
+      pendingAbortBaseRestoreValue_ = base;
+    }
     for (unsigned reg = 0; reg < 16u; ++reg) {
       if ((registerList & (1u << reg)) == 0u) continue;
       if (load) {
@@ -1000,6 +1016,7 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
       writeBackBase();
       state_.setReg(kPc, sequentialPc);
     }
+    pendingAbortBaseRestoreValid_ = false;
     return;
   }
 

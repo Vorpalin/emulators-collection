@@ -86,5 +86,8 @@ class NDSARM9 {
   bool fiqLine_ = false;
   bool forceUserAccess_ = false;
   bool waitingForInterrupt_ = false;
+  bool pendingAbortBaseRestoreValid_ = false;
+  uint32_t pendingAbortBaseRestoreRegister_ = 0;
+  uint32_t pendingAbortBaseRestoreValue_ = 0;
   AbortInfo lastAbortInfo_{};
 };
