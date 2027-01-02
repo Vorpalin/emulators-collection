@@ -541,6 +541,11 @@ void testArmSystemInstructions() {
               !cpu.thumbState() && cpu.reg(ARM7TDMI::kPc) == 0x04u,
           "MSR CPSR_c cannot switch ARM7TDMI execution state");
 
+  cpu.setMemoryCallbacks(
+      [](uint32_t) { return uint8_t{0}; },
+      [](uint32_t) { return uint32_t{0}; },
+      [](uint32_t, uint8_t) {},
+      [](uint32_t, uint32_t) {});
   // ARM7TDMI halfword transfers require halfword alignment. Odd addresses
   // are architecturally Unpredictable; this core traps deterministically.
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
