@@ -1,15 +1,25 @@
 #include "emulators/bus/nds_arm9_memory/NDSARM9Memory.hh"
 
+NDSARM9MemoryFault::NDSARM9MemoryFault(uint32_t address, bool instruction,
+                                     bool write)
+    : std::runtime_error("ARM946E-S MPU access violation"),
+      address_(address), instruction_(instruction), write_(write) {}
+
 NDSARM9Memory::NDSARM9Memory(NDSBus& bus, NDSCP15& cp15)
     : bus_(bus), cp15_(cp15) {}
 
-uint8_t NDSARM9Memory::read8(uint32_t address) const {
+uint8_t NDSARM9Memory::read8(uint32_t address, bool privileged) const {
+  if (!cp15_.checkAccess(address, false, false, privileged))
+    throw NDSARM9MemoryFault(address, false, false);
   uint8_t value = 0;
   if (cp15_.readData8(address, value)) return value;
   return bus_.read8(NDSBus::Cpu::Arm9, address);
 }
 
-uint16_t NDSARM9Memory::read16(uint32_t address) const {
+uint16_t NDSARM9Memory::read16(uint32_t address, bool privileged) const {
+  for (unsigned i = 0; i < 2; ++i)
+    if (!cp15_.checkAccess(address + i, false, false, privileged))
+      throw NDSARM9MemoryFault(address + i, false, false);
   uint8_t first = 0;
   uint8_t second = 0;
   const bool firstMapped = cp15_.readData8(address, first);
@@ -21,7 +31,10 @@ uint16_t NDSARM9Memory::read16(uint32_t address) const {
   return static_cast<uint16_t>(first | (uint16_t{second} << 8u));
 }
 
-uint32_t NDSARM9Memory::read32(uint32_t address) const {
+uint32_t NDSARM9Memory::read32(uint32_t address, bool privileged) const {
+  for (unsigned i = 0; i < 4; ++i)
+    if (!cp15_.checkAccess(address + i, false, false, privileged))
+      throw NDSARM9MemoryFault(address + i, false, false);
   uint8_t bytes[4]{};
   bool anyMapped = false;
   for (unsigned i = 0; i < 4; ++i) {
@@ -40,7 +53,10 @@ uint32_t NDSARM9Memory::read32(uint32_t address) const {
   return result;
 }
 
-uint32_t NDSARM9Memory::fetch32(uint32_t address) const {
+uint32_t NDSARM9Memory::fetch32(uint32_t address, bool privileged) const {
+  for (unsigned i = 0; i < 4; ++i)
+    if (!cp15_.checkAccess(address + i, false, true, privileged))
+      throw NDSARM9MemoryFault(address + i, true, false);
   uint8_t value = 0;
   if (cp15_.readInstruction8(address, value)) {
     uint32_t result = value;
@@ -57,12 +73,17 @@ uint32_t NDSARM9Memory::fetch32(uint32_t address) const {
   return bus_.read32(NDSBus::Cpu::Arm9, address);
 }
 
-void NDSARM9Memory::write8(uint32_t address, uint8_t value) {
+void NDSARM9Memory::write8(uint32_t address, uint8_t value, bool privileged) {
+  if (!cp15_.checkAccess(address, true, false, privileged))
+    throw NDSARM9MemoryFault(address, false, true);
   if (!cp15_.writeData8(address, value))
     bus_.write8(NDSBus::Cpu::Arm9, address, value);
 }
 
-void NDSARM9Memory::write16(uint32_t address, uint16_t value) {
+void NDSARM9Memory::write16(uint32_t address, uint16_t value, bool privileged) {
+  for (unsigned i = 0; i < 2; ++i)
+    if (!cp15_.checkAccess(address + i, true, false, privileged))
+      throw NDSARM9MemoryFault(address + i, false, true);
   uint8_t ignored = 0;
   const bool firstMapped = cp15_.readData8(address, ignored);
   const bool secondMapped = cp15_.readData8(address + 1u, ignored);
@@ -70,11 +91,14 @@ void NDSARM9Memory::write16(uint32_t address, uint16_t value) {
     bus_.write16(NDSBus::Cpu::Arm9, address, value);
     return;
   }
-  write8(address, static_cast<uint8_t>(value));
-  write8(address + 1u, static_cast<uint8_t>(value >> 8u));
+  write8(address, static_cast<uint8_t>(value), privileged);
+  write8(address + 1u, static_cast<uint8_t>(value >> 8u), privileged);
 }
 
-void NDSARM9Memory::write32(uint32_t address, uint32_t value) {
+void NDSARM9Memory::write32(uint32_t address, uint32_t value, bool privileged) {
+  for (unsigned i = 0; i < 4; ++i)
+    if (!cp15_.checkAccess(address + i, true, false, privileged))
+      throw NDSARM9MemoryFault(address + i, false, true);
   bool anyMapped = false;
   uint8_t ignored = 0;
   for (unsigned i = 0; i < 4; ++i)
@@ -84,5 +108,5 @@ void NDSARM9Memory::write32(uint32_t address, uint32_t value) {
     return;
   }
   for (unsigned i = 0; i < 4; ++i)
-    write8(address + i, static_cast<uint8_t>(value >> (i * 8u)));
+    write8(address + i, static_cast<uint8_t>(value >> (i * 8u)), privileged);
 }
