@@ -614,7 +614,7 @@ int main() {
   memory[0] = 0x00000301u;
   cpu.state().setReg(0, 0x100u);
   cpu.executeArmInstruction(0xE8B08000u); // LDMIA r0!, {pc}
-  assert(cpu.state().thumbState());
+  assert((cpu.state().cpsr() & NDSARM9State::kThumb) != 0u);
   assert(cpu.state().reg(15) == 0x300u);
   assert(cpu.state().reg(0) == 0x104u);
 
@@ -672,7 +672,7 @@ int main() {
   biosCpu.reset();
   biosCpu.state().setReg(1, 0x0000FFFEu); // -2
   biosCpu.state().setReg(2, 0x00000003u); // +3
-  biosCpu.executeArmInstruction(0xE1030281u); // SMULBB r3, r1, r2
+  biosCpu.executeArmInstruction(0xE1630281u); // SMULBB r3, r1, r2
   assert(biosCpu.state().reg(3) == 0xFFFFFFFAu);
   biosCpu.state().setReg(1, 0xFFFE0004u); // high=-2, low=4
   biosCpu.state().setReg(2, 0x00050006u); // high=5, low=6
