@@ -123,7 +123,9 @@ int main() {
   unsigned waitRequests = 0;
   cp15.setWaitForInterrupt([&] { ++waitRequests; });
   cp15.writeRegister(0, 7, 0, 4, 0u); // WFI
-  assert(waitRequests == 1u);
+  assert(waitRequests == 1u && drains == 2u);
+  cp15.writeRegister(0, 15, 8, 2, 0u); // legacy ARM946E-S WFI
+  assert(waitRequests == 2u && drains == 3u);
   cp15.setWaitForInterrupt({});
 
   cp15.writeRegister(0, 7, 10, 2, 0xC0000020u); // clean by index/segment
