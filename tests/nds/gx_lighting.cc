@@ -168,5 +168,29 @@ int main() {
   for (const uint32_t pixel : frame)
     if ((pixel >> 24u) > 0u && (pixel >> 24u) < 255u) ++partialAlpha;
   assert(partialAlpha != 0u);
+
+  // Edge marking uses polygon-ID groups and the rear-plane's ID/depth at
+  // screen boundaries. The receiver interior remains red while its contour
+  // is expanded in the programmed blue edge color.
+  console.threeD().reset();
+  bus.write16(kArm9, 0x04000060u, 1u << 5u);
+  bus.write16(kArm9, 0x04000332u, 0x7C00u); // IDs 8..15: blue
+  port(bus, 0x10u, 0u); port(bus, 0x15u, 0u);
+  port(bus, 0x10u, 1u); port(bus, 0x15u, 0u);
+  port(bus, 0x20u, 0x001Fu); // red
+  port(bus, 0x29u, (9u << 24u) | (31u << 16u));
+  port(bus, 0x40u, 0u);
+  vertex(bus, -3000, -3000, 0);
+  vertex(bus, 3000, -3000, 0);
+  vertex(bus, 0, 3000, 0);
+  port(bus, 0x41u, 0u);
+  port(bus, 0x50u, 0u);
+  console.threeD().advanceCycles(100000u);
+  console.threeD().onVBlank();
+  assert(frame[kCentre] == 0xFFFF0000u);
+  unsigned blueContour = 0u;
+  for (const uint32_t pixel : frame)
+    if (pixel == 0xFF0000FFu) ++blueContour;
+  assert(blueContour != 0u);
   return 0;
 }

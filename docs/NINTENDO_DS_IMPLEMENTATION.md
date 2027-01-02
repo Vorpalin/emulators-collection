@@ -250,3 +250,10 @@ keys, or commercial ROMs. Required system files must be supplied by the user.
 - Fog density is now interpolated linearly between the 32 programmed depth boundaries, including the zero-step boundary case and alpha-only mode. Depth selection follows the Z/W swap flag.
 - Added four-sample edge coverage for opaque polygon pixels when DISP3DCNT anti-aliasing is enabled. The sample barycentrics are averaged for perspective-correct interpolation; only partially covered edge pixels receive fractional alpha, while translucent polygons remain un-antialiased.
 - Added framebuffer regressions for a midpoint fog density and partially covered opaque edges.
+
+
+### GX depth, shadow fog and edge-marking correctness
+- Z-buffer values are normalized from clip-space Z into the 15-bit depth range; W-buffer values are converted from the hardware's 12.3 W coordinate into the same range. Fog now samples the selected depth buffer directly and saturates density 127 to full density 128.
+- Shadow pass two now reuses the ordinary alpha/fog pixel path, while preserving the receiver's depth and polygon ID. Its fog flag is the AND of the receiver and shadow polygon flags.
+- Edge marking now tracks opaque candidates separately from translucent pixels, expands against the four neighboring pixels and compares screen-border pixels against CLEAR_COLOR/CLEAR_DEPTH rear-plane attributes.
+- Added a polygon-ID edge-color scene regression.

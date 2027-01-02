@@ -91,6 +91,7 @@ class NDS3DEngine {
   bool swapPending_ = false;
   uint32_t swapFlags_ = 0u;
   std::array<uint8_t, kWidth * kHeight> polygonIds_{};
+  std::array<uint8_t, kWidth * kHeight> edgeCandidates_{};
   std::array<uint8_t, kWidth * kHeight> fogFlags_{};
   std::array<uint8_t, kWidth * kHeight> shadowMask_{};
   unsigned positionPointer_ = 0;

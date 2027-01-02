@@ -152,7 +152,8 @@ void NDS3DEngine::reset() {
   positionTestResult_.fill(0.0F); vectorTestResult_.fill(0.0F);
   gxFifo_.clear(); primitives_.clear(); pendingPrimitives_.clear(); vertices_.clear();
   swapPending_ = false; swapFlags_ = 0u;
-  polygonIds_.fill(0u); fogFlags_.fill(0u); shadowMask_.fill(0u);
+  polygonIds_.fill(0u); edgeCandidates_.fill(0u);
+  fogFlags_.fill(0u); shadowMask_.fill(0u);
   primitiveOpen_=false; currentColor_=0xFFFFFFFFu; polygonAttribute_=31u<<16u;
   pendingAttribute_=31u<<16u;
   lights_={}; diffuse_={}; ambient_={}; specular_={}; emission_={};
@@ -729,6 +730,7 @@ void NDS3DEngine::swapBuffers() {
                            ((clear >> 16u) & 31u) * 255u / 31u));
   depth_.fill(static_cast<float>(clearDepth) / 32767.0F);
   polygonIds_.fill(static_cast<uint8_t>((clear >> 24u) & 0x3Fu));
+  edgeCandidates_.fill(0u);
   fogFlags_.fill(static_cast<uint8_t>((clear >> 15u) & 1u));
   shadowMask_.fill(0u);
   drawPrimitives();
@@ -1038,7 +1040,11 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
       const float z = wa * a.z + wb * b.z + wc * c.z;
       const float wDepth = 1.0F /
           std::max(1.0e-8F, wa * a.iw + wb * b.iw + wc * c.iw);
-      const float fragmentDepth = (swapFlags_ & 2u) != 0u ? wDepth : z;
+      const float zDepth = std::clamp(z * 0.5F + 0.5F, 0.0F, 1.0F);
+      const float normalizedWDepth = std::clamp(
+          wDepth * 8.0F / 32767.0F, 0.0F, 1.0F);
+      const float fragmentDepth =
+          (swapFlags_ & 2u) != 0u ? normalizedWDepth : zDepth;
       const std::size_t index =
           static_cast<std::size_t>(y) * kWidth + static_cast<unsigned>(x);
       if (fragmentDepth >= depth_[index]) continue;
@@ -1091,42 +1097,25 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
         }
         color = (toonColor & 0x00FFFFFFu) | (vertexAlpha & 0xFF000000u);
       }
+      bool shadowFragment = false;
       if (polygonMode == 3u) {
         const unsigned shadowId = (p.attribute >> 24u) & 63u;
         const unsigned alpha = (p.attribute >> 16u) & 31u;
         if (shadowId == 0u) {
-          // First shadow-volume pass: render back faces only (selected by
-          // POLYGON_ATTR culling bits) into the stencil mask when the rear
-          // volume face is in front of the current depth buffer.
+          // Pass one writes the depth-qualified rear-face stencil mask only.
           if (alpha != 0u && alpha != 31u)
             shadowMask_[index] = 1u;
           continue;
         }
-        // Second pass: front/back faces shade only pixels whose stencil bits
-        // are zero and whose stored opaque polygon ID differs. The mask is
-        // consumed even when the ID test rejects the pixel.
+        // Pass two consumes the mask and only shades pixels outside it whose
+        // receiver polygon ID differs. Alpha 1..30 is required by GX shadow
+        // volumes; blending and fog then follow the ordinary pixel pipeline.
         const bool unmasked = shadowMask_[index] == 0u;
         const bool differentObject = polygonIds_[index] != shadowId;
         shadowMask_[index] = 0u;
-        if (!unmasked || !differentObject || alpha == 0u) continue;
-        const bool shadowFog = fogFlags_[index] != 0u &&
-                               (p.attribute & (1u << 15u)) != 0u;
-        if (blending && (framebuffer_[index] >> 24u) != 0u)
-          color = blend(color, framebuffer_[index]);
-        else
-          color = (color & 0x00FFFFFFu) |
-                  (std::max(color >> 24u, framebuffer_[index] >> 24u) << 24u);
-        if (bus_ != nullptr &&
-            (bus_->read16(NDSBus::Cpu::Arm9, 0x04000060u) & (1u << 7u)) != 0u &&
-            shadowFog) {
-          // Shadow fog is gated by both the target's stored fog flag and the
-          // shadow polygon's fog flag, as on the hardware.
-          fogFlags_[index] = 1u;
-        } else {
-          fogFlags_[index] = 0u;
-        }
-        framebuffer_[index] = color;
-        continue;
+        if (!unmasked || !differentObject || alpha == 0u || alpha == 31u)
+          continue;
+        shadowFragment = true;
       }
       if ((color >> 24u) == 0u) continue;
       if (antialias && coverage < 4u && (color >> 24u) == 255u) {
@@ -1138,22 +1127,23 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
       const unsigned alpha5 = ((color >> 24u) * 31u) / 255u;
       if ((displayControl & (1u << 2u)) != 0u && alpha5 <= alphaReference)
         continue;
-      const bool translucent = (color >> 24u) < 255u;
+      const bool translucent = shadowFragment || (color >> 24u) < 255u;
       if (translucent && blending && (framebuffer_[index] >> 24u) != 0u)
         color = blend(color, framebuffer_[index]);
 
       const bool polygonFog = (p.attribute & (1u << 15u)) != 0u;
-      const bool fogEnabled = translucent
+      const bool fogEnabled = shadowFragment
           ? (fogFlags_[index] != 0u && polygonFog)
-          : polygonFog;
+          : translucent ? (fogFlags_[index] != 0u && polygonFog)
+                        : polygonFog;
       fogFlags_[index] = static_cast<uint8_t>(
-          translucent ? (fogFlags_[index] && polygonFog) : polygonFog);
+          shadowFragment || translucent
+              ? (fogFlags_[index] && polygonFog) : polygonFog);
       if ((displayControl & (1u << 7u)) != 0u && fogEnabled) {
         const unsigned shift = (displayControl >> 8u) & 15u;
         const unsigned step = 0x400u >> shift;
         const unsigned depthValue = static_cast<unsigned>(
-            std::clamp((fragmentDepth * 0.5F + 0.5F) * 32767.0F,
-                       0.0F, 32767.0F));
+            std::clamp(fragmentDepth * 32767.0F, 0.0F, 32767.0F));
         const unsigned fogOffset =
             bus_->read16(NDSBus::Cpu::Arm9, 0x0400035Cu) & 0x7FFFu;
         float densityValue = 0.0F;
@@ -1182,8 +1172,9 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
           }
         }
         const uint32_t fog = bus_->read32(NDSBus::Cpu::Arm9, 0x04000358u);
-        const unsigned factor = std::min(
+        unsigned factor = std::min(
             128u, static_cast<unsigned>(std::lround(densityValue)));
+        if (factor == 127u) factor = 128u;
         if ((displayControl & (1u << 6u)) == 0u) {
           const uint32_t fogRgb = rgb555(static_cast<uint16_t>(fog), 255u);
           for (unsigned channelShift = 0u; channelShift < 24u; channelShift += 8u) {
@@ -1200,11 +1191,14 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
                                      fogA * factor) / 128u;
         color = (color & 0x00FFFFFFu) | (mixedAlpha << 24u);
       }
-      if (!translucent || (p.attribute & (1u << 11u)) != 0u)
+      if (!shadowFragment &&
+          (!translucent || (p.attribute & (1u << 11u)) != 0u))
         depth_[index] = fragmentDepth;
       framebuffer_[index] = color;
-      if (!translucent)
+      if (!shadowFragment && !translucent) {
         polygonIds_[index] = static_cast<uint8_t>((p.attribute >> 24u) & 0x3Fu);
+        edgeCandidates_[index] = 1u;
+      }
     }
   }
 }
@@ -1212,20 +1206,29 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
 void NDS3DEngine::applyEdgeMarking() {
   const Frame source = framebuffer_;
   const auto ids = polygonIds_;
+  const uint8_t rearId = static_cast<uint8_t>(
+      (bus_->read32(NDSBus::Cpu::Arm9, 0x04000350u) >> 24u) & 63u);
+  const float rearDepth = static_cast<float>(
+      bus_->read16(NDSBus::Cpu::Arm9, 0x04000354u) & 0x7FFFu) / 32767.0F;
   for (unsigned y = 0u; y < kHeight; ++y) {
     for (unsigned x = 0u; x < kWidth; ++x) {
       const std::size_t index = static_cast<std::size_t>(y) * kWidth + x;
-      if ((source[index] >> 24u) == 0u) continue;
+      if (edgeCandidates_[index] == 0u || (source[index] >> 24u) == 0u)
+        continue;
       const uint8_t id = ids[index];
-      const auto isFartherDifferent = [&](unsigned nx, unsigned ny) {
-        const std::size_t neighbour = static_cast<std::size_t>(ny) * kWidth + nx;
+      const auto isFartherDifferent = [&](int nx, int ny) {
+        if (nx < 0 || ny < 0 || nx >= static_cast<int>(kWidth) ||
+            ny >= static_cast<int>(kHeight))
+          return rearId != id && rearDepth > depth_[index];
+        const std::size_t neighbour =
+            static_cast<std::size_t>(ny) * kWidth + static_cast<unsigned>(nx);
         return ids[neighbour] != id && depth_[neighbour] > depth_[index];
       };
-      bool edgePixel = false;
-      if (x > 0u) edgePixel = edgePixel || isFartherDifferent(x - 1u, y);
-      if (x + 1u < kWidth) edgePixel = edgePixel || isFartherDifferent(x + 1u, y);
-      if (y > 0u) edgePixel = edgePixel || isFartherDifferent(x, y - 1u);
-      if (y + 1u < kHeight) edgePixel = edgePixel || isFartherDifferent(x, y + 1u);
+      const bool edgePixel =
+          isFartherDifferent(static_cast<int>(x) - 1, static_cast<int>(y)) ||
+          isFartherDifferent(static_cast<int>(x) + 1, static_cast<int>(y)) ||
+          isFartherDifferent(static_cast<int>(x), static_cast<int>(y) - 1) ||
+          isFartherDifferent(static_cast<int>(x), static_cast<int>(y) + 1);
       if (!edgePixel) continue;
       const unsigned edgeIndex = id >> 3u;
       const uint16_t edgeColor = bus_->read16(
