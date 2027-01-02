@@ -29,6 +29,8 @@ class NDSDMA {
   uint32_t readRegister(uint32_t address) const;
   void writeRegister(uint32_t address, uint32_t value);
   void trigger(uint8_t timing, const Read& read, const Write& write);
+  /// Advance the shared DMA engine by at most one bus transfer per budget unit.
+  unsigned service(unsigned transferBudget = 1u);
 
  private:
   struct Channel {
@@ -38,11 +40,15 @@ class NDSDMA {
     uint16_t count = 0;
     uint16_t control = 0;
     bool active = false;
+    bool pending = false;
+    uint32_t remaining = 0;
   };
 
   NDSInterruptController& interrupts_;
   Cpu cpu_;
   std::array<Channel, kChannelCount> channels_{};
+  Read read_{};
+  Write write_{};
 
   uint32_t countMask(unsigned channel) const;
   uint8_t startTiming(uint16_t control) const;
@@ -50,5 +56,6 @@ class NDSDMA {
   bool repeat(uint16_t control) const;
   uint8_t sourceMode(uint16_t control) const;
   uint8_t destinationMode(uint16_t control) const;
-  void start(unsigned channel, const Read& read, const Write& write);
+  uint32_t transferCount(unsigned channel, const Channel& item) const;
+  void complete(unsigned channel, Channel& item);
 };

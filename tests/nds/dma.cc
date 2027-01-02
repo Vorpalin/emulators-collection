@@ -27,7 +27,11 @@ int main() {
   dma.writeRegister(NDSDMA::kDmaBase + 8u, 2u);
   dma.writeRegister(NDSDMA::kDmaBase + 10u, 0xC400u); // enable + IRQ + 32-bit, immediate
   dma.trigger(0u, read, write);
+  assert(memory[10] != 0x12345678u);  // Trigger queues; bus grants execute it.
+  assert(dma.service(1u) == 1u);
   assert(memory[10] == 0x12345678u);
+  assert(memory[11] != 0xAABBCCDDu);
+  assert(dma.service(1u) == 1u);
   assert(memory[11] == 0xAABBCCDDu);
   assert((dma.readControl(0) & 0x8000u) == 0u);
   assert((interrupts.flags(Cpu::Arm9) & (1u << 8u)) != 0u);
@@ -40,8 +44,10 @@ int main() {
   dma.writeRegister(NDSDMA::kDmaBase + 8u, 1u);
   dma.writeRegister(NDSDMA::kDmaBase + 10u, 0x9400u); // HBlank, enable, 32-bit
   dma.trigger(0u, read, write);
+  assert(dma.service(1u) == 0u);
   assert(memory[5] != 0xCAFEBABEu);
   dma.trigger(2u, read, write);
+  assert(dma.service(1u) == 1u);
   assert(memory[5] == 0xCAFEBABEu);
 
   // Halfword transfer and address decrement.
@@ -52,6 +58,7 @@ int main() {
   dma.writeRegister(NDSDMA::kDmaBase + 8u, 1u);
   dma.writeRegister(NDSDMA::kDmaBase + 10u, 0x8080u); // enable, 16-bit, decrement source
   dma.trigger(0u, read, write);
+  assert(dma.service(1u) == 1u);
   assert((memory[14] & 0xFFFFu) == 0xBEEFu);
 
   // ARM7 timing code 2 is a card-style special event, not HBlank.
@@ -61,9 +68,11 @@ int main() {
   arm7Dma.writeRegister(NDSDMA::kDmaBase + 8u, 1u);
   arm7Dma.writeRegister(NDSDMA::kDmaBase + 10u, 0xA400u);
   arm7Dma.trigger(1u, read, write);
+  assert(arm7Dma.service(1u) == 0u);
   assert(memory[11] != 0x12345678u);
   memory[1] = 0x87654321u;
   arm7Dma.trigger(2u, read, write);
+  assert(arm7Dma.service(1u) == 1u);
   assert(memory[11] == 0x87654321u);
   assert((interrupts.flags(Cpu::Arm7) & (1u << 8u)) == 0u);
   return 0;

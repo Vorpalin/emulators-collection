@@ -128,51 +128,65 @@ void NDSDMA::writeRegister(uint32_t address, uint32_t value) {
   }
 }
 
-void NDSDMA::start(unsigned channel, const Read& read, const Write& write) {
-  auto& item = channels_[channel];
-  if (!item.active || !read || !write) return;
+uint32_t NDSDMA::transferCount(unsigned channel, const Channel& item) const {
+  if (item.count != 0u) return item.count;
+  if (cpu_ == Cpu::Arm9)
+    return channel == 3u ? 0x10000u : 0x200000u;
+  return channel == 3u ? 0x10000u : 0x4000u;
+}
 
-  const bool word = wordTransfer(item.control);
-  const uint32_t width = word ? 4u : 2u;
-  const uint32_t count = item.count == 0u
-                             ? (cpu_ == Cpu::Arm9
-                                    ? (channel == 3u ? 0x10000u : 0x200000u)
-                                    : (channel == 3u ? 0x10000u : 0x4000u))
-                             : item.count;
-  const uint8_t srcMode = sourceMode(item.control);
-  const uint8_t dstMode = destinationMode(item.control);
-
-  for (uint32_t transfer = 0; transfer < count; ++transfer) {
-    const uint32_t value = read(item.source, word);
-    write(item.destination, value, word);
-
-    if (srcMode == 0u || srcMode == 3u)
-      item.source += width;
-    else if (srcMode == 1u)
-      item.source -= width;
-
-    if (dstMode == 0u || dstMode == 3u)
-      item.destination += width;
-    else if (dstMode == 1u)
-      item.destination -= width;
-  }
-
+void NDSDMA::complete(unsigned channel, Channel& item) {
   if ((item.control & kIrqEnable) != 0u)
     interrupts_.request(cpu_, 1u << (8u + channel));
-
   if (repeat(item.control) && startTiming(item.control) != 0u) {
-    item.count = static_cast<uint16_t>(item.count);
-    if (dstMode == 3u) item.destination = item.initialDestination;
+    if (destinationMode(item.control) == 3u)
+      item.destination = item.initialDestination;
+    item.pending = false;
+    item.remaining = 0u;
   } else {
     item.control = static_cast<uint16_t>(item.control & ~kEnable);
     item.active = false;
+    item.pending = false;
+    item.remaining = 0u;
   }
 }
 
 void NDSDMA::trigger(uint8_t timing, const Read& read, const Write& write) {
-  for (unsigned channel = 0; channel < kChannelCount; ++channel) {
-    auto& item = channels_[channel];
-    if (!item.active || startTiming(item.control) != timing) continue;
-    start(channel, read, write);
+  read_ = read;
+  write_ = write;
+  for (auto& item : channels_) {
+    if (item.active && startTiming(item.control) == timing)
+      item.pending = true;
   }
+}
+
+unsigned NDSDMA::service(unsigned transferBudget) {
+  if (!read_ || !write_) return 0u;
+  unsigned completed = 0u;
+  while (completed < transferBudget) {
+    bool found = false;
+    for (unsigned channel = 0; channel < kChannelCount; ++channel) {
+      auto& item = channels_[channel];
+      if (!item.active || !item.pending) continue;
+      if (item.remaining == 0u)
+        item.remaining = transferCount(channel, item);
+      const bool word = wordTransfer(item.control);
+      const uint32_t width = word ? 4u : 2u;
+      const uint8_t srcMode = sourceMode(item.control);
+      const uint8_t dstMode = destinationMode(item.control);
+      const uint32_t value = read_(item.source, word);
+      write_(item.destination, value, word);
+      if (srcMode == 0u || srcMode == 3u) item.source += width;
+      else if (srcMode == 1u) item.source -= width;
+      if (dstMode == 0u || dstMode == 3u) item.destination += width;
+      else if (dstMode == 1u) item.destination -= width;
+      --item.remaining;
+      ++completed;
+      if (item.remaining == 0u) complete(channel, item);
+      found = true;
+      break;  // Lowest-numbered enabled channel wins each bus grant.
+    }
+    if (!found) break;
+  }
+  return completed;
 }
