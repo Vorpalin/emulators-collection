@@ -606,7 +606,7 @@ int main() {
   biosCpu.state().setReg(4, 0x7FFFFFFFu);
   biosCpu.state().setCpsr(biosCpu.state().cpsr() & ~(1u << 27u));
   biosCpu.executeArmInstruction(0xE1034281u); // SMLABB r3, r1, r2, r4
-  assert(biosCpu.state().reg(3) == 0x7FFFFFFFu);
+  assert(biosCpu.state().reg(3) == 0xBFFE0000u); // low 32 bits, not saturated
   assert((biosCpu.state().cpsr() & (1u << 27u)) != 0u);
 
   // Undefined exceptions use the ARM9 high-vector base and state-sized LR.
