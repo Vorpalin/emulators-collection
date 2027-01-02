@@ -530,6 +530,21 @@ int main() {
   assert(frame[(NDSVideo::kFrameHeight - 1u) * NDSVideo::kWidth + 255u] ==
          0xFF000000u);
 
+  // Engine B mode 3 BG2 uses the same extended tiled map format as
+  // engine A, including the horizontal-flip bit in its 16-bit map entry.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04001020u, 0x0100u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04001026u, 0x0100u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x04001028u, 0u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x0400102Cu, 0u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400100Cu, 1u << 8u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06204000u, 1u | (1u << 10u));
+  bus.write8(NDSBus::Cpu::Arm9, 0x06200047u, 3u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x05000406u, 0x7C00u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x04001000u, 3u | (1u << 10u));
+  video.renderFrame(bus, frame);
+  assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
+         0xFF0000FFu);
+
   // Alpha blending uses the immediately underlying visible BG as the
   // second target, not an arbitrary enabled BLDCNT bit.
   bus.write8(NDSBus::Cpu::Arm9, 0x04000240u, 0x81u); // A -> engine A BG
