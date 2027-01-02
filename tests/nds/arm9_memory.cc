@@ -67,6 +67,20 @@ int main() {
   cp15.writeRegister(0, 7, 10, 4, 0u); // drain 16-entry write buffer
   assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x200u) == 0xCAFEBABEu);
 
+  // Write-through cache hits update the cached copy and queue the bus
+  // write; misses do not allocate and are visible after a later linefill.
+  cp15.writeRegister(0, 3, 0, 0, 0u); // Cd=1, Bd=0: write-through
+  memory.write32(ram + 0x200u, 0x0BADF00Du);
+  assert(memory.read32(ram + 0x200u) == 0x0BADF00Du);
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x200u) == 0xCAFEBABEu);
+  cp15.writeRegister(0, 7, 10, 4, 0u);
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x200u) == 0x0BADF00Du);
+  memory.write32(ram + 0x240u, 0x10203040u); // write miss: no allocation
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x240u) != 0x10203040u);
+  assert(memory.read32(ram + 0x240u) == 0x10203040u); // linefill drains
+  assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x240u) == 0x10203040u);
+  cp15.writeRegister(0, 3, 0, 0, 1u); // restore write-back mode
+
   // Cache lockdown pins a selected segment against replacement. Fill
   // segment zero, lock it, then churn four addresses mapping to the same set.
   constexpr uint32_t lockedAddress = ram + 0x800u;
