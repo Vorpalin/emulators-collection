@@ -64,19 +64,19 @@ void NDSARM9::storeHalf(uint32_t address, uint16_t value) {
 }
 
 void NDSARM9::attachMemory(NDSARM9Memory& memory) {
-  write16_ = [&memory](uint32_t address, uint16_t value) {
+  write16_ = [this, &memory](uint32_t address, uint16_t value) {
     memory.write16(address, value, state_.mode() != NDSARM9State::Mode::User);
   };
   setMemoryCallbacks(
-      [&memory](uint32_t address) { return memory.read8(address, state_.mode() != NDSARM9State::Mode::User); },
-      [&memory](uint32_t address) { return memory.read32(address, state_.mode() != NDSARM9State::Mode::User); },
-      [&memory](uint32_t address, uint8_t value) {
+      [this, &memory](uint32_t address) { return memory.read8(address, state_.mode() != NDSARM9State::Mode::User); },
+      [this, &memory](uint32_t address) { return memory.read32(address, state_.mode() != NDSARM9State::Mode::User); },
+      [this, &memory](uint32_t address, uint8_t value) {
         memory.write8(address, value, state_.mode() != NDSARM9State::Mode::User);
       },
-      [&memory](uint32_t address, uint32_t value) {
+      [this, &memory](uint32_t address, uint32_t value) {
         memory.write32(address, value, state_.mode() != NDSARM9State::Mode::User);
       },
-      [&memory](uint32_t address) { return memory.fetch32(address, state_.mode() != NDSARM9State::Mode::User); });
+      [this, &memory](uint32_t address) { return memory.fetch32(address, state_.mode() != NDSARM9State::Mode::User); });
 }
 
 bool NDSARM9::conditionPassed(uint32_t condition) const {
