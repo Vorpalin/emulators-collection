@@ -111,6 +111,23 @@ int main() {
   assert(core.reg(ARM7TDMI::kLr) == 0x302u);
   assert(core.lastStepFlushedPipeline());
 
+  // Invalid guest instruction forms trap as Undefined rather than throwing
+  // C++ exceptions out of the CPU core.
+  core.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  core.setReg(ARM7TDMI::kPc, 0x900u);
+  core.executeArmInstruction(0xE0000090u); // MUL r0, r0, r0 (Rd == Rm)
+  assert(core.mode() == ARM7TDMI::Mode::kUndefined);
+  assert(core.reg(ARM7TDMI::kPc) == 0x04u);
+  assert(core.reg(ARM7TDMI::kLr) == 0x904u);
+
+  core.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor) |
+               ARM7TDMI::kFlagT);
+  core.setReg(ARM7TDMI::kPc, 0xA00u);
+  core.executeThumbInstruction(0xB400u); // PUSH {} is an empty list
+  assert(core.mode() == ARM7TDMI::Mode::kUndefined);
+  assert(core.reg(ARM7TDMI::kPc) == 0x04u);
+  assert(core.reg(ARM7TDMI::kLr) == 0xA02u);
+
   // ARMv4T reserves the unconditional ARM condition field (unlike ARMv5T
   // BLX); such an opcode must enter Undefined rather than being skipped.
   core.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
