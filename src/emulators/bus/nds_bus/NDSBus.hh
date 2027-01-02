@@ -53,6 +53,8 @@ class NDSBus {
   void setKeyState(unsigned key, bool pressed);
   void setTouchState(unsigned x, unsigned y, bool pressed);
   void setKeyIrqCallback(std::function<void()> callback);
+  /// Identifier reported by the emulated game card (Macronix, 16 MB).
+  static constexpr uint32_t kCartridgeChipId = 0x00000FC2u;
   void setGameCardReadCallback(std::function<void()> callback);
   bool loadCartridgeRom(const uint8_t* data, std::size_t size);
   bool loadBios(Cpu cpu, const uint8_t* data, std::size_t size);
@@ -85,6 +87,8 @@ class NDSBus {
   std::vector<uint8_t> cartridgeRom_;
   std::deque<uint16_t> displayFifo_;
   mutable std::size_t cardDataPosition_ = 0;
+  uint8_t cardCommand_ = 0;
+  uint8_t cardDataByte(std::size_t position) const;
   mutable std::size_t cardDataRemaining_ = 0;
   std::vector<uint8_t> arm9Bios_;
   std::vector<uint8_t> arm7Bios_;

@@ -125,8 +125,9 @@ validation.
   interrupts and date writes are not modelled).
 - [x] Read-only firmware flash over SPI with generated user settings, also
   copied to main RAM on direct boot.
-- [ ] Still required by retail games: cartridge commands
-  beyond B7, ARM7 sound driver paths, LDM exception return on ARM9.
+- [x] Game card commands 00, 90, 9F, B7 and B8, without KEY1/KEY2 encryption.
+- [ ] Still required by retail games: encrypted card
+  commands, ARM7 sound driver paths, LDM exception return on ARM9.
 
 ## Phase 2 — hardware completion
 

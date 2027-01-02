@@ -175,7 +175,7 @@ void NDSConsole::directBootMemory() {
     bus_.write8(NDSBus::Cpu::Arm9, 0x027FFE00u + i, rom_[i]);
   for (const uint32_t address : {0x027FF800u, 0x027FF804u, 0x027FFC00u,
                                  0x027FFC04u})
-    bus_.write32(NDSBus::Cpu::Arm9, address, 0x00000FC2u);
+    bus_.write32(NDSBus::Cpu::Arm9, address, NDSBus::kCartridgeChipId);
   bus_.write16(NDSBus::Cpu::Arm9, 0x027FFC40u, 1u);  // booted from slot 1
   const NDSFirmware firmware;
   for (uint32_t i = 0; i < 0x70u; ++i)

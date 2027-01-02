@@ -49,6 +49,21 @@ int main() {
   assert((bus.read32(NDSBus::Cpu::Arm9, 0x040001A4u) & 0x80800000u) == 0u);
   assert(bus.read32(NDSBus::Cpu::Arm9, 0x04100010u) == 0xFFFFFFFFu);
 
+  // 0xB8 returns the chip ID as a single word (block size code 7).
+  bus.write8(NDSBus::Cpu::Arm9, 0x040001A8u, 0xB8u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x040001A4u, 0x87000000u);
+  assert(bus.read32(NDSBus::Cpu::Arm9, 0x04100010u) ==
+         NDSBus::kCartridgeChipId);
+  assert((bus.read32(NDSBus::Cpu::Arm9, 0x040001A4u) & 0x80800000u) == 0u);
+
+  // 0x00 reads the header; unsupported commands read as open bus.
+  bus.write8(NDSBus::Cpu::Arm9, 0x040001A8u, 0x00u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x040001A4u, 0x81000000u);
+  assert(bus.read32(NDSBus::Cpu::Arm9, 0x04100010u) == 0x76543210u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x040001A8u, 0x9Fu);
+  bus.write32(NDSBus::Cpu::Arm9, 0x040001A4u, 0x81000000u);
+  assert(bus.read32(NDSBus::Cpu::Arm9, 0x04100010u) == 0xFFFFFFFFu);
+
   // Commercial DS titles commonly exceed the old 32 MiB implementation limit.
   // The full cartridge image is retained for CARD_DATA reads even though the
   // directly mapped CPU ROM aperture is only 32 MiB.

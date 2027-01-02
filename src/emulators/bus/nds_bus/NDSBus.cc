@@ -52,6 +52,7 @@ void NDSBus::reset() {
   sharedWramControl_ = 0;
   vramStatus_ = 0;
   cardDataPosition_ = 0u;
+  cardCommand_ = 0u;
   cardDataRemaining_ = 0u;
   displayFifo_.clear();
 }
@@ -364,6 +365,22 @@ uint8_t NDSBus::readExtendedPaletteByte(bool engineB, bool object,
   return readVramBankByte(bank, base + offset);
 }
 
+uint8_t NDSBus::cardDataByte(std::size_t position) const {
+  switch (cardCommand_) {
+    case 0x00u:  // Header, repeated every 4 KiB.
+      position %= 0x1000u;
+      break;
+    case 0x90u:  // Chip ID before and after encryption is enabled.
+    case 0xB8u:
+      return static_cast<uint8_t>(kCartridgeChipId >> ((position % 4u) * 8u));
+    case 0xB7u:
+      break;
+    default:  // 0x9F (dummy) and unsupported commands.
+      return 0xFFu;
+  }
+  return position < cartridgeRom_.size() ? cartridgeRom_[position] : 0xFFu;
+}
+
 uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
   if (cpu == Cpu::Arm9 &&
       (address == 0x040001A6u || address == 0x040001A7u)) {
@@ -375,7 +392,7 @@ uint8_t NDSBus::readMapped8(Cpu cpu, uint32_t address) const {
     if (cardDataRemaining_ == 0u) return 0xFFu;
     const std::size_t position = cardDataPosition_++;
     --cardDataRemaining_;
-    return position < cartridgeRom_.size() ? cartridgeRom_[position] : 0xFFu;
+    return cardDataByte(position);
   }
   if (cpu == Cpu::Arm7 && address == 0x040001C2u) return spiData_;
   if (address == 0x04000130u)
@@ -538,17 +555,19 @@ void NDSBus::writeMapped8(Cpu cpu, uint32_t address, uint8_t value) {
             (uint32_t{io_[0x1A6u]} << 16u) |
             (uint32_t{io_[0x1A7u]} << 24u);
         const unsigned lengthCode = (romControl >> 24u) & 7u;
-        const uint8_t command = io_[0x1A8u];
+        cardCommand_ = io_[0x1A8u];
         cardDataPosition_ = 0u;
         cardDataRemaining_ = 0u;
-        if (command == 0xB7u && lengthCode != 0u) {
-          const uint32_t offset =
-              (uint32_t{io_[0x1A9u]} << 24u) |
-              (uint32_t{io_[0x1AAu]} << 16u) |
-              (uint32_t{io_[0x1ABu]} << 8u) |
-              uint32_t{io_[0x1ACu]};
-          cardDataPosition_ = offset;
-          cardDataRemaining_ = std::size_t{0x200u} << (lengthCode - 1u);
+        if (lengthCode != 0u) {
+          if (cardCommand_ == 0xB7u)
+            cardDataPosition_ =
+                (uint32_t{io_[0x1A9u]} << 24u) |
+                (uint32_t{io_[0x1AAu]} << 16u) |
+                (uint32_t{io_[0x1ABu]} << 8u) | uint32_t{io_[0x1ACu]};
+          // Code 7 is a single word, the others are 0x100 << code bytes.
+          cardDataRemaining_ = lengthCode == 7u
+                                   ? std::size_t{4u}
+                                   : std::size_t{0x100u} << lengthCode;
           // Data-ready and busy bits are synthesized from the remaining byte count.
           if (gameCardReadCallback_) gameCardReadCallback_();
         } else {
