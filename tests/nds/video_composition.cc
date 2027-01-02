@@ -315,6 +315,7 @@ int main() {
   assert(video.threeD().writeGxCommand(
       0x28u, (1024u - 192u) | (384u << 10u)));  // -X, +Y
   assert(video.threeD().writeGxCommand(0x41u, 0u));
+  assert(video.threeD().writeGxCommand(0x50u, 0u));
   video.threeD().advanceCycles(100000u);
   video.threeD().onVBlank();
   video.renderFrame(bus, frame);
@@ -343,6 +344,7 @@ int main() {
   assert(video.threeD().writeGxCommand(0x26u, packXY(13, 13)));
   assert(video.threeD().writeGxCommand(0x27u, packXY(13, 13)));
   assert(video.threeD().writeGxCommand(0x41u, 0u));
+  assert(video.threeD().writeGxCommand(0x50u, 0u));
   video.threeD().advanceCycles(100000u);
   video.threeD().onVBlank();
   video.renderFrame(bus, frame);
@@ -363,6 +365,7 @@ int main() {
   gxVertex(13, -13, 13);
   gxVertex(0, 13, 13);
   assert(video.threeD().writeGxCommand(0x41u, 0u));
+  assert(video.threeD().writeGxCommand(0x50u, 0u));
   video.threeD().advanceCycles(100000u);
   video.threeD().onVBlank();
   video.renderFrame(bus, frame);

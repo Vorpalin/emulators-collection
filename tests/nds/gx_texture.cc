@@ -17,7 +17,7 @@ uint32_t pair(int low, int high) {
 }
 
 // A triangle covering the screen centre, every vertex at texel (1, 0).
-void drawTriangle(NDSBus& bus, int s = 16, int t = 0) {
+void drawTriangle(NDSConsole& console, NDSBus& bus, int s = 16, int t = 0) {
   port(bus, 0x40u, 0u);
   port(bus, 0x22u, pair(s, t));
   for (const auto& [x, y] : {std::pair{-3072, -3072}, std::pair{3072, -3072},
@@ -112,26 +112,26 @@ int main() {
   port(bus, 0x2Bu, 0u);
 
   // Mode 0 selects palette color 2 for texel 2; texel 3 is transparent.
-  drawTriangle(bus, 32, 0);
+  drawTriangle(console, bus, 32, 0);
   console.threeD().onVBlank();
   assert(frame[kCentre] == 0xFF0000FFu);
-  drawTriangle(bus, 48, 0);
+  drawTriangle(console, bus, 48, 0);
   console.threeD().onVBlank();
   assert(frame[kCentre] == 0u);
 
   // Mode 1 interpolates colors 0 and 1; mode 2 reads all four palette colors.
-  drawTriangle(bus, 96, 0);
+  drawTriangle(console, bus, 96, 0);
   console.threeD().onVBlank();
   assert(frame[kCentre] == 0xFF7B7B00u);
-  drawTriangle(bus, 32, 96);
+  drawTriangle(console, bus, 32, 96);
   console.threeD().onVBlank();
   assert(frame[kCentre] == 0xFF0000FFu);
 
   // Mode 3 interpolates both remaining colors from its two palette entries.
-  drawTriangle(bus, 96, 96);
+  drawTriangle(console, bus, 96, 96);
   console.threeD().onVBlank();
   assert(frame[kCentre] == 0xFF9C5A00u);
-  drawTriangle(bus, 112, 96);
+  drawTriangle(console, bus, 112, 96);
   console.threeD().onVBlank();
   assert(frame[kCentre] == 0xFF5A9C00u);
   return 0;
