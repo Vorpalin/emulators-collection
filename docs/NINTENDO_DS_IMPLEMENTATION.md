@@ -97,6 +97,13 @@ validation.
   by default, otherwise taken from an imported `.sav`); AUXSPI is accessible to
   both CPUs regardless of EXMEMCNT.
 
+- [x] Geometry FIFO and command ports, SWAP_BUFFERS, GBATEK fixed-point and
+  matrix layouts.
+- [x] Texture formats 1-4, 6 and 7 with perspective correction and modulation.
+- [ ] 3D: 4x4 compressed textures, texcoord modes 2/3, decal/toon/shadow
+  modes, translucent blending, lighting, matrix restore/store, VBlank-timed
+  swap and GX status/IRQ registers.
+
 ## Phase 2 — hardware completion
 
 Phase 2 starts after the initial machine integration milestone. Work is ordered

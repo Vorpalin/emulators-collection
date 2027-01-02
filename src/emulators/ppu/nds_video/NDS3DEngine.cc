@@ -1,5 +1,7 @@
 #include "emulators/ppu/nds_video/NDS3DEngine.hh"
 
+#include "emulators/bus/nds_bus/NDSBus.hh"
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -7,6 +9,9 @@
 
 namespace {
 using Matrix = std::array<float,16>;
+NDS3DEngine::Vertex objectVertex(float x, float y, float z) {
+  return {x, y, z, 1.0F};
+}
 Matrix identity() {
   Matrix m{}; m[0]=m[5]=m[10]=m[15]=1.0F; return m;
 }
@@ -14,7 +19,31 @@ int32_t signExtend(uint32_t value,unsigned bits) {
   const uint32_t sign=1u<<(bits-1u);
   return static_cast<int32_t>((value^sign)-sign);
 }
-struct ScreenVertex { float x,y,z; };
+struct ScreenVertex { float x,y,z,iw,s,t; };
+std::size_t parameterCount(uint8_t command) {
+  switch (command) {
+    case 0x16u: case 0x18u: return 16u;
+    case 0x17u: case 0x19u: return 12u;
+    case 0x1Au: return 9u;
+    case 0x1Bu: case 0x1Cu: case 0x70u: return 3u;
+    case 0x23u: case 0x71u: return 2u;
+    case 0x34u: return 32u;
+    case 0x00u: case 0x11u: case 0x15u: case 0x41u: return 0u;
+    default: return 1u;
+  }
+}
+uint32_t rgb555(uint16_t color, uint32_t alpha) {
+  const auto widen = [](uint32_t value) { return (value & 31u) * 255u / 31u; };
+  return (alpha << 24u) | (widen(color) << 16u) | (widen(color >> 5u) << 8u) |
+         widen(color >> 10u);
+}
+uint32_t modulate(uint32_t texel, uint32_t color) {
+  uint32_t result = 0;
+  for (unsigned shift = 0; shift < 32u; shift += 8u)
+    result |= (((texel >> shift) & 0xFFu) * ((color >> shift) & 0xFFu) / 255u)
+              << shift;
+  return result;
+}
 bool project(const NDS3DEngine::Vertex& v, uint32_t viewport, ScreenVertex& out) {
   if(!std::isfinite(v.x)||!std::isfinite(v.y)||!std::isfinite(v.z)||
      !std::isfinite(v.w)||std::abs(v.w)<1.0e-8F) return false;
@@ -24,7 +53,7 @@ bool project(const NDS3DEngine::Vertex& v, uint32_t viewport, ScreenVertex& out)
   const float right = static_cast<float>((viewport >> 16u) & 0xFFu);
   const float bottom = static_cast<float>((viewport >> 24u) & 0xFFu);
   out={left + (x*.5F+.5F)*(right-left+1.0F),
-       top + (.5F-y*.5F)*(bottom-top+1.0F),z};
+       top + (.5F-y*.5F)*(bottom-top+1.0F),z,iw,v.s*iw,v.t*iw};
   return true;
 }
 float edge(const ScreenVertex&a,const ScreenVertex&b,float x,float y) {
@@ -37,6 +66,8 @@ void NDS3DEngine::reset() {
   gxFifo_.clear(); primitives_.clear(); vertices_.clear();
   primitiveOpen_=false; currentColor_=0xFFFFFFFFu; polygonAttribute_=31u<<16u;
   lastObjectVertex_={}; viewport_=0xBFFF0000u;
+  packedCommands_.clear(); packedParameters_.clear();
+  textureParameter_=0; paletteBase_=0; texcoordS_=0; texcoordT_=0;
   matrixMode_=MatrixMode::Position; beginFrame();
 }
 void NDS3DEngine::beginFrame(uint32_t clear) {
@@ -59,26 +90,18 @@ NDS3DEngine::Vertex NDS3DEngine::transform(const Vertex& v) const {
     world[r]+=model[r*4+c]*p[c];
   for(unsigned r=0;r<4;++r) for(unsigned c=0;c<4;++c)
     clip[r]+=projection[r*4+c]*world[c];
-  return {clip[0],clip[1],clip[2],clip[3]};
+  return {clip[0],clip[1],clip[2],clip[3],v.s,v.t};
 }
 bool NDS3DEngine::writeGxCommand(uint8_t command,uint32_t parameter) {
   if(gxFifo_.size()>=256u) return false;
   gxFifo_.push_back({command,parameter}); return true;
 }
 void NDS3DEngine::executeGxFifo() {
-  const auto parameterCount = [](uint8_t command) -> std::size_t {
-    switch (command) {
-      case 0x16u: case 0x18u: return 16u;
-      case 0x17u: case 0x19u: return 12u;
-      case 0x1Au: return 9u;
-      case 0x1Bu: case 0x1Cu: return 3u;
-      case 0x23u: return 2u;
-      default: return 1u;
-    }
-  };
   while (!gxFifo_.empty()) {
     const uint8_t command = gxFifo_.front().command;
-    const std::size_t count = parameterCount(command);
+    // A command without parameters still occupies one queue entry.
+    const std::size_t count =
+        std::max<std::size_t>(1u, parameterCount(command));
     if (gxFifo_.size() < count) break;
     bool complete = true;
     for (std::size_t i = 1u; i < count; ++i) {
@@ -119,17 +142,9 @@ void NDS3DEngine::execute(const GxEntry& e) {
         gxFifo_.pop_front();
       }
       Matrix matrix = identity();
-      if (count == 16u) {
-        for (std::size_t i = 0u; i < 16u; ++i) matrix[i] = values[i];
-      } else if (count == 12u) {
-        for (std::size_t row = 0u; row < 3u; ++row)
-          for (std::size_t column = 0u; column < 4u; ++column)
-            matrix[row * 4u + column] = values[row * 4u + column];
-      } else {
-        for (std::size_t row = 0u; row < 3u; ++row)
-          for (std::size_t column = 0u; column < 3u; ++column)
-            matrix[row * 4u + column] = values[row * 3u + column];
-      }
+      const std::size_t columns = count == 16u ? 4u : 3u;
+      for (std::size_t i = 0u; i < count; ++i)
+        matrix[(i % columns) * 4u + i / columns] = values[i];
       if (e.command == 0x16u || e.command == 0x17u)
         activeMatrix() = matrix;
       else
@@ -153,6 +168,13 @@ void NDS3DEngine::execute(const GxEntry& e) {
       currentColor_=0xFF000000u|((r*255u/31u)<<16u)|((g*255u/31u)<<8u)|(b*255u/31u); break; }
     case 0x29: polygonAttribute_=p; break;
     case 0x60: viewport_=p; break;
+    case 0x22:  // TEXCOORD: signed 12.4 texels.
+      texcoordS_ = static_cast<float>(signExtend(p & 0xFFFFu, 16u)) / 16.0F;
+      texcoordT_ = static_cast<float>(signExtend(p >> 16u, 16u)) / 16.0F;
+      break;
+    case 0x2A: textureParameter_ = p; break;
+    case 0x2B: paletteBase_ = p & 0x1FFFu; break;
+    case 0x50: if (bus_ != nullptr) swapBuffers(); break;
     case 0x40: primitiveMode_=p&3u; primitiveOpen_=true; vertices_.clear(); break;
     case 0x41: primitiveOpen_=false; vertices_.clear(); break;
     case 0x23: { // VTX_16: signed 12.4 X/Y then signed 12.4 Z.
@@ -160,47 +182,57 @@ void NDS3DEngine::execute(const GxEntry& e) {
       const int32_t y=signExtend(p>>16u,16u);
       int32_t z=0;
       if(!gxFifo_.empty()&&gxFifo_.front().command==0x23){z=signExtend(gxFifo_.front().parameter&0xFFFFu,16u);gxFifo_.pop_front();}
-      appendVertex({x/16.0F,y/16.0F,z/16.0F,1.0F});
+      appendVertex(objectVertex(x/4096.0F,y/4096.0F,z/4096.0F));
       break; }
     case 0x24: {
       const int32_t x = signExtend(p & 0x3FFu, 10u);
       const int32_t y = signExtend((p >> 10u) & 0x3FFu, 10u);
       const int32_t z = signExtend((p >> 20u) & 0x3FFu, 10u);
-      appendVertex({x / 8.0F, y / 8.0F, z / 8.0F, 1.0F});
+      appendVertex(objectVertex(x / 64.0F, y / 64.0F, z / 64.0F));
       break;
     }
     case 0x25: { // VTX_XY retains the previous object's Z coordinate.
       const int32_t x = signExtend(p & 0xFFFFu, 16u);
       const int32_t y = signExtend(p >> 16u, 16u);
-      appendVertex({x / 16.0F, y / 16.0F, lastObjectVertex_.z, 1.0F});
+      appendVertex(objectVertex(x / 4096.0F, y / 4096.0F, lastObjectVertex_.z));
       break;
     }
     case 0x26: { // VTX_XZ retains the previous object's Y coordinate.
       const int32_t x = signExtend(p & 0xFFFFu, 16u);
       const int32_t z = signExtend(p >> 16u, 16u);
-      appendVertex({x / 16.0F, lastObjectVertex_.y, z / 16.0F, 1.0F});
+      appendVertex(objectVertex(x / 4096.0F, lastObjectVertex_.y, z / 4096.0F));
       break;
     }
     case 0x27: { // VTX_YZ retains the previous object's X coordinate.
       const int32_t y = signExtend(p & 0xFFFFu, 16u);
       const int32_t z = signExtend(p >> 16u, 16u);
-      appendVertex({lastObjectVertex_.x, y / 16.0F, z / 16.0F, 1.0F});
+      appendVertex(objectVertex(lastObjectVertex_.x, y / 4096.0F, z / 4096.0F));
       break;
     }
     case 0x28: {
-      lastObjectVertex_.x += signExtend(p & 0x1FFu, 9u) / 8.0F;
-      lastObjectVertex_.y += signExtend((p >> 9u) & 0x1FFu, 9u) / 8.0F;
-      lastObjectVertex_.z += signExtend((p >> 18u) & 0x1FFu, 9u) / 8.0F;
-      appendVertex(lastObjectVertex_);
+      lastObjectVertex_.x += signExtend(p & 0x3FFu, 10u) / 4096.0F;
+      lastObjectVertex_.y += signExtend((p >> 10u) & 0x3FFu, 10u) / 4096.0F;
+      lastObjectVertex_.z += signExtend((p >> 20u) & 0x3FFu, 10u) / 4096.0F;
+      appendVertex(objectVertex(lastObjectVertex_.x, lastObjectVertex_.y,
+                                lastObjectVertex_.z));
       break;
     }
     default: break;
   }
 }
-void NDS3DEngine::appendVertex(const Vertex& objectVertex) {
-  lastObjectVertex_ = objectVertex;
+void NDS3DEngine::appendVertex(const Vertex& source) {
+  lastObjectVertex_ = source;
   if (!primitiveOpen_) return;
-  vertices_.push_back(transform(objectVertex));
+  Vertex vertex = transform(source);
+  vertex.s = texcoordS_;
+  vertex.t = texcoordT_;
+  // Transformation mode 1 runs the texture coordinate through its matrix.
+  if ((textureParameter_ >> 30u) == 1u) {
+    const Matrix& m = matrices_[static_cast<unsigned>(MatrixMode::Texture)];
+    vertex.s = texcoordS_ * m[0] + texcoordT_ * m[1] + (m[2] + m[3]) / 16.0F;
+    vertex.t = texcoordS_ * m[4] + texcoordT_ * m[5] + (m[6] + m[7]) / 16.0F;
+  }
+  vertices_.push_back(vertex);
   if (primitiveMode_ == 0u && vertices_.size() >= 3u) {
     const std::size_t n = vertices_.size();
     submitTriangle(vertices_[n - 3u], vertices_[n - 2u], vertices_[n - 1u], currentColor_);
@@ -221,9 +253,126 @@ void NDS3DEngine::submitTriangle(const Vertex&a,const Vertex&b,const Vertex&c,ui
   const unsigned alpha=(polygonAttribute_>>16u)&31u;
   if(alpha==0u) return;
   color=(color&0x00FFFFFFu)|((alpha*255u/31u)<<24u);
-  primitives_.push_back({a,b,c,color});
+  if(primitives_.size()>=kMaxTriangles) return;
+  primitives_.push_back({a,b,c,color,textureParameter_,paletteBase_});
 }
-void NDS3DEngine::render() { executeGxFifo(); for(const auto&p:primitives_) rasterize(p); primitives_.clear(); }
+void NDS3DEngine::render() {
+  executeGxFifo();
+  if (bus_ != nullptr) return;
+  for (const auto& p : primitives_) rasterize(p);
+  primitives_.clear();
+}
+
+void NDS3DEngine::swapBuffers() {
+  // CLEAR_COLOR: RGB555 in bits 0-14, alpha in bits 16-20.
+  const uint32_t clear = bus_->read32(NDSBus::Cpu::Arm9, 0x04000350u);
+  framebuffer_.fill(rgb555(static_cast<uint16_t>(clear),
+                           ((clear >> 16u) & 31u) * 255u / 31u));
+  depth_.fill(1.0F);
+  for (const auto& p : primitives_) rasterize(p);
+  primitives_.clear();
+}
+
+bool NDS3DEngine::writePort(uint32_t address, uint32_t value) {
+  if (address < 0x04000400u || address >= 0x04000600u) return false;
+  if (address >= 0x04000440u) {
+    writeGxCommand(static_cast<uint8_t>((address - 0x04000400u) >> 2u), value);
+  } else if (packedCommands_.empty()) {
+    for (unsigned shift = 0; shift < 32u; shift += 8u) {
+      const auto command = static_cast<uint8_t>(value >> shift);
+      if (command != 0u) packedCommands_.push_back(command);
+    }
+    drainPackedCommands();
+  } else {
+    packedParameters_.push_back(value);
+    drainPackedCommands();
+  }
+  executeGxFifo();
+  return true;
+}
+
+void NDS3DEngine::drainPackedCommands() {
+  while (!packedCommands_.empty()) {
+    const uint8_t command = packedCommands_.front();
+    const std::size_t count = parameterCount(command);
+    if (packedParameters_.size() < count) return;
+    if (count == 0u) writeGxCommand(command, 0u);
+    for (const uint32_t parameter : packedParameters_)
+      writeGxCommand(command, parameter);
+    packedParameters_.clear();
+    packedCommands_.pop_front();
+    executeGxFifo();
+  }
+}
+
+uint32_t NDS3DEngine::sampleTexture(const Primitive& primitive, float s,
+                                    float t) const {
+  const uint32_t param = primitive.texture;
+  const unsigned format = (param >> 26u) & 7u;
+  const int width = 8 << ((param >> 20u) & 7u);
+  const int height = 8 << ((param >> 23u) & 7u);
+  // Repeat (optionally mirrored) or clamp one coordinate.
+  const auto wrap = [](int value, int size, bool repeat, bool flip) {
+    if (!repeat) return std::clamp(value, 0, size - 1);
+    const int wrapped = value & (size - 1);
+    return flip && (value & size) != 0 ? size - 1 - wrapped : wrapped;
+  };
+  const int u = wrap(static_cast<int>(std::floor(s)), width,
+                     (param & (1u << 16u)) != 0u, (param & (1u << 18u)) != 0u);
+  const int v = wrap(static_cast<int>(std::floor(t)), height,
+                     (param & (1u << 17u)) != 0u, (param & (1u << 19u)) != 0u);
+  const auto texel = static_cast<std::size_t>(v) *
+                         static_cast<std::size_t>(width) +
+                     static_cast<std::size_t>(u);
+  const std::size_t base = (param & 0xFFFFu) * 8u;
+  const auto textureByte = [this](std::size_t address) {
+    return bus_->readTextureVramByte(static_cast<unsigned>(address >> 17u),
+                                     address & 0x1FFFFu);
+  };
+  // 4-color palettes use 8-byte base units, every other format 16.
+  const std::size_t palette =
+      primitive.paletteBase * (format == 2u ? 8u : 16u);
+  const auto color = [this, palette](unsigned index, uint32_t alpha) {
+    const std::size_t address = palette + index * 2u;
+    const auto byte = [this](std::size_t where) {
+      return bus_->readTexturePaletteByte(
+          static_cast<unsigned>(where >> 14u), where & 0x3FFFu);
+    };
+    return rgb555(static_cast<uint16_t>(byte(address) |
+                                        (byte(address + 1u) << 8u)),
+                  alpha);
+  };
+  const bool transparentZero = (param & (1u << 29u)) != 0u;
+  const auto indexed = [&](unsigned index) {
+    return transparentZero && index == 0u ? 0u : color(index, 255u);
+  };
+  switch (format) {
+    case 1u: {  // A3I5
+      const unsigned value = textureByte(base + texel);
+      return color(value & 31u, (value >> 5u) * 255u / 7u);
+    }
+    case 2u:
+      return indexed((textureByte(base + texel / 4u) >> ((texel & 3u) * 2u)) &
+                     3u);
+    case 3u:
+      return indexed((textureByte(base + texel / 2u) >> ((texel & 1u) * 4u)) &
+                     15u);
+    case 4u:
+      return indexed(textureByte(base + texel));
+    case 6u: {  // A5I3
+      const unsigned value = textureByte(base + texel);
+      return color(value & 7u, (value >> 3u) * 255u / 31u);
+    }
+    case 7u: {  // Direct color; bit 15 is the alpha bit.
+      const auto value = static_cast<uint16_t>(
+          textureByte(base + texel * 2u) |
+          (textureByte(base + texel * 2u + 1u) << 8u));
+      return rgb555(value, (value & 0x8000u) != 0u ? 255u : 0u);
+    }
+    default:  // 4x4 block compression is not implemented yet.
+      return 0xFFFFFFFFu;
+  }
+}
 void NDS3DEngine::rasterize(const Primitive& primitive) {
   // Clip in homogeneous coordinates before perspective division. Rejecting a
   // whole triangle because one vertex is outside the view volume loses valid
@@ -235,7 +384,7 @@ void NDS3DEngine::rasterize(const Primitive& primitive) {
       case 1u: return v.w - v.x; // right
       case 2u: return v.y + v.w; // bottom
       case 3u: return v.w - v.y; // top
-      case 4u: return v.z;       // near
+      case 4u: return v.z + v.w; // near
       default: return v.w - v.z; // far
     }
   };
@@ -256,7 +405,9 @@ void NDS3DEngine::rasterize(const Primitive& primitive) {
               previous.x + (current.x - previous.x) * t,
               previous.y + (current.y - previous.y) * t,
               previous.z + (current.z - previous.z) * t,
-              previous.w + (current.w - previous.w) * t});
+              previous.w + (current.w - previous.w) * t,
+              previous.s + (current.s - previous.s) * t,
+              previous.t + (current.t - previous.t) * t});
         }
       }
       if (currentInside) clipped.push_back(current);
@@ -269,7 +420,8 @@ void NDS3DEngine::rasterize(const Primitive& primitive) {
   if (polygon.size() < 3u) return;
   for (std::size_t i = 1u; i + 1u < polygon.size(); ++i) {
     rasterizeClipped({polygon[0], polygon[i], polygon[i + 1u],
-                      primitive.color});
+                      primitive.color, primitive.texture,
+                      primitive.paletteBase});
   }
 }
 
@@ -289,6 +441,10 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
   const int maxY = std::min(
       static_cast<int>(kHeight) - 1,
       static_cast<int>(std::ceil(std::max({a.y, b.y, c.y}))));
+  // DISP3DCNT bit 0 enables texture mapping; format 0 means no texture.
+  const bool textured =
+      bus_ != nullptr && ((p.texture >> 26u) & 7u) != 0u &&
+      (bus_->read16(NDSBus::Cpu::Arm9, 0x04000060u) & 1u) != 0u;
   for (int y = minY; y <= maxY; ++y) {
     for (int x = minX; x <= maxX; ++x) {
       const float sx = static_cast<float>(x) + 0.5F;
@@ -301,8 +457,17 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
       const std::size_t index =
           static_cast<std::size_t>(y) * kWidth + static_cast<unsigned>(x);
       if (z >= depth_[index]) continue;
+      uint32_t color = p.color;
+      if (textured) {
+        const float iw = wa * a.iw + wb * b.iw + wc * c.iw;
+        const uint32_t texel = sampleTexture(
+            p, (wa * a.s + wb * b.s + wc * c.s) / iw,
+            (wa * a.t + wb * b.t + wc * c.t) / iw);
+        color = modulate(texel, p.color);
+        if ((color >> 24u) == 0u) continue;
+      }
       depth_[index] = z;
-      framebuffer_[index] = p.color;
+      framebuffer_[index] = color;
     }
   }
 }

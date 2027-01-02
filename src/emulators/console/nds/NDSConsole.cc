@@ -56,6 +56,7 @@ bool inArm7Wram(uint32_t address, uint32_t size) {
 }  // namespace
 
 NDSConsole::NDSConsole() {
+  video_.threeD().attach(&bus_);
   arm9_.attachMemory(arm9Memory_);
   arm9_.attachCP15(cp15_);
   arm9_.attachInterruptController(interrupts_);
@@ -343,6 +344,10 @@ bool NDSConsole::writeIo(NDSBus::Cpu busCpu, uint32_t address, unsigned width,
       math_.write8(address + i, static_cast<uint8_t>(value >> (i * 8u)));
     return true;
   }
+
+  if (busCpu == NDSBus::Cpu::Arm9 && width == 4u &&
+      video_.threeD().writePort(address, value))
+    return true;
 
   // Ascending byte order applies the control bits before the data byte.
   if (address >= NDSBackup::kControlAddress &&

@@ -64,6 +64,7 @@ class NDSConsole : public Console {
   }
   bool consumeRamDirty() override { return backup_.consumeDirty(); }
 
+  NDS3DEngine& threeD() { return video_.threeD(); }
   NDSBus& bus() { return bus_; }
   const NDSBus& bus() const { return bus_; }
 

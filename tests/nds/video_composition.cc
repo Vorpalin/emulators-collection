@@ -176,11 +176,11 @@ int main() {
   assert(video.threeD().writeGxCommand(0x29u, 31u << 16u)); // opaque
   assert(video.threeD().writeGxCommand(0x40u, 0u)); // triangles
   const auto gxVertex = [&video](int16_t x, int16_t y, int16_t z) {
-    const uint32_t xy = static_cast<uint16_t>(x) |
-                        (uint32_t{static_cast<uint16_t>(y)} << 16u);
+    const uint32_t xy = static_cast<uint16_t>(x * 256) |
+                        (uint32_t{static_cast<uint16_t>(y * 256)} << 16u);
     assert(video.threeD().writeGxCommand(0x23u, xy));
     assert(video.threeD().writeGxCommand(0x23u,
-                                         static_cast<uint16_t>(z)));
+                                         static_cast<uint16_t>(z * 256)));
   };
   gxVertex(-13, -13, 13);
   gxVertex(13, -13, 13);
@@ -191,7 +191,7 @@ int main() {
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF00FF00u);
 
   // MTX_LOAD_4x4 waits for all 16 words; VTX_10 and VTX_DIFF then
-  // assemble a triangle using 9.3 fixed-point coordinates.
+  // assemble a triangle using fixed-point coordinates.
   video.threeD().beginFrame();
   assert(video.threeD().writeGxCommand(0x10u, 0u));
   assert(video.threeD().writeGxCommand(0x16u, 4096u));
@@ -212,9 +212,13 @@ int main() {
            ((static_cast<uint32_t>(y) & 0x3FFu) << 10u) |
            ((static_cast<uint32_t>(z) & 0x3FFu) << 20u);
   };
-  assert(video.threeD().writeGxCommand(0x24u, packVtx10(-6, -6, 4)));
-  assert(video.threeD().writeGxCommand(0x28u, 12u)); // +X
-  assert(video.threeD().writeGxCommand(0x28u, 0x1FAu | (12u << 9u)));
+  // VTX_DIFF steps are at most 0.125, so scale the model by 16.
+  for (unsigned axis = 0u; axis < 3u; ++axis)
+    assert(video.threeD().writeGxCommand(0x1Bu, 16u * 4096u));
+  assert(video.threeD().writeGxCommand(0x24u, packVtx10(-3, -3, 2)));
+  assert(video.threeD().writeGxCommand(0x28u, 384u));  // +X
+  assert(video.threeD().writeGxCommand(
+      0x28u, (1024u - 192u) | (384u << 10u)));  // -X, +Y
   assert(video.threeD().writeGxCommand(0x41u, 0u));
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF0000FFu);
@@ -230,15 +234,15 @@ int main() {
   assert(video.threeD().writeGxCommand(0x29u, 31u << 16u));
   assert(video.threeD().writeGxCommand(0x40u, 0u));
   const auto packXY = [](int16_t x, int16_t y) {
-    return static_cast<uint16_t>(x) |
-           (uint32_t{static_cast<uint16_t>(y)} << 16u);
+    return static_cast<uint16_t>(x * 256) |
+           (uint32_t{static_cast<uint16_t>(y * 256)} << 16u);
   };
   assert(video.threeD().writeGxCommand(0x23u, packXY(-13, -13)));
-  assert(video.threeD().writeGxCommand(0x23u, 13u));
+  assert(video.threeD().writeGxCommand(0x23u, 13u * 256u));
   assert(video.threeD().writeGxCommand(0x25u, packXY(13, -13)));
   assert(video.threeD().writeGxCommand(0x25u, packXY(0, 13)));
   assert(video.threeD().writeGxCommand(0x23u, packXY(-13, -13)));
-  assert(video.threeD().writeGxCommand(0x23u, 13u));
+  assert(video.threeD().writeGxCommand(0x23u, 13u * 256u));
   assert(video.threeD().writeGxCommand(0x26u, packXY(13, 13)));
   assert(video.threeD().writeGxCommand(0x27u, packXY(13, 13)));
   assert(video.threeD().writeGxCommand(0x41u, 0u));

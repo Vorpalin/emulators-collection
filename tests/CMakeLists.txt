@@ -299,3 +299,8 @@ add_test(NAME nds.math COMMAND nds_math_unit)
 add_executable(nds_backup_unit nds/backup.cc)
 target_link_libraries(nds_backup_unit PRIVATE nds)
 add_test(NAME nds.backup COMMAND nds_backup_unit)
+
+# Nintendo DS geometry ports, SWAP_BUFFERS and texture mapping.
+add_executable(nds_gx_texture_unit nds/gx_texture.cc)
+target_link_libraries(nds_gx_texture_unit PRIVATE nds)
+add_test(NAME nds.gx_texture COMMAND nds_gx_texture_unit)
