@@ -618,35 +618,100 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     return;
   }
 
-  // ARMv5TE signed halfword multiply family: SMLAxy and SMULxy.
-  // x selects the high/low halfword of Rm; y selects the halfword of Rs.
-  // SMLAxy adds the signed 32-bit accumulator and sets sticky CPSR.Q
-  // when that addition overflows, while SMULxy leaves CPSR flags untouched.
-  if ((instruction & 0x0FF00090u) == 0x01000080u) {
+  // ARMv5TE signed halfword multiply instructions.
+  const auto signedHalf = [](uint32_t value, bool high) -> int32_t {
+    const uint16_t bits =
+        static_cast<uint16_t>(value >> (high ? 16u : 0u));
+    return static_cast<int16_t>(bits);
+  };
+
+  // SMULxy: signed 16x16 -> 32, no flags.
+  if ((instruction & 0x0FF0F090u) == 0x01600080u) {
     const unsigned rd = (instruction >> 16u) & 0xFu;
-    const unsigned rn = (instruction >> 12u) & 0xFu;
     const unsigned rs = (instruction >> 8u) & 0xFu;
     const unsigned rm = instruction & 0xFu;
-    const bool x = (instruction & (1u << 5u)) != 0u;
-    const bool y = (instruction & (1u << 6u)) != 0u;
     if (rd == kPc || rs == kPc || rm == kPc) {
       undefinedInstruction();
       return;
     }
-    const auto half = [](uint32_t value, bool high) -> int32_t {
-      const uint16_t bits = static_cast<uint16_t>(
-          value >> (high ? 16u : 0u));
-      return static_cast<int16_t>(bits);
-    };
-    const int64_t product = int64_t{half(state_.reg(rm), x)} *
-                            half(state_.reg(rs), y);
-    const bool accumulate = rn != 0u;
-    const int64_t result = product +
-        (accumulate ? static_cast<int64_t>(
-            static_cast<int32_t>(state_.reg(rn))) : 0LL);
+    const int64_t product =
+        int64_t{signedHalf(state_.reg(rm), (instruction & 0x20u) != 0u)} *
+        signedHalf(state_.reg(rs), (instruction & 0x40u) != 0u);
+    state_.setReg(rd, static_cast<uint32_t>(product));
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
+  // SMLAxy: signed 16x16 plus a signed 32-bit accumulator. Q is sticky
+  // and reports overflow in the accumulation; the result wraps modulo 2^32.
+  if ((instruction & 0x0FF00090u) == 0x01000080u) {
+    const unsigned rd = (instruction >> 16u) & 0xFu;
+    const unsigned ra = (instruction >> 12u) & 0xFu;
+    const unsigned rs = (instruction >> 8u) & 0xFu;
+    const unsigned rm = instruction & 0xFu;
+    if (rd == kPc || ra == kPc || rs == kPc || rm == kPc) {
+      undefinedInstruction();
+      return;
+    }
+    const int64_t product =
+        int64_t{signedHalf(state_.reg(rm), (instruction & 0x20u) != 0u)} *
+        signedHalf(state_.reg(rs), (instruction & 0x40u) != 0u);
+    const int64_t result =
+        product + static_cast<int32_t>(state_.reg(ra));
     state_.setReg(rd, static_cast<uint32_t>(result));
-    if (accumulate &&
-        (result > 0x7FFFFFFFLL || result < -0x80000000LL))
+    if (result > 0x7FFFFFFFLL || result < -0x80000000LL)
+      state_.setCpsr(state_.cpsr() | (1u << 27u));
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
+  // SMLALxy: signed 16x16 plus a 64-bit accumulator, no flags.
+  if ((instruction & 0x0FF00090u) == 0x01400080u) {
+    const unsigned rdHi = (instruction >> 16u) & 0xFu;
+    const unsigned rdLo = (instruction >> 12u) & 0xFu;
+    const unsigned rs = (instruction >> 8u) & 0xFu;
+    const unsigned rm = instruction & 0xFu;
+    if (rdHi == kPc || rdLo == kPc || rdHi == rdLo ||
+        rs == kPc || rm == kPc) {
+      undefinedInstruction();
+      return;
+    }
+    const int64_t product =
+        int64_t{signedHalf(state_.reg(rm), (instruction & 0x20u) != 0u)} *
+        signedHalf(state_.reg(rs), (instruction & 0x40u) != 0u);
+    const uint64_t accumulator =
+        (uint64_t{state_.reg(rdHi)} << 32u) | state_.reg(rdLo);
+    const uint64_t result = accumulator + static_cast<uint64_t>(product);
+    state_.setReg(rdLo, static_cast<uint32_t>(result));
+    state_.setReg(rdHi, static_cast<uint32_t>(result >> 32u));
+    state_.setReg(kPc, sequentialPc);
+    return;
+  }
+
+  // SMULWy/SMLAWy multiply a signed word by one signed halfword and use
+  // the upper 32 bits of the signed 48-bit product.
+  const bool smulw = (instruction & 0x0FF0F0B0u) == 0x012000A0u;
+  const bool smlaw = (instruction & 0x0FF000B0u) == 0x01200080u;
+  if (smulw || smlaw) {
+    const unsigned rd = (instruction >> 16u) & 0xFu;
+    const unsigned ra = (instruction >> 12u) & 0xFu;
+    const unsigned rs = (instruction >> 8u) & 0xFu;
+    const unsigned rm = instruction & 0xFu;
+    if (rd == kPc || rs == kPc || rm == kPc ||
+        (smlaw && ra == kPc) || (smulw && ra != 0u)) {
+      undefinedInstruction();
+      return;
+    }
+    const int64_t product =
+        int64_t{static_cast<int32_t>(state_.reg(rm))} *
+        signedHalf(state_.reg(rs), (instruction & 0x40u) != 0u);
+    const int32_t upper = static_cast<int32_t>(
+        static_cast<uint32_t>(static_cast<uint64_t>(product) >> 16u));
+    const int64_t result = static_cast<int64_t>(upper) +
+        (smlaw ? static_cast<int64_t>(
+            static_cast<int32_t>(state_.reg(ra))) : 0LL);
+    state_.setReg(rd, static_cast<uint32_t>(result));
+    if (smlaw && (result > 0x7FFFFFFFLL || result < -0x80000000LL))
       state_.setCpsr(state_.cpsr() | (1u << 27u));
     state_.setReg(kPc, sequentialPc);
     return;
