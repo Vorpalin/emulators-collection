@@ -201,6 +201,29 @@ void testExceptionEntryAndReturn() {
   require(cpu.reg(ARM7TDMI::kPc) == 0x08001008u,
           "Thumb exception return aligns an odd or unaligned LR");
 
+  // Abort vectors use distinct LR offsets and the canonical SUBS return
+  // sequences must restore the pre-abort CPSR and resume the faulting PC.
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+  cpu.enterDataAbort(0x08002000u);
+  require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+              cpu.reg(ARM7TDMI::kPc) == 0x10u &&
+              cpu.reg(ARM7TDMI::kLr) == 0x08002008u,
+          "Data Abort records fault PC plus eight and enters vector 0x10");
+  cpu.executeArmInstruction(0xE25EF008u); // SUBS pc,lr,#8
+  require(cpu.mode() == ARM7TDMI::Mode::kSystem &&
+              cpu.reg(ARM7TDMI::kPc) == 0x08002000u,
+          "Data Abort return restores CPSR and retries the faulting instruction");
+
+  cpu.enterPrefetchAbort(0x08002100u);
+  require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+              cpu.reg(ARM7TDMI::kPc) == 0x0Cu &&
+              cpu.reg(ARM7TDMI::kLr) == 0x08002104u,
+          "Prefetch Abort records fault PC plus four and enters vector 0x0C");
+  cpu.executeArmInstruction(0xE25EF004u); // SUBS pc,lr,#4
+  require(cpu.mode() == ARM7TDMI::Mode::kSystem &&
+              cpu.reg(ARM7TDMI::kPc) == 0x08002100u,
+          "Prefetch Abort return restores CPSR and retries the faulting fetch");
+
   bool invalidTargetThrew = false;
   try {
     cpu.enterException(ARM7TDMI::Mode::kUser, 0, 0);
