@@ -935,4 +935,27 @@ int main() {
   assert(abort.valid && abort.address == deniedDataAddress);
   assert(!abort.instructionFetch && !abort.write);
   assert(faultCpu.state().reg(1) == deniedDataAddress); // base restored
+
+  // CP15 WFI stalls fetch until an interrupt line arrives, then normal
+  // exception sampling takes over without losing the sequential PC.
+  NDSBus wfiBus;
+  NDSCP15 wfiCp15;
+  NDSARM9Memory wfiMemory(wfiBus, wfiCp15);
+  NDSARM9 wfiCpu;
+  wfiCpu.attachCP15(wfiCp15);
+  wfiCpu.attachMemory(wfiMemory);
+  constexpr uint32_t wfiAddress = NDSBus::kMainRamBase + 0x100u;
+  wfiBus.write32(NDSBus::Cpu::Arm9, wfiAddress, 0xEE070F58u); // MCR p15,c7,c8,2
+  wfiCpu.state().setCpsr(
+      static_cast<uint32_t>(NDSARM9State::Mode::Supervisor));
+  wfiCpu.state().setReg(15, wfiAddress);
+  assert(wfiCpu.step() == 1u);
+  assert(wfiCpu.state().reg(15) == wfiAddress + 4u);
+  assert(wfiCpu.step() == 1u); // still asleep; no instruction fetch
+  assert(wfiCpu.state().reg(15) == wfiAddress + 4u);
+  wfiCpu.setIrqLine(true);
+  assert(wfiCpu.step() == 3u);
+  assert(wfiCpu.state().mode() == NDSARM9State::Mode::Irq);
+  assert(wfiCpu.state().reg(15) == 0x18u);
+  assert(wfiCpu.state().reg(14) == wfiAddress + 8u);
 }

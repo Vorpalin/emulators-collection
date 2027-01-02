@@ -120,6 +120,16 @@ int main() {
   cp15.writeRegister(0, 7, 5, 0, 0u);  // flush I-cache
   cp15.writeRegister(0, 7, 6, 1, 0x20000020u); // flush D-cache line
   assert(drains == 1u && maintenance == 2u);
+  unsigned waitRequests = 0;
+  cp15.setWaitForInterrupt([&] { ++waitRequests; });
+  cp15.writeRegister(0, 7, 8, 2, 0u); // WFI
+  assert(waitRequests == 1u);
+  cp15.setWaitForInterrupt({});
+
+  cp15.writeRegister(0, 7, 10, 2, 0xC0000020u); // clean by index/segment
+  cp15.writeRegister(0, 7, 14, 2, 0x80000020u); // clean+flush by index
+  assert(maintenance == 4u);
+
   cp15.writeRegister(0, 9, 0, 0, 0xFFFFFFFFu);
   cp15.writeRegister(0, 9, 0, 1, 0xA5A5A5A5u);
   assert(cp15.readRegister(0, 9, 0, 0) == 0x80000003u);

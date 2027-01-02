@@ -25,6 +25,17 @@ uint32_t arithmeticShiftRight(uint32_t value, unsigned amount) {
 
 NDSARM9::NDSARM9() { reset(); }
 
+NDSARM9::~NDSARM9() {
+  if (cp15_ != nullptr) cp15_->setWaitForInterrupt({});
+}
+
+void NDSARM9::attachCP15(NDSCP15& cp15) {
+  if (cp15_ != nullptr && cp15_ != &cp15)
+    cp15_->setWaitForInterrupt({});
+  cp15_ = &cp15;
+  cp15_->setWaitForInterrupt([this] { waitingForInterrupt_ = true; });
+}
+
 void NDSARM9::reset() {
   undefinedCount_ = 0;
   firstUndefinedPc_ = 0;
@@ -35,6 +46,7 @@ void NDSARM9::reset() {
   fiqLine_ = false;
   forceUserAccess_ = false;
   lastAbortInfo_ = {};
+  waitingForInterrupt_ = false;
 }
 
 void NDSARM9::attachInterruptController(
@@ -246,11 +258,15 @@ void NDSARM9::enterDataAbort(uint32_t faultInstructionAddress) {
 }
 
 unsigned NDSARM9::step() {
-  if (!read32_)
-    throw std::logic_error("NDSARM9 instruction bus is not attached");
   pipelineFlushed_ = false;
   if (interrupts_ != nullptr)
     irqLine_ = interrupts_->irqLine(NDSInterruptController::Cpu::Arm9);
+  if (waitingForInterrupt_) {
+    if (!irqLine_ && !fiqLine_) return 1u;
+    waitingForInterrupt_ = false;
+  }
+  if (!read32_)
+    throw std::logic_error("NDSARM9 instruction bus is not attached");
   const uint32_t pc = state_.reg(kPc);
   const uint32_t cpsr = state_.cpsr();
   if (fiqLine_ && (cpsr & (1u << 6u)) == 0u) {

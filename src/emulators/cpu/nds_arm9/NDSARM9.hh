@@ -26,6 +26,7 @@ class NDSARM9 {
   };
 
   NDSARM9();
+  ~NDSARM9();
   void reset();
   AbortInfo lastAbortInfo() const { return lastAbortInfo_; }
   NDSARM9State& state() { return state_; }
@@ -34,7 +35,7 @@ class NDSARM9 {
                           Write8 write8, Write32 write32,
                           Fetch32 fetch32 = {});
   void attachMemory(NDSARM9Memory& memory);
-  void attachCP15(NDSCP15& cp15) { cp15_ = &cp15; }
+  void attachCP15(NDSCP15& cp15);
   void attachInterruptController(NDSInterruptController& interrupts);
   unsigned step();
   /// Returning true means the call was serviced without an exception.
@@ -84,5 +85,6 @@ class NDSARM9 {
   bool irqLine_ = false;
   bool fiqLine_ = false;
   bool forceUserAccess_ = false;
+  bool waitingForInterrupt_ = false;
   AbortInfo lastAbortInfo_{};
 };
