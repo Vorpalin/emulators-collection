@@ -38,8 +38,13 @@ class NDS3DEngine {
   /// GXSTAT, RAM_COUNT and matrix result registers (04000600h-040006A3h).
   uint32_t readRegister(uint32_t address) const;
   void writeStatus(uint32_t value, uint32_t mask);
-  /// Commands run immediately, so both FIFO interrupt conditions always hold.
-  bool fifoIrqPending() const { return irqMode_ == 1u || irqMode_ == 2u; }
+  /// GXSTAT FIFO IRQ conditions are level-triggered, not unconditional.
+  bool fifoIrqPending() const {
+    const std::size_t queued = gxFifo_.size() + packedParameters_.size() +
+                              packedCommands_.size();
+    return (irqMode_ == 1u && queued == 0u) ||
+           (irqMode_ == 2u && queued < 128u);
+  }
   const Frame& framebuffer() const { return framebuffer_; }
 
  private:

@@ -204,8 +204,16 @@ uint32_t NDS3DEngine::readRegister(uint32_t address) const {
   };
   if (address == 0x04000600u) {
     // FIFO empty (bit 26) and less than half full (bit 25).
-    return ((positionPointer_ & 31u) << 8u) | (projectionPointer_ << 13u) |
-           (stackError_ ? 1u << 15u : 0u) | (3u << 25u) | (irqMode_ << 30u);
+    const std::size_t queued = gxFifo_.size() + packedParameters_.size() +
+                              packedCommands_.size();
+    const bool empty = queued == 0u;
+    const bool lessThanHalfFull = queued < 128u;
+    const bool busy = !empty || primitiveOpen_ || !primitives_.empty();
+    return ((positionPointer_ & 31u) << 8u) | ((projectionPointer_ & 3u) << 13u) |
+           (stackError_ ? 1u << 15u : 0u) |
+           (lessThanHalfFull ? 1u << 25u : 0u) |
+           (empty ? 1u << 26u : 0u) | (busy ? 1u << 27u : 0u) |
+           ((irqMode_ & 3u) << 30u);
   }
   if (address == 0x04000604u) {
     const auto polygons = static_cast<uint32_t>(
@@ -527,10 +535,16 @@ void NDS3DEngine::drainPackedCommands() {
     const uint8_t command = packedCommands_.front();
     const std::size_t count = parameterCount(command);
     if (packedParameters_.size() < count) return;
-    if (count == 0u) writeGxCommand(command, 0u);
-    for (const uint32_t parameter : packedParameters_)
-      writeGxCommand(command, parameter);
-    packedParameters_.clear();
+    if (count == 0u) {
+      if (!writeGxCommand(command, 0u)) return;
+    } else {
+      for (std::size_t i = 0u; i < count; ++i) {
+        if (!writeGxCommand(command, packedParameters_[i])) return;
+      }
+      packedParameters_.erase(packedParameters_.begin(),
+                              packedParameters_.begin() +
+                                  static_cast<std::ptrdiff_t>(count));
+    }
     packedCommands_.pop_front();
     executeGxFifo();
   }
