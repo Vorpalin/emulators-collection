@@ -195,15 +195,16 @@ void NDSARM9Memory::writeCachedTransfer(uint32_t address, uint32_t value,
       const uint32_t current = address + byte;
       line.bytes[current & 31u] =
           static_cast<uint8_t>(value >> (byte * 8u));
-      if (cp15_.bufferable(current))
+      // Cacheable bufferable writes use write-back: retain the modified
+    // bytes in the D-cache and mark the affected half-line dirty. The
+    // write buffer is populated only when a dirty line is explicitly
+    // cleaned or evicted, not on every store.
+    if (cp15_.bufferable(current))
         line.dirtyHalves |=
             static_cast<uint8_t>(1u << ((current >> 4u) & 1u));
     }
-    if (cp15_.bufferable(address)) {
-      // Write-through + bufferable: update memory through the write buffer.
-      enqueueWrite(address, value, size);
-    } else {
-      // Write-through + non-bufferable: the external write is immediate.
+    if (!cp15_.bufferable(address)) {
+      // Cacheable, non-bufferable writes are write-through and immediate.
       if (size == 1u)
         bus_.write8(NDSBus::Cpu::Arm9, address, static_cast<uint8_t>(value));
       else if (size == 2u)
