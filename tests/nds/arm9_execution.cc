@@ -498,6 +498,16 @@ int main() {
   assert(cpu.state().mode() == NDSARM9State::Mode::Undefined);
   assert(cpu.state().reg(15) == 0x04u);
 
+  // ARM946E-S also forbids forcing CPSR.T through MSR; use BX or an
+  // exception return to change state instead.
+  cpu.reset();
+  cpu.state().setReg(15, 0xD0u);
+  cpu.state().setReg(0, NDSARM9State::kThumb);
+  cpu.executeArmInstruction(0xE121F000u); // MSR CPSR_c, r0
+  assert(cpu.state().mode() == NDSARM9State::Mode::Undefined);
+  assert((cpu.state().cpsr() & NDSARM9State::kThumb) == 0u);
+  assert(cpu.state().reg(15) == 0x04u);
+
   // IRQ and FIQ lines are sampled before instruction fetch and enter the
   // corresponding banked exception vectors with ARM9 return addresses.
   const uint32_t supervisorCpsr =

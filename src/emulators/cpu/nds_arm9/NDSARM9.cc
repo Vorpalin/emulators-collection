@@ -626,6 +626,14 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     } else {
       if (state_.mode() == NDSARM9State::Mode::User)
         byteMask &= 0xFF000000u;
+      // ARMv5TE, like ARMv4T, does not permit MSR to force CPSR.T.
+      // A requested state change is architecturally Unpredictable; take a
+      // deterministic Undefined trap rather than changing the pipeline state.
+      if ((byteMask & kT) != 0u &&
+          ((source ^ state_.cpsr()) & kT) != 0u) {
+        undefinedInstruction();
+        return;
+      }
       const uint32_t updated = (state_.cpsr() & ~byteMask) |
                                (source & byteMask);
       if (!state_.setCpsr(updated)) {
