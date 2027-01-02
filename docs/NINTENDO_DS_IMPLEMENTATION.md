@@ -104,7 +104,10 @@ validation.
   position+vector mode), RAM_COUNT and matrix result registers. FIFO timing is
   not modelled: commands complete immediately.
 - [ ] 3D: 4x4 compressed textures, texcoord modes 2/3, decal/toon/shadow
-  modes, translucent blending, lighting and VBlank-timed swap.
+  modes and VBlank-timed swap.
+- [x] Lighting (NORMAL, materials, four lights), per-vertex colors and alpha
+  blending. The specular term is approximated; same-ID translucent rejection
+  is not modelled.
 
 ## Phase 2 — hardware completion
 

@@ -16,7 +16,10 @@ class NDS3DEngine {
   static constexpr unsigned kHeight = 192u;
   using Scanline = std::array<uint32_t, kWidth>;
   using Frame = std::array<uint32_t, kWidth * kHeight>;
-  struct Vertex { float x=0, y=0, z=0, w=1, s=0, t=0; };
+  struct Vertex {
+    float x=0, y=0, z=0, w=1, s=0, t=0;
+    uint32_t color = 0xFFFFFFFFu;
+  };
 
   enum class MatrixMode : uint8_t { Projection=0, Position=1, PositionVector=2, Texture=3 };
 
@@ -44,7 +47,7 @@ class NDS3DEngine {
   struct GxEntry { uint8_t command; uint32_t parameter; };
   struct Primitive {
     Vertex a,b,c;
-    uint32_t color;
+    uint32_t attribute = 0;
     uint32_t texture = 0;
     uint32_t paletteBase = 0;
   };
@@ -73,6 +76,26 @@ class NDS3DEngine {
   uint32_t irqMode_ = 0;
   MatrixMode matrixMode_=MatrixMode::Position;
   uint32_t currentColor_=0xFFFFFFFFu;
+  // POLYGON_ATTR written since the last BEGIN_VTXS.
+  uint32_t pendingAttribute_ = 31u << 16u;
+
+  /// Lighting state, in the hardware's 0-31 color range.
+  using Vector = std::array<float, 3>;
+  using Color = std::array<float, 3>;
+  struct Light {
+    Vector direction{};
+    Color color{};
+  };
+  std::array<Light, 4> lights_{};
+  Color diffuse_{};
+  Color ambient_{};
+  Color specular_{};
+  Color emission_{};
+  bool shininessTableEnabled_ = false;
+  std::array<uint8_t, 128> shininess_{};
+
+  Vector transformDirection(uint32_t packed) const;
+  void shade(uint32_t packedNormal);
   uint32_t polygonAttribute_=31u<<16u;
   uint32_t viewport_=0xBFFF0000u;
   unsigned primitiveMode_=0;
@@ -92,6 +115,8 @@ class NDS3DEngine {
   void swapBuffers();
   uint32_t sampleTexture(const Primitive& primitive, float s, float t) const;
   void appendVertex(const Vertex& vertex);
+  void drawPrimitives();
+  void addTriangle(const Vertex& a, const Vertex& b, const Vertex& c);
   void rasterize(const Primitive& primitive);
   void rasterizeClipped(const Primitive& primitive);
 };

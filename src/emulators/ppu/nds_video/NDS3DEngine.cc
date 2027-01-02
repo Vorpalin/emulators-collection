@@ -19,7 +19,33 @@ int32_t signExtend(uint32_t value,unsigned bits) {
   const uint32_t sign=1u<<(bits-1u);
   return static_cast<int32_t>((value^sign)-sign);
 }
-struct ScreenVertex { float x,y,z,iw,s,t; };
+struct ScreenVertex { float x,y,z,iw,s,t; uint32_t color; };
+std::array<float, 3> components(uint32_t rgb) {
+  return {static_cast<float>(rgb & 31u),
+          static_cast<float>((rgb >> 5u) & 31u),
+          static_cast<float>((rgb >> 10u) & 31u)};
+}
+uint32_t lerpColor(uint32_t from, uint32_t to, float t) {
+  uint32_t result = 0;
+  for (unsigned shift = 0; shift < 32u; shift += 8u) {
+    const auto a = static_cast<float>((from >> shift) & 0xFFu);
+    const auto b = static_cast<float>((to >> shift) & 0xFFu);
+    result |= static_cast<uint32_t>(a + (b - a) * t + 0.5F) << shift;
+  }
+  return result;
+}
+// Hardware alpha blend: source weight is (alpha + 1) / 32.
+uint32_t blend(uint32_t source, uint32_t destination) {
+  const uint32_t alpha = source >> 24u;
+  const uint32_t weight = (alpha * 31u + 127u) / 255u + 1u;
+  uint32_t result = std::max(alpha, destination >> 24u) << 24u;
+  for (unsigned shift = 0; shift < 24u; shift += 8u)
+    result |= ((((source >> shift) & 0xFFu) * weight +
+                ((destination >> shift) & 0xFFu) * (32u - weight)) /
+               32u)
+              << shift;
+  return result;
+}
 std::size_t parameterCount(uint8_t command) {
   switch (command) {
     case 0x16u: case 0x18u: return 16u;
@@ -53,7 +79,7 @@ bool project(const NDS3DEngine::Vertex& v, uint32_t viewport, ScreenVertex& out)
   const float right = static_cast<float>((viewport >> 16u) & 0xFFu);
   const float bottom = static_cast<float>((viewport >> 24u) & 0xFFu);
   out={left + (x*.5F+.5F)*(right-left+1.0F),
-       top + (.5F-y*.5F)*(bottom-top+1.0F),z,iw,v.s*iw,v.t*iw};
+       top + (.5F-y*.5F)*(bottom-top+1.0F),z,iw,v.s*iw,v.t*iw,v.color};
   return true;
 }
 float edge(const ScreenVertex&a,const ScreenVertex&b,float x,float y) {
@@ -68,6 +94,9 @@ void NDS3DEngine::reset() {
   stackError_=false; irqMode_=0;
   gxFifo_.clear(); primitives_.clear(); vertices_.clear();
   primitiveOpen_=false; currentColor_=0xFFFFFFFFu; polygonAttribute_=31u<<16u;
+  pendingAttribute_=31u<<16u;
+  lights_={}; diffuse_={}; ambient_={}; specular_={}; emission_={};
+  shininessTableEnabled_=false; shininess_.fill(0);
   lastObjectVertex_={}; viewport_=0xBFFF0000u;
   packedCommands_.clear(); packedParameters_.clear();
   textureParameter_=0; paletteBase_=0; texcoordS_=0; texcoordT_=0;
@@ -216,7 +245,7 @@ NDS3DEngine::Vertex NDS3DEngine::transform(const Vertex& v) const {
     world[r]+=model[r*4+c]*p[c];
   for(unsigned r=0;r<4;++r) for(unsigned c=0;c<4;++c)
     clip[r]+=projection[r*4+c]*world[c];
-  return {clip[0],clip[1],clip[2],clip[3],v.s,v.t};
+  return {clip[0],clip[1],clip[2],clip[3],v.s,v.t,v.color};
 }
 bool NDS3DEngine::writeGxCommand(uint8_t command,uint32_t parameter) {
   if(gxFifo_.size()>=256u) return false;
@@ -287,7 +316,33 @@ void NDS3DEngine::execute(const GxEntry& e) {
       multiply(m); break; }
     case 0x20: { const unsigned r=p&31u,g=(p>>5u)&31u,b=(p>>10u)&31u;
       currentColor_=0xFF000000u|((r*255u/31u)<<16u)|((g*255u/31u)<<8u)|(b*255u/31u); break; }
-    case 0x29: polygonAttribute_=p; break;
+    case 0x29: pendingAttribute_=p; break;
+    case 0x21: shade(p); break;
+    case 0x30:  // DIF_AMB; bit 15 also sets the vertex color.
+      diffuse_ = components(p);
+      ambient_ = components(p >> 16u);
+      if ((p & 0x8000u) != 0u)
+        currentColor_ = rgb555(static_cast<uint16_t>(p), 255u);
+      break;
+    case 0x31:  // SPE_EMI
+      specular_ = components(p);
+      emission_ = components(p >> 16u);
+      shininessTableEnabled_ = (p & 0x8000u) != 0u;
+      break;
+    case 0x32: lights_[p >> 30u].direction = transformDirection(p); break;
+    case 0x33: lights_[p >> 30u].color = components(p); break;
+    case 0x34: {  // SHININESS: 128 table bytes in 32 words.
+      uint32_t word = p;
+      for (std::size_t i = 0; i < 32u; ++i) {
+        if (i != 0u) {
+          word = gxFifo_.front().parameter;
+          gxFifo_.pop_front();
+        }
+        for (std::size_t byte = 0; byte < 4u; ++byte)
+          shininess_[i * 4u + byte] = static_cast<uint8_t>(word >> (byte * 8u));
+      }
+      break;
+    }
     case 0x60: viewport_=p; break;
     case 0x22:  // TEXCOORD: signed 12.4 texels.
       texcoordS_ = static_cast<float>(signExtend(p & 0xFFFFu, 16u)) / 16.0F;
@@ -296,7 +351,7 @@ void NDS3DEngine::execute(const GxEntry& e) {
     case 0x2A: textureParameter_ = p; break;
     case 0x2B: paletteBase_ = p & 0x1FFFu; break;
     case 0x50: if (bus_ != nullptr) swapBuffers(); break;
-    case 0x40: primitiveMode_=p&3u; primitiveOpen_=true; vertices_.clear(); break;
+    case 0x40: polygonAttribute_=pendingAttribute_; primitiveMode_=p&3u; primitiveOpen_=true; vertices_.clear(); break;
     case 0x41: primitiveOpen_=false; vertices_.clear(); break;
     case 0x23: { // VTX_16: signed 12.4 X/Y then signed 12.4 Z.
       const int32_t x=signExtend(p&0xFFFFu,16u);
@@ -345,6 +400,7 @@ void NDS3DEngine::appendVertex(const Vertex& source) {
   lastObjectVertex_ = source;
   if (!primitiveOpen_) return;
   Vertex vertex = transform(source);
+  vertex.color = currentColor_;
   vertex.s = texcoordS_;
   vertex.t = texcoordT_;
   // Transformation mode 1 runs the texture coordinate through its matrix.
@@ -356,32 +412,87 @@ void NDS3DEngine::appendVertex(const Vertex& source) {
   vertices_.push_back(vertex);
   if (primitiveMode_ == 0u && vertices_.size() >= 3u) {
     const std::size_t n = vertices_.size();
-    submitTriangle(vertices_[n - 3u], vertices_[n - 2u], vertices_[n - 1u], currentColor_);
+    addTriangle(vertices_[n - 3u], vertices_[n - 2u], vertices_[n - 1u]);
   } else if (primitiveMode_ == 1u && vertices_.size() >= 4u) {
     const std::size_t n = vertices_.size();
-    submitTriangle(vertices_[n - 4u], vertices_[n - 3u], vertices_[n - 2u], currentColor_);
-    submitTriangle(vertices_[n - 4u], vertices_[n - 2u], vertices_[n - 1u], currentColor_);
+    addTriangle(vertices_[n - 4u], vertices_[n - 3u], vertices_[n - 2u]);
+    addTriangle(vertices_[n - 4u], vertices_[n - 2u], vertices_[n - 1u]);
     vertices_.clear();
   } else if (primitiveMode_ == 2u && vertices_.size() >= 3u) {
     const std::size_t n = vertices_.size();
     if ((n & 1u) != 0u)
-      submitTriangle(vertices_[n - 3u], vertices_[n - 2u], vertices_[n - 1u], currentColor_);
+      addTriangle(vertices_[n - 3u], vertices_[n - 2u], vertices_[n - 1u]);
     else
-      submitTriangle(vertices_[n - 2u], vertices_[n - 3u], vertices_[n - 1u], currentColor_);
+      addTriangle(vertices_[n - 2u], vertices_[n - 3u], vertices_[n - 1u]);
   }
 }
-void NDS3DEngine::submitTriangle(const Vertex&a,const Vertex&b,const Vertex&c,uint32_t color) {
-  const unsigned alpha=(polygonAttribute_>>16u)&31u;
-  if(alpha==0u) return;
-  color=(color&0x00FFFFFFu)|((alpha*255u/31u)<<24u);
-  if(primitives_.size()>=kMaxTriangles) return;
-  primitives_.push_back({a,b,c,color,textureParameter_,paletteBase_});
+void NDS3DEngine::submitTriangle(const Vertex& a, const Vertex& b,
+                                 const Vertex& c, uint32_t color) {
+  Vertex flat[3] = {a, b, c};
+  for (Vertex& vertex : flat) vertex.color = color;
+  polygonAttribute_ = pendingAttribute_;
+  addTriangle(flat[0], flat[1], flat[2]);
+}
+void NDS3DEngine::addTriangle(const Vertex& a, const Vertex& b,
+                              const Vertex& c) {
+  if (((polygonAttribute_ >> 16u) & 31u) == 0u) return;
+  if (primitives_.size() >= kMaxTriangles) return;
+  primitives_.push_back(
+      {a, b, c, polygonAttribute_, textureParameter_, paletteBase_});
+}
+NDS3DEngine::Vector NDS3DEngine::transformDirection(uint32_t packed) const {
+  // Three signed 10-bit components with 9 fractional bits.
+  Vector input{};
+  for (unsigned i = 0; i < 3u; ++i)
+    input[i] = static_cast<float>(
+                   signExtend((packed >> (i * 10u)) & 0x3FFu, 10u)) /
+               512.0F;
+  const Matrix& m = matrices_[2];
+  Vector out{};
+  for (unsigned row = 0; row < 3u; ++row)
+    out[row] = m[row * 4u] * input[0] + m[row * 4u + 1u] * input[1] +
+               m[row * 4u + 2u] * input[2];
+  return out;
+}
+void NDS3DEngine::shade(uint32_t packedNormal) {
+  const Vector normal = transformDirection(packedNormal);
+  const auto dot = [&normal](const Vector& v) {
+    return normal[0] * v[0] + normal[1] * v[1] + normal[2] * v[2];
+  };
+  Color result = emission_;
+  for (unsigned i = 0; i < 4u; ++i) {
+    if ((polygonAttribute_ & (1u << i)) == 0u) continue;
+    const Light& light = lights_[i];
+    const float diffuse = std::clamp(-dot(light.direction), 0.0F, 1.0F);
+    // Specular approximation: cos(2a) of the half vector (view is -Z).
+    Vector half{light.direction[0], light.direction[1],
+                light.direction[2] - 1.0F};
+    const float length = std::sqrt(half[0] * half[0] + half[1] * half[1] +
+                                   half[2] * half[2]);
+    float shine = 0.0F;
+    if (length > 1e-6F) {
+      const float cosine = std::clamp(-dot(half) / length, 0.0F, 1.0F);
+      shine = std::max(0.0F, 2.0F * cosine * cosine - 1.0F);
+    }
+    if (shininessTableEnabled_)
+      shine = static_cast<float>(
+                  shininess_[static_cast<std::size_t>(shine * 127.0F)]) /
+              255.0F;
+    for (unsigned c = 0; c < 3u; ++c)
+      result[c] += light.color[c] / 31.0F *
+                   (specular_[c] * shine + diffuse_[c] * diffuse + ambient_[c]);
+  }
+  currentColor_ = 0xFF000000u;
+  for (unsigned c = 0; c < 3u; ++c)
+    currentColor_ |= static_cast<uint32_t>(
+                         std::clamp(result[c], 0.0F, 31.0F) * 255.0F / 31.0F +
+                         0.5F)
+                     << (16u - c * 8u);
 }
 void NDS3DEngine::render() {
   executeGxFifo();
   if (bus_ != nullptr) return;
-  for (const auto& p : primitives_) rasterize(p);
-  primitives_.clear();
+  drawPrimitives();
 }
 
 void NDS3DEngine::swapBuffers() {
@@ -390,8 +501,7 @@ void NDS3DEngine::swapBuffers() {
   framebuffer_.fill(rgb555(static_cast<uint16_t>(clear),
                            ((clear >> 16u) & 31u) * 255u / 31u));
   depth_.fill(1.0F);
-  for (const auto& p : primitives_) rasterize(p);
-  primitives_.clear();
+  drawPrimitives();
 }
 
 bool NDS3DEngine::writePort(uint32_t address, uint32_t value) {
@@ -529,7 +639,8 @@ void NDS3DEngine::rasterize(const Primitive& primitive) {
               previous.z + (current.z - previous.z) * t,
               previous.w + (current.w - previous.w) * t,
               previous.s + (current.s - previous.s) * t,
-              previous.t + (current.t - previous.t) * t});
+              previous.t + (current.t - previous.t) * t,
+              lerpColor(previous.color, current.color, t)});
         }
       }
       if (currentInside) clipped.push_back(current);
@@ -542,7 +653,7 @@ void NDS3DEngine::rasterize(const Primitive& primitive) {
   if (polygon.size() < 3u) return;
   for (std::size_t i = 1u; i + 1u < polygon.size(); ++i) {
     rasterizeClipped({polygon[0], polygon[i], polygon[i + 1u],
-                      primitive.color, primitive.texture,
+                      primitive.attribute, primitive.texture,
                       primitive.paletteBase});
   }
 }
@@ -567,6 +678,11 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
   const bool textured =
       bus_ != nullptr && ((p.texture >> 26u) & 7u) != 0u &&
       (bus_->read16(NDSBus::Cpu::Arm9, 0x04000060u) & 1u) != 0u;
+  const bool blending =
+      bus_ != nullptr &&
+      (bus_->read16(NDSBus::Cpu::Arm9, 0x04000060u) & 8u) != 0u;
+  const uint32_t vertexAlpha = (((p.attribute >> 16u) & 31u) * 255u / 31u)
+                               << 24u;
   for (int y = minY; y <= maxY; ++y) {
     for (int x = minX; x <= maxX; ++x) {
       const float sx = static_cast<float>(x) + 0.5F;
@@ -579,17 +695,44 @@ void NDS3DEngine::rasterizeClipped(const Primitive& p) {
       const std::size_t index =
           static_cast<std::size_t>(y) * kWidth + static_cast<unsigned>(x);
       if (z >= depth_[index]) continue;
-      uint32_t color = p.color;
+      const float iw = wa * a.iw + wb * b.iw + wc * c.iw;
+      uint32_t color = 0;
+      for (unsigned shift = 0; shift < 24u; shift += 8u) {
+        const float value =
+            (wa * a.iw * static_cast<float>((a.color >> shift) & 0xFFu) +
+             wb * b.iw * static_cast<float>((b.color >> shift) & 0xFFu) +
+             wc * c.iw * static_cast<float>((c.color >> shift) & 0xFFu)) /
+            iw;
+        color |= static_cast<uint32_t>(std::clamp(value + 0.5F, 0.0F, 255.0F))
+                 << shift;
+      }
+      color |= vertexAlpha;
       if (textured) {
-        const float iw = wa * a.iw + wb * b.iw + wc * c.iw;
         const uint32_t texel = sampleTexture(
             p, (wa * a.s + wb * b.s + wc * c.s) / iw,
             (wa * a.t + wb * b.t + wc * c.t) / iw);
-        color = modulate(texel, p.color);
-        if ((color >> 24u) == 0u) continue;
+        color = modulate(texel, color);
       }
-      depth_[index] = z;
+      if ((color >> 24u) == 0u) continue;
+      const bool translucent = (color >> 24u) < 255u;
+      // DISP3DCNT bit 3 enables blending with the pixel underneath.
+      if (translucent && blending && (framebuffer_[index] >> 24u) != 0u)
+        color = blend(color, framebuffer_[index]);
+      // Translucent pixels update depth only if POLYGON_ATTR bit 11 is set.
+      if (!translucent || (p.attribute & (1u << 11u)) != 0u) depth_[index] = z;
       framebuffer_[index] = color;
     }
   }
+}
+
+void NDS3DEngine::drawPrimitives() {
+  // Translucent polygons are drawn after all opaque ones.
+  std::stable_partition(
+      primitives_.begin(), primitives_.end(), [](const Primitive& p) {
+        const unsigned format = (p.texture >> 26u) & 7u;
+        return ((p.attribute >> 16u) & 31u) == 31u && format != 1u &&
+               format != 6u;
+      });
+  for (const auto& p : primitives_) rasterize(p);
+  primitives_.clear();
 }

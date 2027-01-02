@@ -309,3 +309,8 @@ add_test(NAME nds.gx_texture COMMAND nds_gx_texture_unit)
 add_executable(nds_gx_status_unit nds/gx_status.cc)
 target_link_libraries(nds_gx_status_unit PRIVATE nds)
 add_test(NAME nds.gx_status COMMAND nds_gx_status_unit)
+
+# Nintendo DS lighting, vertex colors and translucent blending.
+add_executable(nds_gx_lighting_unit nds/gx_lighting.cc)
+target_link_libraries(nds_gx_lighting_unit PRIVATE nds)
+add_test(NAME nds.gx_lighting COMMAND nds_gx_lighting_unit)
