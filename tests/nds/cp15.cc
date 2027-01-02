@@ -68,6 +68,32 @@ int main() {
   cp15.writeRegister(0, 9, 1, 1, (0x1Fu << 1u));
   assert(cp15.readInstruction8(0xFFFF'FFFFu, value));
 
+  // ARM946E-S MPU: region 0 covers 4 KiB at 0x02000000. AP=01
+  // grants privileged read/write only; AP=10 adds user read-only access.
+  cp15.reset();
+  cp15.writeRegister(0, 6, 0, 0, 0x02000000u | (0x0Bu << 1u) | 1u);
+  cp15.writeRegister(0, 5, 0, 2, 0x1u); // data region 0: AP=01
+  cp15.writeRegister(0, 5, 0, 3, 0x1u); // instruction region 0: AP=01
+  cp15.writeRegister(0, 1, 0, 0, 1u);   // enable MPU
+  assert(cp15.checkAccess(0x02000000u, false, false, true));
+  assert(cp15.checkAccess(0x02000FFFu, true, false, true));
+  assert(!cp15.checkAccess(0x02000000u, false, false, false));
+  assert(!cp15.checkAccess(0x02000000u, false, true, false));
+  assert(!cp15.checkAccess(0x02001000u, false, false, true));
+
+  // AP=10 permits unprivileged reads but rejects unprivileged writes.
+  cp15.writeRegister(0, 5, 0, 2, 0x2u);
+  cp15.writeRegister(0, 5, 0, 3, 0x2u);
+  assert(cp15.checkAccess(0x02000000u, false, false, false));
+  assert(!cp15.checkAccess(0x02000000u, true, false, false));
+  assert(cp15.checkAccess(0x02000000u, false, true, false));
+
+  // Region 7 has priority over region 0 when their address ranges overlap.
+  cp15.writeRegister(0, 6, 7, 0, 0x02000000u | (0x0Bu << 1u) | 1u);
+  cp15.writeRegister(0, 5, 0, 2, 0x00000002u); // region 0 AP=10
+  // Region 7 AP=00 denies access despite the permissive lower region.
+  assert(!cp15.checkAccess(0x02000000u, false, false, true));
+
   cp15.reset();
   assert(!cp15.itcmEnabled() && !cp15.dtcmEnabled());
   assert(!cp15.readData8(0x027C0000u, value));
