@@ -760,6 +760,15 @@ int main() {
   assert(biosCpu.state().reg(14) == 0x604u);
   assert(biosCpu.state().reg(15) == 0xFFFF0004u);
 
+  // Register-controlled ARM shifts cannot use PC as the shift amount.
+  biosCpu.reset();
+  biosCpu.setExceptionBase(0xFFFF0000u);
+  biosCpu.state().setReg(15, 0x680u);
+  biosCpu.executeArmInstruction(0xE1A00F11u); // MOV r0, r1, LSL r15
+  assert(biosCpu.state().mode() == NDSARM9State::Mode::Undefined);
+  assert(biosCpu.state().reg(14) == 0x684u);
+  assert(biosCpu.state().reg(15) == 0xFFFF0004u);
+
   // ARM946E-S abort entry uses separate prefetch/data vectors and LR offsets.
   biosCpu.reset();
   biosCpu.setExceptionBase(0xFFFF0000u);
