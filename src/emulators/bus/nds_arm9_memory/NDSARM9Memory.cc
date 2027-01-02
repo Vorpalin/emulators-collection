@@ -192,7 +192,7 @@ uint16_t NDSARM9Memory::read16(uint32_t address, bool privileged) const {
   const bool firstMapped = cp15_.readData8(address, first);
   const bool secondMapped = cp15_.readData8(address + 1u, second);
   if (!firstMapped && !secondMapped && cp15_.dataCacheable(address))
-    return static_cast<uint16_t>(readCachedByte(address, false) |
+    return static_cast<uint16_t>(readCachedByte(address, false, privileged) |
         (uint16_t{readCachedByte(address + 1u, false, privileged)} << 8u));
   if (!firstMapped && !secondMapped) {
     if (cp15_.bufferable(address)) const_cast<NDSARM9Memory*>(this)->drainWriteBuffer();
