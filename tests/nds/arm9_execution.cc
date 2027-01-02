@@ -585,4 +585,22 @@ int main() {
   assert(cpu.state().reg(8) == 0xCAFEBABEu);
   assert(cpu.state().reg(15) == 0x1234u);
   assert(cpu.lastStepFlushedPipeline());
+
+  // Undefined exceptions use the ARM9 high-vector base and state-sized LR.
+  biosCpu.setExceptionBase(0xFFFF0000u);
+  biosCpu.state().setReg(15, 0x200u);
+  biosCpu.executeArmInstruction(0xEE000010u); // unsupported coprocessor op
+  assert(biosCpu.state().mode() == NDSARM9State::Mode::Undefined);
+  assert(biosCpu.state().reg(14) == 0x204u);
+  assert(biosCpu.state().reg(15) == 0xFFFF0004u);
+
+  assert(biosCpu.state().setCpsr(
+      (biosCpu.state().cpsr() & ~NDSARM9State::kModeMask) |
+      static_cast<uint32_t>(NDSARM9State::Mode::Supervisor) |
+      NDSARM9State::kThumb));
+  biosCpu.state().setReg(15, 0x300u);
+  biosCpu.executeThumbInstruction(0xDE00u); // Undefined conditional encoding
+  assert(biosCpu.state().mode() == NDSARM9State::Mode::Undefined);
+  assert(biosCpu.state().reg(14) == 0x302u);
+  assert(biosCpu.state().reg(15) == 0xFFFF0004u);
 }
