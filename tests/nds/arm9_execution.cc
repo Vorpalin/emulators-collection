@@ -667,6 +667,21 @@ int main() {
   assert(mpuCpu.state().reg(14) == mpuProgram + 4u);
   assert(mpuCpu.state().reg(15) == 0x0Cu);
 
+  // Extended ARM946E-S AP encodings add privileged/user read-only
+  // permissions. Standard-register reads expose their low two-bit form.
+  mpu.reset();
+  mpu.writeRegister(0, 6, 0, 0, mpuProgram | 0x17u);
+  mpu.writeRegister(0, 5, 0, 2, 0x5u); // AP0=0101: privileged read-only
+  mpu.writeRegister(0, 1, 0, 0, 0x1u);
+  assert(mpu.checkAccess(mpuProgram, false, false, true));
+  assert(!mpu.checkAccess(mpuProgram, true, false, true));
+  assert(!mpu.checkAccess(mpuProgram, false, false, false));
+  mpu.writeRegister(0, 5, 0, 2, 0x6u); // AP0=0110: user read-only too
+  assert(mpu.checkAccess(mpuProgram, false, false, false));
+  assert(!mpu.checkAccess(mpuProgram, true, false, false));
+  assert(mpu.readRegister(0, 5, 0, 2) == 0x6u);
+  assert(mpu.readRegister(0, 5, 0, 0) == 0x2u);
+
   // ARMv5TE signed halfword multiply: SMULBB multiplies the low
   // signed halfwords; SMLATT multiplies the high halfwords and accumulates.
   biosCpu.reset();
