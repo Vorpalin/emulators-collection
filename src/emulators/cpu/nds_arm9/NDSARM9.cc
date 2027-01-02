@@ -479,7 +479,13 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
     const bool load=(instruction&(1u<<11u))!=0u;
     const unsigned rb=(instruction>>8u)&7u;
     const uint32_t list=instruction&255u;
-    uint32_t address=state_.reg(rb);
+    const uint32_t base=state_.reg(rb);
+    if(load&&(list&(1u<<rb))!=0u){
+      pendingAbortBaseRestoreValid_=true;
+      pendingAbortBaseRestoreRegister_=rb;
+      pendingAbortBaseRestoreValue_=base;
+    }
+    uint32_t address=base;
     for(unsigned r=0;r<8u;++r){
       if((list&(1u<<r))==0u)continue;
       if(load)state_.setReg(r,read32_(address));
@@ -489,6 +495,7 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
     // Thumb LDMIA suppresses writeback when the base register is loaded
     // from the register list; the loaded value must remain in the base.
     if(!load||(list&(1u<<rb))==0u)state_.setReg(rb,address);
+    pendingAbortBaseRestoreValid_=false;
     state_.setReg(kPc,nextPc);
     return;
   }
