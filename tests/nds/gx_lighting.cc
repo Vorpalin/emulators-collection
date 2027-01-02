@@ -112,6 +112,7 @@ int main() {
   shadowVertex(0, 3072, -1024);
   port(bus, 0x41u, 0u);
   port(bus, 0x50u, 1u); // manual sort preserves mask/render pass ordering
+  console.threeD().advanceCycles(100000u);
   console.threeD().onVBlank();
   const uint32_t shadowed = frame[kCentre];
   assert((shadowed >> 24u) == 255u);

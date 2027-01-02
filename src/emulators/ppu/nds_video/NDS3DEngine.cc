@@ -178,6 +178,7 @@ void NDS3DEngine::load(const Matrix& value) {
   }
 }
 void NDS3DEngine::multiply(const Matrix& rhs, bool includeVector) {
+  static_cast<void>(includeVector);
   const auto apply = [this, &rhs](unsigned index) {
     const Matrix lhs = matrices_[index];
     Matrix out{};

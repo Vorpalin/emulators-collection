@@ -288,6 +288,7 @@ int main() {
   // assemble a triangle using fixed-point coordinates.
   video.threeD().beginFrame();
   assert(video.threeD().writeGxCommand(0x10u, 0u));
+  video.threeD().advanceCycles(1u);
   assert(video.threeD().writeGxCommand(0x16u, 4096u));
   video.threeD().render();
   assert(video.threeD().gxFifoSize() == 1u);

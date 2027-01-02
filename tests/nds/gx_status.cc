@@ -55,6 +55,7 @@ int main() {
   port(bus, 0x10u, 2u);
   port(bus, 0x15u, 0u);
   port(bus, 0x11u, 0u);  // push
+  console.threeD().advanceCycles(100u);
   assert(((bus.read32(kArm9, 0x04000600u) >> 8u) & 31u) == 1u);
   scale(bus, 2u * kOne);
   console.threeD().advanceCycles(100000u);
@@ -62,6 +63,7 @@ int main() {
   assert(bus.read32(kArm9, 0x04000680u) == kOne);
   port(bus, 0x13u, 5u);  // store
   port(bus, 0x12u, 1u);  // pop one level
+  console.threeD().advanceCycles(100u);
   assert(clip(bus) == kOne);
   port(bus, 0x14u, 5u);  // restore
   console.threeD().advanceCycles(100000u);
@@ -114,6 +116,7 @@ int main() {
   port(bus, 0x1Bu, 4u * kOne);
   port(bus, 0x1Bu, kOne);
   port(bus, 0x72u, 512u | (512u << 10u) | (512u << 20u));
+  console.threeD().advanceCycles(100u);
   assert(bus.read16(kArm9, 0x04000630u) == 2048u);
   assert(bus.read16(kArm9, 0x04000632u) == 1024u);
   assert(bus.read16(kArm9, 0x04000634u) == 4096u);
@@ -128,6 +131,7 @@ int main() {
                        (uint32_t{static_cast<uint16_t>(2048)} << 16u));
   port(bus, 0x70u, static_cast<uint16_t>(2048) |
                        (uint32_t{static_cast<uint16_t>(2048)} << 16u));
+  console.threeD().advanceCycles(200u);
   assert((bus.read32(kArm9, 0x04000600u) & 2u) != 0u);
   port(bus, 0x70u, 2u * kOne);
   port(bus, 0x70u, 0u | (uint32_t{static_cast<uint16_t>(2048)} << 16u));
