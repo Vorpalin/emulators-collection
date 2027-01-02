@@ -83,6 +83,7 @@ int main() {
 
   // The largest legal region encoding must not overflow a 32-bit shift.
   cp15.writeRegister(0, 9, 1, 1, (0x1Fu << 1u));
+  cp15.writeRegister(0, 1, 0, 0, NDSCP15::kControlITCMEnable);
   assert(cp15.readInstruction8(0xFFFF'FFFFu, value));
 
   // ARM946E-S MPU: region 0 covers 4 KiB at 0x02000000. AP=01

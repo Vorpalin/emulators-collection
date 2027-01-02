@@ -915,7 +915,10 @@ void testArmHardwareQuirks() {
   cpu.setReg(1, 5);
   cpu.setReg(4, 1);
   cpu.executeArmInstruction(0xE0240194u);  // mla r4, r4, r1, r0
-  require(cpu.reg(4) == 8, "MLA accepts Rd == Rm");
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
+              cpu.reg(ARM7TDMI::kPc) == 0x04u,
+          "MLA rejects the architecturally prohibited Rd == Rm alias");
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
 
   cpu.setReg(2, 0x02000000u);
   cpu.executeArmInstruction(0xE8B20000u);  // ldmia r2!, {}

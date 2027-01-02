@@ -171,7 +171,11 @@ int main() {
   assert(memory.read32(ram + 0x304u) == 0x2468ACE0u);
   assert(bus.read32(NDSBus::Cpu::Arm9, ram + 0x304u) == 0x2468ACE0u);
 
-  // Data TCM does not replace the ordinary instruction-fetch bus.
+  // Give the DTCM address an MPU region, then verify instruction fetches
+  // still use the ordinary external bus rather than the data TCM overlay.
+  cp15.writeRegister(0, 6, 2, 0, 0x027C0000u | (13u << 1u) | 1u);
+  cp15.writeRegister(0, 5, 0, 2, 0x00000330u); // region 2 AP=11
+  cp15.writeRegister(0, 5, 0, 3, 0x00000330u);
   assert(memory.fetch32(0x027C0000u) ==
          bus.read32(NDSBus::Cpu::Arm9, 0x027C0000u));
 

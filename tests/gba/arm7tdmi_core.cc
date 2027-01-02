@@ -406,7 +406,7 @@ void testArmMultiply() {
 
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
   cpu.setReg(ARM7TDMI::kPc, 0x08005200u);
-  cpu.executeArmInstruction(0xE0001291u); // MUL r1,r1,r2 (Rd == Rm)
+  cpu.executeArmInstruction(0xE0010291u); // MUL r1,r1,r2 (Rd == Rm)
   require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
               cpu.reg(ARM7TDMI::kPc) == 0x04u,
           "MUL rejects the architecturally prohibited Rd == Rm alias");
