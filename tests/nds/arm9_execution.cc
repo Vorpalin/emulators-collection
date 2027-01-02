@@ -591,7 +591,7 @@ int main() {
   memory[0] = 0x00000201u;
   cpu.state().setReg(1, 0x100u);
   cpu.executeArmInstruction(0xE591F000u); // LDR pc, [r1]
-  assert(cpu.state().thumbState());
+  assert(((cpu.state().cpsr() & NDSARM9State::kThumb) != 0u));
   assert(cpu.state().reg(15) == 0x200u);
 
   cpu.reset();
