@@ -213,6 +213,21 @@ void NDSARM9::undefinedInstruction() {
   pipelineFlushed_ = true;
 }
 
+void NDSARM9::loadWritePc(uint32_t value) {
+  // ARMv5T LDR/LDM/POP to PC performs interworking. Address bits [1:0]
+  // == 10 are architecturally unpredictable and are rejected here.
+  if ((value & 3u) == 2u) {
+    undefinedInstruction();
+    return;
+  }
+  uint32_t cpsr = state_.cpsr() & ~kT;
+  if ((value & 1u) != 0u) cpsr |= kT;
+  if (!state_.setCpsr(cpsr))
+    throw std::logic_error("PC load produced an invalid ARM9 CPSR");
+  state_.setReg(kPc, value & ((cpsr & kT) != 0u ? ~1u : ~3u));
+  pipelineFlushed_ = true;
+}
+
 void NDSARM9::enterPrefetchAbort(uint32_t faultInstructionAddress) {
   // ARM946E-S prefetch-abort return sequence is SUBS pc, lr, #4.
   state_.enterPrefetchAbort(faultInstructionAddress + 4u);
@@ -420,7 +435,7 @@ void NDSARM9::executeThumbInstruction(uint16_t instruction) {
   if((instruction&0xF600u)==0xB400u){
     const bool pop=(instruction&(1u<<11u))!=0u,extra=(instruction&(1u<<8u))!=0u;const uint32_t list=instruction&255u;const unsigned count=std::popcount(list)+unsigned(extra);uint32_t a=pop?state_.reg(13):state_.reg(13)-count*4u;
     for(unsigned r=0;r<8u;++r)if(list&(1u<<r)){if(pop)state_.setReg(r,read32_(a));else write32_(a,state_.reg(r));a+=4u;}
-    if(extra){if(pop)branch(read32_(a));else write32_(a,state_.reg(14));a+=4u;}
+    if(extra){if(pop)loadWritePc(read32_(a));else write32_(a,state_.reg(14));a+=4u;}
     state_.setReg(13,pop?state_.reg(13)+count*4u:state_.reg(13)-count*4u);if(!pipelineFlushed_)state_.setReg(kPc,nextPc);return;
   }
   if((instruction&0xF000u)==0xC000u){
@@ -899,8 +914,7 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
           ((state_.cpsr() & kT) != 0u ? ~1u : ~3u));
       pipelineFlushed_ = true;
     } else if (loadedPc) {
-      state_.setReg(kPc, loadedPcValue & ~3u);
-      pipelineFlushed_ = true;
+      loadWritePc(loadedPcValue);
     } else {
       state_.setReg(kPc, sequentialPc);
     }
@@ -1020,8 +1034,7 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
                           static_cast<int>((address & 3u) * 8u));
       }
       if (rd == kPc) {
-        state_.setReg(kPc, value & ~3u);
-        pipelineFlushed_ = true;
+        loadWritePc(value);
       } else {
         state_.setReg(rd, value);
       }
