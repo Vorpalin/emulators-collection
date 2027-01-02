@@ -631,6 +631,8 @@ void NDS2DEngine::renderScanline(
   const uint16_t mosaic = bus.read16(NDSBus::Cpu::Arm9, ioBase + 0x4Cu);
   const unsigned bgMosaicWidth = (mosaic & 0xFu) + 1u;
   const unsigned bgMosaicHeight = ((mosaic >> 4u) & 0xFu) + 1u;
+  const bool threeDLayerActive =
+      !engineB_ && (((displayControl & (1u << 3u)) != 0u) || bgMode == 6u);
   for (unsigned x = 0; x < kScreenWidth; ++x) {
     unsigned objectPriority = 4u;
     uint32_t objectColor = 0u;
@@ -667,9 +669,7 @@ void NDS2DEngine::renderScanline(
       if ((windowMask & (1u << bg)) == 0u) continue;
       const uint16_t bgControl = bus.read16(
           NDSBus::Cpu::Arm9, ioBase + 0x08u + bg * 2u);
-      const bool bg0ThreeD =
-          bg == 0u && !engineB_ &&
-          (((displayControl & (1u << 3u)) != 0u) || bgMode == 6u);
+      const bool bg0ThreeD = bg == 0u && threeDLayerActive;
       // The 3D layer does not support BG mosaic or vertical scrolling.
       const bool mosaicEnabled =
           (bgControl & (1u << 6u)) != 0u && !bg0ThreeD;
@@ -758,7 +758,7 @@ void NDS2DEngine::renderScanline(
     uint32_t composed = firstColor;
     const bool forcedObjAlpha = objectWins && semiTransparent;
     const bool forced3DAlpha =
-        !objectWins && !engineB_ && backgroundLayer == 0u && bg0ThreeD &&
+        !objectWins && backgroundLayer == 0u && threeDLayerActive &&
         ((backgroundColor >> 24u) & 0xFFu) < 0xFFu;
     if (secondTargetEnabled &&
         (forcedObjAlpha || forced3DAlpha ||
