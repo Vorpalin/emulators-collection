@@ -19,11 +19,13 @@ class NDSCP15 {
 
   using WriteBufferDrain = std::function<void()>;
   using CacheMaintenance = std::function<void(uint8_t, uint8_t, uint32_t)>;
+  using WaitForInterrupt = std::function<void()>;
 
   NDSCP15();
   void reset();
   void setWriteBufferDrain(WriteBufferDrain callback) { drainWriteBuffer_ = std::move(callback); }
   void setCacheMaintenance(CacheMaintenance callback) { cacheMaintenance_ = std::move(callback); }
+  void setWaitForInterrupt(WaitForInterrupt callback) { waitForInterrupt_ = std::move(callback); }
   bool dataCacheable(uint32_t address) const;
   bool instructionCacheable(uint32_t address) const;
   bool bufferable(uint32_t address) const;
@@ -72,6 +74,7 @@ class NDSCP15 {
   uint32_t instructionLockdown_ = 0;
   WriteBufferDrain drainWriteBuffer_{};
   CacheMaintenance cacheMaintenance_{};
+  WaitForInterrupt waitForInterrupt_{};
   uint32_t itcmRegion_ = 0;
   uint32_t dtcmRegion_ = 0;
   uint32_t dataAccessPermissions_ = 0xFFFFFFFFu;

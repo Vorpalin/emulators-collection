@@ -143,7 +143,7 @@ void NDSARM9Memory::writeCachedByte(uint32_t address, uint8_t value) {
 }
 
 void NDSARM9Memory::cacheMaintenance(uint8_t crm, uint8_t opcode2,
-                                     uint32_t address) {
+                                     uint32_t value) {
   constexpr std::size_t kInstructionSets = 64u;
   constexpr std::size_t kDataSets = 32u;
   if (crm == 5u && opcode2 == 0u) {
@@ -151,8 +151,8 @@ void NDSARM9Memory::cacheMaintenance(uint8_t crm, uint8_t opcode2,
     return;
   }
   if (crm == 5u && opcode2 == 1u) {
-    const std::size_t set = ((address & ~31u) >> 5u) % kInstructionSets;
-    const uint32_t tag = (address & ~31u) / (32u * kInstructionSets);
+    const std::size_t set = ((value & ~31u) >> 5u) % kInstructionSets;
+    const uint32_t tag = (value & ~31u) / (32u * kInstructionSets);
     for (std::size_t way = 0; way < 4u; ++way) {
       auto& line = instructionCache_[set * 4u + way];
       if (line.valid && line.tag == tag) line.valid = false;
@@ -160,43 +160,66 @@ void NDSARM9Memory::cacheMaintenance(uint8_t crm, uint8_t opcode2,
     return;
   }
   if (crm == 13u && opcode2 == 1u) {
-    (void)readCachedByte(address & ~31u, true);
+    if (cp15_.instructionCacheable(value))
+      (void)readCachedByte(value & ~31u, true);
     return;
   }
-  if ((crm == 6u || crm == 10u) && opcode2 == 0u && crm == 6u) {
+
+  auto findDataLine = [&](std::size_t set, uint32_t tag) -> CacheLine* {
+    for (std::size_t way = 0; way < 4u; ++way) {
+      auto& line = dataCache_[set * 4u + way];
+      if (line.valid && line.tag == tag) return &line;
+    }
+    return nullptr;
+  };
+  auto cleanLine = [&](CacheLine& line, uint32_t lineAddress,
+                       bool invalidate) {
+    if (line.dirtyHalves != 0u) writeBack(line, lineAddress);
+    if (invalidate) line.valid = false;
+  };
+
+  // ARM946E-S c7,c6 operations invalidate without writing back dirty data.
+  if (crm == 6u && opcode2 == 0u) {
     for (auto& line : dataCache_) {
-      if (!line.valid) continue;
-      if (line.dirtyHalves != 0u) {
-        const std::size_t index = static_cast<std::size_t>(&line - dataCache_.data());
-        const std::size_t set = index / 4u;
-        const uint32_t lineAddress =
-            (line.tag * static_cast<uint32_t>(kDataSets) +
-             static_cast<uint32_t>(set)) * 32u;
-        writeBack(line, lineAddress);
-      }
       line.valid = false;
+      line.dirtyHalves = 0u;
     }
     return;
   }
   if (crm == 6u && opcode2 == 1u) {
-    const std::size_t set = ((address & ~31u) >> 5u) % kDataSets;
-    const uint32_t tag = (address & ~31u) / (32u * kDataSets);
-    for (std::size_t way = 0; way < 4u; ++way) {
-      auto& line = dataCache_[set * 4u + way];
-      if (!line.valid || line.tag != tag) continue;
-      const uint32_t lineAddress = address & ~31u;
-      if (line.dirtyHalves != 0u) writeBack(line, lineAddress);
-      line.valid = false;
+    const uint32_t lineAddress = value & ~31u;
+    const std::size_t set = (lineAddress >> 5u) % kDataSets;
+    const uint32_t tag = lineAddress / (32u * kDataSets);
+    if (CacheLine* line = findDataLine(set, tag)) {
+      line->valid = false;
+      line->dirtyHalves = 0u;
     }
     return;
   }
-  if (crm == 10u && opcode2 == 1u) {
-    const std::size_t set = ((address & ~31u) >> 5u) % kDataSets;
-    const uint32_t tag = (address & ~31u) / (32u * kDataSets);
-    for (std::size_t way = 0; way < 4u; ++way) {
-      auto& line = dataCache_[set * 4u + way];
-      if (line.valid && line.tag == tag && line.dirtyHalves != 0u)
-        writeBack(line, address & ~31u);
+
+  // Address-based clean (keep valid) and clean+flush (write back, invalidate).
+  if ((crm == 10u || crm == 14u) && opcode2 == 1u) {
+    const uint32_t lineAddress = value & ~31u;
+    const std::size_t set = (lineAddress >> 5u) % kDataSets;
+    const uint32_t tag = lineAddress / (32u * kDataSets);
+    if (crm == 14u) drainWriteBuffer(); // ARM946E-S clean/invalidate erratum workaround
+    if (CacheLine* line = findDataLine(set, tag))
+      cleanLine(*line, lineAddress, crm == 14u);
+    return;
+  }
+
+  // Index/segment operations: Rd[31:30] selects one of four ways and
+  // Rd[9:5] selects one of the 32 sets in the 4 KiB D-cache.
+  if ((crm == 10u || crm == 14u) && opcode2 == 2u) {
+    const std::size_t way = (value >> 30u) & 3u;
+    const std::size_t set = (value >> 5u) & 0x1Fu;
+    CacheLine& line = dataCache_[set * 4u + way];
+    if (crm == 14u) drainWriteBuffer();
+    if (line.valid) {
+      const uint32_t lineAddress =
+          (line.tag * static_cast<uint32_t>(kDataSets) +
+           static_cast<uint32_t>(set)) * 32u;
+      cleanLine(line, lineAddress, crm == 14u);
     }
   }
 }

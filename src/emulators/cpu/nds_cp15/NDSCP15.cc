@@ -180,11 +180,16 @@ void NDSCP15::writeRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
       if (drainWriteBuffer_) drainWriteBuffer_();
       return;
     }
+    if (crm == 8 && opcode2 == 2) {
+      if (waitForInterrupt_) waitForInterrupt_();
+      return;
+    }
     const bool supported =
         (crm == 5 && (opcode2 == 0 || opcode2 == 1)) ||
         (crm == 6 && (opcode2 == 0 || opcode2 == 1)) ||
         (crm == 13 && opcode2 == 1) ||
-        (crm == 10 && opcode2 == 1);
+        (crm == 10 && (opcode2 == 1 || opcode2 == 2)) ||
+        (crm == 14 && (opcode2 == 1 || opcode2 == 2));
     if (supported && cacheMaintenance_)
       cacheMaintenance_(crm, opcode2, value);
     return;
