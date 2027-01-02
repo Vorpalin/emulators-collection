@@ -600,30 +600,46 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
         registers_[index] = value;
       }
     };
+    std::exception_ptr dataAbort;
     for (uint32_t regIndex = 0; regIndex < 16; ++regIndex) {
       if ((list & (1u << regIndex)) == 0) continue;
       if (load) {
-        const uint32_t value = read32_(address & ~3u);
-        if (regIndex == kPc) {
-          lastStepFlushedPipeline_ = true;
-          if (restoreStatus && hasSpsr()) setCpsr(spsr());
-          registers_[kPc] = value & (thumbState() ? ~1u : ~3u);
-        } else if (user && !restoreStatus) {
-          writeUserRegister(regIndex, value);
-        } else {
-          registers_[regIndex] = value;
+        uint32_t value = 0;
+        try {
+          value = read32_(address & ~3u);
+        } catch (const MemoryAccessFault&) {
+          if (!dataAbort) dataAbort = std::current_exception();
+        }
+        // ARM7TDMI completes the block transfer, but suppresses all register
+        // writes after the first abort has been signaled.
+        if (!dataAbort) {
+          if (regIndex == kPc) {
+            lastStepFlushedPipeline_ = true;
+            if (restoreStatus && hasSpsr()) setCpsr(spsr());
+            registers_[kPc] = value & (thumbState() ? ~1u : ~3u);
+          } else if (user && !restoreStatus) {
+            writeUserRegister(regIndex, value);
+          } else {
+            registers_[regIndex] = value;
+          }
         }
       } else {
         uint32_t value =
             user ? readUserRegister(regIndex) : readRegister(regIndex);
-        if (regIndex == kPc) value += 4u;  // Stored PC is + 12.
-        // A stored base is the old value only when it is the first register.
-        if (writeBack && regIndex == rn && (list & ((1u << rn) - 1u)) != 0)
-          value = finalBase;
-        write32_(address & ~3u, value);
+        if (regIndex == rn && writeBack) {
+          const uint32_t lowerMask =
+              regIndex == 0 ? 0u : ((1u << regIndex) - 1u);
+          if ((list & lowerMask) != 0) value = finalBase;
+        }
+        try {
+          write32_(address & ~3u, value);
+        } catch (const MemoryAccessFault&) {
+          if (!dataAbort) dataAbort = std::current_exception();
+        }
       }
       address += 4u;
     }
+    if (dataAbort) std::rethrow_exception(dataAbort);
     if (writeBack && !(load && (list & (1u << rn)) != 0))
       registers_[rn] = finalBase;
     pendingAbortWritebackValid_ = false;
