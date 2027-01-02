@@ -206,9 +206,18 @@ void NDSARM9Memory::writeCachedTransfer(uint32_t address, uint32_t value,
     }
     return;
   }
-  // ARM946E-S is allocate-on-read-miss: stores that miss the D-cache go
-  // through the write buffer instead of allocating a cache line.
-  enqueueWrite(address, value, size);
+  // ARM946E-S is allocate-on-read-miss: stores that miss the D-cache do
+  // not allocate. Bufferable writes enter the FIFO; non-bufferable writes
+  // bypass it and reach the external bus immediately.
+  if (cp15_.bufferable(address)) {
+    enqueueWrite(address, value, size);
+  } else if (size == 1u) {
+    bus_.write8(NDSBus::Cpu::Arm9, address, static_cast<uint8_t>(value));
+  } else if (size == 2u) {
+    bus_.write16(NDSBus::Cpu::Arm9, address, static_cast<uint16_t>(value));
+  } else {
+    bus_.write32(NDSBus::Cpu::Arm9, address, value);
+  }
 }
 
 void NDSARM9Memory::cacheMaintenance(uint8_t crm, uint8_t opcode2,
