@@ -65,18 +65,18 @@ void NDSARM9::storeHalf(uint32_t address, uint16_t value) {
 
 void NDSARM9::attachMemory(NDSARM9Memory& memory) {
   write16_ = [this, &memory](uint32_t address, uint16_t value) {
-    memory.write16(address, value, state_.mode() != NDSARM9State::Mode::User);
+    memory.write16(address, value, (state_.mode() != NDSARM9State::Mode::User && !forceUserAccess_));
   };
   setMemoryCallbacks(
-      [this, &memory](uint32_t address) { return memory.read8(address, state_.mode() != NDSARM9State::Mode::User); },
-      [this, &memory](uint32_t address) { return memory.read32(address, state_.mode() != NDSARM9State::Mode::User); },
+      [this, &memory](uint32_t address) { return memory.read8(address, (state_.mode() != NDSARM9State::Mode::User && !forceUserAccess_)); },
+      [this, &memory](uint32_t address) { return memory.read32(address, (state_.mode() != NDSARM9State::Mode::User && !forceUserAccess_)); },
       [this, &memory](uint32_t address, uint8_t value) {
-        memory.write8(address, value, state_.mode() != NDSARM9State::Mode::User);
+        memory.write8(address, value, (state_.mode() != NDSARM9State::Mode::User && !forceUserAccess_));
       },
       [this, &memory](uint32_t address, uint32_t value) {
-        memory.write32(address, value, state_.mode() != NDSARM9State::Mode::User);
+        memory.write32(address, value, (state_.mode() != NDSARM9State::Mode::User && !forceUserAccess_));
       },
-      [this, &memory](uint32_t address) { return memory.fetch32(address, state_.mode() != NDSARM9State::Mode::User); });
+      [this, &memory](uint32_t address) { return memory.fetch32(address, (state_.mode() != NDSARM9State::Mode::User && !forceUserAccess_)); });
 }
 
 bool NDSARM9::conditionPassed(uint32_t condition) const {
@@ -1112,9 +1112,11 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     const unsigned rn = (instruction >> 16u) & 0xFu;
     const unsigned rd = (instruction >> 12u) & 0xFu;
 
-    if ((!preIndexed && (instruction & (1u << 21u)) != 0u) ||
-        (writeback && rn == kPc) || (writeback && rn == rd) ||
-        (byteTransfer && rd == kPc)) {
+    const bool unprivilegedTransfer =
+        !preIndexed && (instruction & (1u << 21u)) != 0u;
+    if ((writeback && rn == kPc) || (writeback && rn == rd) ||
+        (byteTransfer && rd == kPc) ||
+        (unprivilegedTransfer && rd == kPc)) {
       undefinedInstruction();
       return;
     }
@@ -1131,6 +1133,16 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     }
     const uint32_t adjusted = addOffset ? base + offset : base - offset;
     const uint32_t address = preIndexed ? adjusted : base;
+
+    struct UserAccessScope {
+      bool& flag;
+      bool previous;
+      UserAccessScope(bool& value, bool forceUser)
+          : flag(value), previous(value) {
+        if (forceUser) flag = true;
+      }
+      ~UserAccessScope() { flag = previous; }
+    } userAccessScope(forceUserAccess_, unprivilegedTransfer);
 
     if (load) {
       uint32_t value = 0;
@@ -1166,7 +1178,7 @@ void NDSARM9::executeArmInstruction(uint32_t instruction) {
     for (unsigned i = 0; i < registers.size(); ++i)
       registers[i] = state_.reg(i);
     uint32_t cpsr = state_.cpsr();
-    const bool privileged = state_.mode() != NDSARM9State::Mode::User;
+    const bool privileged = (state_.mode() != NDSARM9State::Mode::User && !forceUserAccess_);
     if (!cp15_->executeTransfer(instruction, registers, cpsr, privileged)) {
       undefinedInstruction();
       return;
