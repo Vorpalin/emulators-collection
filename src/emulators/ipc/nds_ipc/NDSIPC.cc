@@ -57,8 +57,9 @@ uint16_t NDSIPC::readFifoControl(Cpu cpu) const {
 void NDSIPC::writeFifoControl(Cpu cpu, uint16_t value) {
   auto& local = state_[index(cpu)];
   if ((value & (1u << 3u)) != 0) {
+    // IPCFIFOCNT bit 3 clears this CPU's send FIFO only. The receive-data
+    // latch is independent and remains readable while the FIFO is empty.
     queues_[index(cpu)].clear();
-    state_[index(cpu)].lastReceived = 0;
   }
   local.sendEmptyIrqEnable = (value & (1u << 2u)) != 0;
   local.receiveNotEmptyIrqEnable = (value & (1u << 10u)) != 0;

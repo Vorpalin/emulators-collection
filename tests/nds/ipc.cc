@@ -41,6 +41,13 @@ int main() {
   ipc.writeSync(Cpu::Arm9, 0x6000u);
   assert((interrupts.flags(Cpu::Arm7) & (1u << 16u)) != 0);
 
+  // Clearing a send FIFO must not erase the sender's last received word.
+  ipc.send(Cpu::Arm7, 0x13579BDFu);
+  assert(ipc.receive(Cpu::Arm9) == 0x13579BDFu);
+  ipc.send(Cpu::Arm9, 0x2468ACE0u);
+  ipc.writeFifoControl(Cpu::Arm9, 0x8008u); // clear ARM9 send FIFO
+  assert(ipc.receive(Cpu::Arm9) == 0x13579BDFu);
+
   // Disabling FIFO suppresses writes and makes reads non-destructive.
   ipc.writeFifoControl(Cpu::Arm9, 0u);
   ipc.send(Cpu::Arm9, 0x55u);

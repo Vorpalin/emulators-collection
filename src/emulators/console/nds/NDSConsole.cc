@@ -246,7 +246,10 @@ void NDSConsole::attachBiosHandlers() {
 unsigned NDSConsole::stepCpu(NDSBus::Cpu cpu) {
   const bool arm9 = cpu == NDSBus::Cpu::Arm9;
   const unsigned busIndex = arm9 ? 0u : 1u;
-  const unsigned waitBefore = busWaitCycles_[busIndex];
+  // DMA may have occupied this CPU's bus between instruction steps.
+  // Consume those pending stalls together with accesses made by this step.
+  const unsigned pendingWait = busWaitCycles_[busIndex];
+  busWaitCycles_[busIndex] = 0u;
   auto& state = arm9 ? hle9_ : hle7_;
   if (state.halted) {
     const auto irqCpu = arm9 ? NDSInterruptController::Cpu::Arm9
@@ -255,12 +258,13 @@ unsigned NDSConsole::stepCpu(NDSBus::Cpu cpu) {
         interrupts_.readRegister(irqCpu,
                                  NDSInterruptController::kIeAddress) &
         interrupts_.readRegister(irqCpu, NDSInterruptController::kIfAddress);
-    if (pending == 0u) return 1u;
+    if (pending == 0u) return 1u + pendingWait;
     state.halted = false;
   }
   const unsigned cycles = arm9 ? arm9_.step() : arm7_.step();
-  const unsigned busCycles = busWaitCycles_[busIndex] - waitBefore;
-  return cycles + busCycles;
+  const unsigned busCycles = busWaitCycles_[busIndex];
+  busWaitCycles_[busIndex] = 0u;
+  return cycles + pendingWait + busCycles;
 }
 
 NDSConsole::CpuReport NDSConsole::report(NDSBus::Cpu cpu) {
