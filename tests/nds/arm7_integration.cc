@@ -110,4 +110,14 @@ int main() {
   assert(core.reg(ARM7TDMI::kPc) == 0x04u);
   assert(core.reg(ARM7TDMI::kLr) == 0x302u);
   assert(core.lastStepFlushedPipeline());
+
+  // ARMv4T reserves the unconditional ARM condition field (unlike ARMv5T
+  // BLX); such an opcode must enter Undefined rather than being skipped.
+  core.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  core.setReg(ARM7TDMI::kPc, 0x500u);
+  core.executeArmInstruction(0xF3A00001u);
+  assert(core.mode() == ARM7TDMI::Mode::kUndefined);
+  assert(core.reg(ARM7TDMI::kPc) == 0x04u);
+  assert(core.reg(ARM7TDMI::kLr) == 0x504u);
+  assert(core.lastStepFlushedPipeline());
 }
