@@ -574,7 +574,9 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     const uint32_t count = encodedList == 0 ? 16u : std::popcount(list),
                    base = readRegister(rn);
     const uint32_t finalBase = up ? base + 4u * count : base - 4u * count;
-    if (writeBack) {
+    if (writeBack || (load && (list & (1u << rn)) != 0u)) {
+      // The base-updated abort model restores the final modified base after
+      // an aborted LDM even when Rn itself was loaded from the register list.
       pendingAbortWritebackValid_ = true;
       pendingAbortWritebackRegister_ = rn;
       pendingAbortWritebackValue_ = finalBase;
