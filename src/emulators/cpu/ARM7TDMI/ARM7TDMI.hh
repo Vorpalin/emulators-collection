@@ -110,6 +110,10 @@ class ARM7TDMI {
   void enterException(Mode targetMode, uint32_t vectorAddress,
                       uint32_t returnAddress);
   void returnFromException();
+  /// Enter ARMv4T abort modes for a fault at the supplied instruction address.
+  /// Data abort LR is fault PC+8; prefetch abort LR is fault PC+4.
+  void enterDataAbort(uint32_t faultInstructionAddress);
+  void enterPrefetchAbort(uint32_t faultInstructionAddress);
 
   bool flagN() const { return (cpsr_ & kFlagN) != 0; }
   bool flagZ() const { return (cpsr_ & kFlagZ) != 0; }
