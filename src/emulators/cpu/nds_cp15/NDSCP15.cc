@@ -61,7 +61,7 @@ uint32_t NDSCP15::readRegister(uint8_t opcode1, uint8_t crn, uint8_t crm,
     return dataAccessPermissions_;
   if (crn == 5 && crm == 0 && opcode2 == 3)
     return instructionAccessPermissions_;
-  if (crn == 6 && opcode2 == 0 && crm < protectionRegions_.size())
+  if (crn == 6 && opcode2 <= 1 && crm < protectionRegions_.size())
     return protectionRegions_[crm];
   if (crn == 9 && crm == 1) {
     if (opcode2 == 0) return dtcmRegion_;
