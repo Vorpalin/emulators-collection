@@ -750,8 +750,10 @@ void NDS2DEngine::renderScanline(
       secondTarget = secondBackgroundLayer;
     }
 
+    // BLDCNT's second-target mask occupies bits 8-13; first-target
+    // bits 0-5 use the same layer indices without this offset.
     const bool secondTargetEnabled =
-        (blendControl & (1u << secondTarget)) != 0u;
+        (blendControl & (1u << (8u + secondTarget))) != 0u;
     const bool firstTargetEnabled = firstTarget < 6u &&
         (blendControl & (1u << firstTarget)) != 0u;
     const bool effectsEnabled = (windowMask & (1u << 5u)) != 0u;
