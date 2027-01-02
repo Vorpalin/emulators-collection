@@ -784,7 +784,7 @@ void testMemoryAbortSignals() {
     constexpr uint32_t opcode = 0xE8B00006u; // LDMIA r0!,{r1,r2}
     cpu.setMemoryCallbacks(
         [](uint32_t) { return uint8_t{0}; },
-        [](uint32_t address) -> uint32_t {
+        [=](uint32_t address) -> uint32_t {
           if (address == instructionAddress) return opcode;
           if (address == 0x300u) return 0xAABBCCDDu;
           if (address == 0x304u)
@@ -808,9 +808,71 @@ void testMemoryAbortSignals() {
   }
   {
     ARM7TDMI cpu;
+    uint32_t firstStoreAddress = 0;
+    uint32_t lastStoreAddress = 0;
+    unsigned successfulStores = 0;
     cpu.setMemoryCallbacks(
         [](uint32_t) { return uint8_t{0}; },
-        [](uint32_t address) -> uint32_t {
+        [=](uint32_t address) -> uint32_t {
+          if (address == instructionAddress) return 0xE8A0000Eu; // STMIA r0!,{r1-r3}
+          return 0u;
+        },
+        [](uint32_t, uint8_t) {},
+        [&](uint32_t address, uint32_t) {
+          if (address == 0x404u)
+            throw ARM7TDMI::MemoryAccessFault(address, false, true);
+          if (successfulStores++ == 0) firstStoreAddress = address;
+          lastStoreAddress = address;
+        });
+    cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem));
+    cpu.setReg(ARM7TDMI::kPc, instructionAddress);
+    cpu.setReg(0, 0x400u);
+    cpu.setReg(1, 0x11u);
+    cpu.setReg(2, 0x22u);
+    cpu.setReg(3, 0x33u);
+    cpu.step();
+    require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+                cpu.reg(0) == 0x40Cu,
+            "aborted ARM STM completes with the full base writeback");
+    require(successfulStores == 2u && firstStoreAddress == 0x400u &&
+                lastStoreAddress == 0x408u,
+            "ARM STM continues later stores after the first abort");
+    require(cpu.lastAbortInfo().write &&
+                cpu.lastAbortInfo().address == 0x404u,
+            "ARM STM records the failed write address");
+  }
+  {
+    ARM7TDMI cpu;
+    cpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [=](uint32_t address) -> uint32_t {
+          if (address == 0x500u) return 0x12345678u;
+          if (address == 0x504u)
+            throw ARM7TDMI::MemoryAccessFault(address, false, false);
+          if (address == 0x508u) return 0x87654321u;
+          return 0u;
+        },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {},
+        [](uint32_t) { return uint16_t{0xC806u}; }); // LDMIA r0!,{r1,r2}
+    cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
+                ARM7TDMI::kFlagT);
+    cpu.setReg(ARM7TDMI::kPc, instructionAddress);
+    cpu.setReg(0, 0x500u);
+    cpu.setReg(1, 0u);
+    cpu.setReg(2, 0x22222222u);
+    cpu.step();
+    require(cpu.mode() == ARM7TDMI::Mode::kAbort &&
+                cpu.reg(0) == 0x508u &&
+                cpu.reg(1) == 0x12345678u &&
+                cpu.reg(2) == 0x22222222u,
+            "aborted Thumb LDM updates base and suppresses post-abort loads");
+  }
+  {
+    ARM7TDMI cpu;
+    cpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [=](uint32_t address) -> uint32_t {
           throw ARM7TDMI::MemoryAccessFault(address, true, false);
         },
         [](uint32_t, uint8_t) {},
