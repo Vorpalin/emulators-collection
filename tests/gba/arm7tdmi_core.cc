@@ -747,6 +747,30 @@ void testThumbStackAndHighRegisters() {
           "Thumb BX branches and preserves Thumb state for an odd target");
 }
 
+void testOddThumbHalfwordTransferIsUndefined() {
+  ARM7TDMI cpu;
+  unsigned dataReads = 0;
+  cpu.setMemoryCallbacks(
+      [](uint32_t) { return uint8_t{0}; },
+      [](uint32_t) { return uint32_t{0}; },
+      [](uint32_t, uint8_t) {},
+      [](uint32_t, uint32_t) {},
+      [&](uint32_t address) {
+        if (address == 0x200u) ++dataReads;
+        return uint16_t{0xBEEFu};
+      });
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
+              ARM7TDMI::kFlagT);
+  cpu.setReg(ARM7TDMI::kPc, 0x08000000u);
+  cpu.setReg(0, 0xA5A5A5A5u);
+  cpu.setReg(1, 0x201u);
+  cpu.executeThumbInstruction(0x8808u); // LDRH r0,[r1,#0]
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
+              cpu.reg(ARM7TDMI::kPc) == 0x04u &&
+              cpu.reg(0) == 0xA5A5A5A5u && dataReads == 0u,
+          "odd Thumb LDRH traps before issuing a data bus access");
+}
+
 void testMemoryAbortSignals() {
   constexpr uint32_t instructionAddress = 0x08001000u;
   {
@@ -1128,6 +1152,7 @@ int main() {
   testAddWithCarry();
   testInterruptSampling();
   testThumbInterruptReturnAddress();
+  testOddThumbHalfwordTransferIsUndefined();
   testMemoryAbortSignals();
   std::cout << "ARM7TDMI architectural state tests passed\n";
   return EXIT_SUCCESS;
