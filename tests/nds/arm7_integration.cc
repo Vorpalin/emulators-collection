@@ -55,4 +55,24 @@ int main() {
   assert(arm7.step() >= 1u);
   assert(bus.read32(NDSBus::Cpu::Arm7, NDSBus::kMainRamBase + 0x104u) ==
          0x5Au);
+
+  // ARM7TDMI LDM^ restores the saved processor state when PC is in the list.
+  auto& core = arm7.core();
+  const uint32_t irqMode =
+      (core.cpsr() & ~ARM7TDMI::kModeMask) |
+      static_cast<uint32_t>(ARM7TDMI::Mode::kIrq);
+  core.setCpsr(irqMode);
+  core.setSpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kUser) |
+               ARM7TDMI::kFlagT);
+  bus.write32(NDSBus::Cpu::Arm7, NDSBus::kMainRamBase + 0x200u,
+              0xCAFEBABEu);
+  bus.write32(NDSBus::Cpu::Arm7, NDSBus::kMainRamBase + 0x204u,
+              0x00001235u);
+  core.setReg(0, NDSBus::kMainRamBase + 0x200u);
+  core.executeArmInstruction(0xE8F08100u); // LDMIA r0, {r8, pc}^
+  assert(core.mode() == ARM7TDMI::Mode::kUser);
+  assert(core.thumbState());
+  assert(core.reg(8) == 0xCAFEBABEu);
+  assert(core.reg(ARM7TDMI::kPc) == 0x1234u);
+  assert(core.lastStepFlushedPipeline());
 }
