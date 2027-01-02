@@ -291,8 +291,14 @@ uint32_t NDSARM9Memory::fetch32(uint32_t address, bool privileged) const {
 void NDSARM9Memory::write8(uint32_t address, uint8_t value, bool privileged) {
   if (!cp15_.checkAccess(address, true, false, privileged))
     throw NDSARM9MemoryFault(address, false, true);
-  if (!cp15_.writeData8(address, value))
+  if (cp15_.writeData8(address, value)) return;
+  if (cp15_.dataCacheable(address)) {
+    writeCachedByte(address, value);
+  } else if (cp15_.bufferable(address)) {
+    enqueueWrite(address, value, 1u);
+  } else {
     bus_.write8(NDSBus::Cpu::Arm9, address, value);
+  }
 }
 
 void NDSARM9Memory::write16(uint32_t address, uint16_t value, bool privileged) {
@@ -303,7 +309,14 @@ void NDSARM9Memory::write16(uint32_t address, uint16_t value, bool privileged) {
   const bool firstMapped = cp15_.readData8(address, ignored);
   const bool secondMapped = cp15_.readData8(address + 1u, ignored);
   if (!firstMapped && !secondMapped) {
-    bus_.write16(NDSBus::Cpu::Arm9, address, value);
+    if (cp15_.dataCacheable(address)) {
+      writeCachedByte(address, static_cast<uint8_t>(value));
+      writeCachedByte(address + 1u, static_cast<uint8_t>(value >> 8u));
+    } else if (cp15_.bufferable(address)) {
+      enqueueWrite(address, value, 2u);
+    } else {
+      bus_.write16(NDSBus::Cpu::Arm9, address, value);
+    }
     return;
   }
   write8(address, static_cast<uint8_t>(value), privileged);
@@ -319,7 +332,15 @@ void NDSARM9Memory::write32(uint32_t address, uint32_t value, bool privileged) {
   for (unsigned i = 0; i < 4; ++i)
     anyMapped |= cp15_.readData8(address + i, ignored);
   if (!anyMapped) {
-    bus_.write32(NDSBus::Cpu::Arm9, address, value);
+    if (cp15_.dataCacheable(address)) {
+      for (unsigned i = 0; i < 4; ++i)
+        writeCachedByte(address + i,
+                        static_cast<uint8_t>(value >> (i * 8u)));
+    } else if (cp15_.bufferable(address)) {
+      enqueueWrite(address, value, 4u);
+    } else {
+      bus_.write32(NDSBus::Cpu::Arm9, address, value);
+    }
     return;
   }
   for (unsigned i = 0; i < 4; ++i)
