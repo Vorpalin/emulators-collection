@@ -8,8 +8,8 @@
 #include <cstdint>
 #include <functional>
 
-/// Initial ARM/Thumb execution slice for the ARM946E-S.
-/// Hardware timing, full Thumb/ARMv5TE coverage and cache behavior remain incomplete.
+/// ARM/Thumb execution core for the DS ARM946E-S (ARMv5TE subset).
+/// Remaining instruction edge cases, hardware timing and cache behavior are incomplete.
 class NDSARM9 {
  public:
   using Read8 = std::function<uint8_t(uint32_t)>;
