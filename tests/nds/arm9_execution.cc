@@ -609,6 +609,33 @@ int main() {
   assert(biosCpu.state().reg(3) == 0xBFFE0000u); // low 32 bits, not saturated
   assert((biosCpu.state().cpsr() & (1u << 27u)) != 0u);
 
+  // Remaining ARMv5TE DSP multiply families: SMULxy, SMLALxy,
+  // SMULWy and SMLAWy. These also verify that R0 is a valid SMLA accumulator.
+  biosCpu.reset();
+  biosCpu.state().setReg(1, 0xFFFE0004u); // high=-2, low=4
+  biosCpu.state().setReg(2, 0x00050006u); // high=5, low=6
+  biosCpu.executeArmInstruction(0xE1630281u); // SMULTT r3, r1, r2
+  assert(biosCpu.state().reg(3) == 0xFFFFFFF6u);
+  biosCpu.state().setReg(0, 3u);
+  biosCpu.executeArmInstruction(0xE1030281u); // SMLABB r3, r1, r2, r0
+  assert(biosCpu.state().reg(3) == 27u);
+  biosCpu.state().setReg(4, 0x00000002u);
+  biosCpu.state().setReg(5, 0x00000003u);
+  biosCpu.state().setReg(6, 0x00000001u);
+  biosCpu.state().setReg(7, 0u);
+  biosCpu.executeArmInstruction(0xE1467385u); // SMLALBB r6, r7, r5, r4
+  assert(biosCpu.state().reg(6) == 7u);
+  assert(biosCpu.state().reg(7) == 0u);
+
+  // SMULWB returns the upper word of the signed 32x16 product.
+  biosCpu.state().setReg(1, 0x00010000u);
+  biosCpu.state().setReg(2, 0x00008000u); // signed low half = -32768
+  biosCpu.executeArmInstruction(0xE12030A1u); // SMULWB r3, r1, r2
+  assert(biosCpu.state().reg(3) == 0xFFFF8000u);
+  biosCpu.state().setReg(4, 5u);
+  biosCpu.executeArmInstruction(0xE1243281u); // SMLAWB r3, r1, r2, r4
+  assert(biosCpu.state().reg(3) == 0xFFFF8005u);
+
   // Undefined exceptions use the ARM9 high-vector base and state-sized LR.
   biosCpu.setExceptionBase(0xFFFF0000u);
   biosCpu.state().setReg(15, 0x200u);
