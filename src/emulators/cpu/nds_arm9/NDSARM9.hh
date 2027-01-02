@@ -54,6 +54,7 @@ class NDSARM9 {
   void writeResult(uint32_t rd, uint32_t value, bool setFlags,
                    bool carry, bool overflow, bool arithmetic);
   void undefinedInstruction();
+  void loadWritePc(uint32_t value);
 
   void storeHalf(uint32_t address, uint16_t value);
   void softwareInterrupt(uint32_t number, uint32_t returnAddress);
