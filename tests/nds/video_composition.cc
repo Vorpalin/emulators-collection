@@ -131,6 +131,9 @@ int main() {
   assert((bus.read32(NDSBus::Cpu::Arm9, 0x04000064u) &
           (1u << 31u)) == 0u);
 
+  // The preceding capture-routing case rewrites DISPCNT; restore OBJ
+  // enable and 1D tile mapping before testing per-object mosaic.
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000000u, (1u << 12u) | (1u << 4u));
   // OBJ mosaic repeats the first source pixel across each horizontal block.
   bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 1u << 12u);
   bus.write16(NDSBus::Cpu::Arm9, 0x0400004Cu, 1u << 8u); // OBJ 2x1
@@ -326,6 +329,19 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               3u | (1u << 11u)); // mode 3: BG3 extended affine
   bus.write16(NDSBus::Cpu::Arm9, 0x0400000Eu, 1u << 8u); // tiled extended BG
+  video.renderFrame(bus, frame);
+  assert(frame[0] == 0xFF0000FFu);
+
+  // Mode 3 exposes BG2 as an extended affine tiled layer as well as BG3.
+  // Its map uses 16-bit entries, including tile flips and the palette slot.
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000000u, 3u | (1u << 10u));
+  bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 1u << 8u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x06004000u, 1u);
+  bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 3u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000020u, 0x0100u);
+  bus.write16(NDSBus::Cpu::Arm9, 0x04000026u, 0x0100u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x04000028u, 0u);
+  bus.write32(NDSBus::Cpu::Arm9, 0x0400002Cu, 0u);
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF0000FFu);
 

@@ -61,6 +61,8 @@ int main() {
   bus.write32(NDSBus::Cpu::Arm9, dmaBase, NDSBus::kMainRamBase + 0x200u);
   bus.write32(NDSBus::Cpu::Arm9, dmaBase + 4u, NDSBus::kMainRamBase + 0x204u);
   bus.write32(NDSBus::Cpu::Arm9, dmaBase + 8u, (0x8400u << 16u) | 1u);
+  // Immediate DMA is arbitrated asynchronously by the machine scheduler.
+  console->stepFrame();
   assert(bus.read32(NDSBus::Cpu::Arm9, NDSBus::kMainRamBase + 0x204u) ==
          0xDEADBEEFu);
 

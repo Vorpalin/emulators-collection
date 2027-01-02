@@ -675,8 +675,8 @@ void NDS2DEngine::renderScanline(
             bus, sampleLine, sampleX, color);
       } else {
         const bool extendedAffine =
-            (bgMode >= 3u && bgMode <= 5u && bg == 3u) ||
-            (bgMode == 5u && bg == 2u);
+            ((bgMode == 3u || bgMode == 5u) && bg >= 2u) ||
+            (bgMode == 4u && bg == 3u);
         const bool modeFourAffine = bgMode == 4u && bg == 2u;
         const bool regularAffine =
             (bgMode == 1u && bg == 3u) || (bgMode == 2u && bg >= 2u);
