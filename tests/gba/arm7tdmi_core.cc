@@ -444,6 +444,15 @@ void testArmSystemInstructions() {
       "ARM SWI enters Supervisor mode at vector 0x08");
   require(cpu.reg(ARM7TDMI::kLr) == 0x0800800Cu,
           "ARM SWI stores the sequential return address in LR");
+
+  // MSR CPSR_c must not force a change to the ARM7TDMI T state bit.
+  cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSupervisor));
+  cpu.setReg(ARM7TDMI::kPc, 0x08008100u);
+  cpu.setReg(0, ARM7TDMI::kFlagT);
+  cpu.executeArmInstruction(0xE121F000u); // MSR CPSR_c, r0
+  require(cpu.mode() == ARM7TDMI::Mode::kUndefined &&
+              !cpu.thumbState() && cpu.reg(ARM7TDMI::kPc) == 0x04u,
+          "MSR CPSR_c cannot switch ARM7TDMI execution state");
 }
 
 void testArmBlockTransfers() {
@@ -635,6 +644,10 @@ void testInterruptSampling() {
           "unmasked IRQ is sampled before the next instruction");
   require(cpu.reg(ARM7TDMI::kLr) == 0x08001008u,
           "ARM IRQ saves the instruction address plus eight");
+  cpu.executeArmInstruction(0xE25EF004u); // SUBS pc,lr,#4
+  require(cpu.mode() == ARM7TDMI::Mode::kSystem &&
+              cpu.reg(ARM7TDMI::kPc) == 0x08001004u,
+          "ARM IRQ return restores CPSR and resumes the next instruction");
 
   cpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
               ARM7TDMI::kFlagI);

@@ -514,6 +514,14 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
       setSpsr((spsr() & ~mask) | (operand & mask));
     } else {
       if (mode() == Mode::kUser) mask &= 0xF0000000u;
+      // ARM7TDMI does not permit software to change CPSR.T with MSR.
+      // The TRM defines a forced T-bit change as Unpredictable; trap it
+      // deterministically rather than silently switching execution state.
+      if ((mask & kFlagT) != 0u &&
+          ((operand ^ cpsr_) & kFlagT) != 0u) {
+        undefinedInstruction();
+        return;
+      }
       setCpsr((cpsr_ & ~mask) | (operand & mask));
     }
     registers_[kPc] = sequentialPc;
