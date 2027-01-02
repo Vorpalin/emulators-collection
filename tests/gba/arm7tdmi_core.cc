@@ -465,6 +465,11 @@ void testThumbExecution() {
   // Thumb LDRH/STRH also require an even effective address.
   {
     ARM7TDMI alignmentCpu;
+    alignmentCpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [](uint32_t) { return uint32_t{0}; },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {});
     alignmentCpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
                          ARM7TDMI::kFlagT);
     alignmentCpu.setReg(ARM7TDMI::kPc, 0x08006000u);
@@ -477,6 +482,11 @@ void testThumbExecution() {
   }
   {
     ARM7TDMI alignmentCpu;
+    alignmentCpu.setMemoryCallbacks(
+        [](uint32_t) { return uint8_t{0}; },
+        [](uint32_t) { return uint32_t{0}; },
+        [](uint32_t, uint8_t) {},
+        [](uint32_t, uint32_t) {});
     alignmentCpu.setCpsr(static_cast<uint32_t>(ARM7TDMI::Mode::kSystem) |
                          ARM7TDMI::kFlagT);
     alignmentCpu.setReg(ARM7TDMI::kPc, 0x08006020u);
