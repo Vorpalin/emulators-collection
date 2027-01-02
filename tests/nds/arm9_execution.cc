@@ -626,4 +626,21 @@ int main() {
   assert(biosCpu.state().mode() == NDSARM9State::Mode::Undefined);
   assert(biosCpu.state().reg(14) == 0x302u);
   assert(biosCpu.state().reg(15) == 0xFFFF0004u);
+
+  // ARM946E-S abort entry uses separate prefetch/data vectors and LR offsets.
+  biosCpu.reset();
+  biosCpu.setExceptionBase(0xFFFF0000u);
+  biosCpu.enterPrefetchAbort(0x400u);
+  assert(biosCpu.state().mode() == NDSARM9State::Mode::Abort);
+  assert(biosCpu.state().reg(14) == 0x404u);
+  assert(biosCpu.state().reg(15) == 0xFFFF000Cu);
+  assert(biosCpu.lastStepFlushedPipeline());
+
+  biosCpu.reset();
+  biosCpu.setExceptionBase(0xFFFF0000u);
+  biosCpu.enterDataAbort(0x500u);
+  assert(biosCpu.state().mode() == NDSARM9State::Mode::Abort);
+  assert(biosCpu.state().reg(14) == 0x508u);
+  assert(biosCpu.state().reg(15) == 0xFFFF0010u);
+  assert(biosCpu.lastStepFlushedPipeline());
 }
