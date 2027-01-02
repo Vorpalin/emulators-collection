@@ -52,6 +52,7 @@ int main() {
   vertex(bus, 3072, -3072, 0);
   vertex(bus, 0, 3072, 0);
   port(bus, 0x50u, 0u);
+  console.threeD().advanceCycles(100000u);
   console.threeD().onVBlank();
   assert(((frame[kCentre] >> 16u) & 0xFFu) >= 254u);
   assert((frame[kCentre] & 0xFFFFu) == 0xFF00u);
@@ -66,6 +67,7 @@ int main() {
   port(bus, 0x20u, 0x001Fu);
   triangle(bus, 1024);
   port(bus, 0x50u, 0u);
+  console.threeD().advanceCycles(100000u);
   console.threeD().onVBlank();
   const uint32_t mixed = frame[kCentre];
   assert((mixed >> 24u) == 255u);

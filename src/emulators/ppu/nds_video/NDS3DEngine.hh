@@ -29,7 +29,9 @@ class NDS3DEngine {
   /// Enqueue one GX command parameter pair; execution occurs in FIFO order.
   bool writeGxCommand(uint8_t command, uint32_t parameter);
   void executeGxFifo();
-  std::size_t gxFifoSize() const { return gxFifo_.size(); }
+  /// Advance the 33.513982 MHz geometry-engine clock.
+  void advanceCycles(uint32_t cycles);
+  std::size_t gxFifoSize() const { return gxFifo_.size() + (commandActive_ ? 1u : 0u); }
   void render();
   /// Latch a pending SWAP_BUFFERS command at the machine's VBlank boundary.
   void onVBlank();
@@ -42,8 +44,9 @@ class NDS3DEngine {
   void writeStatus(uint32_t value, uint32_t mask);
   /// GXSTAT FIFO IRQ conditions are level-triggered, not unconditional.
   bool fifoIrqPending() const {
-    const std::size_t queued = gxFifo_.size() + packedParameters_.size() +
-                              packedCommands_.size();
+    const std::size_t total = gxFifo_.size() + (commandActive_ ? 1u : 0u) +
+                              packedParameters_.size() + packedCommands_.size();
+    const std::size_t queued = total > 4u ? total - 4u : 0u;
     return (irqMode_ == 1u && queued < 128u) ||
            (irqMode_ == 2u && queued == 0u);
   }
@@ -67,6 +70,10 @@ class NDS3DEngine {
   float texcoordS_ = 0;
   float texcoordT_ = 0;
   std::deque<GxEntry> gxFifo_;
+  GxEntry activeCommand_{};
+  uint32_t commandCyclesRemaining_ = 0u;
+  bool commandActive_ = false;
+  bool geometryLocked_ = false;
   std::vector<Primitive> primitives_;
   std::vector<Primitive> pendingPrimitives_;
   Frame framebuffer_{};

@@ -3,6 +3,7 @@
 #include "emulators/bus/nds_bus/NDSBus.hh"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <utility>
@@ -72,6 +73,44 @@ std::size_t parameterCount(uint8_t command) {
     case 0x23u: case 0x71u: return 2u;
     case 0x34u: return 32u;
     case 0x00u: case 0x11u: case 0x15u: case 0x41u: return 0u;
+    case 0x10u: case 0x12u: case 0x13u: case 0x14u:
+    case 0x20u: case 0x21u: case 0x22u: case 0x24u:
+    case 0x25u: case 0x26u: case 0x27u: case 0x28u:
+    case 0x29u: case 0x2Au: case 0x2Bu: case 0x30u:
+    case 0x31u: case 0x32u: case 0x33u: case 0x40u:
+    case 0x50u: case 0x60u: case 0x72u: return 1u;
+    default: return 0u;
+  }
+}
+uint32_t commandCycles(uint8_t command, uint32_t attribute,
+                       unsigned matrixMode) {
+  switch (command) {
+    case 0x10u: return 1u;
+    case 0x11u: case 0x13u: return 17u;
+    case 0x12u: case 0x14u: return 36u;
+    case 0x15u: return 19u;
+    case 0x16u: return 34u;
+    case 0x17u: return 30u;
+    case 0x18u: return matrixMode == 2u ? 65u : 35u;
+    case 0x19u: return matrixMode == 2u ? 61u : 31u;
+    case 0x1Au: return matrixMode == 2u ? 58u : 28u;
+    case 0x1Bu: return 22u;
+    case 0x1Cu: return matrixMode == 2u ? 52u : 22u;
+    case 0x20u: case 0x22u: case 0x29u: case 0x2Au:
+    case 0x2Bu: case 0x33u: case 0x40u: case 0x41u:
+    case 0x60u: return 1u;
+    case 0x21u: return 9u + std::min(3u, static_cast<unsigned>(
+        std::popcount(attribute & 15u)));
+    case 0x23u: return 9u;
+    case 0x24u: case 0x25u: case 0x26u: case 0x27u:
+    case 0x28u: return 8u;
+    case 0x30u: case 0x31u: return 4u;
+    case 0x32u: return 6u;
+    case 0x34u: return 32u;
+    case 0x50u: return 392u;
+    case 0x70u: return 103u;
+    case 0x71u: return 9u;
+    case 0x72u: return 5u;
     default: return 1u;
   }
 }
@@ -120,6 +159,8 @@ void NDS3DEngine::reset() {
   shininessTableEnabled_=false; shininess_.fill(0);
   lastObjectVertex_={}; viewport_=0xBFFF0000u;
   packedCommands_.clear(); packedParameters_.clear();
+  commandActive_ = false; commandCyclesRemaining_ = 0u;
+  geometryLocked_ = false;
   textureParameter_=0; paletteBase_=0; texcoordS_=0; texcoordT_=0;
   lastNormal_ = {};
   matrixMode_=MatrixMode::Position; beginFrame();
@@ -238,13 +279,14 @@ uint32_t NDS3DEngine::readRegister(uint32_t address) const {
   };
   if (address == 0x04000600u) {
     // FIFO empty (bit 26) and less than half full (bit 25).
-    const std::size_t queued = gxFifo_.size() + packedParameters_.size() +
-                              packedCommands_.size();
+    const std::size_t total = gxFifo_.size() + (commandActive_ ? 1u : 0u) +
+                              packedParameters_.size() + packedCommands_.size();
+    const std::size_t queued = total > 4u ? total - 4u : 0u;
     const bool empty = queued == 0u;
     const bool lessThanHalfFull = queued < 128u;
-    const bool busy = !empty || primitiveOpen_ || swapPending_ ||
-                      testBusy_ || !primitives_.empty() ||
-                      !pendingPrimitives_.empty();
+    const bool busy = total != 0u || primitiveOpen_ || swapPending_ ||
+                      commandActive_ || geometryLocked_ || testBusy_ ||
+                      !primitives_.empty() || !pendingPrimitives_.empty();
     const uint32_t count = static_cast<uint32_t>(
         std::min<std::size_t>(queued, 256u));
     return (testBusy_ ? 1u : 0u) | (boxTestResult_ ? 1u << 1u : 0u) |
@@ -312,25 +354,44 @@ NDS3DEngine::Vertex NDS3DEngine::transform(const Vertex& v) const {
     clip[r]+=projection[r*4+c]*world[c];
   return {clip[0],clip[1],clip[2],clip[3],v.s,v.t,v.color};
 }
-bool NDS3DEngine::writeGxCommand(uint8_t command,uint32_t parameter) {
-  if(gxFifo_.size()>=256u) return false;
-  gxFifo_.push_back({command,parameter}); return true;
+bool NDS3DEngine::writeGxCommand(uint8_t command, uint32_t parameter) {
+  const std::size_t total = gxFifo_.size() + (commandActive_ ? 1u : 0u);
+  if (total >= 260u) return false;
+  gxFifo_.push_back({command, parameter});
+  executeGxFifo();
+  return true;
 }
 void NDS3DEngine::executeGxFifo() {
-  while (!gxFifo_.empty()) {
-    const uint8_t command = gxFifo_.front().command;
-    // A command without parameters still occupies one queue entry.
-    const std::size_t count =
-        std::max<std::size_t>(1u, parameterCount(command));
-    if (gxFifo_.size() < count) break;
-    bool complete = true;
-    for (std::size_t i = 1u; i < count; ++i) {
-      if (gxFifo_[i].command != command) { complete = false; break; }
+  if (commandActive_ || geometryLocked_ || swapPending_ || gxFifo_.empty())
+    return;
+  const uint8_t command = gxFifo_.front().command;
+  const std::size_t count = std::max<std::size_t>(1u, parameterCount(command));
+  if (gxFifo_.size() < count) return;
+  for (std::size_t i = 1u; i < count; ++i)
+    if (gxFifo_[i].command != command) return;
+  activeCommand_ = gxFifo_.front();
+  gxFifo_.pop_front();
+  commandActive_ = true;
+  commandCyclesRemaining_ = commandCycles(
+      activeCommand_.command, polygonAttribute_, static_cast<unsigned>(matrixMode_));
+}
+void NDS3DEngine::advanceCycles(uint32_t cycles) {
+  while (!geometryLocked_ && !swapPending_) {
+    if (!commandActive_) executeGxFifo();
+    if (!commandActive_) return;
+    if (cycles < commandCyclesRemaining_) {
+      commandCyclesRemaining_ -= cycles;
+      return;
     }
-    if (!complete) break;
-    const auto entry = gxFifo_.front();
-    gxFifo_.pop_front();
-    execute(entry);
+    cycles -= commandCyclesRemaining_;
+    commandCyclesRemaining_ = 0u;
+    const GxEntry completed = activeCommand_;
+    commandActive_ = false;
+    execute(completed);
+    if (cycles == 0u) {
+      executeGxFifo();
+      return;
+    }
   }
 }
 void NDS3DEngine::execute(const GxEntry& e) {
@@ -498,10 +559,12 @@ void NDS3DEngine::execute(const GxEntry& e) {
     case 0x2A: textureParameter_ = p; break;
     case 0x2B: paletteBase_ = p & 0x1FFFu; break;
     case 0x50:
-      if (bus_ != nullptr && !swapPending_) {
+      if (primitiveOpen_) {
+        geometryLocked_ = true;
+      } else if (bus_ != nullptr && !swapPending_) {
         pendingPrimitives_.swap(primitives_);
         swapPending_ = true;
-        swapFlags_ = p;
+        swapFlags_ = p & 3u;
       }
       break;
     case 0x40: polygonAttribute_=pendingAttribute_; primitiveMode_=p&3u; primitiveOpen_=true; vertices_.clear(); break;
@@ -645,6 +708,7 @@ void NDS3DEngine::shade(uint32_t packedNormal) {
 void NDS3DEngine::render() {
   executeGxFifo();
   if (bus_ != nullptr) return;
+  advanceCycles(1000000u);
   drawPrimitives();
 }
 
@@ -653,6 +717,7 @@ void NDS3DEngine::onVBlank() {
   swapPending_ = false;
   primitives_.swap(pendingPrimitives_);
   swapBuffers();
+  executeGxFifo();
 }
 
 void NDS3DEngine::swapBuffers() {
@@ -673,7 +738,11 @@ void NDS3DEngine::swapBuffers() {
 bool NDS3DEngine::writePort(uint32_t address, uint32_t value) {
   if (address < 0x04000400u || address >= 0x04000600u) return false;
   if (address >= 0x04000440u) {
-    writeGxCommand(static_cast<uint8_t>((address - 0x04000400u) >> 2u), value);
+    const uint8_t command = static_cast<uint8_t>((address - 0x04000400u) >> 2u);
+    while (!writeGxCommand(command, value)) {
+      if (swapPending_ || geometryLocked_) break;
+      advanceCycles(1u);
+    }
   } else if (packedCommands_.empty()) {
     for (unsigned shift = 0; shift < 32u; shift += 8u) {
       const auto command = static_cast<uint8_t>(value >> shift);
@@ -697,7 +766,10 @@ void NDS3DEngine::drainPackedCommands() {
       if (!writeGxCommand(command, 0u)) return;
     } else {
       for (std::size_t i = 0u; i < count; ++i) {
-        if (!writeGxCommand(command, packedParameters_[i])) return;
+        while (!writeGxCommand(command, packedParameters_[i])) {
+          if (swapPending_ || geometryLocked_) return;
+          advanceCycles(1u);
+        }
       }
       packedParameters_.erase(packedParameters_.begin(),
                               packedParameters_.begin() +

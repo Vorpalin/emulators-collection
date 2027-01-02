@@ -45,11 +45,15 @@ int main() {
   // Engine B has an independent 4 KiB register window; writes must stick.
   bus.write16(NDSBus::Cpu::Arm9, 0x0400100Cu, 0x0123u);
   assert(bus.read16(NDSBus::Cpu::Arm9, 0x0400100Cu) == 0x0123u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   assert(frame[1] == 0xFF0000FFu);
   // When OBJ and BG0 have equal priority, OBJ is drawn in front.
   bus.write8(NDSBus::Cpu::Arm9, 0x06000020u, 0x11u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[1] == 0xFF0000FFu);
   bus.write8(NDSBus::Cpu::Arm9, 0x06000020u, 0x01u);
@@ -60,6 +64,8 @@ int main() {
   bus.write8(NDSBus::Cpu::Arm9, 0x04000242u, 0x80u); // bank C -> LCDC
   bus.write32(NDSBus::Cpu::Arm9, 0x04000064u,
               (1u << 31u) | (3u << 20u) | (2u << 16u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   const uint16_t captured =
       static_cast<uint16_t>(bus.readVramBankByte(2u, 0u) |
@@ -73,6 +79,8 @@ int main() {
   bus.write32(NDSBus::Cpu::Arm9, 0x04000064u,
               (1u << 31u) | (1u << 29u) | (1u << 25u) |
                   (2u << 16u) | (1u << 18u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   const uint16_t fifoRed =
       static_cast<uint16_t>(bus.readVramBankByte(2u, 0x8000u) |
@@ -91,6 +99,8 @@ int main() {
   bus.write32(NDSBus::Cpu::Arm9, 0x04000064u,
               (1u << 31u) | (2u << 29u) | (1u << 25u) |
                   (2u << 16u) | (2u << 18u) | (8u << 8u) | 8u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   const uint16_t blended =
       static_cast<uint16_t>(bus.readVramBankByte(2u, 0x10000u) |
@@ -102,6 +112,8 @@ int main() {
   // pixel lands at the last halfword of a 128 KiB LCDC bank without wrapping.
   bus.write32(NDSBus::Cpu::Arm9, 0x04000064u,
               (1u << 31u) | (2u << 16u) | (3u << 18u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   const uint16_t capture128First =
       static_cast<uint16_t>(bus.readVramBankByte(2u, 0x18000u) |
@@ -121,6 +133,8 @@ int main() {
               (2u << 18u)); // source B bank C
   bus.write32(NDSBus::Cpu::Arm9, 0x04000064u,
               (1u << 31u) | (1u << 29u) | (3u << 16u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   const uint16_t routedSource =
       static_cast<uint16_t>(bus.readVramBankByte(3u, 0u) |
@@ -133,6 +147,8 @@ int main() {
   bus.writeVramBankByte(2u, 1u, 0x12u);
   bus.write32(NDSBus::Cpu::Arm9, 0x04000064u,
               (1u << 31u) | (3u << 29u) | (2u << 16u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(bus.readVramBankByte(2u, 0u) == 0x34u);
   assert(bus.readVramBankByte(2u, 1u) == 0x12u);
@@ -145,6 +161,8 @@ int main() {
   // OBJ mosaic repeats the first source pixel across each horizontal block.
   bus.write16(NDSBus::Cpu::Arm9, 0x07000000u, 1u << 12u);
   bus.write16(NDSBus::Cpu::Arm9, 0x0400004Cu, 1u << 8u); // OBJ 2x1
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[1] == 0xFF0000FFu);
   assert(frame[2] == 0xFF0000FFu);
@@ -159,6 +177,8 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x04000044u, 0x0001u); // y=[0,1)
   bus.write16(NDSBus::Cpu::Arm9, 0x04000048u, 0x0001u); // WIN0: BG0 only
   bus.write16(NDSBus::Cpu::Arm9, 0x0400004Au, 0x0010u); // Outside: OBJ only
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   assert(frame[1] == 0xFF0000FFu);
@@ -168,6 +188,8 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               (1u << 15u) | (1u << 12u) | (1u << 8u));
   bus.write16(NDSBus::Cpu::Arm9, 0x0400004Au, 0x0001u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   assert(frame[1] == 0xFF000000u);
@@ -184,11 +206,15 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x04000026u, 0x0100u); // PD = 1.0
   bus.write32(NDSBus::Cpu::Arm9, 0x04000028u, 0u); // reference X
   bus.write32(NDSBus::Cpu::Arm9, 0x0400002Cu, 0u); // reference Y
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
 
   // Clearing POWCNT1 bit 15 swaps the two physical screens.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000304u, 0u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF00FF00u);
   assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
@@ -206,6 +232,8 @@ int main() {
   video.threeD().submitTriangle(
       {-0.8F, -0.8F, 0.2F, 1.0F}, {0.8F, -0.8F, 0.2F, 1.0F},
       {0.0F, 0.8F, 0.2F, 1.0F}, 0xFF0000FFu);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF0000FFu);
 
@@ -213,6 +241,8 @@ int main() {
   // source coordinates 256-511 are transparent and BG0 ignores mosaic.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000008u, 1u << 6u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000010u, 256u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF000000u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000010u, 0u);
@@ -222,6 +252,8 @@ int main() {
   video.threeD().submitTriangle(
       {-1.5F, -0.8F, 0.5F, 1.0F}, {0.8F, -0.8F, 0.5F, 1.0F},
       {0.0F, 0.8F, 0.5F, 1.0F}, 0xFFFF0000u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFFFF0000u);
 
@@ -247,6 +279,8 @@ int main() {
   gxVertex(0, 13, 13);
   assert(video.threeD().writeGxCommand(0x41u, 0u));
   assert(video.threeD().gxFifoSize() == 14u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF00FF00u);
 
@@ -280,6 +314,8 @@ int main() {
   assert(video.threeD().writeGxCommand(
       0x28u, (1024u - 192u) | (384u << 10u)));  // -X, +Y
   assert(video.threeD().writeGxCommand(0x41u, 0u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF0000FFu);
 
@@ -306,6 +342,8 @@ int main() {
   assert(video.threeD().writeGxCommand(0x26u, packXY(13, 13)));
   assert(video.threeD().writeGxCommand(0x27u, packXY(13, 13)));
   assert(video.threeD().writeGxCommand(0x41u, 0u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFF00FF00u);
   assert(frame[96u * NDSVideo::kWidth + 180u] == 0xFF00FF00u);
@@ -324,6 +362,8 @@ int main() {
   gxVertex(13, -13, 13);
   gxVertex(0, 13, 13);
   assert(video.threeD().writeGxCommand(0x41u, 0u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[96u * NDSVideo::kWidth + 128u] == 0xFFFF0000u);
   assert(frame[96u * NDSVideo::kWidth + 32u] == 0xFF000000u);
@@ -345,6 +385,8 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               3u | (1u << 11u)); // mode 3: BG3 extended affine
   bus.write16(NDSBus::Cpu::Arm9, 0x0400000Eu, 1u << 8u); // tiled extended BG
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF0000FFu);
 
@@ -355,6 +397,8 @@ int main() {
               (1u << 8u) | (1u << 7u));
   bus.write16(NDSBus::Cpu::Arm9, 0x06000800u, 1u);
   bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 3u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF0000FFu);
 
@@ -366,6 +410,8 @@ int main() {
   bus.write8(NDSBus::Cpu::Arm9, 0x06004000u, 1u);
   bus.write8(NDSBus::Cpu::Arm9, 0x06004001u, 2u);
   bus.write8(NDSBus::Cpu::Arm9, 0x06004002u, 3u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   assert(frame[1] == 0xFF00FF00u);
@@ -375,6 +421,8 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x0400000Eu,
               (1u << 8u) | (1u << 7u) | (1u << 6u));
   bus.write16(NDSBus::Cpu::Arm9, 0x0400004Cu, 1u); // 2x1 BG mosaic
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   assert(frame[1] == 0xFFFF0000u);
@@ -385,9 +433,13 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x0400000Eu,
               (1u << 8u) | (1u << 7u) | (1u << 2u));
   bus.write16(NDSBus::Cpu::Arm9, 0x06004000u, 0x801Fu);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   bus.write16(NDSBus::Cpu::Arm9, 0x06004000u, 0x001Fu);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF000000u);
 
@@ -403,6 +455,8 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               4u | (1u << 10u)); // mode 4: BG2 affine
   bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 1u << 8u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
@@ -410,6 +464,8 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu,
               (1u << 8u) | (1u << 7u) | (1u << 2u));
   bus.write16(NDSBus::Cpu::Arm9, 0x06004000u, 0x801Fu);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
 
@@ -420,6 +476,8 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               6u | (1u << 3u) | (1u << 8u) | (1u << 10u));
   bus.write16(NDSBus::Cpu::Arm9, 0x0400000Cu, 0u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF0000FFu);
 
@@ -433,12 +491,16 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x04000008u, (1u << 7u) | (1u << 8u));
   bus.write16(NDSBus::Cpu::Arm9, 0x06000800u, 1u);
   bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 3u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF00FFu);
 
   // BG0CNT bit 13 selects extended palette slot 2 for BG0.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000008u,
               (1u << 13u) | (1u << 7u) | (1u << 8u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF00FF00u);
 
@@ -448,6 +510,8 @@ int main() {
   bus.write8(NDSBus::Cpu::Arm9, 0x06000040u, 0u);
   bus.write32(NDSBus::Cpu::Arm9, 0x04000000u,
               (2u << 24u) | (1u << 30u) | (1u << 8u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF00FF00u);
   bus.write8(NDSBus::Cpu::Arm9, 0x04000243u, 0u);
@@ -464,6 +528,8 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x07000004u, 0u);
   bus.write32(NDSBus::Cpu::Arm9, 0x04000000u,
               (1u << 31u) | (1u << 12u) | (1u << 4u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[4] == 0xFF0000FFu);
 
@@ -481,6 +547,8 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x07000004u, 15u << 12u); // alpha coefficient
   bus.write16(NDSBus::Cpu::Arm9, 0x04000000u,
               (1u << 12u) | (2u << 5u)); // OBJ + 1D bitmap mapping
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   assert(frame[1] == 0xFF000000u);
@@ -490,6 +558,8 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x07000004u, 8u << 12u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u,
               (1u << 6u) | (1u << 4u) | (1u << 13u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF7F0000u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u, 0u);
@@ -504,23 +574,33 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u,
               (2u << 6u) | (1u << 3u)); // brighten, BG3 first target
   bus.write16(NDSBus::Cpu::Arm9, 0x04000054u, 8u); // half strength
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF7F7Fu);
   // Disabling BG3 as a first target restores the unmodified RGB555 color.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u, 2u << 6u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFF0000u);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u,
               (3u << 6u) | (1u << 3u)); // darken BG3
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF800000u);
 
   // MASTER_BRIGHT fades each engine's final output.
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u, 0u);
   bus.write16(NDSBus::Cpu::Arm9, 0x0400006Cu, (1u << 14u) | 16u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFFFFFFFFu);
   bus.write16(NDSBus::Cpu::Arm9, 0x0400006Cu, (2u << 14u) | 16u);
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF000000u);
 
@@ -536,11 +616,15 @@ int main() {
   bus.write32(NDSBus::Cpu::Arm9, 0x04001000u, 3u | (1u << 11u));
   bus.write16(NDSBus::Cpu::Arm9, 0x0400100Eu,
               (1u << 14u) | (1u << 7u) | (1u << 2u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
          0xFFFF0000u);
   bus.write16(NDSBus::Cpu::Arm9, 0x0400100Eu,
               (3u << 14u) | (1u << 7u) | (1u << 2u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[(NDSVideo::kFrameHeight - 1u) * NDSVideo::kWidth + 255u] ==
          0xFF000000u);
@@ -553,6 +637,8 @@ int main() {
   bus.write8(NDSBus::Cpu::Arm9, 0x06200040u, 3u);
   bus.write16(NDSBus::Cpu::Arm9, 0x05000406u, 0x7C00u);
   bus.write32(NDSBus::Cpu::Arm9, 0x04001000u, 3u | (1u << 10u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[NDSVideo::kScreenHeight * NDSVideo::kWidth] ==
          0xFF0000FFu);
@@ -573,6 +659,8 @@ int main() {
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u,
               (1u << 6u) | 1u | (1u << 9u));
   bus.write16(NDSBus::Cpu::Arm9, 0x04000052u, 8u | (8u << 8u));
+  video.threeD().advanceCycles(100000u);
+  video.threeD().onVBlank();
   video.renderFrame(bus, frame);
   assert(frame[0] == 0xFF7F007Fu);
   bus.write16(NDSBus::Cpu::Arm9, 0x04000050u, 0u);

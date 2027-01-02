@@ -237,3 +237,10 @@ keys, or commercial ROMs. Required system files must be supplied by the user.
 - Replaced the previous per-pixel darkening shortcut with the two-pass shadow-volume protocol: ID 0 back-face polygons write the depth-qualified stencil mask without touching color/depth; nonzero-ID polygons shade only unmasked pixels whose receiver polygon ID differs, then consume the mask.
 - Shadow shading uses the polygon alpha and normal framebuffer blend path. Fog eligibility is the conjunction of the receiver's stored fog flag and the shadow polygon fog flag.
 - Added a synthetic receiver + rear/front shadow-volume scene exercising manual ordering and ID rejection.
+
+
+### GX FIFO timing and pipeline follow-up
+- Added a four-entry command pipe in front of the 256-entry FIFO accounting, cycle-budgeted command execution and per-command 33.51 MHz latency based on the hardware timing table (including the additional 30 cycles for matrix multiply/translate in mode 2).
+- GXSTAT FIFO occupancy, empty/half-full flags and geometry-busy now distinguish the four-entry pipe from the 256-entry FIFO. Invalid command indices are ignored rather than consuming a phantom parameter.
+- ARM9 scheduler peripheral ticks advance the geometry engine. A swap command waits for the VBlank hand-off and blocks subsequent geometry execution; issuing SWAP_BUFFERS inside BEGIN/END locks the geometry engine, matching the documented unrecoverable hardware lock-up.
+- Added a timing regression for the 19-cycle MTX_IDENTITY command. This is a cycle-accounted command pipeline; bus-level wait-state integration for a full FIFO remains limited by the current synchronous IO callback interface and still needs further validation.

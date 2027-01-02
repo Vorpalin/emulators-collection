@@ -26,6 +26,8 @@ void drawTriangle(NDSBus& bus, int s = 16, int t = 0) {
     port(bus, 0x23u, 0u);
   }
   port(bus, 0x50u, 0u);
+  console.threeD().advanceCycles(100000u);
+  console.threeD().onVBlank();
 }
 
 }  // namespace

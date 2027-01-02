@@ -57,16 +57,19 @@ int main() {
   port(bus, 0x11u, 0u);  // push
   assert(((bus.read32(kArm9, 0x04000600u) >> 8u) & 31u) == 1u);
   scale(bus, 2u * kOne);
+  console.threeD().advanceCycles(100000u);
   assert(clip(bus) == 2u * kOne);
   assert(bus.read32(kArm9, 0x04000680u) == kOne);
   port(bus, 0x13u, 5u);  // store
   port(bus, 0x12u, 1u);  // pop one level
   assert(clip(bus) == kOne);
   port(bus, 0x14u, 5u);  // restore
+  console.threeD().advanceCycles(100000u);
   assert(clip(bus) == 2u * kOne);
 
   // Underflow sets the error flag until bit 15 is written.
   port(bus, 0x12u, 1u);
+  console.threeD().advanceCycles(100u);
   assert((bus.read16(kArm9, 0x04000600u) & 0x8000u) != 0u);
   bus.write16(kArm9, 0x04000600u, 0x8000u);
   assert((bus.read16(kArm9, 0x04000600u) & 0x8000u) == 0u);
@@ -89,6 +92,7 @@ int main() {
   port(bus, 0x15u, 0u);
   port(bus, 0x71u, kOne | (2u * kOne << 16u));
   port(bus, 0x71u, 3u * kOne);
+  console.threeD().advanceCycles(100u);
   assert(bus.read32(kArm9, 0x04000620u) == kOne);
   assert(bus.read32(kArm9, 0x04000624u) == 2u * kOne);
   assert(bus.read32(kArm9, 0x04000628u) == 3u * kOne);
@@ -98,6 +102,7 @@ int main() {
   port(bus, 0x10u, 2u);
   port(bus, 0x15u, 0u);
   port(bus, 0x72u, 128u | (256u << 10u) | (64u << 20u));
+  console.threeD().advanceCycles(100u);
   assert(bus.read32(kArm9, 0x04000630u) == (1024u | (2048u << 16u)));
   assert(bus.read16(kArm9, 0x04000634u) == 512u);
 
@@ -127,7 +132,18 @@ int main() {
   port(bus, 0x70u, 2u * kOne);
   port(bus, 0x70u, 0u | (uint32_t{static_cast<uint16_t>(2048)} << 16u));
   port(bus, 0x70u, 2048u | (uint32_t{static_cast<uint16_t>(2048)} << 16u));
+  console.threeD().advanceCycles(200u);
   assert((bus.read32(kArm9, 0x04000600u) & 2u) == 0u);
+
+  // FIFO command latency is visible in GXSTAT: MTX_IDENTITY takes 19 cycles.
+  port(bus, 0x10u, 0u);
+  console.threeD().advanceCycles(1u);
+  port(bus, 0x15u, 0u);
+  assert((bus.read32(kArm9, 0x04000600u) & (1u << 27u)) != 0u);
+  console.threeD().advanceCycles(18u);
+  assert((bus.read32(kArm9, 0x04000600u) & (1u << 27u)) != 0u);
+  console.threeD().advanceCycles(1u);
+  assert((bus.read32(kArm9, 0x04000600u) & (1u << 27u)) == 0u);
 
   // Immediate DMA feeds the geometry FIFO through the normal bus path.
   // A valid looping ROM keeps the machine scheduler active for DMA service.

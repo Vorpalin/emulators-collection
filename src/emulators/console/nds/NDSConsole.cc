@@ -65,8 +65,12 @@ NDSConsole::NDSConsole() {
   bus_.setKeyIrqCallback([this] { interrupts_.request(NDSInterruptController::Cpu::Arm7, 1u << 12u); });
   bus_.setGameCardReadCallback([this] { requestDmaEvent(DmaEvent::GameCard); });
   scheduler_.setPeripheralTick([this](NDSScheduler::Cpu cpu, unsigned cycles) {
-    if (cpu == NDSScheduler::Cpu::Arm9) arm9Dma_.service(cycles);
-    else arm7Dma_.service(cycles);
+    if (cpu == NDSScheduler::Cpu::Arm9) {
+      arm9Dma_.service(cycles);
+      video_.threeD().advanceCycles(cycles);
+    } else {
+      arm7Dma_.service(cycles);
+    }
   });
   bus_.setAccessObserver([this](NDSBus::Cpu cpu, uint32_t, unsigned, bool, unsigned wait) {
     busWaitCycles_[cpu == NDSBus::Cpu::Arm9 ? 0u : 1u] += wait;
