@@ -212,6 +212,20 @@ void ARM7TDMI::enterException(Mode targetMode, uint32_t vectorAddress,
   registers_[kPc] = vectorAddress;
 }
 
+void ARM7TDMI::enterDataAbort(uint32_t faultInstructionAddress) {
+  // ARM7TDMI data-abort return sequence is SUBS pc, lr, #8.
+  lastStepFlushedPipeline_ = true;
+  enterException(Mode::kAbort, 0x10u, faultInstructionAddress + 8u);
+  lastStepCycles_ = 3u;
+}
+
+void ARM7TDMI::enterPrefetchAbort(uint32_t faultInstructionAddress) {
+  // ARM7TDMI prefetch-abort return sequence is SUBS pc, lr, #4.
+  lastStepFlushedPipeline_ = true;
+  enterException(Mode::kAbort, 0x0Cu, faultInstructionAddress + 4u);
+  lastStepCycles_ = 3u;
+}
+
 void ARM7TDMI::returnFromException() {
   if (!hasSpsr()) {
     throw std::logic_error("ARM7TDMI exception return requires an SPSR");
