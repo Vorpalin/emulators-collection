@@ -380,7 +380,11 @@ void ARM7TDMI::step() {
     else
       enterDataAbort(instructionAddress);
     lastStepCycles_ = 3u;
-    if (internalCycleCallback_) internalCycleCallback_(lastStepCycles_);
+    // A data abort follows a successful instruction fetch (already charged
+    // above); only the two remaining internal exception-entry cycles accrue
+    // here. A prefetch abort has no successful fetch cycle to subtract.
+    if (internalCycleCallback_)
+      internalCycleCallback_(fault.instructionFetch() ? 3u : 2u);
   }
   if (lastStepFlushedPipeline_ && lastStepCycles_ == 1u) {
     lastStepCycles_ += 2u;
