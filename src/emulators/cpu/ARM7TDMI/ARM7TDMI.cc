@@ -470,7 +470,11 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
   if ((instruction & 0x0FBF0FFFu) == 0x010F0000u) {
     const bool saved = (instruction & (1u << 22u)) != 0;
     const uint32_t rd = (instruction >> 12u) & 15u;
-    if (rd == kPc) throw std::invalid_argument("MRS cannot target PC");
+    if (rd == kPc || (saved && !hasSpsr())) {
+      lastStepFlushedPipeline_ = true;
+      enterException(Mode::kUndefined, 0x04u, sequentialPc);
+      return;
+    }
     registers_[kPc] = sequentialPc;
     registers_[rd] = saved ? spsr() : cpsr_;
     return;
@@ -495,8 +499,11 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
     if (fieldMask & 4u) mask |= 0x00FF0000u;
     if (fieldMask & 8u) mask |= 0xFF000000u;
     if (saved) {
-      if (!hasSpsr())
-        throw std::logic_error("MSR SPSR requires privileged mode");
+      if (!hasSpsr()) {
+        lastStepFlushedPipeline_ = true;
+        enterException(Mode::kUndefined, 0x04u, sequentialPc);
+        return;
+      }
       setSpsr((spsr() & ~mask) | (operand & mask));
     } else {
       if (mode() == Mode::kUser) mask &= 0xF0000000u;
@@ -961,8 +968,9 @@ void ARM7TDMI::executeArmInstruction(uint32_t instruction) {
   }
 
   if (writesResult && rd == kPc && setFlags && !hasSpsr()) {
-    throw std::logic_error(
-        "ARM7TDMI flag-setting PC write requires a privileged SPSR");
+    lastStepFlushedPipeline_ = true;
+    enterException(Mode::kUndefined, 0x04u, sequentialPc);
+    return;
   }
 
   registers_[kPc] = sequentialPc;
