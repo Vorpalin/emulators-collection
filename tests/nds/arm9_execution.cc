@@ -586,6 +586,22 @@ int main() {
   assert(cpu.state().reg(15) == 0x1234u);
   assert(cpu.lastStepFlushedPipeline());
 
+  // ARMv5T BLX register and immediate exchange to Thumb and set LR.
+  cpu.reset();
+  cpu.state().setReg(0, 0x501u);
+  cpu.state().setReg(15, 0x100u);
+  cpu.executeArmInstruction(0xE12FFF30u); // BLX r0
+  assert((cpu.state().cpsr() & NDSARM9State::kThumb) != 0u);
+  assert(cpu.state().reg(14) == 0x104u);
+  assert(cpu.state().reg(15) == 0x500u);
+
+  cpu.reset();
+  cpu.state().setReg(15, 0x200u);
+  cpu.executeArmInstruction(0xFA000000u); // BLX +0
+  assert((cpu.state().cpsr() & NDSARM9State::kThumb) != 0u);
+  assert(cpu.state().reg(14) == 0x204u);
+  assert(cpu.state().reg(15) == 0x208u);
+
   // ARMv5T load-to-PC interworking applies to LDR, LDM and Thumb POP.
   cpu.reset();
   memory[0] = 0x00000201u;
